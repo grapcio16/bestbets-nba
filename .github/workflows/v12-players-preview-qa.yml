@@ -1,0 +1,39 @@
+# Isolated Players preview QA; artifacts are for owner review, not deployment.
+name: V12 Players preview QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/v12/players/**'
+      - '.github/workflows/v12-players-preview-qa.yml'
+permissions:
+  contents: read
+jobs:
+  players-preview:
+    if: github.head_ref == 'design/v12-players-isolated-concept'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: prototypes/v12/players
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated QA dependencies
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Test four viewports, keyboard, search and overflow
+        run: npx playwright test qa.spec.cjs --workers=1 --reporter=list
+      - name: Upload screenshots and test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v12-players-preview
+          path: prototypes/v12/players/test-results/
+          if-no-files-found: warn
+          retention-days: 14
