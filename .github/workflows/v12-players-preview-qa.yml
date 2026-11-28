@@ -11,7 +11,10 @@ permissions:
 jobs:
   players-preview:
     if: github.head_ref == 'design/v12-players-isolated-concept'
-    runs-on: ubuntu-latest
+    # QA 2026-11-28: run 46172331160 failed before tests because
+    # Playwright 1.51.1 cannot install Chromium on Ubuntu 26.04.
+    # Pin a supported runner; keep the browser/test version unchanged.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
