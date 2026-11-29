@@ -48,11 +48,21 @@ def _load_full_season(edited, season, nonce, get_logs):
         key=norm_name(str(row.get("PLAYER_NAME") or ""))
         if key:
             candidates.setdefault(key,[]).append(row)
+
+    # A pin is attached by the authenticated Spotlight route after checking the
+    # server roster. It also prevents fallback to a same-name NBA cache row.
+    pinned = {
+        norm_name(row["Zawodnik"]): str(row["_verified_player_id"])
+        for row in edited.to_dict("records") if row.get("_verified_player_id")
+    }
     names=edited["Zawodnik"].dropna().astype(str).unique().tolist()
     unresolved=[]
     for name in names:
         key=norm_name(name)
         options=candidates.get(key,[])
+        if key in pinned:
+            options = [candidate for candidate in options
+                       if str(candidate.get("PLAYER_ID") or "") == pinned[key]]
         if len(options)==1:
             found=options[0]
             identities[key]={
@@ -88,6 +98,12 @@ def _load_full_season(edited, season, nonce, get_logs):
             if bundle:
                 data,meta=bundle
                 if data is not None and not data.empty:
+                    if key in pinned:
+                        if "PLAYER_ID" not in data:
+                            continue
+                        data = data[data["PLAYER_ID"].astype(str) == pinned[key]]
+                        if data.empty:
+                            continue
                     histories[key]=data
                     identities[key]["source"]=str(meta.get("source") or "ESPN")
                     identities[key]["stale"]=bool(meta.get("stale"))
@@ -142,7 +158,7 @@ def _load_full_season(edited, season, nonce, get_logs):
     # Last resort only: an explicitly PARTIAL league-wide sample. Never label
     # a single appearance '100% season' without the sample-size warning.
     still_missing=[name for name in names
-                   if norm_name(name) not in histories and
+                   if norm_name(name) not in histories and norm_name(name) not in pinned and
                       not identities.get(norm_name(name),{}).get("ambiguous")]
     if still_missing:
         try:

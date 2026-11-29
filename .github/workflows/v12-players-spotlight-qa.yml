@@ -1,0 +1,59 @@
+name: V12 Players Premium and Props QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/v12-players-spotlight-qa.yml'
+      - 'app.py'
+      - 'access_control.py'
+      - 'bestbets_custom_screen.py'
+      - 'bestbets_reference_frontend/**'
+      - 'core.py'
+      - 'espn_player_data.py'
+      - 'premium_player_stats.py'
+      - 'prop_search.py'
+      - 'screenshot_ui.py'
+      - 'season_props.py'
+      - 'requirements.txt'
+      - 'test_players_directory_browser.py'
+      - 'test_v12_players_spotlight.py'
+      - 'tests/players_fixture_app.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  players-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install the app and browser
+        run: |
+          python -m pip install -r requirements.txt playwright==1.65.2
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Check historical results, parser, account access and public views
+        run: >
+          python -m unittest -q test_v12_players_spotlight test_premium_player_stats
+          test_prop_search_v723 test_season_props_v721 test_player_props_pra_v82
+          test_espn_matchup_latency test_access_control test_centre_bootstrap
+          test_mobile_centrum_static
+      - name: Test the actual app with fixture data
+        run: python test_players_directory_browser.py --browser ${{ matrix.browser }} --output evidence
+      - name: Preserve real application captures and server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v12-players-spotlight-${{ matrix.browser }}
+          path: evidence/
+          if-no-files-found: ignore

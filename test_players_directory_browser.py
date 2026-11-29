@@ -1,155 +1,282 @@
-"""Headless browser checks for the paid player directory and licensed-safe avatars.
+"""Browser acceptance of #221 against the real Streamlit iframe with fixture feeds."""
 
-All numerical fixtures stay in this test; production never fabricates stats.
-"""
+import argparse
+from contextlib import contextmanager
+import os
 from pathlib import Path
-from shutil import which
-import unittest
+import socket
+import subprocess
+import sys
+import time
+from urllib.request import urlopen
+from uuid import uuid4
 
-from playwright.sync_api import Error as PlaywrightError, sync_playwright
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parent
+MOBILE = [(360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
+DESKTOP = [(1231, 691), (1672, 941)]
+MARKETS = ("PTS", "PRA", "REB", "AST", "MIN", "FG3M", "FG3A")
+ATHLETE = "Noah Long-Surname Montgomery"
+PLAYER_ID = "90000001"
+
+# Observe the ordinary component protocol. A fixture iframe can also receive
+# deliberately stale/forged client requests so server authorization is tested.
+BRIDGE_OBSERVER = """
+window.fixtureRequests = [];
+window.fixturePayload = null;
+window.addEventListener("message", event => {
+  const data = event.data;
+  if (data?.type === "streamlit:setComponentValue") window.fixtureRequests.push(data.value);
+  if (data?.type === "streamlit:render") window.fixturePayload = data.args.payload;
+});
+"""
 
 
-PAGE = (Path(__file__).resolve().parent / "bestbets_reference_frontend" / "index.html").as_uri()
-
-
-class PlayersDirectoryBrowserTests(unittest.TestCase):
-    def test_free_teaser_and_premium_view(self):
-        with sync_playwright() as pw:
-            executable = which("chromium") or which("google-chrome")
-            if not executable:
-                self.skipTest("No Chromium binary installed for browser QA")
+@contextmanager
+def fixture_server(output):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    environment = {**os.environ, "HOOPZARO_LOCAL_PLAYERS_FIXTURE": "1", "PYTHONPATH": str(ROOT)}
+    with (output / "streamlit.log").open("w") as log:
+        process = subprocess.Popen([
+            sys.executable, "-m", "streamlit", "run", str(ROOT / "tests/players_fixture_app.py"),
+            "--server.headless=true", "--server.fileWatcherType=none", "--server.address=127.0.0.1",
+            f"--server.port={port}", "--browser.gatherUsageStats=false",
+        ], cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            url = f"http://127.0.0.1:{port}"
+            for _ in range(80):
+                if process.poll() is not None:
+                    raise RuntimeError(f"Streamlit exited. See {log.name}.")
+                try:
+                    with urlopen(url + "/_stcore/health", timeout=1) as response:
+                        if response.status == 200:
+                            break
+                except OSError:
+                    time.sleep(.25)
+            else:
+                raise TimeoutError(f"Streamlit did not start. See {log.name}.")
+            yield url
+        finally:
+            process.terminate()
             try:
-                browser = pw.chromium.launch(
-                    headless=True, executable_path=executable, args=["--no-sandbox"])
-            except PlaywrightError as exc:
-                if "Operation not permitted" in str(exc):
-                    self.skipTest("Sandbox blocks Chromium sockets; browser QA requires CI")
-                raise
-            page = browser.new_page(viewport={"width": 1231, "height": 691})
-            errors, requests = [], []
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("request", lambda request: requests.append(request.url))
-            page.goto(PAGE, wait_until="load")
-            page.evaluate("""() => {
-              window.__premiumRequests = [];
-              window.addEventListener('message', e => {
-                if(e.data?.type === 'streamlit:setComponentValue' &&
-                   e.data?.value?.type === 'premium_player_averages') {
-                  window.__premiumRequests.push(e.data.value);
-                }
-              });
-            }""")
-            page.locator('.nav-btn[data-page="players"]').click()
-            self.assertTrue(page.locator("#hzp-players-pane").is_visible())
-            self.assertTrue(page.locator("#blank-pane").is_hidden())
-            self.assertTrue(page.locator("#footer").is_hidden())
-            # The Spotlight has an honest loading profile immediately on entry;
-            # it must never be a blank dark rectangle before ESPN responds.
-            self.assertIn("Jayson Tatum", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertIn("Trwa pobieranie", page.locator("#hzp-spotlight-body").inner_text())
-            rows = [{"id": str(i), "name": name, "team": "BOS" if i % 2 else "DEN",
-                     "position": "SF" if i % 2 else "C"}
-                    for i, name in enumerate(["Jayson Tatum", "Nikola Jokić", "Stephen Curry",
-                                              "Luka Dončić", "Anthony Edwards", "Shai Gilgeous-Alexander",
-                                              "Test Athlete Seven", "Test Athlete Eight", "Test Athlete Nine"])]
-            page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
-                          {"auth": {"role": "free"}, "player_catalog": {"players": rows},
-                           "premium_player_averages": {"rows": {"jaysontatum": {"pts": 28.1,
-                              "reb": 8.1, "ast": 4.9, "games": 14, "three_pct": 37.5}}}})
-            page.wait_for_function("document.querySelectorAll('.hzp-player-row').length===7")
-            self.assertEqual(page.locator(".hzp-table-header span").count(), 5)
-            self.assertEqual(page.locator(".hzp-table-header span").nth(2).inner_text(), "MECZE")
-            self.assertEqual(page.locator(".hzp-player-avatar img").count(), 0)
-            first_avatar = page.locator(".hzp-player-avatar").first
-            self.assertGreaterEqual(first_avatar.bounding_box()["width"], 41)
-            self.assertEqual(first_avatar.locator(".hzp-avatar-fallback").inner_text(), "JT")
-            self.assertEqual(first_avatar.evaluate("el => getComputedStyle(el).borderRadius"), "50%")
-            self.assertIn("gradient", first_avatar.evaluate("el => getComputedStyle(el).backgroundImage"))
-            # A stale caller must not be able to re-enable the old CDN path.
-            page.evaluate("() => window.HoopzaroPortraits.observe(document.querySelector('#hzp-table-rows'))")
-            page.wait_for_timeout(150)
-            self.assertEqual(page.locator(".hzp-player-avatar img").count(), 0)
-            self.assertEqual(page.locator(".hzp-stat.is-locked").count(), 7)
-            self.assertEqual(page.locator(".hzp-games.is-locked").count(), 7)
-            self.assertTrue(all(text == "♢" for text in page.locator(".hzp-games").all_text_contents()))
-            self.assertNotIn("28,1", page.locator("#hzp-table-rows").inner_text())
-            self.assertIn("Jayson Tatum", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertEqual(page.locator(".hzp-player-row[aria-pressed='true']").count(), 1)
-            self.assertIn("♢", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertNotIn("28,1", page.locator("#hzp-spotlight-body").inner_text())
-            box_list = page.locator(".hzp-table-card").bounding_box()
-            box_spotlight = page.locator(".hzp-spotlight").bounding_box()
-            self.assertGreater(box_spotlight["x"], box_list["x"] + box_list["width"])
-            self.assertLessEqual(box_spotlight["x"] + box_spotlight["width"],
-                                 page.locator("#hzp-players-pane").bounding_box()["x"] +
-                                 page.locator("#hzp-players-pane").bounding_box()["width"] + 1)
-            page.locator(".hzp-player-row").nth(1).click()
-            self.assertIn("Stephen Curry", page.locator("#hzp-spotlight-body").inner_text())
-            page.locator("#hzp-search").fill("does-not-exist")
-            self.assertIn("Stephen Curry", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertIn("ostatnio wybrany profil", page.locator("#hzp-spotlight-body").inner_text())
-            page.locator("#hzp-search").fill("")
-            page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
-                          {"auth": {"role": "free"},
-                           "player_catalog": {"players": [], "error": "ESPN niedostępny"}})
-            self.assertIn("Stephen Curry", page.locator("#hzp-spotlight-body").inner_text())
-            page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
-                          {"auth": {"role": "free"}, "player_catalog": {"players": rows}})
-            page.locator(".hzp-player-row").first.click()
-            page.locator("#hzp-cta").click()
-            self.assertTrue(page.locator("#hz-paywall-dialog").is_visible())
-            self.assertIn("9.99", page.locator("#hz-paywall-dialog").inner_text())
-            page.locator("#hz-paywall-close").click()
+                process.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
 
-            page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
-                          {"auth": {"role": "premium"}, "player_catalog": {"players": rows},
-                           "premium_player_averages": {"scope": "sezon zasadniczy", "source": "NBA Stats",
-                             "rows": {"jaysontatum": {"pts": 28.1, "reb": 8.1, "ast": 4.9,
-                                                    "three_pm": 3.0, "three_pa": 8.0,
-                                                    "three_pct": 37.5}}}})
-            page.wait_for_function("document.querySelector('#hzp-table-rows').textContent.includes('28,1')")
-            page.wait_for_function("window.__premiumRequests.length > 0")
-            ids = page.evaluate("window.__premiumRequests[0].player_ids")
-            self.assertEqual(len(ids), 7)
-            self.assertTrue(all(identifier.isdigit() for identifier in ids))
-            self.assertEqual(page.locator("#hzp-team").evaluate(
-                "element => getComputedStyle(element).appearance"), "none")
-            self.assertEqual(page.locator(".hzp-stat.is-locked").count(), 0)
-            self.assertEqual(page.locator(".hzp-games.is-locked").count(), 0)
-            self.assertEqual(page.locator(".hzp-player-avatar img").count(), 0)
-            self.assertIn("37,5%", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertIn("8,0", page.locator("#hzp-spotlight-body").inner_text())
-            # When verified ESPN IDs exist, never fall back to a conflicting
-            # same-name athlete's historical row.
-            page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
-                          {"auth": {"role": "premium"}, "player_catalog": {"players": rows},
-                           "premium_player_averages": {
-                             "rows": {"jaysontatum": {"pts": 99.9}},
-                             "id_rows": {"0": {"pts": 22.2, "reb": 7.0,
-                                                "ast": 5.0, "games": 3,
-                                                "three_pm_games": 1,
-                                                "three_pa_games": 1,
-                                                "three_pct_games": 1}},
-                             "attempted_ids": ["0"], "unavailable_ids": []}})
-            page.wait_for_function("document.querySelector('#hzp-table-rows').textContent.includes('22,2')")
-            self.assertEqual(page.locator(".hzp-player-row").first.locator(".hzp-games").inner_text(), "3")
-            self.assertEqual(page.locator(".hzp-player-row").first.locator(".hzp-player-identity small").inner_text(), "C")
-            self.assertIn("22,2", page.locator("#hzp-spotlight-body").inner_text())
-            self.assertEqual(page.locator(".hzp-spotlight-games strong").inner_text(), "3")
-            self.assertNotIn("99,9", page.locator("#hzp-table-rows").inner_text())
-            page.locator("#hzp-search").fill("Tatum")
-            self.assertEqual(page.locator(".hzp-player-row").count(), 1)
-            page.locator("#hzp-search").fill("")
-            page.locator("#hzp-next").click()
-            self.assertIn("2 / 2", page.locator("#hzp-page").inner_text())
-            self.assertEqual(page.locator(".hzp-player-row[aria-pressed='true']").count(), 1)
-            self.assertIn(page.locator(".hzp-player-row[aria-pressed='true'] .hzp-player-identity strong").inner_text(),
-                          page.locator("#hzp-spotlight-body").inner_text())
-            self.assertFalse(any("/headshots/" in url or
-                                 "commons.wikimedia.org" in url for url in requests))
-            self.assertFalse(errors, errors)
-            browser.close()
+
+def open_app(browser, url, viewport, role):
+    width, height = viewport
+    mobile = viewport in MOBILE
+    context = browser.new_context(
+        viewport={"width": width, "height": height}, has_touch=mobile,
+        is_mobile=mobile, reduced_motion="reduce",
+    )
+    context.route("**/*", lambda route: (
+        route.continue_() if route.request.url.startswith(url + "/") else route.abort()
+    ))
+    context.add_init_script(BRIDGE_OBSERVER)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{url}/?fixture_role={role}", wait_until="domcontentloaded")
+    iframe = page.locator('[data-testid="stMain"] iframe').first
+    expect(iframe).to_be_visible(timeout=35000)
+    frame = iframe.element_handle().content_frame()
+    frame.wait_for_function("role => window.fixturePayload?.auth?.role === role", arg=role)
+    return context, page, frame, errors
+
+
+def nav_players(frame):
+    nav = frame.locator("#hz-mobile-nav")
+    if nav.is_visible():
+        nav.locator("#hz-mobile-more-trigger").tap()
+        frame.locator('#hz-mobile-more-panel [data-page="players"]').tap()
+    else:
+        frame.locator('aside [data-page="players"]').click()
+
+
+def send(frame, event_type, **values):
+    frame.evaluate("""value => parent.postMessage({
+       isStreamlitMessage:true, type:"streamlit:setComponentValue", dataType:"json", value
+    }, "*")""", {"type": event_type, "id": str(uuid4()), **values})
+
+
+def check_access(browser, url):
+    for role in ("guest", "free"):
+        context, page, frame, errors = open_app(browser, url, (390, 844), role)
+        try:
+            nav_players(frame)
+            expect(frame.locator("#hz-paywall-dialog")).to_be_visible()
+            expect(frame.locator("#hz-paywall-dialog")).to_contain_text("9.99")
+            expect(frame.locator("#hzp-players-pane")).to_be_hidden()
+            expect(frame.locator(".hzp-player-row")).to_have_count(0)
+            frame.locator("#hz-paywall-close").tap()
+            # The public Centre picker remains available to both roles.
+            send(frame, "player_catalog")
+            frame.wait_for_function("window.fixturePayload?.player_catalog?.players?.length === 7")
+            send(frame, "premium_player_catalog")
+            send(frame, "premium_player_averages", player_ids=[PLAYER_ID])
+            frame.locator('#hz-mobile-nav [data-page="props"]').tap()
+            send(frame, "search", player_id=PLAYER_ID, query=f"{ATHLETE} over 3 3PA")
+            expect(frame.locator("#hz-paywall-dialog")).to_be_visible()
+            payload = frame.evaluate("window.fixturePayload")
+            assert payload["premium_player_catalog"] is None
+            assert payload["premium_player_averages"] is None
+            assert payload["player"] is None
+            assert not errors, errors
+        finally:
+            context.close()
+
+
+def tap_or_click(locator, mobile):
+    if mobile:
+        locator.tap()
+    else:
+        locator.click()
+
+
+def check_player_view(browser, url, viewport, output, role="premium"):
+    width, height = viewport
+    mobile = viewport in MOBILE
+    size = f"{width}x{height}"
+    context, page, frame, errors = open_app(browser, url, viewport, role)
+    try:
+        nav_players(frame)
+        directory = frame.locator("#hzp-players-pane")
+        expect(directory).to_be_visible(timeout=20000)
+        expect(frame.locator(".hzp-player-row")).to_have_count(7)
+        player = frame.get_by_role("button", name=f"Pokaż profil zawodnika: {ATHLETE}")
+        tap_or_click(player, mobile)
+        expect(frame.locator(".hzp-spotlight-identity h2")).to_have_text(ATHLETE)
+        expect(frame.locator('#hzp-spotlight-body [data-hzp-market="MIN"] strong')).to_have_text("31,5")
+        expect(frame.locator(".hzp-spotlight-note")).to_contain_text("dane testowe")
+        expect(frame.locator(".hzp-player-avatar img")).to_have_count(0)
+        expect(frame.locator(".hzp-table-header")).to_contain_text("MIN")
+        expect(player).to_have_attribute("aria-pressed", "true")
+        assert frame.locator(".hzp-spotlight-secondary button").evaluate_all(
+            "tiles => tiles.map(tile => tile.dataset.hzpMarket)"
+        ) == ["PRA", "REB", "AST", "MIN", "FG3M", "FG3A"]
+        assert frame.evaluate("document.documentElement.scrollWidth === innerWidth")
+        nav = frame.locator("#hz-mobile-nav")
+        if mobile:
+            expect(nav).to_be_visible()
+            labels = nav.locator("small").all_text_contents()
+            assert labels == ["Centrum", "Props", "Mecze", "Symulacje", "Więcej"]
+            cta = frame.locator("#hzp-cta")
+            cta.scroll_into_view_if_needed()
+            assert frame.evaluate("window.scrollY") > 0
+            assert cta.bounding_box()["y"] < nav.bounding_box()["y"]
+            frame.evaluate("scrollTo(0,0)")
+            assert frame.evaluate("scrollY") == 0
+        else:
+            expect(nav).to_be_hidden()
+            left = frame.locator(".hzp-table-card").bounding_box()
+            right = frame.locator(".hzp-spotlight").bounding_box()
+            assert right["x"] > left["x"] + left["width"], (left, right)
+        page.screenshot(path=output / f"{size}-{role}-directory.png")
+        if mobile:
+            frame.locator(".hzp-spotlight-heading").evaluate("node => node.scrollIntoView({block:'start'})")
+            page.screenshot(path=output / f"{size}-{role}-spotlight.png")
+
+        dialog = frame.locator("#hzp-props-dialog")
+        for market in MARKETS:
+            tile = frame.locator(f'[data-hzp-market="{market}"]')
+            tap_or_click(tile, mobile)
+            expect(dialog).to_be_visible()
+            expect(dialog).to_contain_text(ATHLETE)
+            label = {"FG3M": "3PM", "FG3A": "3PA"}.get(market, market)
+            expect(frame.locator("#hzp-props-selection")).to_have_text(f"{ATHLETE} · {label}")
+            center = dialog.evaluate("""node => {
+                const r = node.getBoundingClientRect();
+                return [r.x + r.width/2 - innerWidth/2, r.y + r.height/2 - innerHeight/2];
+            }""")
+            assert max(map(abs, center)) <= 2, (size, center)
+            if market == "FG3A":
+                page.screenshot(path=output / f"{size}-{role}-dialog.png")
+            if market == "PTS":
+                page.keyboard.press("Escape")
+            elif market == "PRA":
+                tap_or_click(dialog.get_by_role("button", name="Zamknij"), mobile)
+            else:
+                tap_or_click(dialog.get_by_role("button", name="Anuluj"), mobile)
+            expect(dialog).to_be_hidden()
+            expect(tile).to_be_focused()
+            expect(directory).to_be_visible()
+
+        selected = "MIN" if role == "admin" else "FG3A"
+        tap_or_click(frame.locator(f'[data-hzp-market="{selected}"]'), mobile)
+        tap_or_click(dialog.get_by_role("button", name="Przejdź do Player Props"), mobile)
+        expect(frame.locator("#query")).to_have_value(ATHLETE)
+        expect(frame.locator("#market")).to_have_value(selected)
+        expect(frame.locator("#line")).to_have_value("")
+        expect(frame.locator("#side-group button.on")).to_have_count(0)
+        expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(0)
+        frame.locator("#query").press("Enter")
+        expect(frame.locator("#notice")).to_contain_text("Wybierz Over lub Under")
+        assert page.evaluate("!window.fixtureRequests.some(event => event?.type === 'search')")
+
+        line = "31.5" if role == "admin" else "3"
+        frame.locator("#line").fill(line)
+        tap_or_click(frame.locator('[data-side="OVER"]'), mobile)
+        tap_or_click(frame.locator("#search-btn"), mobile)
+        frame.wait_for_function(
+            """([id, market]) => window.fixturePayload?.player?.id === id &&
+                window.fixturePayload.player.market === market""",
+            arg=[PLAYER_ID, selected], timeout=20000,
+        )
+        query_event = page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search').at(-1)")
+        assert query_event["player_id"] == PLAYER_ID, query_event
+        expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(10)
+        expect(frame.locator("#hero-defense")).to_have_text("—")
+        tap_or_click(frame.locator('[data-venue="AWAY"]'), mobile)
+        expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(5 if role == "premium" else 6)
+        tap_or_click(frame.locator('[data-period="L5"]'), mobile)
+        expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(5)
+        page.screenshot(path=output / f"{size}-{role}-props.png")
+        assert not errors, errors
+    finally:
+        context.close()
+
+
+def check_role_change(browser, url):
+    context, _, frame, _ = open_app(browser, url, (1231, 691), "admin")
+    try:
+        nav_players(frame)
+        expect(frame.locator(".hzp-player-row")).to_have_count(7)
+        frame.locator('[data-hzp-market="PTS"]').click()
+        expect(frame.locator("#hzp-props-dialog")).to_be_visible()
+        send(frame, "fixture_role", role="free")
+        frame.wait_for_function("window.fixturePayload?.auth?.role === 'free'")
+        expect(frame.locator("#hzp-props-dialog")).to_be_hidden()
+        expect(frame.locator("#hzp-players-pane")).to_be_hidden()
+        expect(frame.locator(".hzp-player-row")).to_have_count(0)
+        assert frame.evaluate("window.fixturePayload.premium_player_catalog === null")
+        assert frame.evaluate("window.fixturePayload.premium_player_averages === null")
+    finally:
+        context.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--browser", choices=("chromium", "webkit"), default="chromium")
+    parser.add_argument("--output", type=Path, default=Path("test-results/v12-players"))
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    with fixture_server(args.output) as url, sync_playwright() as pw:
+        browser = getattr(pw, args.browser).launch()
+        check_access(browser, url)
+        for viewport in DESKTOP + MOBILE:
+            check_player_view(browser, url, viewport, args.output)
+            print(f"{args.browser}: {viewport[0]}x{viewport[1]} passed", flush=True)
+        check_player_view(browser, url, DESKTOP[0], args.output, role="admin")
+        check_role_change(browser, url)
+        browser.close()
+    print(f"{args.browser}: Spotlight, 3PA/MIN, authorisation and session transition passed.")
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()

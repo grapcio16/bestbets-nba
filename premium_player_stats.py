@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 
 from core import norm_name, normalize_logs
@@ -33,7 +34,8 @@ def load_verified_player_history(player_id: str, name: str, team: str, season: s
         logs, metadata = gamelog_fetch(player_id, name, team, season)
         result = build_player_averages(logs, metadata)
         if player_id in result["id_rows"]:
-            return result
+            return {**result, "rows": {norm_name(name): result["id_rows"][player_id]},
+                    "id_rows": {player_id: result["id_rows"][player_id]}}
         raise ValueError("Brak zweryfikowanego sezonowego występu zawodnika")
     except Exception as primary_error:
         # A missing ESPN athlete history is common during outages or just after
@@ -100,9 +102,7 @@ def build_player_averages(raw: pd.DataFrame, metadata: dict | None = None) -> di
         return result
 
     logs = normalize_logs(raw)
-    logs = logs[(logs["MIN"] > 0) & (logs["PTS"].notna()) &
-                (logs["REB"].notna()) & (logs["AST"].notna()) &
-                (logs[["PTS", "REB", "AST"]] >= 0).all(axis=1)].copy()
+    logs = logs[logs["MIN"] > 0].copy()
     if logs.empty:
         result["error"] = "Źródło nie zwróciło poprawnych rozegranych spotkań."
         return result
@@ -129,17 +129,23 @@ def build_player_averages(raw: pd.DataFrame, metadata: dict | None = None) -> di
         games = games.sort_values("GAME_DATE")
         latest = games.iloc[-1]
         name_key = str(latest["_name_key"])
-        made = games["FG3M"]
-        attempts = games["FG3A"]
+        made = games["FG3M"].where(np.isfinite(games["FG3M"]))
+        attempts = games["FG3A"].where(np.isfinite(games["FG3A"]))
         consistent = made.isna() | attempts.isna() | (made <= attempts)
         valid_made = games[(made.notna()) & (made >= 0) & consistent]
         valid_attempts = games[(attempts.notna()) & (attempts >= 0) & consistent]
         valid_pct = games[(attempts.notna()) & (attempts >= 0) &
                           (made.notna()) & (made >= 0) & (made <= attempts)]
-        metrics = {
-            "pts": round(float(games["PTS"].mean()), 1),
-            "reb": round(float(games["REB"].mean()), 1),
-            "ast": round(float(games["AST"].mean()), 1),
+        observed = games[["PTS", "REB", "AST"]]
+        observed = observed.where((observed >= 0) & np.isfinite(observed))
+        observed = observed.assign(PRA=observed.sum(axis=1, min_count=3), MIN=games["MIN"])
+        metrics = {}
+        for stat in observed:
+            values = observed[stat].dropna()
+            field = stat.lower()
+            metrics[field] = round(float(values.mean()), 1) if len(values) else None
+            metrics[field + "_games"] = int(len(values))
+        metrics.update({
             "three_pm": round(float(valid_made["FG3M"].mean()), 1) if not valid_made.empty else None,
             "three_pa": round(float(valid_attempts["FG3A"].mean()), 1) if not valid_attempts.empty else None,
             "three_pct": None,
@@ -149,7 +155,7 @@ def build_player_averages(raw: pd.DataFrame, metadata: dict | None = None) -> di
             "three_pct_games": int(len(valid_pct)),
             "last_game": latest["GAME_DATE"].strftime("%Y-%m-%d"),
             "last_team": str(latest["TEAM_ABBREVIATION"] or "")[:5],
-        }
+        })
         total_attempts = float(valid_pct["FG3A"].sum())
         if math.isfinite(total_attempts) and total_attempts > 0:
             metrics["three_pct"] = round(

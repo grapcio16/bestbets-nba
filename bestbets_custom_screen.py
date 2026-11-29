@@ -321,14 +321,14 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 
 
 
-def _research(query: str) -> dict:
+def _research(query: str, *, selected_player: dict | None = None) -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
     from mvp_app import get_logs, get_schedule
     from mvp_prop_ui import _match_proposals, _run_research
     from prop_search import parse_prop_batch
     from screenshot_ui import _safe_catalog
-    from season_props import clean_player_season
+    from season_props import PROPS_MARKETS, clean_player_season
     from team_logos import logo_data_uri
     from teams import TEAM_FULL
 
@@ -340,7 +340,13 @@ def _research(query: str) -> dict:
     catalog, coverage = _safe_catalog(0)
     if catalog is None or catalog.empty:
         raise ValueError("Nie udało się pobrać aktualnego katalogu zawodników NBA.")
+    if selected_player is not None:
+        if norm_name(parsed[0]["name_input"]) != norm_name(selected_player["name"]):
+            raise ValueError("Wyszukiwany zawodnik nie zgadza się z wybranym profilem.")
+        catalog = catalog[catalog["PLAYER_ID"].astype(str) == selected_player["id"]]
     proposals = _match_proposals(parsed, catalog)
+    if selected_player is not None:
+        proposals["_verified_player_id"] = selected_player["id"]
     if proposals.empty:
         raise ValueError("Nie znaleziono zawodnika.")
     quality = _plain(proposals.iloc[0].get("Dopasowanie"))
@@ -369,6 +375,8 @@ def _research(query: str) -> dict:
     name = _plain(row.get("Zawodnik"))
     team = _plain(row.get("Drużyna"))
     player_id = _plain(row.get("_espn_id"))
+    if selected_player is not None and player_id != selected_player["id"]:
+        raise ValueError("Nie udało się potwierdzić wybranego profilu zawodnika.")
     raw = histories.get(norm_name(name))
     event = fixtures.get(team)
     asof = (
@@ -392,13 +400,15 @@ def _research(query: str) -> dict:
             "REB": _number(match.get("REB")),
             "AST": _number(match.get("AST")),
             "FG3M": _number(match.get("FG3M")),
+            "FG3A": _number(match.get("FG3A")),
+            "MIN": _number(match.get("MIN")),
             "PRA": _number(match.get("PRA")),
         })
     if not records:
         raise ValueError("Źródło nie zwróciło użytecznych wyników meczów.")
     market = _plain(row.get("Rynek")) or "PTS"
-    if market not in ("PTS", "REB", "AST", "FG3M", "PRA"):
-        market = "PTS"
+    if market not in PROPS_MARKETS:
+        raise ValueError("Nieobsługiwany rynek zawodnika.")
     line = _number(row.get("Linia"))
     if line is None or line < 0 or line > 150:
         raise ValueError("Niepoprawna linia w analizowanym zdarzeniu.")
@@ -424,7 +434,8 @@ def _research(query: str) -> dict:
             start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
     defense = _number(row.get("Obrona: stracone pkt/mecz"))
     defense_recent = _number(row.get("Obrona: L10 stracone"))
-    return {
+    result = {
+        "id": player_id,
         "name": name,
         "team": team,
         "position": _plain(row.get("Pozycja")),
@@ -443,6 +454,16 @@ def _research(query: str) -> dict:
         "source": _plain(row.get("Źródło statystyk")) or "NBA / ESPN",
         "notices": [str(x)[:150] for x in notices[:3]] if notices else [],
     }
+
+    if not premium_entitled():
+        # A verified quota can grant this one analysis. Keep other market
+        # histories on the server, independent of which quota store issued it.
+        result["analysis_scope"] = "single"
+        result["games"] = [
+            {key: game[key] for key in ("date", "matchup", "venue", market)}
+            for game in records
+        ]
+    return result
 
 
 def main() -> None:
@@ -542,7 +563,14 @@ def main() -> None:
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
         }
     has_premium = premium_entitled()
-    is_admin = current_role() == "admin"
+    role = current_role()
+    is_admin = role == "admin"
+    directory_scope = (principal, role)
+    if st.session_state.get("bb10_directory_scope") != directory_scope:
+        for key in ("bb10_premium_player_catalog", "bb10_premium_player_catalog_at",
+                    "bb10_premium_player_catalog_force_at", "bb10_premium_player_averages"):
+            st.session_state.pop(key, None)
+        st.session_state["bb10_directory_scope"] = directory_scope
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
             observe(st.session_state,"home")
@@ -564,6 +592,9 @@ def main() -> None:
         "error": st.session_state["bb10_payload"].get("error", ""),
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
+        "premium_player_catalog": (
+            st.session_state.get("bb10_premium_player_catalog") if has_premium else None
+        ),
         # No premium averages in guest or free browser payloads.
         "premium_player_averages": (
             st.session_state.get("bb10_premium_player_averages") if has_premium else None
@@ -679,7 +710,7 @@ def main() -> None:
             return
         from premium_player_stats import verified_roster_targets
         targets = verified_roster_targets(
-            event.get("player_ids"), st.session_state.get("bb10_player_catalog"))
+            event.get("player_ids"), st.session_state.get("bb10_premium_player_catalog"))
         if not targets:
             return
         current = st.session_state.get("bb10_premium_player_averages") or {}
@@ -1006,28 +1037,35 @@ def main() -> None:
             }
         st.rerun()
         return
-    if event.get("type") == "player_catalog":
+    if event.get("type") in ("player_catalog", "premium_player_catalog"):
+        directory = event["type"] == "premium_player_catalog"
+        if directory and not premium_entitled():
+            return
+        catalog_key = "bb10_premium_player_catalog" if directory else "bb10_player_catalog"
+        last_key = catalog_key + "_at"
+        force_key = catalog_key + "_force_at"
         # Do not delay first-paint Centrum: fetch full 30-team player index
         # only after explicit interaction with the picker.
-        last = st.session_state.get("bb10_player_catalog_at", 0.0)
+        last = st.session_state.get(last_key, 0.0)
         force = event.get("force") is True
-        last_force = st.session_state.get("bb10_player_catalog_force_at", 0.0)
+        last_force = st.session_state.get(force_key, 0.0)
         allowed_force = force and (not last_force or time.monotonic()-last_force >= 180)
-        if (allowed_force or "bb10_player_catalog" not in st.session_state
+        if (allowed_force or catalog_key not in st.session_state
                 or time.monotonic()-last >= 3600):
             try:
-                st.session_state["bb10_player_catalog"] = _cached_centre_player_catalog(
+                st.session_state[catalog_key] = _cached_centre_player_catalog(
                     force_refresh=allowed_force)
             except Exception:
-                st.session_state["bb10_player_catalog"] = {
+                st.session_state[catalog_key] = {
                     "players": [],
                     "coverage": {"missing_teams": list(TEAM_FULL)},
                     "error": "Nie udało się pobrać pełnej listy ESPN. Spróbuj ponownie.",
                 }
-            st.session_state["bb10_player_catalog_at"] = time.monotonic()
+            st.session_state[last_key] = time.monotonic()
             if allowed_force:
-                st.session_state["bb10_player_catalog_force_at"] = time.monotonic()
-                st.session_state.pop("bb10_premium_player_averages", None)
+                st.session_state[force_key] = time.monotonic()
+                if directory:
+                    st.session_state.pop("bb10_premium_player_averages", None)
         st.rerun()
         return
     if event.get("type") == "schedule_game_details":
@@ -1132,7 +1170,19 @@ def main() -> None:
         st.session_state["bb10_payload"] = {"player": None, "error": "Wpisz zdarzenie do wyszukania."}
     else:
         try:
-            athlete = measured("props", _research, query)
+            selected_id = event.get("player_id")
+            if selected_id is None:
+                athlete = measured("props", _research, query)
+            else:
+                from premium_player_stats import verified_roster_targets
+
+                if not isinstance(selected_id, str):
+                    raise ValueError("Nieprawidłowy wybór zawodnika.")
+                targets = verified_roster_targets(
+                    [selected_id], st.session_state.get("bb10_premium_player_catalog"), limit=1)
+                if not premium_entitled() or not targets:
+                    raise ValueError("Otwórz ponownie zweryfikowany profil zawodnika.")
+                athlete = measured("props", _research, query, selected_player=targets[0])
             st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
         except (ValueError, KeyError, RuntimeError, TypeError, IndexError) as exc:
             st.session_state["bb10_payload"] = {"player": None, "error": str(exc)[:280]}
