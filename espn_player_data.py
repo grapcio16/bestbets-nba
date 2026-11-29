@@ -11,7 +11,7 @@ import pandas as pd
 
 ESPN_SUMMARY='https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary'
 ESPN_GAMELOG='https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/{athlete_id}/gamelog'
-ALIASES={'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP','PHO':'PHX','WSH':'WAS','BRK':'BKN'}
+ALIASES={'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP','UTAH':'UTA','UT':'UTA','PHO':'PHX','WSH':'WAS','BRK':'BKN'}
 
 # A selected Premium game can start fetching real final boxscores while its
 # independent 5,000-run team simulation is being calculated. Only in-flight
