@@ -110,6 +110,12 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(result["missing_actual_players"],0)
         self.assertIsNone(result["models"][VERSION]["interval_80_coverage"]["PTS"])
         self.assertIsNotNone(result["models"][MODEL]["interval_80_coverage"]["PTS"])
+        self.assertEqual(result["models"][VERSION]["interval_80_n"]["PTS"],0)
+        self.assertEqual(result["models"][MODEL]["interval_80_n"]["PTS"],20)
+        for model in (VERSION,MODEL):
+            minutes=result["models"][model]["minutes_by_observed_appearance"]
+            self.assertEqual(minutes["dnp"],{"n":1,"mae":0.,"bias":0.})
+            self.assertEqual(minutes["played"]["n"],19)
 
     def test_missing_actual_not_zero_and_future_observation_excluded(self):
         _,records,actuals=forecast_pair()
@@ -118,6 +124,8 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(result["paired_players"],19)
         self.assertEqual(result["missing_actual_players"],1)
         self.assertEqual(result["dnp"],0)
+        self.assertEqual(result["models"][MODEL]["minutes_by_observed_appearance"]["dnp"],
+                         {"n":0,"mae":None,"bias":None})
         result=evaluate_paired(forecasts=records,actuals=actuals,models=[VERSION,MODEL],asof=TIP+pd.Timedelta(hours=4))
         self.assertEqual(result["paired_players"],0)
 

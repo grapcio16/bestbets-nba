@@ -99,6 +99,10 @@ commercial rights are still outstanding. No writes to the production tracker.
   reports MAE, signed bias, empirical interval coverage and missingness,
   counts actual explicit DNP separately, and excludes multiple scenarios
   instead of selecting one after the result.
+- Minute-error diagnostics report MAE and signed bias for the same paired
+  players by verified appearance and explicit DNP. Interval coverage includes
+  its denominator for each market. Appearance groups describe outcomes after
+  settlement and are unavailable as pregame features.
 - Still required: real-source fixture/roster/report ingestion and identity
   crosswalk, licensed data verification, actual chronological calibration
   and all-roster coverage, matchup and position-aware rotation, joint team

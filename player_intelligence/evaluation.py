@@ -78,6 +78,7 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
     errors={m:{k:[] for k in METRICS} for m in models}
     intervals={m:{k:[] for k in METRICS} for m in models}
     bias={m:{k:[] for k in METRICS} for m in models}
+    minute_errors={m:{"played":[],"dnp":[]} for m in models}
     coverage={m:0 for m in models}
     missing_actual=unmatched_players=matched=played_count=dnp_count=0
     paired_team_games=0
@@ -144,6 +145,7 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
                     bias[m][k].append(err)
                     if band is not None:
                         intervals[m][k].append(band[0]<=truth[k]<=band[1])
+                minute_errors[m]["played" if played else "dnp"].append(stats["minutes"][0]-truth["minutes"])
             matched+=1
             played_count+=int(played)
             dnp_count+=int(not played)
@@ -159,6 +161,12 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
             "models":{m:{"candidate_player_rows":coverage[m],
                          "mae":{k:avg(errors[m][k]) for k in METRICS},
                          "bias":{k:avg(bias[m][k]) for k in METRICS},
-                         "interval_80_coverage":{k:avg(intervals[m][k]) for k in METRICS}}
+                         "interval_80_coverage":{k:avg(intervals[m][k]) for k in METRICS},
+                         "interval_80_n":{k:len(intervals[m][k]) for k in METRICS},
+                         "minutes_by_observed_appearance":{
+                             group:{"n":len(values), "mae":avg([abs(v) for v in values]),
+                                    "bias":avg(values)}
+                             for group,values in minute_errors[m].items()
+                         }}
                       for m in models},
             "limitations":"One predeclared scenario per team-game; not causal, not a deployment gate or an availability probability score."}
