@@ -75,6 +75,25 @@ class ScorecardTest(unittest.TestCase):
         result = evaluate_records([v8()], [v7(away_score=116)])
         self.assertEqual(result["common_game_comparisons"], [])
 
+    def test_v803_pair_uses_same_fixture_and_only_settled_results_at_cutoff(self):
+        base = "v8_possessions_shadow_v02"
+        candidate = "v8_possessions_shadow_v03"
+        rows = [
+            v8(model=base),
+            v8(model=candidate, start_utc="2026-11-25T17:00:00-05:00", mean_home=125, mean_away=118),
+            v8(model=base, game_id="401909318"),
+            v8(model=candidate, game_id="401909318", start_utc="2026-11-25T23:00:00Z"),
+            v8(model=base, game_id="401909319"),
+            v8(model=candidate, game_id="401909319", settled_at="2026-11-26T06:00:00Z"),
+        ]
+        report = evaluate_records(rows, [], asof="2026-11-26T05:00:00Z")
+        pair, = report["common_game_comparisons"]
+        self.assertEqual(pair["same_game_n"], 1)
+        self.assertEqual(pair["left_metrics"]["n"], pair["right_metrics"]["n"])
+        self.assertEqual(pair["left_metrics"]["total_points_mae"], 3.0)
+        self.assertEqual(pair["right_metrics"]["total_points_mae"], 0.0)
+        self.assertEqual(report["v8_pregame_rows_without_valid_settlement"], 1)
+
     def test_no_retroactive_or_close_to_tipoff_predictions(self):
         late = v8(issued_at="2026-11-25T21:55:00Z")
         hindsight = v8(issued_at="2026-11-26T00:05:00Z")

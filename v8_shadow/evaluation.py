@@ -30,7 +30,7 @@ def _number(value):
         return None
 
 
-def _validated(row, source):
+def _validated(row, source, asof):
     """Reject retrospective, incomplete, contradictory and tied NBA finals."""
     start = _timestamp(row.get("start_utc"))
     issued = _timestamp(row.get(
@@ -39,7 +39,8 @@ def _validated(row, source):
         "settled_at" if source == "v8" else "settled_at_utc"))
     if (start is None or issued is None or settlement is None
             or issued >= start - pd.Timedelta(minutes=15)
-            or settlement < start):
+            or settlement < start
+            or (asof is not None and settlement > asof)):
         return None
     if source == "v8":
         actual_h, actual_a = _number(row.get("actual_home")), _number(row.get("actual_away"))
@@ -73,6 +74,7 @@ def _validated(row, source):
         "scenario_home": scenario_h, "scenario_away": scenario_a,
         "report": report if isinstance(report, dict) else {},
         "training_examples": row.get("training_examples") if source == "v8" else None,
+        "start_utc": start.isoformat(),
         "issued_at": issued.isoformat(),
     }
 
@@ -118,11 +120,11 @@ def _metrics(records):
     return result
 
 
-def _dedupe(rows, kind):
+def _dedupe(rows, kind, asof):
     records = {}
     invalid = 0
     for row in rows:
-        valid = _validated(row, kind)
+        valid = _validated(row, kind, asof)
         if valid is None:
             invalid += 1
             continue
@@ -135,17 +137,21 @@ def _dedupe(rows, kind):
 
 def _compatible(a, b):
     return (a["game_id"] == b["game_id"] and
+            a["start_utc"] == b["start_utc"] and
             a["home"] == b["home"] and a["away"] == b["away"] and
             a["actual_home"] == b["actual_home"] and
             a["actual_away"] == b["actual_away"])
 
 
-def evaluate_records(v8_rows, v7_rows):
+def evaluate_records(v8_rows, v7_rows, *, asof=None):
     """Fair model comparisons use exactly matching, settled, pregame IDs."""
+    cutoff = _timestamp(asof) if asof is not None else None
+    if asof is not None and cutoff is None:
+        raise ValueError("invalid scorecard cutoff")
     v8_all = list(v8_rows)
     v7_all = list(v7_rows)
-    v8, bad_v8 = _dedupe(v8_all, "v8")
-    v7, bad_v7 = _dedupe(v7_all, "v7")
+    v8, bad_v8 = _dedupe(v8_all, "v8", cutoff)
+    v7, bad_v7 = _dedupe(v7_all, "v7", cutoff)
     v8_models = sorted({r["model_id"] for r in v8.values()})
     v7_models = sorted({r["model_id"] for r in v7.values()})
     recorded = Counter(str(r.get("model_id")) for r in v8_all)
@@ -226,7 +232,7 @@ def read_report(database_url, season):
                      ORDER BY model_id,game_id""", (season,))
             v7_cols = [c.name for c in cur.description]
             v7_rows = [dict(zip(v7_cols, r)) for r in cur.fetchall()]
-    result = evaluate_records(v8_rows, v7_rows)
+    result = evaluate_records(v8_rows, v7_rows, asof=pd.Timestamp.now(tz="UTC"))
     result["season"] = season
     result["data_source"] = "append-only pregame V8 + pregame V7 Neon archives"
     return result
