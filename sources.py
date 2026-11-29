@@ -77,6 +77,11 @@ def read_cache(key,ttl_seconds=3600):
         return cached['payload'], {'timestamp':at.isoformat(),'age_min':round(age/60,1),'stale':age>ttl_seconds}
     except (ValueError,KeyError,TypeError,OSError):return None,None
 
+def failure_backoff_active(key, ttl_seconds):
+    """Suppress retries only while the cached provider failure is fresh."""
+    failure, meta = read_cache(key, ttl_seconds)
+    return failure is not None and meta is not None and not meta['stale']
+
 def http_json(url,params=None,timeout=16):
     # A session per worker thread permits ESPN keep-alive reuse across multiple
     # scoreboard dates/roster teams without sharing mutable Session state.
@@ -114,8 +119,7 @@ def nba_stats(module, cls, kwargs, cache_key, ttl_seconds=4*3600, refresh=False)
     if cache is not None and not refresh and not meta['stale']:
         return pd.DataFrame(cache), {'source':'cache',**meta}
     # Avoid a 25-second timeout on every rerun when stats.nba.com blocks cloud IPs.
-    failure,_=read_cache('nba-failure-'+cache_key,20*60)
-    if failure is not None and not refresh:
+    if not refresh and failure_backoff_active('nba-failure-'+cache_key,20*60):
         if cache is not None:
             return pd.DataFrame(cache),{'source':'stale cache','warning':'NBA Stats chwilowo niedostępne',**meta,'stale':True}
         raise RuntimeError('NBA Stats tymczasowo niedostępne z hostingu; ponowna próba po 20 minutach.')
@@ -147,8 +151,7 @@ def game_logs(season,refresh=False):
         return partial_cdn_logs(season,max_new_games=10)
     except Exception as exc:
         failures.append('NBA CDN: '+str(exc)[:160])
-    failed,_=read_cache('espn-sample-failed-'+season,10*60)
-    if failed is not None and not refresh:
+    if not refresh and failure_backoff_active('espn-sample-failed-'+season,10*60):
         raise RuntimeError('Historia zawodników chwilowo niedostępna (NBA Stats / NBA CDN / ESPN). Kolejna automatyczna próba za 10 minut.')
     try:
         from espn_player_data import recent_espn_logs
