@@ -1,15 +1,18 @@
 """One completed Player Props request per verified Free account and Warsaw day."""
 
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from hashlib import sha256
 import hmac
 import logging
 import os
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 
 LOGGER = logging.getLogger(__name__)
+WARSAW = ZoneInfo("Europe/Warsaw")
 
 
 class DailyPropsUsed(Exception):
@@ -18,6 +21,25 @@ class DailyPropsUsed(Exception):
 
 class DailyPropsUnavailable(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class DailyPropsReceipt:
+    analysis: object
+    day: date
+
+
+def warsaw_quota_day():
+    return datetime.now(WARSAW).date()
+
+
+def scope_daily_props_result(result):
+    market = result["market"]
+    keys = ("date", "matchup", "venue", market)
+    games = [{key: game.get(key) for key in keys} for game in result["games"]]
+    if not any(game[market] is not None for game in games):
+        raise ValueError("Brak potwierdzonych występów dla wybranego rynku.")
+    return {**result, "games": games, "analysis_scope": "single"}
 
 
 @dataclass(frozen=True)
@@ -35,6 +57,9 @@ class DailyPropsQuota:
             raise DailyPropsUnavailable from None
 
     def run(self, principal, analyse, query):
+        return self.run_with_receipt(principal, analyse, query).analysis
+
+    def run_with_receipt(self, principal, analyse, query):
         if not principal or principal == "guest":
             raise DailyPropsUnavailable
         account_id = hmac.new(self.secret, principal.encode(), sha256).hexdigest()
@@ -80,13 +105,14 @@ class DailyPropsQuota:
             UPDATE public.hz_props_free_daily SET completed = true
             WHERE account_id = %s AND token = %s AND NOT completed
               AND expires_at > CURRENT_TIMESTAMP
-            RETURNING token
+              AND quota_day = (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Warsaw')::date
+            RETURNING quota_day
             """,
             (account_id, token),
         )
         if confirmed is None:
             raise DailyPropsUnavailable
-        return result
+        return DailyPropsReceipt(result, confirmed[0])
 
 
 def configured_daily_quota():

@@ -23,7 +23,8 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          scenario_for_entitled_user,
                                          player_minutes_scenario_for_entitled_user,
                                          backtest_for_entitled_user)
-from props_daily_quota import DailyPropsUnavailable, DailyPropsUsed, configured_daily_quota
+from props_daily_quota import (DailyPropsUnavailable, DailyPropsUsed, configured_daily_quota,
+                               scope_daily_props_result, warsaw_quota_day)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
 from checkout_links import validated_checkout_url, is_test_checkout_url
@@ -551,7 +552,9 @@ def main() -> None:
             observe(st.session_state,"home")
         observe_account(st.session_state,principal)
     props_data = st.session_state["bb10_payload"]
-    show_props = has_premium or (daily_quota is not None and props_data.get("daily_free") is True)
+    show_props = has_premium or (
+        daily_quota is not None and props_data.get("daily_free_day") == warsaw_quota_day()
+    )
     if not show_props and props_data.get("player") is not None:
         # Also discard paid output if an unchanged account loses entitlement.
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
@@ -1129,6 +1132,10 @@ def main() -> None:
         }
         st.rerun()
         return
+    if not has_premium and event.get("player_id") is not None:
+        st.session_state["bb10_payload"]["error"] = "Wpisz zdarzenie bezpośrednio w Player Props."
+        st.rerun()
+        return
     query = _plain(event.get("query"))
     if len(query) > 280:
         st.session_state["bb10_payload"] = {"player": None, "error": "Zapytanie jest za długie."}
@@ -1137,11 +1144,15 @@ def main() -> None:
     else:
         try:
             def analyse(value):
-                return measured("props", _research, value)
-            athlete = analyse(query) if has_premium else daily_quota.run(principal, analyse, query)
-            st.session_state["bb10_payload"] = {
-                "player": athlete, "error": "", "daily_free": not has_premium,
-            }
+                result = measured("props", _research, value)
+                return result if has_premium else scope_daily_props_result(result)
+            if has_premium:
+                st.session_state["bb10_payload"] = {"player": analyse(query), "error": ""}
+            else:
+                receipt = daily_quota.run_with_receipt(principal, analyse, query)
+                st.session_state["bb10_payload"] = {
+                    "player": receipt.analysis, "error": "", "daily_free_day": receipt.day,
+                }
         except DailyPropsUsed:
             st.session_state["bb10_payload"]["error"] = (
                 "Dzisiejsza darmowa analiza została już wykorzystana lub jest w toku. "
