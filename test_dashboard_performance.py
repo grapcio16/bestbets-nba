@@ -18,6 +18,62 @@ from roster_data import ESPN_TEAM_IDS
 
 
 class DashboardPerformanceTest(unittest.TestCase):
+    def test_simultaneous_nba_stats_requests_share_refresh_or_failure(self):
+        previous = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
+        stats = pd.DataFrame([{"PTS": 22}])
+        for unavailable in (False, True):
+            with self.subTest(unavailable=unavailable), tempfile.TemporaryDirectory() as tmp, \
+                 mock.patch.object(sources, "CACHE", Path(tmp)), \
+                 mock.patch.object(sources, "now_utc", return_value=previous) as clock, \
+                 mock.patch.object(sources, "import_module") as module:
+                sources.store_cache("stats", [{"PTS": 18}])
+                clock.return_value = previous + timedelta(hours=6)
+                start = Barrier(8)
+
+                def load_stats(**_kwargs):
+                    time.sleep(0.04)
+                    if unavailable:
+                        raise TimeoutError("Test provider unavailable")
+                    return mock.Mock(get_data_frames=mock.Mock(return_value=[stats]))
+
+                def get(_):
+                    start.wait(timeout=5)
+                    return sources.nba_stats("stats", "Stats", {}, "stats")
+
+                endpoint = module.return_value.Stats
+                endpoint.side_effect = load_stats
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    results = list(pool.map(get, range(8)))
+
+                endpoint.assert_called_once_with(timeout=7)
+                expected_points = 18 if unavailable else 22
+                self.assertTrue(all(frame.iloc[0]["PTS"] == expected_points for frame, _ in results))
+                self.assertTrue(all(meta["stale"] is unavailable for _, meta in results))
+                if unavailable:
+                    self.assertTrue(all(meta["source"] == "stale cache" for _, meta in results))
+                else:
+                    self.assertCountEqual([meta["source"] for _, meta in results], ["NBA Stats"] + ["cache"] * 7)
+                sources.nba_stats("stats", "Stats", {}, "stats", refresh=True)
+                self.assertEqual(endpoint.call_count, 2)
+
+    def test_cache_replacement_keeps_previous_entry_until_publish(self):
+        replace = Path.replace
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sources, "CACHE", Path(tmp)):
+            sources.store_cache("stats", {"PTS": 18})
+
+            def verify_staged(staged, target):
+                self.assertEqual(sources.read_cache("stats")[0], {"PTS": 18})
+                self.assertEqual(json.loads(staged.read_text())["payload"], {"PTS": 22})
+                return replace(staged, target)
+
+            with mock.patch.object(Path, "replace", autospec=True, side_effect=verify_staged) as publish:
+                sources.store_cache("stats", {"PTS": 22})
+                publish.assert_called_once()
+            with mock.patch.object(Path, "replace", side_effect=OSError("Test write failure")):
+                sources.store_cache("stats", {"PTS": 25})
+            self.assertEqual(sources.read_cache("stats")[0], {"PTS": 22})
+            self.assertEqual(list(Path(tmp).iterdir()), [sources.cache_file("stats")])
+
     def test_provider_retries_after_failure_backoff_expires(self):
         import espn_player_data
 
