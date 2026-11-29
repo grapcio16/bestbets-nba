@@ -1,0 +1,97 @@
+name: V12 mobile shell comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'bestbets_reference_frontend/mobile.css'
+      - '.github/workflows/v12-mobile-shell-qa.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.head_ref == 'visual/v12-mobile-shell-nav'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.1
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Compare actual frontend in both revisions
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          mkdir -p evidence
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/hz-http.log 2>&1 &
+          python - <<'PY'
+          import os, json, time
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          time.sleep(1)
+          results = []
+          failures = []
+          with sync_playwright() as p:
+              browser = getattr(p, os.environ['BROWSER']).launch()
+              for w,h in [(360,800),(390,844),(430,932),(768,1024),(844,390),(1231,691),(1672,941)]:
+                  pair = {}
+                  for revision in ('baseline','candidate'):
+                      ctx = browser.new_context(viewport={'width':w,'height':h}, has_touch=w<=844)
+                      page = ctx.new_page()
+                      page.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1:8765/') else route.abort())
+                      page.goto(f'http://127.0.0.1:8765/{revision}/bestbets_reference_frontend/index.html', wait_until='load')
+                      nav = page.locator('#hz-mobile-nav')
+                      visible = nav.is_visible()
+                      metrics = page.evaluate("""() => {
+                        const rect = e => {const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+                        return {premium:[...document.querySelectorAll('.hz-premium-cta,.hz-mobile-premium')].filter(e=>e.getClientRects().length).map(rect),
+                        nav:rect(document.querySelector('#hz-mobile-nav')),
+                        buttons:[...document.querySelectorAll('#hz-mobile-nav button')].map(e=>({label:e.textContent.trim(),...rect(e)})),
+                        overflow:document.documentElement.scrollWidth-innerWidth};
+                      }""")
+                      metrics['visible'] = visible
+                      page.screenshot(path=f'evidence/{revision}-{w}x{h}.png')
+                      if visible:
+                          trigger = page.locator('#hz-mobile-more-trigger')
+                          try:
+                              trigger.click(timeout=3000)
+                              metrics['more_visible'] = page.locator('#hz-mobile-more-panel').is_visible()
+                              page.screenshot(path=f'evidence/{revision}-{w}x{h}-more.png')
+                          except Exception as e:
+                              metrics['more_error'] = str(e)
+                      pair[revision] = metrics
+                      ctx.close()
+                  results.append({'width':w,'height':h,**pair})
+                  a,b = pair['baseline'],pair['candidate']
+                  if w>=1231 and (a['premium']!=b['premium'] or a['visible']!=b['visible']):
+                      failures.append(f'{w}: desktop geometry changed')
+                  if w<=767 or (w==844 and h==390):
+                      if not b['visible'] or any(x['w']<44 or x['h']<44 for x in b['buttons']):
+                          failures.append(f'{w}: navigation visibility or touch target')
+                      if not b.get('more_visible'):
+                          failures.append(f'{w}: more menu not visible')
+                  if b['overflow']>max(0,a['overflow']):
+                      failures.append(f'{w}: horizontal overflow increased')
+              browser.close()
+          Path('evidence/results.json').write_text(json.dumps({'results':results,'failures':failures},indent=2))
+          print(json.dumps({'results':results,'failures':failures},indent=2))
+          assert not failures, failures
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-mobile-shell-${{ matrix.browser }}
+          path: evidence/
