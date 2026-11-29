@@ -3,7 +3,7 @@ on:
   push:
     branches: [fix/centrum-next-game-on-empty-day]
   pull_request:
-    branches: [feature/data-intelligence-v1]
+    branches: [main, feature/data-intelligence-v1]
     paths:
       - 'bestbets_reference_frontend/**'
       - 'test_centrum_next_game_browser.py'

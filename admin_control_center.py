@@ -513,4 +513,3 @@ def render(*, dedicated=False):
                 st.error("Nieprawidłowa konfiguracja. Sprawdź wprowadzone wartości.")
         st.info("Zdalne sterowanie funkcjami, płatnościami i modelami nie jest aktywne.")
         return
-
