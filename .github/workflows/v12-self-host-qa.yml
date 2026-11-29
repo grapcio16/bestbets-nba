@@ -7,6 +7,8 @@ on:
       - 'compose.yaml'
       - 'deploy/self-host/**'
       - 'scripts/check_self_host.py'
+      - 'scripts/check_self_host_oidc.py'
+      - 'tests/self_host_oidc_*'
       - '.github/workflows/v12-self-host-qa.yml'
 permissions:
   contents: read
@@ -15,6 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      COMPOSE_FILE: compose.yaml:tests/self_host_oidc_compose.yaml
       COMPOSE_PROJECT_NAME: hoopzaro-self-host-qa
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +28,13 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install playwright==1.65.2
       - run: python -m playwright install --with-deps chromium
-      - run: docker compose up -d --build --wait
+      - name: Prepare the staging fixture outside the build and artifact directories
+        run: |
+          fixture_dir=$(mktemp -d "$RUNNER_TEMP/hoopzaro-oidc.XXXXXX")
+          python tests/self_host_oidc_app.py --write-secrets "$fixture_dir/secrets.toml" \
+            --app-url https://localhost:8443 --issuer http://oidc-fixture:8403
+          echo "HOOPZARO_SECRETS_FILE=$fixture_dir/secrets.toml" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait app proxy
       - name: Verify TLS, redirects and independent WebSocket sessions
         run: |
           mkdir -p evidence
@@ -64,6 +73,19 @@ jobs:
           jq -n --arg previous "$previous_image" --arg candidate "$candidate_image" \
             '{previous_image:$previous,candidate_image:$candidate,restored_image:$previous,proxy_reused:true,data_volume_verified:true}' \
             > evidence/rollback.json
+      - name: Verify signed OIDC sessions and Tracker over the HTTPS proxy
+        shell: bash
+        run: |
+          compose_files=(-f compose.yaml -f deploy/self-host/compose.auth.yaml -f tests/self_host_oidc_compose.yaml)
+          trap 'docker compose "${compose_files[@]}" down --volumes' EXIT
+          docker compose "${compose_files[@]}" up -d --no-build --wait oidc-fixture tracker-fixture
+          docker compose "${compose_files[@]}" run --rm --no-deps \
+            -e HOOPZARO_TEST_TRACKER_OWNER_URL=postgresql://postgres:fixture@tracker-fixture:5432/hoopzaro_host_fixture \
+            app python tests/self_host_oidc_app.py --seed-tracker
+          docker compose "${compose_files[@]}" up -d --no-deps --no-build --pull never --wait app
+          curl --silent --show-error --fail --retry 5 --retry-all-errors \
+            --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
+          python scripts/check_self_host_oidc.py --output evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -26,6 +26,8 @@ Dla zdalnego stagingu ustaw w kopii `.env.example` nazwę hosta oraz odpowiadaj�
 - Do testów Trackera wprowadź `TRACKER_DATABASE_URL` do osobnej bazy PostgreSQL lub izolowanej gałęzi Neon i użyj jej dotychczasowych uprawnień aplikacyjnych. Zweryfikuj odczyt prognoz, prognoz zawodników i statusu Trackera. Dotychczasowy harmonogram GitHub Actions zachowuje własne połączenie. Wolumen `app-data` zachowuje lokalny fallback SQLite na potrzeby lokalnego uruchomienia.
 - Jednorazowa kontrola łączności PostgreSQL jest niezależna od healthcheck procesu. Przed przeniesieniem ruchu potwierdź stan i świeżość zapisów na tym samym źródle, na którym działa obecny Tracker. Platforma uruchamia standardowy komponent Streamlit i tryb minimalnego toolbara, więc proxy nie wprowadza nakładek Community Cloud.
 
+Ten sam workflow używa lokalnego dostawcy OIDC z jednorazowymi kluczami oraz izolowanego PostgreSQL. Przechodzi przez callback Streamlit, zmianę konta Free na Admin, odświeżenie i wylogowanie. Potwierdza odczyt testowej prognozy Trackera przez rolę bazodanową z prawem odczytu i dostęp do podsumowania wyłącznie dla administratora. Zapisuje zrzuty ustawień i `oidc-session.json`. Akceptacja zewnętrznego stagingu obejmuje również testy z jego docelowym dostawcą OIDC i bazą Neon.
+
 ## Wydanie i rollback
 
 1. Zapisz SHA zweryfikowanego kodu, identyfikator bieżącego obrazu, użyte pliki Compose, publiczny URL i wersję schematu. Zachowaj działający obraz opisany SHA lub digestem do rollbacku.
