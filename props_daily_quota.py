@@ -27,9 +27,8 @@ class DailyPropsQuota:
 
     def _query(self, statement, parameters):
         try:
-            with psycopg.connect(
-                self.url, connect_timeout=4, options="-c statement_timeout=4000"
-            ) as conn:
+            with psycopg.connect(self.url, connect_timeout=4) as conn:
+                conn.execute("SET LOCAL statement_timeout = '4s'")
                 return conn.execute(statement, parameters).fetchone()
         except psycopg.Error as error:
             LOGGER.warning("Daily Props storage unavailable: %s", type(error).__name__)
