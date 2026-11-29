@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 
 from test_v8_shadow_engine import history
-from v8_shadow.engine import FINAL_RESULT_DELAY, _prepare_history, _time
+from v8_shadow.engine import FINAL_RESULT_DELAY, _ridge_fit, _time
 from v8_shadow.engine_v803 import (
-    VERSION, LEAD, _examples, _fit, _targets, _points,
+    VERSION, LEAD, _examples, _fit, _observed_history, _targets, _points,
     predict_v803, prepare_v803_predictor,
 )
 
@@ -15,7 +15,8 @@ from v8_shadow.engine_v803 import (
 class V803Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.games = history()
+        cls.games = [dict(game, collected_utc=_time(game["start_utc"]) + FINAL_RESULT_DELAY)
+                     for game in history()]
         cls.asof = _time(cls.games[-1]["start_utc"]) + pd.Timedelta(hours=10)
         cls.match = {"game_id": "401999999", "home": "T07", "away": "T02",
                      "start_utc": (cls.asof + pd.Timedelta(hours=5)).isoformat()}
@@ -28,6 +29,7 @@ class V803Tests(unittest.TestCase):
         result = predict_v803(self.games, self.match, self.asof, n=1000)
         self.assertEqual(result["status"], "shadow_only")
         self.assertEqual(result["model_id"], VERSION)
+        self.assertEqual(result["evidence_policy"], "observed_boxscore_cutoff")
         self.assertNotEqual(result["scenario_home"], result["scenario_away"])
         self.assertAlmostEqual(result["home_win_probability_pct"] + result["away_win_probability_pct"], 100, places=1)
         self.assertTrue(75 <= result["expected_possessions"] <= 125)
@@ -42,16 +44,44 @@ class V803Tests(unittest.TestCase):
         baseline = predict_v803(self.games, self.match, self.asof, n=1000)
         self.assertEqual(baseline, predict_v803(self.games, self.match, self.asof, n=1000))
         for hours in (-1, 1):
+            tip = self.asof + pd.Timedelta(hours=hours)
             injected = dict(self.games[-1], game_id="401999998",
-                start_utc=(self.asof + pd.Timedelta(hours=hours)).isoformat(),
+                start_utc=tip.isoformat(), collected_utc=tip + pd.Timedelta(hours=2),
                 home_score=180, away_score=65)
             self.assertEqual(baseline, predict_v803(self.games+[injected], self.match, self.asof, n=1000))
 
+    def test_late_boxes_enter_features_only_after_collection(self):
+        one, two, three = self.games[:3]
+        late = dict(one, collected_utc=two["collected_utc"])
+        history = _observed_history([late, two, three], self.asof)
+        with patch("v8_shadow.engine_v803._feature_row", return_value=None) as features:
+            _examples(history)
+        self.assertEqual(features.call_args_list[1].args[1], [])
+        self.assertEqual(features.call_args_list[2].args[1], [late, two])
+
+    def test_missing_invalid_and_future_collection_times_are_excluded(self):
+        baseline = _observed_history(self.games, self.asof)
+        extra = dict(self.games[-1], game_id="401999998")
+        for collected in (None, "invalid", "2026-11-01 12:00:00",
+                          self.asof + pd.Timedelta(seconds=1),
+                          _time(extra["start_utc"]) - pd.Timedelta(seconds=1)):
+            with self.subTest(collected=collected):
+                self.assertEqual(_observed_history(self.games + [dict(extra, collected_utc=collected)],
+                                                  self.asof), baseline)
+
     def test_holdout_training_labels_are_purged(self):
-        x, y, times = _examples(_prepare_history(self.games))
+        x, y, times = _examples(_observed_history(self.games, self.asof))
         _, _, report = _fit(x, y, times)
-        holdout_start = times[-report["holdout_n"]] - LEAD
-        self.assertLessEqual(times[report["holdout_fit_n"]-1] + FINAL_RESULT_DELAY, holdout_start)
+        holdout_start = times[-report["holdout_n"]][0] - LEAD
+        late_index = 3
+        times[late_index] = (times[late_index][0], holdout_start + pd.Timedelta(seconds=1))
+        fit_indices = [i for i, (_, available_at) in enumerate(times[:-report["holdout_n"]])
+                       if available_at <= holdout_start]
+        with patch("v8_shadow.engine_v803._ridge_fit", wraps=_ridge_fit) as fit:
+            _, _, purged = _fit(x, y, times)
+        self.assertEqual(purged["holdout_fit_n"], report["holdout_fit_n"] - 1)
+        np.testing.assert_array_equal(fit.call_args_list[0].args[0], x[fit_indices])
+        np.testing.assert_array_equal(fit.call_args_list[0].args[1], y[fit_indices])
         self.assertGreater(report["holdout_pace_mae"], 0)
 
     def test_shared_fit_and_rescheduled_fixture_exclude_its_own_history(self):

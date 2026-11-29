@@ -132,13 +132,14 @@ def store_boxes(url, rows):
 
 
 def read_boxes(url, season):
+    columns = (*COLUMNS, "collected_utc")
     with _connect(url) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT " + ",".join(COLUMNS) +
+            cur.execute("SELECT " + ",".join(columns) +
                         " FROM hoopzaro_v8_boxscores WHERE season=%s "
                         "ORDER BY start_utc, game_id", (season,))
             result = cur.fetchall()
-    return [dict(zip(COLUMNS, row)) for row in result]
+    return [dict(zip(columns, row)) for row in result]
 
 
 def save_forecasts(url, results, season):

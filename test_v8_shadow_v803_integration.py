@@ -61,6 +61,24 @@ class CollectorTests(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("HOOPZARO_V8_TEST_POSTGRES") ==
     "postgresql://v8qa:v8qa@localhost:5432/v8qa", "Requires disposable local PostgreSQL")
 class ArchiveTests(unittest.TestCase):
+    def test_boxscore_read_preserves_collection_clock(self):
+        from v8_shadow.storage import initialize, read_boxes, store_boxes
+
+        url = os.environ["HOOPZARO_V8_TEST_POSTGRES"]
+        initialize(url)
+        before = pd.Timestamp.now(tz="UTC")
+        row = {"game_id": "401999990", "season": "2026-27",
+               "start_utc": before - pd.Timedelta(days=2), "home": "T01", "away": "T02",
+               "home_score": 110, "away_score": 102, "source": "fixture"}
+        for side in ("home", "away"):
+            row.update({f"{side}_{stat}": value for stat, value in
+                        {"poss": 102.0, "fga": 90, "fta": 20, "oreb": 10, "tov": 13}.items()})
+        self.assertEqual(store_boxes(url, [row]), 1)
+        archived = next(box for box in read_boxes(url, row["season"]) if box["game_id"] == row["game_id"])
+        self.assertEqual(archived["start_utc"], row["start_utc"].floor("us"))
+        self.assertGreaterEqual(archived["collected_utc"], before.floor("us"))
+        self.assertLessEqual(archived["collected_utc"], pd.Timestamp.now(tz="UTC"))
+
     def test_append_only_versions_and_database_cutoff(self):
         import psycopg
         from v8_shadow.storage import initialize, save_forecasts, settle_forecasts

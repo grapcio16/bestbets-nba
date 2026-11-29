@@ -46,6 +46,13 @@ during archive insertion. The dedicated PostgreSQL CI job uses a disposable
 local service only. It verifies distinct version keys, immutable first
 forecasts, expired archive rejection, and rejection of premature settlement.
 
+V8.03 reads the recorded `collected_utc` from each archived boxscore. The
+effective result availability is the later of collection and the four-hour
+completion delay. This clock gates pregame features, labels fitted before
+the holdout, and the final forecast input. Missing or invalid collection
+times provide no evidence. Replaying old bulk imports can therefore yield
+insufficient evidence even when the number of recorded games is large.
+
 Initial isolated model QA: 41/41 tests passed on c64414d, including five
 V8.03 tests (GitHub Actions run 46027343028). Subsequent changes require
 fresh CI results. The opt-in flag remains OFF.

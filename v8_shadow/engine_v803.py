@@ -33,20 +33,33 @@ def _points(targets):
     return targets[..., 0, None] * targets[..., 1:] / 100
 
 
-def _examples(past):
-    features, targets, times = [], [], []
-    known, cursor = [], 0
-    for game in past:
+def _observed_history(games, cutoff):
+    history = []
+    for game in _prepare_history(games):
         tip = _time(game["start_utc"])
-        while (cursor < len(past) and
-               _time(past[cursor]["start_utc"]) + FINAL_RESULT_DELAY <= tip - LEAD):
-            known.append(past[cursor])
-            cursor += 1
+        try:
+            collected = pd.Timestamp(game.get("collected_utc"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if pd.isna(collected) or collected.tzinfo is None or collected < tip:
+            continue
+        available_at = max(tip + FINAL_RESULT_DELAY, collected.tz_convert("UTC"))
+        if available_at <= cutoff:
+            history.append((game, available_at))
+    return tuple(history)
+
+
+def _examples(history):
+    features, targets, times = [], [], []
+    for index, (game, available_at) in enumerate(history):
+        tip = _time(game["start_utc"])
+        feature_clock = tip - LEAD
+        known = [row for row, observed_at in history[:index] if observed_at <= feature_clock]
         row = _feature_row(game, known)
         if row is not None:
             features.append(_vector(row))
             targets.append(_targets(game))
-            times.append(tip)
+            times.append((tip, available_at))
     return np.asarray(features), np.asarray(targets), times
 
 
@@ -54,12 +67,14 @@ def _fit(x, y, times):
     holdout = max(MIN_HOLDOUT, int(len(x) * 0.24))
     if len(x) <= holdout:
         return None
-    # Purge labels from games not yet safely complete at first validation forecast.
-    boundary = times[-holdout] - LEAD
-    fit_n = sum(t + FINAL_RESULT_DELAY <= boundary for t in times[:-holdout])
+    # Delayed labels can be interleaved with labels collected on time.
+    boundary = times[-holdout][0] - LEAD
+    available_indices = [index for index, (_, observed_at) in enumerate(times[:-holdout])
+                         if observed_at <= boundary]
+    fit_n = len(available_indices)
     if fit_n < MIN_TRAIN:
         return None
-    early = _ridge_fit(x[:fit_n], y[:fit_n], alpha=ALPHA)
+    early = _ridge_fit(x[available_indices], y[available_indices], alpha=ALPHA)
     predicted = _predict(early, x[-holdout:])
     residuals = y[-holdout:] - predicted
     point_errors = _points(y[-holdout:]) - _points(predicted)
@@ -79,15 +94,15 @@ def _fit(x, y, times):
 def prepare_v803_predictor(games, asof):
     """Reuse a fit across fixtures sharing one verified history and cutoff."""
     cutoff = _time(asof)
-    history = tuple(dict(game) for game in _prepare_history(games)
-                    if _time(game["start_utc"]) + FINAL_RESULT_DELAY <= cutoff)
-    historical_ids = {str(game["game_id"]) for game in history}
+    history = _observed_history(games, cutoff)
+    historical_ids = {str(game["game_id"]) for game, _ in history}
 
     @lru_cache(maxsize=2)
     def fitted_history(excluded_game_id):
-        past = ([g for g in history if str(g["game_id"]) != excluded_game_id]
-                if excluded_game_id is not None else history)
-        x, y, times = _examples(past)
+        evidence = (tuple(row for row in history if str(row[0]["game_id"]) != excluded_game_id)
+                    if excluded_game_id is not None else history)
+        past = [game for game, _ in evidence]
+        x, y, times = _examples(evidence)
         return past, len(x), _fit(x, y, times)
 
     def predict(scheduled_game, n=5000):
@@ -138,6 +153,7 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
     quantiles = lambda v: [round(float(z), 1) for z in np.quantile(v, [.1, .5, .9])]
     return {
         "status": "shadow_only", "model_id": VERSION,
+        "evidence_policy": "observed_boxscore_cutoff",
         "game_id": str(scheduled_game["game_id"]),
         "start_utc": tip.isoformat(), "forecast_time_utc": cutoff.isoformat(),
         "home": str(scheduled_game["home"]), "away": str(scheduled_game["away"]),
