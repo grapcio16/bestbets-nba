@@ -33,6 +33,8 @@ Dla zdalnego stagingu ustaw w kopii `.env.example` nazwę hosta oraz odpowiadaj�
 3. Przy błędzie ustaw `HOOPZARO_IMAGE` na poprzedni, dostępny lokalnie obraz i wykonaj `docker compose up -d --no-build --pull never --wait`. Przywróć odpowiadającą wersję konfiguracji z kroku 1. Zachowaj wolumeny proxy, bazę i sekrety. Powtórz smoke, logowanie i odczyt Trackera. Użytkownicy mogą potrzebować ponownego połączenia WebSocket.
 4. Jeśli późniejsze wydanie zmieni schemat danych, używaj migracji zgodnych z poprzednim obrazem i ćwiczenia na gałęzi testowej. Przywracanie bazy wymaga osobnej decyzji i zachowania zapisów powstałych po migracji.
 
+Workflow `v12-self-host-qa` ćwiczy wymianę i przywrócenie obrazu na testowym Compose. Sprawdza identyfikator przywróconego obrazu, zachowanie pliku w wolumenie `app-data`, ten sam kontener proxy oraz HTTPS i nowe sesje WebSocket po rollbacku. Wyniki zapisuje w `rollback.json` i `rollback-timings.json`.
+
 ## Porównanie kosztów, 29 listopada 2026
 
 Wymagania Hoopzaro obejmują proces działający stale, połączenia WebSocket, HTTPS i wyjście do Neon oraz źródeł sportowych. Aplikacja korzysta z pandas, NumPy, wykresów i OCR. Rozmiar obrazu Docker nie określa zapotrzebowania na RAM. Punktem startowym jest 2 GB RAM na zarządzanym serwisie albo 4 GB na VPS, gdzie system i proxy współdzielą zasoby.

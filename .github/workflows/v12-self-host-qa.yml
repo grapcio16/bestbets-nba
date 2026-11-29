@@ -14,6 +14,8 @@ jobs:
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: hoopzaro-self-host-qa
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +34,36 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8180/_stcore/health)" = https://localhost:8443/_stcore/health
           set -o pipefail
           python scripts/check_self_host.py --ca evidence/staging-ca.crt --screenshot evidence/settings.png | tee evidence/timings.json
+      - name: Rehearse image rollback with the same proxy and data volume
+        shell: bash
+        run: |
+          previous_image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")
+          proxy_container=$(docker compose ps -q proxy)
+          docker image tag "$previous_image" hoopzaro:qa-previous
+          docker build --pull=false --tag hoopzaro:qa-candidate - <<'DOCKERFILE'
+          FROM hoopzaro:qa-previous
+          LABEL org.opencontainers.image.title="Hoopzaro rollback test candidate"
+          DOCKERFILE
+          candidate_image=$(docker image inspect --format '{{.Id}}' hoopzaro:qa-candidate)
+          test "$previous_image" != "$candidate_image"
+          docker compose exec -T app sh -c 'echo rollback-fixture > /app/data/.rollback-fixture'
+
+          verify_running_image() {
+            test "$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")" = "$1"
+            test "$(docker compose ps -q proxy)" = "$proxy_container"
+            test "$(docker compose exec -T app cat /app/data/.rollback-fixture)" = rollback-fixture
+            curl --silent --show-error --fail --retry 5 --retry-all-errors \
+              --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
+          }
+          HOOPZARO_IMAGE=hoopzaro:qa-candidate docker compose up -d --no-deps --no-build --pull never --wait app
+          verify_running_image "$candidate_image"
+          HOOPZARO_IMAGE=hoopzaro:qa-previous docker compose up -d --no-deps --no-build --pull never --wait app
+          verify_running_image "$previous_image"
+          python scripts/check_self_host.py --ca evidence/staging-ca.crt --samples 10 --workers 2 \
+            --screenshot evidence/restored-settings.png | tee evidence/rollback-timings.json
+          jq -n --arg previous "$previous_image" --arg candidate "$candidate_image" \
+            '{previous_image:$previous,candidate_image:$candidate,restored_image:$previous,proxy_reused:true,data_volume_verified:true}' \
+            > evidence/rollback.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
