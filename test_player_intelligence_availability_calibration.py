@@ -1,6 +1,8 @@
 import unittest
 import pandas as pd
-from player_intelligence.availability_calibration import calibrate_availability
+from player_intelligence.availability_calibration import (
+    calibrate_availability, evaluate_availability_calibration,
+)
 
 NOW=pd.Timestamp("2026-11-27T12:00:00Z")
 
@@ -38,6 +40,48 @@ class AvailabilityCalibrationTests(unittest.TestCase):
     def test_duplicate_not_counted_twice(self):
         with self.assertRaisesRegex(ValueError,"duplicate"):
             calibrate_availability(observations=[observation(0),observation(0)],asof=NOW)
+
+    def test_holdout_compares_same_players_using_only_settled_training(self):
+        split=NOW-pd.Timedelta(days=6)
+        training=[dict(observation(i), status="questionable", played=i%5==0)
+                  for i in range(10,60)]
+        training += [dict(observation(i), status="probable", played=i%5!=0)
+                     for i in range(60,110)]
+        holdout=[dict(observation(i), status="questionable" if i<2 else "probable",
+                      played=i>=2) for i in range(4)]
+        unsupported=dict(observation(4),status="doubtful")
+        before_split_forecast=observation(5)  # Tipoff is at the split.
+        late_label=dict(observation(6),final_observed_at=split+pd.Timedelta(hours=1),played=True)
+        future_label=dict(observation(7),final_observed_at=NOW+pd.Timedelta(seconds=1))
+
+        report=evaluate_availability_calibration(
+            observations=training+holdout+[unsupported,before_split_forecast,late_label,future_label],
+            train_before=split,asof=NOW)
+        self.assertEqual(report["training_n"],100)
+        self.assertEqual(report["training_outcomes_after_split"],1)
+        self.assertEqual(report["holdout_forecasts_before_split"],1)
+        self.assertEqual(report["holdout_n"],5)
+        self.assertEqual(report["paired_n"],4)
+        self.assertEqual(report["holdout_groups"]["doubtful"]["scored_n"],0)
+        self.assertIsNone(report["holdout_groups"]["doubtful"]["predicted_rate"])
+        self.assertAlmostEqual(report["status_brier"],.04)
+        self.assertAlmostEqual(report["pooled_brier"],.25)
+        self.assertEqual(report["rejected"],{"invalid_or_unavailable_clock":1})
+        self.assertFalse(report["apply_to_live_model"])
+
+    def test_holdout_reports_no_scores_without_sufficient_training(self):
+        split=NOW-pd.Timedelta(days=2)
+        report=evaluate_availability_calibration(observations=[observation(0),observation(3)],
+                                                  train_before=split,asof=NOW)
+        self.assertEqual(report["paired_n"],0)
+        self.assertIsNone(report["status_brier"])
+        self.assertIsNone(report["pooled_brier"])
+
+    def test_conflicting_tipoff_cannot_split_same_game(self):
+        other=dict(observation(1),game_id=observation(0)["game_id"],player_id="nba:200")
+        with self.assertRaisesRegex(ValueError,"conflicting tipoff"):
+            evaluate_availability_calibration(observations=[observation(0),other],
+                                               train_before=NOW-pd.Timedelta(days=1),asof=NOW)
 
 if __name__=="__main__":
     unittest.main()

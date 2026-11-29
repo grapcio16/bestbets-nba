@@ -161,6 +161,13 @@ only with at least 50 verified prospective observations across at least
 calibrated; Wilson intervals are descriptive and ignore clustering.
 No estimated status probability is applied to any live or V8 forecast.
 
+The offline calibration evaluator takes a training split fixed before
+scoring. A result enters training only if its final observation was already
+available at the split. It compares a per-status rate to the pooled training
+rate on identical held-out cases, reports both Brier scores and status
+coverage, and leaves unsupported categories unscored. Keep this historical
+evaluation independent of live availability decisions.
+
 Candidate historical source: SportsDataverse hoopR injury-report dataset
 https://hoopr.sportsdataverse.org/reference/load_nba_stats_injury_report.html
 Documented coverage since 2018-19 includes publication time (US Eastern,
