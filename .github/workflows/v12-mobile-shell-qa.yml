@@ -6,6 +6,7 @@ on:
       - 'bestbets_reference_frontend/**'
       - 'bestbets_custom_screen.py'
       - 'scripts/v12_mobile_qa.py'
+      - 'scripts/v12_streamlit_mobile_smoke.py'
       - 'test_mobile_centrum_static.py'
       - '.github/workflows/v12-mobile-shell-qa.yml'
 permissions:
@@ -40,6 +41,13 @@ jobs:
         run: |
           python -m unittest test_mobile_centrum_static
           python scripts/v12_mobile_qa.py --browser ${{ matrix.browser }} --baseline ../baseline --output ../evidence
+      - name: Test fixed bottom navigation inside the Streamlit iframe
+        working-directory: candidate
+        run: |
+          pip install -r requirements.txt
+          python -m streamlit run app.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+          python scripts/v12_streamlit_mobile_smoke.py --browser ${{ matrix.browser }} --url http://127.0.0.1:8764 --output ../evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
