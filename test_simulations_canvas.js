@@ -40,6 +40,14 @@ const playerTeamButtons=["all","away","home"].map(team=>({
   setAttribute(k,v){this.attributes[k]=v}
 }));
 elements["hzm-player-tools"].querySelectorAll=()=>playerTeamButtons;
+const resultTeamButtons=["all","away","home"].map(team=>({
+  dataset:{hzmResultTeam:team},attributes:{},
+  setAttribute(k,v){this.attributes[k]=v}
+}));
+elements["hzm-players-panel"].querySelectorAll=selector=>{
+  assert.equal(selector,"[data-hzm-result-team]");
+  return resultTeamButtons;
+};
 const context={window:{},document:{getElementById(id){return elements[id]||null}},Date,Intl,Number,Math,Map,String,Array};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"bestbets_reference_frontend/simulations.js"),"utf8"),context);
 const app=context.window.HoopzaroSimulations;
@@ -71,6 +79,20 @@ assert.equal(elements["hzm-score"].textContent,"117 : 112");
 assert.equal(elements["hzm-away-average"].textContent,"116,8");
 assert.equal(elements["hzm-home-average"].textContent,"111,6");
 assert.match(elements["hzm-plot"].innerHTML,/<svg/);
+assert.equal(resultTeamButtons[0].attributes["aria-pressed"],"true");
+for(const index of [1,2,0]){
+  elements["simulations-pane"].on_click({target:{closest(selector){
+    return selector==="[data-hzm-result-team]"?resultTeamButtons[index]:null;
+  }}});
+  for(const [i,button] of resultTeamButtons.entries()){
+    assert.equal(button.attributes["aria-pressed"],String(i===index));
+  }
+  if(index!==0){
+    const excluded=index===1?"Test Athlete 2":"Test Athlete 1";
+    assert.ok(!elements["hzm-player-rows"].innerHTML.includes('>'+excluded+'<'));
+  }
+}
+
 // Exercise the delegated chart listener, not just its registration.
 assert.equal(typeof elements["hzm-chart-tabs"].on_click,"function");
 for(const index of [1,2,0]){
