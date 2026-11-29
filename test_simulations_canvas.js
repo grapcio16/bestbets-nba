@@ -30,7 +30,8 @@ elements["hzm-model-options"].hidden=true;
 elements["hzm-match-list"].hidden=true;
 const tabs=["match","away","home"].map(chart=>({dataset:{hzmChart:chart},textContent:"",attributes:{},
   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
-elements["hzm-chart-tabs"]={querySelectorAll(){return tabs}};
+elements["hzm-chart-tabs"]={querySelectorAll(){return tabs},
+  addEventListener(type,fn){this["on_"+type]=fn}};
 const labTabs=["results","players"].map(view=>({dataset:{hzmView:view},attributes:{},
   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
 elements["hzm-lab-nav"]={querySelectorAll(){return labTabs}};
@@ -70,6 +71,15 @@ assert.equal(elements["hzm-score"].textContent,"117 : 112");
 assert.equal(elements["hzm-away-average"].textContent,"116,8");
 assert.equal(elements["hzm-home-average"].textContent,"111,6");
 assert.match(elements["hzm-plot"].innerHTML,/<svg/);
+// Exercise the delegated chart listener, not just its registration.
+assert.equal(typeof elements["hzm-chart-tabs"].on_click,"function");
+for(const index of [1,2,0]){
+  elements["hzm-chart-tabs"].on_click({target:{closest(selector){
+    return selector==="[data-hzm-chart]"?tabs[index]:null;
+  }},preventDefault(){},stopPropagation(){}});
+  assert.equal(tabs[index].attributes["aria-pressed"],"true");
+  assert.equal(tabs[(index+1)%3].attributes["aria-pressed"],"false");
+}
 assert.match(elements["hzm-lab-range"].textContent,/102,0 – 131,0 pkt/,
   "Premium range derives from verified model P10/P90");
 assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,4);
