@@ -14,6 +14,7 @@ def main():
             headless=True, args=["--no-sandbox"],
             **({"executable_path": exe} if exe else {}))
         page = browser.new_page(viewport={"width": 1231, "height": 691})
+        page.clock.set_fixed_time("2026-11-23T00:00:00Z")
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(PAGE, wait_until="load")
@@ -38,8 +39,8 @@ def main():
                 "d => window.postMessage({type:'streamlit:render',args:{payload:d}}, '*')",
                 payload)
         push()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.locator("#hzm-day-title").click()
+        page.locator(f'[data-hzm-calendar-day="{day}"]').click()
         page.evaluate("""() => {
             window.__backtestEvents = [];
             window.addEventListener('message', e => {

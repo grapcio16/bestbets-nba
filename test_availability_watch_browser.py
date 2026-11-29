@@ -86,8 +86,8 @@ def main():
             )
 
         render()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.locator("#hzm-day-title").click()
+        page.locator(f'[data-hzm-calendar-day="{day}"]').click()
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_context_v75").click()
         page.locator("#hzm-lab-tab-scenario").click()
@@ -141,7 +141,10 @@ def main():
         assert "Premium" in page.locator("#hzm-availability-message").inner_text()
         assert "Synthetic Guard" not in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
-        assert "—" in page.locator("#hzm-availability-home-impact").inner_text()
+        assert page.locator("#hzm-availability-home-count").inner_text() == "—"
+        assert page.locator("#hzm-availability-refresh").is_disabled()
+        assert page.locator("#hzm-availability-home-impact").inner_text() == (
+            "Wybrany model nie uwzględnia statusów kontuzji.")
         assert not errors, errors
         browser.close()
         print("Injury Watch: source freshness, cross-model display, V7.5 context, Premium access OK")
