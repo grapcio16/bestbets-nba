@@ -47,12 +47,10 @@ def collect_v803(evidence, selected, asof, *, enabled, ready, predict=None, now=
     """Same evidence snapshot for all games; never archive an expired candidate."""
     if not enabled or not ready:
         return [], {}
-    if predict is None:
-        from v8_shadow.engine_v803 import predict_v803
-        predict = predict_v803
     if now is None:
         now = lambda: pd.Timestamp.now(tz="UTC")
     forecasts, skipped = [], {}
+    predictor = None
     lead = pd.Timedelta(minutes=15)
     def reject(reason):
         skipped[reason] = skipped.get(reason, 0) + 1
@@ -64,7 +62,13 @@ def collect_v803(evidence, selected, asof, *, enabled, ready, predict=None, now=
             reject("expired_before_compute")
             continue
         try:
-            result = predict(evidence, game, asof, n=5000)
+            if predict is None:
+                if predictor is None:
+                    from v8_shadow.engine_v803 import prepare_v803_predictor
+                    predictor = prepare_v803_predictor(evidence, asof)
+                result = predictor(game, n=5000)
+            else:
+                result = predict(evidence, game, asof, n=5000)
             if tip <= now() + lead:
                 reject("expired_after_compute")
             elif result["status"] == "shadow_only":

@@ -3,6 +3,7 @@
 Shares validated input and final-score mechanics with V8.02, but fits a
 different target. No historical settled shadow forecast is used for tuning.
 """
+from functools import lru_cache
 from hashlib import sha256
 import numpy as np
 import pandas as pd
@@ -75,27 +76,47 @@ def _fit(x, y, times):
     return _ridge_fit(x, y, alpha=ALPHA), residuals, diagnostics
 
 
+def prepare_v803_predictor(games, asof):
+    """Reuse a fit across fixtures sharing one verified history and cutoff."""
+    cutoff = _time(asof)
+    history = tuple(dict(game) for game in _prepare_history(games)
+                    if _time(game["start_utc"]) + FINAL_RESULT_DELAY <= cutoff)
+    historical_ids = {str(game["game_id"]) for game in history}
+
+    @lru_cache(maxsize=2)
+    def fitted_history(excluded_game_id):
+        past = ([g for g in history if str(g["game_id"]) != excluded_game_id]
+                if excluded_game_id is not None else history)
+        x, y, times = _examples(past)
+        return past, len(x), _fit(x, y, times)
+
+    def predict(scheduled_game, n=5000):
+        return _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history)
+
+    return predict
+
+
 def predict_v803(games, scheduled_game, asof, n=5000):
+    return prepare_v803_predictor(games, asof)(scheduled_game, n=n)
+
+
+def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
     if type(n) is not int or not 500 <= n <= 20000:
         raise ValueError("n outside research simulation bounds")
-    cutoff = _time(asof)
     tip = _time(scheduled_game["start_utc"])
     if tip <= cutoff + LEAD:
         raise ValueError("must capture at least 15 min before tipoff")
     if scheduled_game["home"] == scheduled_game["away"]:
         raise ValueError("same team scheduled twice")
-    past = [g for g in _prepare_history(games)
-            if _time(g["start_utc"]) + FINAL_RESULT_DELAY <= cutoff
-            and str(g["game_id"]) != str(scheduled_game["game_id"])]
-    x, y, times = _examples(past)
-    fit = _fit(x, y, times)
+    game_id = str(scheduled_game["game_id"])
+    past, training_examples, fit = fitted_history(game_id if game_id in historical_ids else None)
     if fit is None:
         return {"status": "insufficient_evidence", "model_id": VERSION,
-                "training_examples": len(x)}
+                "training_examples": training_examples}
     fresh = _feature_row(scheduled_game, past)
     if fresh is None:
         return {"status": "insufficient_team_history", "model_id": VERSION,
-                "training_examples": len(x)}
+                "training_examples": training_examples}
     model, residuals, diagnostics = fit
     center = _predict(model, _vector(fresh))[0]
     mean = _points(center)
@@ -136,7 +157,7 @@ def predict_v803(games, scheduled_game, asof, n=5000):
         "overtime_probability_pct": round(100 * ties / n, 2),
         "overtime_trajectory_count": ties, "overtime_max_periods_simulated": int(periods.max()),
         "final_scores_include_simulated_overtime": True,
-        "training_examples": len(x), "history_matches": len(past),
+        "training_examples": training_examples, "history_matches": len(past),
         "home_sample": fresh["home_sample"], "away_sample": fresh["away_sample"],
         "source": "Observed regulation team boxscores; joint pace and efficiency model",
         "uncertainty": "Research only; no verified lineups/injuries; overtime approximation.",
