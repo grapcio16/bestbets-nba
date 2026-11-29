@@ -18,6 +18,7 @@ class MatchupHistoryLatencyTests(unittest.TestCase):
         """Stub disk-cache reads without importing network-facing dependencies."""
         module = ModuleType("sources")
         module.read_cache = Mock(return_value=(None, None))
+        module.failure_backoff_active = Mock(return_value=False)
         module.store_cache = Mock()
         return module
 

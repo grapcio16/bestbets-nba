@@ -2,6 +2,12 @@ name: Centrum next verified game — focused QA
 on:
   push:
     branches: [fix/centrum-next-game-on-empty-day]
+  pull_request:
+    branches: [main, feature/data-intelligence-v1]
+    paths:
+      - 'bestbets_reference_frontend/**'
+      - 'test_centrum_next_game_browser.py'
+      - '.github/workflows/centrum-next-game.yml'
   workflow_dispatch:
 permissions:
   contents: read

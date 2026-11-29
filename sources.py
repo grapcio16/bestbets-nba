@@ -5,6 +5,7 @@ Caches are timestamped; stale data is labeled and not silently presented as live
 """
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from importlib import import_module
@@ -12,6 +13,7 @@ from pathlib import Path
 import os
 import json
 import time
+from tempfile import NamedTemporaryFile
 from threading import Lock, local
 import requests
 import pandas as pd
@@ -62,20 +64,39 @@ def cache_file(key):
     return CACHE / (digest+'.json')
 
 def store_cache(key,obj):
-    fp=cache_file(key)
+    fp = cache_file(key)
+    staged = None
     try:
-        fp.write_text(json.dumps({'at':now_utc().isoformat(),'payload':obj},ensure_ascii=False,default=str),encoding='utf8')
-    except OSError:pass
+        # Readers may run in another worker while this entry is being written.
+        with NamedTemporaryFile(mode='w', encoding='utf8', dir=fp.parent, delete=False) as output:
+            staged = Path(output.name)
+            output.write(json.dumps({'at': now_utc().isoformat(), 'payload': obj},
+                                    ensure_ascii=False, default=str))
+        staged.replace(fp)
+        staged = None
+    except OSError:
+        pass
+    finally:
+        if staged is not None:
+            with suppress(OSError):
+                staged.unlink(missing_ok=True)
 
 def read_cache(key,ttl_seconds=3600):
     fp=cache_file(key)
-    if not fp.exists():return None, None
     try:
         cached=json.loads(fp.read_text(encoding='utf8'))
         at=datetime.fromisoformat(cached['at'])
         age=(now_utc()-at).total_seconds()
         return cached['payload'], {'timestamp':at.isoformat(),'age_min':round(age/60,1),'stale':age>ttl_seconds}
     except (ValueError,KeyError,TypeError,OSError):return None,None
+
+def failure_backoff_active(key, ttl_seconds):
+    """Suppress retries only while the cached provider failure is fresh."""
+    failure, meta = read_cache(key, ttl_seconds)
+    return failure is not None and meta is not None and not meta['stale']
+
+def _cache_lock(key):
+    return _CACHE_LOCKS[hash(key) % len(_CACHE_LOCKS)]
 
 def http_json(url,params=None,timeout=16):
     # A session per worker thread permits ESPN keep-alive reuse across multiple
@@ -94,8 +115,7 @@ def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_tim
         return cache, {'source':'cache',**meta}
     # Double-check inside a key-specific lock: another session may have
     # refreshed the same event while this session was waiting.
-    lock = _CACHE_LOCKS[hash(key) % len(_CACHE_LOCKS)]
-    with lock:
+    with _cache_lock(key):
         cache,meta=read_cache(key,ttl_seconds)
         if cache is not None and not refresh and not meta['stale']:
             return cache, {'source':'cache',**meta}
@@ -110,27 +130,33 @@ def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_tim
 
 
 def nba_stats(module, cls, kwargs, cache_key, ttl_seconds=4*3600, refresh=False):
-    cache,meta=read_cache(cache_key,ttl_seconds)
-    if cache is not None and not refresh and not meta['stale']:
-        return pd.DataFrame(cache), {'source':'cache',**meta}
-    # Avoid a 25-second timeout on every rerun when stats.nba.com blocks cloud IPs.
-    failure,_=read_cache('nba-failure-'+cache_key,20*60)
-    if failure is not None and not refresh:
-        if cache is not None:
-            return pd.DataFrame(cache),{'source':'stale cache','warning':'NBA Stats chwilowo niedostępne',**meta,'stale':True}
-        raise RuntimeError('NBA Stats tymczasowo niedostępne z hostingu; ponowna próba po 20 minutach.')
-    try:
-        module_obj=import_module('nba_api.stats.endpoints.'+module)
-        endpoint=getattr(module_obj,cls)(timeout=7,**kwargs)
-        result=endpoint.get_data_frames()[0]
-        if result.empty:raise RuntimeError('Pusty zestaw danych')
-        store_cache(cache_key,result.to_dict(orient='records'))
-        return result,{'source':'NBA Stats','timestamp':now_utc().isoformat(),'age_min':0,'stale':False}
-    except Exception as exc:
-        store_cache('nba-failure-'+cache_key,{'reason':str(exc)[:120]})
-        if cache is not None:
-            return pd.DataFrame(cache),{'source':'stale cache','warning':str(exc),**meta,'stale':True}
-        raise RuntimeError(f'NBA Stats ({cls}) niedostępne: {exc}') from exc
+    if not refresh:
+        cache, meta = read_cache(cache_key, ttl_seconds)
+        if cache is not None and not meta['stale']:
+            return pd.DataFrame(cache), {'source': 'cache', **meta}
+
+    failure_key = 'nba-failure-' + cache_key
+    with _cache_lock(cache_key):
+        cache, meta = read_cache(cache_key, ttl_seconds)
+        if not refresh and cache is not None and not meta['stale']:
+            return pd.DataFrame(cache), {'source': 'cache', **meta}
+        if not refresh and failure_backoff_active(failure_key, 20*60):
+            if cache is not None:
+                return pd.DataFrame(cache), {'source': 'stale cache', 'warning': 'NBA Stats chwilowo niedostępne', **meta, 'stale': True}
+            raise RuntimeError('NBA Stats tymczasowo niedostępne z hostingu; ponowna próba po 20 minutach.')
+        try:
+            module_obj = import_module('nba_api.stats.endpoints.' + module)
+            endpoint = getattr(module_obj, cls)(timeout=7, **kwargs)
+            result = endpoint.get_data_frames()[0]
+            if result.empty:
+                raise RuntimeError('Pusty zestaw danych')
+            store_cache(cache_key, result.to_dict(orient='records'))
+            return result, {'source': 'NBA Stats', 'timestamp': now_utc().isoformat(), 'age_min': 0, 'stale': False}
+        except Exception as exc:
+            store_cache(failure_key, {'reason': str(exc)[:120]})
+            if cache is not None:
+                return pd.DataFrame(cache), {'source': 'stale cache', 'warning': str(exc), **meta, 'stale': True}
+            raise RuntimeError(f'NBA Stats ({cls}) niedostępne: {exc}') from exc
 
 
 def game_logs(season,refresh=False):
@@ -147,8 +173,7 @@ def game_logs(season,refresh=False):
         return partial_cdn_logs(season,max_new_games=10)
     except Exception as exc:
         failures.append('NBA CDN: '+str(exc)[:160])
-    failed,_=read_cache('espn-sample-failed-'+season,10*60)
-    if failed is not None and not refresh:
+    if not refresh and failure_backoff_active('espn-sample-failed-'+season,10*60):
         raise RuntimeError('Historia zawodników chwilowo niedostępna (NBA Stats / NBA CDN / ESPN). Kolejna automatyczna próba za 10 minut.')
     try:
         from espn_player_data import recent_espn_logs

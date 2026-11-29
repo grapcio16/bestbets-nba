@@ -368,10 +368,9 @@ def _recent_matchup_events(history, game, games_per_team):
 
 def _obtain_final_boxscore(g):
     """Use both the persistent success cache and short negative-failure cache."""
-    from sources import read_cache, store_cache
+    from sources import failure_backoff_active, store_cache
     eid=str(g['game_id'])
-    bad,_=read_cache('espn-summary-failed-'+eid,15*60)
-    if bad is not None:return eid,[],False
+    if failure_backoff_active('espn-summary-failed-'+eid,15*60):return eid,[],False
     try:
         rows=fetch_boxscore(g)
         if not rows:
@@ -388,7 +387,7 @@ def prefetch_matchup_boxscores(history, game, games_per_team=7):
     This never runs for the public schedule. Background threads do not touch
     Streamlit session state, auth, models or components.
     """
-    from sources import read_cache
+    from sources import failure_backoff_active, read_cache
     chosen=_recent_matchup_events(history,game,games_per_team)
     submitted=0
     with _BOX_PREFETCH_LOCK:
@@ -399,8 +398,7 @@ def prefetch_matchup_boxscores(history, game, games_per_team=7):
                 continue
             cached,meta=read_cache('espn-final-summary-'+eid,100*86400)
             if cached is not None and meta and not meta.get('stale'):continue
-            bad,_=read_cache('espn-summary-failed-'+eid,15*60)
-            if bad is not None:continue
+            if failure_backoff_active('espn-summary-failed-'+eid,15*60):continue
             _BOX_PREFETCH_PENDING[eid]=_BOX_PREFETCH_POOL.submit(_obtain_final_boxscore,g)
             submitted+=1
     return submitted
