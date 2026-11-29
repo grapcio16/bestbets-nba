@@ -139,6 +139,33 @@ def tap_or_click(locator, mobile):
         locator.click()
 
 
+def check_history_controls(frame, market, mobile):
+    bars = frame.locator("#chart-svg .bb-plot-bar")
+    pushes = frame.locator('#chart-svg .bb-plot-bar[fill="#ffac41"]')
+    attempts = market == "FG3A"
+    full_count = 10 if attempts else 12
+    expect(pushes).to_have_count(2 if attempts else 10)
+    expect(frame.locator("#hero-rate")).to_have_text("60%" if attempts else "0%")
+
+    for period, heading in (("L15", "Last 15 Games"), ("2026", "2026 Games"), ("Season", "Season Games")):
+        tap_or_click(frame.locator(f'[data-period="{period}"]'), mobile)
+        expect(frame.locator("#chart-heading")).to_contain_text(heading)
+        expect(bars).to_have_count(full_count)
+        expect(pushes).to_have_count(2 if attempts else full_count)
+
+    tap_or_click(frame.locator('[data-venue="HOME"]'), mobile)
+    expect(frame.locator("#chart-heading")).to_contain_text("(Home)")
+    expect(bars).to_have_count(5 if attempts else 6)
+    expect(pushes).to_have_count(0 if attempts else 6)
+    expect(frame.locator("#hero-rate")).to_have_text("80%" if attempts else "0%")
+
+    tap_or_click(frame.locator('[data-venue="ALL"]'), mobile)
+    expect(frame.locator("#chart-heading")).not_to_contain_text("(Home)")
+    expect(bars).to_have_count(full_count)
+    tap_or_click(frame.locator('[data-side="UNDER"]'), mobile)
+    expect(frame.locator("#hero-rate")).to_have_text("20%" if attempts else "0%")
+
+
 def check_player_view(browser, url, viewport, output, role="premium"):
     width, height = viewport
     mobile = viewport in MOBILE
@@ -241,6 +268,9 @@ def check_player_view(browser, url, viewport, output, role="premium"):
         assert query_event["player_id"] == PLAYER_ID, query_event
         expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(10)
         expect(frame.locator("#hero-defense")).to_have_text("—")
+        if role == "admin" or viewport == (390, 844):
+            check_history_controls(frame, selected, mobile)
+            assert page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search').length") == 1
         tap_or_click(frame.locator('[data-venue="AWAY"]'), mobile)
         expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(5 if role == "premium" else 6)
         tap_or_click(frame.locator('[data-period="L5"]'), mobile)
