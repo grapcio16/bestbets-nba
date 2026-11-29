@@ -5,6 +5,9 @@ on:
       - 'props_daily_quota.py'
       - 'bestbets_custom_screen.py'
       - 'test_props_daily_quota.py'
+      - 'mobile_account_api.py'
+      - 'test_mobile_account_api.py'
+      - 'requirements-mobile-api.txt'
       - 'migrations/20261129_free_props_daily.sql'
       - 'docs/mobile-platform/openapi.yaml'
       - '.github/workflows/v12-free-props-qa.yml'
@@ -33,10 +36,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install 'psycopg[binary]>=3.2,<4'
+      - run: python -m pip install -r requirements-mobile-api.txt 'httpx>=0.27,<1'
       - run: |
           python -c "import psycopg; psycopg.connect('postgresql://postgres:fixture@127.0.0.1:5432/hoopzaro_props_fixture', autocommit=True).execute(\"CREATE ROLE hz_props_quota_app LOGIN PASSWORD 'fixture'\")"
-          python -m unittest -v test_props_daily_quota test_access_control
+          python -m unittest -v test_props_daily_quota test_access_control test_mobile_account_api
       - run: |
           python -m pip install 'openapi-spec-validator>=0.7,<1'
           python -m openapi_spec_validator docs/mobile-platform/openapi.yaml

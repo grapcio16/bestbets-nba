@@ -20,4 +20,15 @@ Aplikacje użyją APNs i FCM po zgodzie osoby. Rejestracja tokenu instalacji prz
 | Prawa do danych | Zapisz źródło i prawa dla terminarza, wyników, statystyk, kursów, portretów, logo i znaków NBA, oddzielnie dla sieci WWW, iOS i Androida. Warunki NBA.com ograniczają komercyjne wykorzystanie danych oraz określone użycie związane z hazardem. Przed dystrybucją potrzebna jest potwierdzona licencja lub dostawca z odpowiednimi prawami. [NBA.com Terms of Use](https://www.nba.com/termsofuse) · [Dokumentacja praw dla App Review](https://developer.apple.com/help/app-review/before-submitting-for-review/complete-review/) |
 | Beta | Przeprowadź TestFlight i wewnętrzny test Play na kontach i danych testowych. Potem użyj zamkniętego testu Play, jeśli wymaga go typ konta. Dla nowych kont osobistych objętych zasadą Google wskazuje 12 aktywnych testerów przez 14 kolejnych dni. Sprawdź zakupy testowe, awarie sieci, dostępność, rotację, odzyskanie sesji i działanie powiadomień. [TestFlight](https://developer.apple.com/testflight/) · [Testy Google](https://support.google.com/googleplay/android-developer/answer/14151465) |
 
-Punktem odniesienia dla interfejsu pozostają zaakceptowane widoki webowe i referencje PR #212 i #213. Uzgodnij widoki i tryb dystrybucji z Product & Design po sprawdzeniu funkcji wspólnego API. Kontrakt opisuje docelowe endpointy. Implementacja serwera i klientów jest kolejnym etapem.
+Punktem odniesienia dla interfejsu pozostają zaakceptowane widoki webowe i referencje PR #212 i #213. Uzgodnij widoki i tryb dystrybucji z Product & Design po sprawdzeniu funkcji wspólnego API.
+
+## Lokalny odczyt konta
+
+`mobile_account_api.py` udostępnia `GET /v1/me`. Używa tych samych reguł ról oraz informacji o warszawskim limicie co web. Odczyt nie zajmuje limitu. W konfiguracji testowej plik JSON wskazany przez `HOOPZARO_MOBILE_API_CONFIG` zawiera `issuer`, `audience`, publiczny zestaw `jwks` i opcjonalną sekcję `access` o tych samych polach reguł co ustawienia webu. Testy generują własne klucze i korzystają z syntetycznych kont.
+
+```sh
+python -m pip install -r requirements-mobile-api.txt
+python -m uvicorn mobile_account_api:create_app --factory --host 127.0.0.1
+```
+
+Endpoint przyjmuje podpisany przez skonfigurowanego wystawcę token `at+jwt` RS256 z odbiorcą API, czasem wydania i wygaśnięcia, kanonicznym identyfikatorem konta w `sub` i zweryfikowanymi informacjami źródłowymi w `oidc`. Do obsługi rzeczywistych klientów pozostaje wydawanie i odnawianie tokenów po weryfikacji OIDC, rotacja kluczy, pozostałe endpointy oraz aplikacje.

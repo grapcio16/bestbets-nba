@@ -56,13 +56,36 @@ class DailyPropsQuota:
             LOGGER.warning("Daily Props storage unavailable: %s", type(error).__name__)
             raise DailyPropsUnavailable from None
 
+    def _account_id(self, principal):
+        if not principal or principal == "guest":
+            raise DailyPropsUnavailable
+        return hmac.new(self.secret, principal.encode(), sha256).hexdigest()
+
+    def status(self, principal):
+        """Read availability and next Warsaw midnight without claiming a slot."""
+        available, resets_at = self._query(
+            """
+            WITH clock AS (
+                SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Warsaw')::date AS today
+            )
+            SELECT COALESCE((
+                SELECT q.quota_day < clock.today OR
+                    (q.quota_day = clock.today AND NOT q.completed AND q.expires_at <= CURRENT_TIMESTAMP)
+                FROM public.hz_props_free_daily AS q
+                WHERE q.account_id = %s
+            ), true),
+            (clock.today + 1)::timestamp AT TIME ZONE 'Europe/Warsaw'
+            FROM clock
+            """,
+            (self._account_id(principal),),
+        )
+        return int(available), resets_at
+
     def run(self, principal, analyse, query):
         return self.run_with_receipt(principal, analyse, query).analysis
 
     def run_with_receipt(self, principal, analyse, query):
-        if not principal or principal == "guest":
-            raise DailyPropsUnavailable
-        account_id = hmac.new(self.secret, principal.encode(), sha256).hexdigest()
+        account_id = self._account_id(principal)
         token = uuid4()
         claimed = self._query(
             """

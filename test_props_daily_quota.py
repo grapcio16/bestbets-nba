@@ -21,6 +21,12 @@ APP = "postgresql://hz_props_quota_app:fixture@127.0.0.1:5432/hoopzaro_props_fix
 SECRET = b"test-only-quota-key-with-no-production-data"
 
 
+def init_quota_fixture():
+    migration = Path(__file__).with_name("migrations") / "20261129_free_props_daily.sql"
+    with psycopg.connect(OWNER) as conn:
+        conn.execute(migration.read_text())
+
+
 class ConfigTests(unittest.TestCase):
     def test_disabled_with_incomplete_configuration(self):
         env = {
@@ -53,9 +59,7 @@ class QuotaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.quota = DailyPropsQuota(APP, SECRET)
-        migration = Path(__file__).with_name("migrations") / "20261129_free_props_daily.sql"
-        with psycopg.connect(OWNER) as conn:
-            conn.execute(migration.read_text())
+        init_quota_fixture()
 
     def setUp(self):
         with psycopg.connect(OWNER) as conn:
@@ -121,6 +125,7 @@ class QuotaTests(unittest.TestCase):
             first = pool.submit(self.quota.run, "issuer|parallel", slow, "first")
             try:
                 self.assertTrue(started.wait(timeout=5))
+                self.assertEqual(self.quota.status("issuer|parallel")[0], 0)
                 with self.assertRaises(DailyPropsUsed):
                     self.quota.run("issuer|parallel", self.fail, "should not run")
             finally:

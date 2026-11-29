@@ -20,6 +20,8 @@ paths:
                 $ref: '#/components/schemas/AccountAccess'
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '503':
+          description: Confirmed Free quota availability cannot be read
   /props/analyses:
     post:
       operationId: runPropsAnalysis
