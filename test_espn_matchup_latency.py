@@ -40,6 +40,30 @@ class MatchupHistoryLatencyTests(unittest.TestCase):
         return {"game_id": "401999999", "start_utc": "2026-11-15T00:00:00Z",
                 "home": "PHI", "away": "IND"}
 
+    def test_utah_boxscore_aliases_keep_players_for_both_sides(self):
+        from espn_player_data import parse_summary
+
+        for side in ("home", "away"):
+            for alias in ("UTAH", "UT", "UTA"):
+                with self.subTest(side=side, alias=alias):
+                    other = "away" if side == "home" else "home"
+                    game = {side: "UTA", other: "PHX", "game_id": "401999999",
+                            "start_utc": "2026-11-28T00:00:00Z"}
+                    group = {"labels": ["MIN", "PTS", "REB", "AST", "3PT"],
+                             "athletes": [{"athlete": {"id": "123", "displayName": "Test Guard"},
+                                           "stats": ["31:30", "20", "5", "4", "2-6"]}]}
+                    payload = {"boxscore": {"players": [
+                        {"team": {"abbreviation": alias}, "statistics": [group]},
+                        {"team": {"abbreviation": "BOS"}, "statistics": [group]},
+                    ]}}
+                    rows = parse_summary(payload, game)
+                    self.assertEqual(len(rows), 1)
+                    self.assertEqual(rows[0]["TEAM_ABBREVIATION"], "UTA")
+                    self.assertEqual(rows[0]["OPPONENT"], "PHX")
+                    self.assertEqual(rows[0]["PTS"], 20.0)
+                    self.assertEqual(rows[0]["MIN"], 31.5)
+                    self.assertEqual(rows[0]["MATCHUP"], "UTA vs. PHX" if side == "home" else "UTA @ PHX")
+
     def test_all_fourteen_boxscores_share_one_bounded_request_wave(self):
         received = []
 
