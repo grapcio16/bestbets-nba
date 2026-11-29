@@ -78,8 +78,8 @@ jobs:
                   a,b = pair['baseline'],pair['candidate']
                   if w>=1231 and (a['premium']!=b['premium'] or a['visible']!=b['visible']):
                       failures.append(f'{w}: desktop geometry changed')
-                  if w<=767 or (w==844 and h==390):
-                      if not b['visible'] or any(x['w']<44 or x['h']<44 for x in b['buttons']):
+                  if w<=768 or (w==844 and h==390):
+                      if not b['visible'] or len(b['buttons']) != 5 or any(x['w']<44 or x['h']<44 for x in b['buttons']):
                           failures.append(f'{w}: navigation visibility or touch target')
                       if not b.get('more_visible'):
                           failures.append(f'{w}: more menu not visible')
