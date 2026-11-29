@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 MOBILE = [(360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
-DESKTOP = [(1231, 691), (1672, 941)]
+DESKTOP = [(1231, 691), (1672, 941), (1703, 923)]
 MARKETS = ("PTS", "PRA", "REB", "AST", "MIN", "FG3M", "FG3A")
 ATHLETE = "Amari Long-Surname Montgomery"
 PLAYER_ID = "90000001"
@@ -177,6 +177,8 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             left = frame.locator(".hzp-table-card").bounding_box()
             right = frame.locator(".hzp-spotlight").bounding_box()
             assert right["x"] > left["x"] + left["width"], (left, right)
+            cta = frame.locator("#hzp-cta").bounding_box()
+            assert cta and cta["y"] + cta["height"] <= height, cta
         page.screenshot(path=output / f"{size}-{role}-directory.png")
         if mobile:
             frame.locator(".hzp-spotlight-heading").evaluate("node => node.scrollIntoView({block:'start'})")

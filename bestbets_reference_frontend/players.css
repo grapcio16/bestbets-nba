@@ -1,7 +1,7 @@
 /* HOOPZARO Premium player directory and historical Spotlight. */
 #hzp-players-pane[hidden]{display:none!important}
 #hzp-players-pane{
-  position:absolute;top:17px;left:16px;width:1023px;height:655px;
+  position:absolute;top:15px;left:16px;width:1023px;height:641px;
   display:flex;flex-direction:column;gap:9px;overflow:hidden;color:#f0f8ff;
   font-family:Inter,"Segoe UI",Arial,sans-serif
 }
