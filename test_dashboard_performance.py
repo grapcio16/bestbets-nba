@@ -4,6 +4,7 @@ import tempfile
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier, Lock
 from unittest import mock
@@ -17,6 +18,35 @@ from roster_data import ESPN_TEAM_IDS
 
 
 class DashboardPerformanceTest(unittest.TestCase):
+    def test_provider_retries_after_failure_backoff_expires(self):
+        import espn_player_data
+
+        observed = datetime(2026, 11, 29, 12, tzinfo=timezone.utc)
+        game = {"game_id": "401000123"}
+        scores = [{"PLAYER_ID": "17"}]
+        stats = pd.DataFrame([{"PTS": 22}])
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(sources, "CACHE", Path(tmp)), \
+             mock.patch.object(sources, "now_utc", return_value=observed) as clock, \
+             mock.patch.object(espn_player_data, "fetch_boxscore", return_value=scores) as fetch, \
+             mock.patch.object(sources, "import_module") as endpoint:
+            endpoint.return_value.Stats.return_value.get_data_frames.return_value = [stats]
+            sources.store_cache("nba-failure-stats", {"reason": "temporary"})
+            sources.store_cache("espn-summary-failed-v2-401000123", {"empty": True})
+
+            with self.assertRaises(RuntimeError):
+                sources.nba_stats("stats", "Stats", {}, "stats")
+            self.assertEqual(espn_player_data._obtain_final_boxscore(game), (game["game_id"], [], False))
+            endpoint.assert_not_called()
+            fetch.assert_not_called()
+
+            clock.return_value = observed + timedelta(minutes=21)
+            recovered, meta = sources.nba_stats("stats", "Stats", {}, "stats")
+            pd.testing.assert_frame_equal(recovered, stats)
+            self.assertEqual(meta["source"], "NBA Stats")
+            self.assertEqual(espn_player_data._obtain_final_boxscore(game), (game["game_id"], scores, True))
+            fetch.assert_called_once_with(game)
+
     def test_compact_hoopzaro_team_logos_preserves_content(self):
         """Repeated fixture logos should cross the iframe boundary just once."""
         logo = "data:image/png;base64," + "A" * 8000
