@@ -370,15 +370,15 @@ def _obtain_final_boxscore(g):
     """Use both the persistent success cache and short negative-failure cache."""
     from sources import read_cache, store_cache
     eid=str(g['game_id'])
-    bad,_=read_cache('espn-summary-failed-'+eid,15*60)
-    if bad is not None:return eid,[],False
+    bad,meta=read_cache('espn-summary-failed-v2-'+eid,15*60)
+    if bad is not None and meta and not meta.get('stale'):return eid,[],False
     try:
         rows=fetch_boxscore(g)
         if not rows:
-            store_cache('espn-summary-failed-'+eid,{'empty':True})
+            store_cache('espn-summary-failed-v2-'+eid,{'empty':True})
         return eid,rows,bool(rows)
     except Exception as exc:
-        store_cache('espn-summary-failed-'+eid,{'error':str(exc)[:120]})
+        store_cache('espn-summary-failed-v2-'+eid,{'error':str(exc)[:120]})
         return eid,[],False
 
 
@@ -399,8 +399,8 @@ def prefetch_matchup_boxscores(history, game, games_per_team=7):
                 continue
             cached,meta=read_cache('espn-final-summary-'+eid,100*86400)
             if cached is not None and meta and not meta.get('stale'):continue
-            bad,_=read_cache('espn-summary-failed-'+eid,15*60)
-            if bad is not None:continue
+            bad,meta=read_cache('espn-summary-failed-v2-'+eid,15*60)
+            if bad is not None and meta and not meta.get('stale'):continue
             _BOX_PREFETCH_PENDING[eid]=_BOX_PREFETCH_POOL.submit(_obtain_final_boxscore,g)
             submitted+=1
     return submitted

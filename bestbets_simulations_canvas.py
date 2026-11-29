@@ -105,7 +105,7 @@ def _history_for_simulations(season: str):
 
 
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
-def _v75_player_evidence(day: str, game_id: str):
+def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cache-v2'):
     """One bounded, cached selected-matchup fetch for V7.5 only.
 
     No current injury report is ever applied retrospectively to a final game.
@@ -131,7 +131,7 @@ def _v75_player_evidence(day: str, game_id: str):
     advanced = (_advanced_from_verified_cache(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     table, _ = matchup_players_cached(season, game, historical, advanced, 0,
-                                      research_mode=True)
+                                      research_mode=True, cache_revision=cache_revision)
     logs, _ = matchup_espn_logs(historical, game)
     report, meta = pd.DataFrame(), {}
     if match.get("state") == "scheduled":
@@ -532,7 +532,7 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
 
 
 @st.cache_data(ttl=60, max_entries=50, show_spinner=False)
-def _game_players(day: str, game_id: str, model_id: str = "research_form_v74"):
+def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", cache_revision: str = "utah-cache-v2"):
     """Lazily fetch only the selected matchup's two actual ESPN player histories."""
     from simulation_view import matchup_players_cached
     from simulation_player_availability_guard import (
@@ -562,12 +562,12 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74"):
                 if match.get("state") == "scheduled" else pd.DataFrame())
     availability = {}
     if model_id == "research_context_v75":
-        table, availability = _v75_player_evidence(day, game_id)
+        table, availability = _v75_player_evidence(day, game_id, cache_revision)
         historical_logs = availability.get("verified_history_logs")
     else:
         table, _ = matchup_players_cached(season, game, historical,
                                           advanced, 0,
-                                          research_mode=model_id != "legacy_v72")
+                                          research_mode=model_id != "legacy_v72", cache_revision=cache_revision)
         # This reads the boxscores already fetched/cached by the projector.
         from espn_player_data import matchup_espn_logs
         # Player evidence extends beyond the 7 game projection engine sample.

@@ -64,6 +64,43 @@ class MatchupHistoryLatencyTests(unittest.TestCase):
                     self.assertEqual(rows[0]["MIN"], 31.5)
                     self.assertEqual(rows[0]["MATCHUP"], "UTA vs. PHX" if side == "home" else "UTA @ PHX")
 
+    def test_expired_failure_cache_does_not_permanently_block_boxscore(self):
+        from espn_player_data import _obtain_final_boxscore
+
+        game = {"game_id": "401999999", "home": "UTA", "away": "PHX"}
+        rows = [{"TEAM_ABBREVIATION": "UTA", "PLAYER_NAME": "Test Guard"}]
+        for stale in (True, False):
+            with self.subTest(stale=stale):
+                fake = self.cached_sources()
+                fake.read_cache.return_value = ({"empty": True}, {"stale": stale})
+                with (patch.dict(sys.modules, {"sources": fake}),
+                      patch("espn_player_data.fetch_boxscore", return_value=rows) as fetch):
+                    _, actual, ok = _obtain_final_boxscore(game)
+                fake.read_cache.assert_called_once_with("espn-summary-failed-v2-401999999", 15*60)
+                self.assertEqual(ok, stale)
+                self.assertEqual(actual, rows if stale else [])
+                self.assertEqual(fetch.call_count, int(stale))
+
+    def test_prefetch_retries_expired_failure_cache(self):
+        fake = self.cached_sources()
+        fake.read_cache = Mock(side_effect=lambda key, ttl:
+            ({"empty": True}, {"stale": True}) if key.startswith("espn-summary-failed-v2-")
+            else (None, None))
+        with _BOX_PREFETCH_LOCK:
+            _BOX_PREFETCH_PENDING.clear()
+        try:
+            with (patch.dict(sys.modules, {"sources": fake}),
+                  patch("espn_player_data.fetch_boxscore", return_value=[]) as fetch):
+                self.assertEqual(prefetch_matchup_boxscores(self.history(1), self.selected_game()), 2)
+                with _BOX_PREFETCH_LOCK:
+                    pending = list(_BOX_PREFETCH_PENDING.values())
+                for f in pending:
+                    f.result(timeout=5)
+                self.assertEqual(fetch.call_count, 2)
+        finally:
+            with _BOX_PREFETCH_LOCK:
+                _BOX_PREFETCH_PENDING.clear()
+
     def test_all_fourteen_boxscores_share_one_bounded_request_wave(self):
         received = []
 

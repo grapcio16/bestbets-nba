@@ -115,7 +115,7 @@ def team_scoring_history(hist, code, games=10):
 
 
 @st.cache_data(ttl=3*3600,max_entries=32,show_spinner=False)
-def matchup_players_cached(season, g, hist, advanced, nonce, research_mode=False, cache_revision='v716'):
+def matchup_players_cached(season, g, hist, advanced, nonce, research_mode=False, cache_revision='v716-utah-cache-v2'):
     """Fetch selected teams ONLY; streamlit and per-event disk cache prevent repeats."""
     selected, source=matchup_espn_logs(hist,g,games_per_team=7)
     if selected.empty:return pd.DataFrame(),source
