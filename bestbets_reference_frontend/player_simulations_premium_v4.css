@@ -174,7 +174,7 @@
     box-shadow:0 0 21px rgba(83,134,234,.20),inset 0 1px rgba(204,242,255,.20)
   }
 }
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   /* Shared Premium native-width wrapper is enabled ONLY while Players
      is the active premium view, and torn down on the tab switch. */
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] #hzv3{
@@ -363,7 +363,7 @@
     font-size:16px;line-height:1.12;letter-spacing:-.25px
   }
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv4-chart-title-text{
     white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4
   }
