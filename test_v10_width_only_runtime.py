@@ -89,12 +89,14 @@ def smoke(browser, url, width, height, out):
     page.screenshot(path=str(out / f"hoopzaro-props-insight-{width}x{height}.png"))
     stage.locator('.nav-btn[data-page="games"]').click()
     expect(frame.locator('#blank-title')).to_have_text("Terminarz")
+    # This smoke opens an unauthenticated Streamlit session. The paid player
+    # directory and its scrolling are covered by the authenticated V12 suite.
     stage.locator('.nav-btn[data-page="players"]').click()
-    expect(frame.locator('#hzp-players-pane')).to_be_visible()
-    frame.locator('.hzp-bottom-card').scroll_into_view_if_needed(timeout=10000)
-    player_cta=frame.locator('.hzp-bottom-card').bounding_box()
-    assert player_cta and player_cta["y"]+player_cta["height"]<=height+6, (
-        "Player directory bottom panel cannot be scrolled into view",player_cta)
+    expect(frame.locator('#hz-paywall-dialog')).to_be_visible()
+    expect(frame.locator('#hz-paywall-dialog')).to_contain_text("9.99")
+    expect(frame.locator('#hzp-players-pane')).to_be_hidden()
+    expect(frame.locator(".hzp-player-row")).to_have_count(0)
+    frame.locator("#hz-paywall-close").click()
     stage.locator('.nav-btn[data-page="teams"]').click()
     expect(frame.locator('#hzt-teams-pane')).to_be_visible()
     # Team details were moved to a viewport-centered dialog: the directory
