@@ -1,0 +1,80 @@
+import unittest
+from unittest.mock import patch
+
+import pandas as pd
+
+from v8_shadow.captured_backtest import replay_pair
+from v8_shadow.engine import VERSION as BASELINE
+from v8_shadow.engine_v803 import VERSION as CANDIDATE
+
+
+TIP = pd.Timestamp("2026-11-27T23:00Z")
+ASOF = TIP - pd.Timedelta(hours=1)
+EVALUATION = TIP + pd.Timedelta(hours=6)
+FIXTURE = {"game_id": "401000001", "home": "UTA", "away": "PHX", "start_utc": TIP}
+CASE = {"fixture": FIXTURE, "asof": ASOF, "captured_at": ASOF - pd.Timedelta(minutes=5)}
+
+
+def box(fixture, collected):
+    return {**fixture, "collected_utc": collected, "home_score": 118, "away_score": 110,
+            "home_poss": 99, "away_poss": 100}
+
+
+def prediction(model):
+    return {"status": "shadow_only", "model_id": model, "mean_home": 116, "mean_away": 111,
+            "home_win_probability_pct": 65, "scenario_home": 118, "scenario_away": 110}
+
+
+class CapturedBacktestTests(unittest.TestCase):
+    def setUp(self):
+        baseline = patch("v8_shadow.captured_backtest.predict_v8", return_value=prediction(BASELINE))
+        candidate = patch("v8_shadow.captured_backtest.predict_v803", return_value=prediction(CANDIDATE))
+        self.baseline = baseline.start()
+        self.candidate = candidate.start()
+        self.addCleanup(baseline.stop)
+        self.addCleanup(candidate.stop)
+
+    def test_models_share_the_same_inputs_available_at_the_forecast_cutoff(self):
+        older = dict(FIXTURE, game_id="401000002", start_utc=TIP - pd.Timedelta(days=3))
+        timely = box(older, ASOF)
+        late = box(dict(older, game_id="401000003"), ASOF + pd.Timedelta(seconds=1))
+        actual = box(FIXTURE, TIP + pd.Timedelta(hours=5))
+        result = replay_pair(cases=[CASE], boxscores=[actual, late, timely], evaluation_asof=EVALUATION)
+
+        for model in (self.baseline, self.candidate):
+            model.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000)
+        self.assertEqual(result["mode"], "captured_replay")
+        self.assertEqual(result["coverage"][0]["settlement"], "paired_final")
+        self.assertEqual(result["comparison"]["same_game_n"], 1)
+
+    def test_only_matched_available_final_can_score_a_pair(self):
+        actual = box(FIXTURE, EVALUATION + pd.Timedelta(seconds=1))
+        result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
+        self.assertEqual(result["coverage"][0]["settlement"], "final_unavailable_at_evaluation")
+        self.assertIsNone(result["comparison"])
+
+        actual = box(dict(FIXTURE, away="DEN"), EVALUATION)
+        result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
+        self.assertEqual(result["coverage"][0]["settlement"], "final_identity_or_score_mismatch")
+        self.assertIsNone(result["comparison"])
+
+    def test_no_score_whether_one_model_abstains_or_rejects_evidence(self):
+        actual = box(FIXTURE, EVALUATION)
+        self.candidate.return_value = {"status": "insufficient_evidence"}
+        result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
+        self.assertEqual(result["coverage"][0]["candidate_status"], "insufficient_evidence")
+        self.assertEqual(result["coverage"][0]["settlement"], "missing_paired_forecast")
+        self.assertIsNone(result["comparison"])
+
+        self.candidate.side_effect = ValueError("bad evidence")
+        result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
+        self.assertEqual(result["coverage"][0]["candidate_status"], "model_rejected_evidence")
+        self.assertIsNone(result["comparison"])
+
+    def test_duplicate_or_late_fixtures_are_rejected_before_forecasting(self):
+        for cases, reason in (([CASE, CASE], "one predeclared capture"),
+                              ([dict(CASE, captured_at=TIP)], "invalid pregame capture")):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                replay_pair(cases=cases, boxscores=[], evaluation_asof=EVALUATION)
+        self.baseline.assert_not_called()
+        self.candidate.assert_not_called()

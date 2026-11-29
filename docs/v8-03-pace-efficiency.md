@@ -53,6 +53,14 @@ the holdout, and the final forecast input. Missing or invalid collection
 times provide no evidence. Replaying old bulk imports can therefore yield
 insufficient evidence even when the number of recorded games is large.
 
+Use `v8_shadow.captured_backtest.replay_pair` for an offline comparison.
+Declare one case per game with `fixture`, `captured_at`, and `asof`, then
+provide the captured boxscores and an evaluation cutoff. Both engines receive
+the same finished games available at each case's cutoff. The comparison scores
+only paired forecasts joined to a matching final available at evaluation, with
+per-case coverage reported separately. Replay output stays outside the
+prospective archive. Verify capture provenance before interpreting the scores.
+
 Initial isolated model QA: 41/41 tests passed on c64414d, including five
 V8.03 tests (GitHub Actions run 46027343028). Subsequent changes require
 fresh CI results. The opt-in flag remains OFF.
