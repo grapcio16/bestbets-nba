@@ -284,7 +284,7 @@ html:has(.hz-player-tools-mobile),body:has(.hz-player-tools-mobile){
 .hz-player-tools-mobile #hzp-refresh{min-width:44px;min-height:44px}
 .hz-player-tools-mobile .hzp-main{grid-template-columns:minmax(0,1fr)}
 .hz-player-tools-mobile .hzp-table-rows{overflow:visible}
-.hz-player-tools-mobile :is(.hzp-table-header,.hzp-player-row){
+.hz-player-tools-mobile #hzp-players-pane :is(.hzp-table-header,.hzp-player-row){
   grid-template-columns:minmax(96px,2.6fr) repeat(5,minmax(0,1fr));
   padding-inline:5px;column-gap:3px;
 }

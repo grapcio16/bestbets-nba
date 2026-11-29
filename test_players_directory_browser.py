@@ -166,6 +166,13 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             expect(nav).to_be_visible()
             labels = nav.locator("small").all_text_contents()
             assert labels == ["Centrum", "Props", "Mecze", "Symulacje", "Więcej"]
+            columns = player.evaluate("""row => [...row.children]
+                .filter(cell => cell.getClientRects().length)
+                .map(cell => {
+                    const r = cell.getBoundingClientRect();
+                    return r.x + r.width / 2;
+                })""")
+            assert len(columns) == 6 and all(a < b for a, b in zip(columns, columns[1:])), columns
             cta = frame.locator("#hzp-cta")
             cta.scroll_into_view_if_needed()
             assert frame.evaluate("window.scrollY") > 0
