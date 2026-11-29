@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 MOBILE = [(360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
 DESKTOP = [(1231, 691), (1672, 941)]
 MARKETS = ("PTS", "PRA", "REB", "AST", "MIN", "FG3M", "FG3A")
-ATHLETE = "Noah Long-Surname Montgomery"
+ATHLETE = "Amari Long-Surname Montgomery"
 PLAYER_ID = "90000001"
 
 # Observe the ordinary component protocol. A fixture iframe can also receive
@@ -247,6 +247,7 @@ def check_role_change(browser, url):
     try:
         nav_players(frame)
         expect(frame.locator(".hzp-player-row")).to_have_count(7)
+        frame.wait_for_function("window.fixturePayload?.premium_player_averages?.attempted_ids?.length === 7")
         frame.locator('[data-hzp-market="PTS"]').click()
         expect(frame.locator("#hzp-props-dialog")).to_be_visible()
         send(frame, "fixture_role", role="free")

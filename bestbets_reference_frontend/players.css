@@ -192,6 +192,8 @@
 }
 .hzp-spotlight-points:hover,.hzp-spotlight-metric:hover{border-color:#4eeefd}
 .hzp-spotlight-points:focus-visible,.hzp-spotlight-metric:focus-visible{outline-offset:-3px}
+.hzp-spotlight-points,.hzp-spotlight-metric{-webkit-tap-highlight-color:transparent}
+.hzp-spotlight-points:active,.hzp-spotlight-metric:active{border-color:#4eeefd;box-shadow:inset 0 0 10px #28c6df4d}
 .hzp-spotlight-points>strong{font-size:56px;font-weight:950;letter-spacing:-2.7px;line-height:1.05;color:#fff;
   text-shadow:0 3px 18px rgba(146,194,255,.16)}
 .hzp-spotlight-points>span{color:#e0edff;font-weight:900;font-size:11px;letter-spacing:2px;margin-top:5px}

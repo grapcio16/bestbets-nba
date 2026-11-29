@@ -12,7 +12,7 @@ from premium_player_stats import build_player_averages, load_verified_player_his
 from prop_search import parse_prop_query
 from season_props import clean_player_season, observed_hit_rates
 
-ATHLETE = "Noah Long-Surname Montgomery"
+ATHLETE = "Amari Long-Surname Montgomery"
 SECOND = "Ivana Test-Smith"
 ROSTER = [
     {"id": "90000001", "name": ATHLETE, "team": "BOS", "position": "SF"},
