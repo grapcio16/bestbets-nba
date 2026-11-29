@@ -3,7 +3,7 @@ All NBA players and injury numbers here are synthetic regression fixtures.
 """
 from pathlib import Path
 from shutil import which
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
 
@@ -92,7 +92,7 @@ def main():
         page.locator("#hzm-model-option-research_context_v75").click()
         page.locator("#hzm-lab-tab-scenario").click()
         assert page.locator("#hzm-availability-panel").is_visible()
-        assert "ESPN · POBRANO" in page.locator("#hzm-availability-freshness").inner_text()
+        expect(page.locator("#hzm-availability-freshness")).to_contain_text("ESPN · POBRANO")
         assert page.locator("#hzm-availability-away-code").inner_text() == "NYK"
         assert page.locator("#hzm-availability-home-code").inner_text() == "BOS"
         assert page.locator("#hzm-availability-away-count").inner_text() == "OUT 0 · INNE 1"
@@ -108,7 +108,7 @@ def main():
         # server response was cached and the fixture identity is unchanged.
         players["injury_watch"]["valid_until"] = "2026-11-21T11:59:00+00:00"
         render()
-        assert "BRAK ŚWIEŻEGO" in page.locator("#hzm-availability-freshness").inner_text()
+        expect(page.locator("#hzm-availability-freshness")).to_contain_text("BRAK ŚWIEŻEGO")
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
         assert page.locator("#hzm-availability-home-count").inner_text() == "—"
         assert page.locator("#hzm-availability-home-impact").inner_text().endswith("—")
@@ -117,8 +117,8 @@ def main():
         players["injury_watch"]["valid_until"] = "2026-11-21T13:00:00+00:00"
         game["model_context"]["v75_factors"]["injuries_espn_fresh"] = False
         render()
+        expect(page.locator("#hzm-availability-home-impact")).to_contain_text("korekta OUT niedostępna")
         assert "Synthetic Forward" in page.locator("#hzm-availability-home-list").inner_text()
-        assert "korekta OUT niedostępna" in page.locator("#hzm-availability-home-impact").inner_text()
 
         # Switch to V7.4 and keep report informational only.
         game["model_context"]["v75_factors"]["injuries_espn_fresh"] = True
@@ -127,8 +127,8 @@ def main():
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_form_v74").click()
         render()
+        expect(page.locator("#hzm-availability-home-impact")).to_contain_text("brak korekty prognozy")
         assert "Synthetic Forward" in page.locator("#hzm-availability-home-list").inner_text()
-        assert "brak korekty prognozy" in page.locator("#hzm-availability-home-impact").inner_text()
         game["model_id"] = "research_context_v75"
         players["model_id"] = "research_context_v75"
 
@@ -138,7 +138,7 @@ def main():
         }
         payload["auth"] = {"role": "free"}
         render()
-        assert "Premium" in page.locator("#hzm-availability-message").inner_text()
+        expect(page.locator("#hzm-availability-message")).to_contain_text("Wymagane Premium")
         assert "Synthetic Guard" not in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
         assert page.locator("#hzm-availability-home-count").inner_text() == "—"
