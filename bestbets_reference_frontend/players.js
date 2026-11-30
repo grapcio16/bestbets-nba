@@ -77,8 +77,13 @@ function statFor(info,field,percent=false){
   if(waiting)return {text:"…",status:"is-loading",title:"Pobieranie zweryfikowanej historii zawodnika…"};
   const value=field==="games"?gameCount:data?.[field];
   const valid=field==="games"?gameCount>0:typeof value==="number"&&Number.isFinite(value);
-  if(!valid)return {text:"—",status:"is-missing",title:unavailable?
-    "Nie udało się pobrać potwierdzonej historii. Spróbuj odświeżyć.":"Brak zweryfikowanych występów"};
+  if(!valid){
+    let title="Brak zweryfikowanych występów";
+    if(unavailable)title="Nie udało się pobrać potwierdzonej historii. Spróbuj odświeżyć.";
+    else if(gameCount>0)title="Brak tej statystyki · potwierdzone występy: 0/"+gameCount+
+      (data?.sample_source?" · "+data.sample_source:"");
+    return {text:"—",status:"is-missing",title};
+  }
   const sample=countFor(info,field);
   const count=Number.isFinite(sample)?sample:gameCount;
   return {text:field==="games"?String(gameCount):safeNumber(value,percent),status:"",title:
@@ -137,6 +142,7 @@ function statTile(player, info, [label, field, market], main=false){
   tile.dataset.hzpMarket=market;
   tile.setAttribute("aria-haspopup","dialog");
   tile.setAttribute("aria-label",label+": "+stat.text+" · Przejdź do Player Props");
+  tile.setAttribute("aria-description",stat.title);
   const value=make("strong",stat.status,stat.text);
   tile.title=stat.title;
   if(main)tile.append(value,make("span","","PTS / MECZ"));

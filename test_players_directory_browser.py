@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -447,7 +448,14 @@ def check_missing_attempts(browser, url):
         frame.get_by_role("button", name=f"Pokaż profil zawodnika: {athlete}").tap()
         attempts = frame.locator('[data-hzp-market="FG3A"]')
         expect(attempts.locator("strong")).to_have_text("—")
-        expect(frame.locator('[data-hzp-market="MIN"] strong')).to_have_text("31,5")
+        expect(attempts).to_have_accessible_description(
+            "Brak tej statystyki · potwierdzone występy: 0/12 · Fixture ESPN · dane testowe"
+        )
+        minutes = frame.locator('[data-hzp-market="MIN"]')
+        expect(minutes.locator("strong")).to_have_text("31,5")
+        expect(minutes).to_have_accessible_description(
+            re.compile(r"^Potwierdzone występy: 12/12 .* dane testowe$")
+        )
         attempts.tap()
         frame.locator("#hzp-props-dialog").get_by_role("button", name="Przejdź do Player Props").tap()
         expect(frame.locator("#query")).to_have_value(athlete)
