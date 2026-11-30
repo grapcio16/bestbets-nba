@@ -36,6 +36,11 @@ jobs:
             --app-url https://localhost:8443 --issuer http://oidc-fixture:8403
           echo "HOOPZARO_SECRETS_FILE=$fixture_dir/secrets.toml" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait app proxy
+      - name: Check write access for the non-root runtime
+        run: |
+          docker compose exec -T app sh -ec 'test "$(id -u)" = 10001
+            test -w /app/assets/team_logos
+            test ! -w /app/app.py'
       - name: Measure parallel Props and OCR on synthetic inputs
         run: |
           mkdir -p evidence

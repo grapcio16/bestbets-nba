@@ -17,7 +17,7 @@ RUN apt-get update \
     && pip install --no-cache-dir -r requirements.txt \
     && groupadd --gid 10001 hoopzaro \
     && useradd --uid 10001 --gid hoopzaro --create-home hoopzaro \
-    && install -d -o hoopzaro -g hoopzaro /app/data /app/.streamlit
+    && install -d -o hoopzaro -g hoopzaro /app/data /app/.streamlit /app/assets/team_logos
 
 USER 10001:10001
 EXPOSE 8501
