@@ -54,23 +54,26 @@ def replay_pair(*, cases, boxscores, evaluation_asof, n=5000):
                 predictions.append(engine(past, fixture, clock, n=n))
             except ValueError:
                 predictions.append({"status": "model_rejected_evidence"})
+        actual, settled = finals.get(game_id, (None, None))
+        final_status = "final_unavailable_at_evaluation"
+        if actual is not None:
+            matches = (all(actual[side] == fixture[side] for side in ("home", "away"))
+                       and _clock(actual["start_utc"]) == fixture["start_utc"]
+                       and float(actual["home_score"]) != float(actual["away_score"]))
+            final_status = "verified_final" if matches else "final_identity_or_score_mismatch"
+
         status = [p["status"] for p in predictions]
         row = {"game_id": game_id, "asof": clock.isoformat(), "history_games": len(past),
                "baseline_status": status[0], "candidate_status": status[1],
                "baseline_training_examples": predictions[0].get("training_examples"),
-               "candidate_training_examples": predictions[1].get("training_examples")}
+               "candidate_training_examples": predictions[1].get("training_examples"),
+               "final_status": final_status}
         coverage.append(row)
         if status != ["shadow_only", "shadow_only"]:
             row["settlement"] = "missing_paired_forecast"
             continue
-        if game_id not in finals:
-            row["settlement"] = "final_unavailable_at_evaluation"
-            continue
-        actual, settled = finals[game_id]
-        if (any(actual[side] != fixture[side] for side in ("home", "away"))
-                or _clock(actual["start_utc"]) != fixture["start_utc"]
-                or float(actual["home_score"]) == float(actual["away_score"])):
-            row["settlement"] = "final_identity_or_score_mismatch"
+        if final_status != "verified_final":
+            row["settlement"] = final_status
             continue
         row["settlement"] = "paired_final"
         for prediction in predictions:

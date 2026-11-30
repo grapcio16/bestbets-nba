@@ -66,6 +66,7 @@ class CapturedBacktestTests(unittest.TestCase):
         self.assertEqual(result["coverage"][0]["candidate_status"], "insufficient_evidence")
         self.assertEqual(result["coverage"][0]["candidate_training_examples"], 14)
         self.assertEqual(result["coverage"][0]["settlement"], "missing_paired_forecast")
+        self.assertEqual(result["coverage"][0]["final_status"], "verified_final")
         self.assertIsNone(result["comparison"])
 
         self.candidate.side_effect = ValueError("bad evidence")
