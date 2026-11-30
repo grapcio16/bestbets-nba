@@ -12,6 +12,7 @@ from joserfc import jwt
 from joserfc.jwk import RSAKey
 from starlette.testclient import TestClient
 
+from account_deletion_requests import AccountDeletionRequests, DeletionRequestsUnavailable
 from mobile_account_api import account_api
 from mobile_session_revocations import MobileSessionRevocations
 
@@ -98,6 +99,20 @@ class MobileOidcSessionTests(TestCase):
             revocations.revoke.assert_called_once()
             self.assertEqual(revocations.revoke.call_args.args[0], revocations.contains.call_args.args[0])
             self.assertEqual(client.post("/v1/session/oidc-code", json=EXCHANGE).status_code, 401)
+
+    def test_session_exchange_obeys_mobile_closure_before_signing(self):
+        config = {**self.config, "mobile_deletion_closure": True}
+        credential = self.identity()
+        transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"id_token": credential}))
+        store = create_autospec(AccountDeletionRequests, instance=True)
+        store.mobile_disabled.side_effect = (True, DeletionRequestsUnavailable, False)
+        with TestClient(account_api(config, None, store, exchange_transport=transport)) as client:
+            for index, status in enumerate((403, 503, 200)):
+                response = client.post("/v1/session/oidc-code", json={**EXCHANGE, "code": f"fixture-{index}"})
+                self.assertEqual(response.status_code, status)
+                self.assertEqual("access_token" in response.json(), status == 200)
+        self.assertTrue(all(call.args == (ISSUER + "|fixture-admin",)
+                            for call in store.mobile_disabled.call_args_list))
 
     def test_rejects_bad_identity_tokens(self):
         variants = {

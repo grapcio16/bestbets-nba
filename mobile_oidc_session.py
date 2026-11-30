@@ -83,7 +83,7 @@ class MobileSessionExchange:
             exp={"essential": True}, sub={"essential": True},
         )
 
-    async def issue(self, values):
+    async def redeem(self, values):
         registration = self.clients.get(values["client"])
         if registration is None:
             raise InvalidExchange
@@ -112,12 +112,15 @@ class MobileSessionExchange:
             raise ExchangeUnavailable
 
         claims = self.verified_claims(credential, client_id, values["nonce"])
-        now = int(time.time())
-        expires = min(now + SESSION_SECONDS, claims["exp"])
-        if expires <= now:
-            raise IdentityRejected
         identity = {name: claims[name] for name in ("iss", "sub", "email", "email_verified", "auth_time")
                     if name in claims}
+        return identity, claims["exp"]
+
+    def issue(self, identity, provider_expires):
+        now = int(time.time())
+        expires = min(now + SESSION_SECONDS, provider_expires)
+        if expires <= now:
+            raise IdentityRejected
         bearer = jwt.encode({"alg": "RS256", "typ": "at+jwt", "kid": self.kid}, {
             "iss": self.api_issuer, "aud": self.api_audience, "sub": account_key(identity),
             "oidc": identity, "iat": now, "exp": expires, "jti": str(uuid4()),

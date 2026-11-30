@@ -11,6 +11,7 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
@@ -29,6 +30,10 @@ from props_daily_quota import DailyPropsUnavailable, configured_daily_quota
 
 
 RECENT_SIGN_IN_SECONDS = 300
+
+
+class MobileAccountDisabled(RuntimeError):
+    pass
 
 
 def session_identity(header, keys, claims_registry):
@@ -67,6 +72,9 @@ def revocable_token(claims):
 
 
 def account_api(config, quota, deletion_requests=None, *, exchange_transport=None, revocations=None):
+    enforce_closure = config.get("mobile_deletion_closure") is True
+    if enforce_closure and deletion_requests is None:
+        raise ValueError("Mobile deletion closure requires the account deletion database")
     keys = KeySet.import_key_set(config["jwks"])
     exchange = (MobileSessionExchange(config, transport=exchange_transport)
                 if "oidc_exchange" in config else None)
@@ -76,6 +84,10 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
         iat={"essential": True},
         exp={"essential": True},
     )
+
+    def require_mobile_account(principal):
+        if enforce_closure and deletion_requests.mobile_disabled(principal):
+            raise MobileAccountDisabled
 
     def verified_account(request):
         session = session_identity(request.headers.get("Authorization", ""), keys, registry)
@@ -87,6 +99,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
                     return None
             role = role_from_claims(identity, config.get("access"))
             if role != "guest":
+                require_mobile_account(principal)
                 return principal, identity, role
         return None
 
@@ -98,6 +111,12 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
 
     def revocation_unavailable(request, exc):
         return error_response("session_revocation_unavailable", 503)
+
+    def deletion_unavailable(request, exc):
+        return error_response("deletion_requests_unavailable", 503)
+
+    def account_disabled(request, exc):
+        return error_response("mobile_access_disabled", 403)
 
     def end_session(request):
         if revocations is None:
@@ -130,10 +149,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             return error_response("authentication_required", 401)
         if deletion_requests is None:
             return error_response("deletion_requests_unavailable", 503)
-        try:
-            receipt = deletion_requests.receipt(session[0])
-        except DeletionRequestsUnavailable:
-            return error_response("deletion_requests_unavailable", 503)
+        receipt = deletion_requests.receipt(session[0])
         if receipt is None:
             return error_response("deletion_request_not_found", 404)
         request_id, requested_at = receipt
@@ -158,10 +174,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             return error_response("invalid_idempotency_key", 422)
         if deletion_requests is None:
             return error_response("deletion_requests_unavailable", 503)
-        try:
-            request_id = deletion_requests.register(principal, idempotency_key)
-        except DeletionRequestsUnavailable:
-            return error_response("deletion_requests_unavailable", 503)
+        request_id = deletion_requests.register(principal, idempotency_key)
         return JSONResponse({"request_id": str(request_id)}, status_code=202,
                             headers={"Cache-Control": "no-store"})
 
@@ -170,7 +183,10 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             return error_response("oidc_exchange_unavailable", 503)
         try:
             values = await exchange_payload(request)
-            credentials = await exchange.issue(values)
+            identity, provider_expires = await exchange.redeem(values)
+            if enforce_closure:
+                await run_in_threadpool(require_mobile_account, account_key(identity))
+            credentials = exchange.issue(identity, provider_expires)
         except InvalidExchange:
             return error_response("invalid_exchange", 422)
         except IdentityRejected:
@@ -187,7 +203,11 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             Route("/v1/account/deletion-requests", get_deletion_receipt, methods=["GET"]),
             Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
         ],
-        exception_handlers={SessionRevocationsUnavailable: revocation_unavailable},
+        exception_handlers={
+            SessionRevocationsUnavailable: revocation_unavailable,
+            DeletionRequestsUnavailable: deletion_unavailable,
+            MobileAccountDisabled: account_disabled,
+        },
     )
 
 

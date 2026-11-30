@@ -41,3 +41,8 @@ Klient otwiera stronę OIDC w systemowej przeglądarce z `scope=openid`, losowym
 
 
 `DELETE /v1/session` unieważnia bieżący mobilny token API we wszystkich workerach. Ponowiony DELETE z tym samym, nadal niewygasłym tokenem zwraca 204. Na stagingu zastosuj migrację `20261130_mobile_session_revocations.sql` i ustaw `HOOPZARO_MOBILE_REVOCATION_DATABASE_URL` dla roli `hz_mobile_session_api`. Po włączeniu chronione endpointy wymagają tokenu z `jti` UUID i okresem ważności do pięciu minut. Niedostępna baza zwraca 503 dla chronionej operacji. Klient uznaje wylogowanie serwerowe po 204. Wydzielona rola utrzymaniowa może usuwać wygasłe wpisy poleceniem `DELETE FROM public.hz_mobile_session_revocations WHERE expires_at < CURRENT_TIMESTAMP - interval '1 hour'`.
+
+
+Po decyzji operatora można odłączyć konto od mobilnego API. Na izolowanej bazie zastosuj migrację `20261130_account_mobile_closure.sql` po migracji wniosków. Konfiguracja API `"mobile_deletion_closure": true` wymaga połączenia `HOOPZARO_ACCOUNT_DELETION_DATABASE_URL`. Na wszystkich instancjach API włącz tę samą konfigurację i ten sam magazyn.
+
+Rola `hz_account_deletion_operator` ma prawo wywołać `SELECT public.hz_disable_mobile_account_for_deletion(<request_uuid>)` dla zweryfikowanego wniosku. Wynik jest czasem odłączenia, a pusty wynik oznacza brak takiego wniosku. Ponowienie zachowuje czas pierwszej operacji. Po zatwierdzeniu transakcji aktywne tokeny tego konta zwracają 403 przy chronionych operacjach, a nowe logowanie OIDC także zwraca 403 przed wydaniem tokenu. Wniosek pozostaje w rejestrze. Dalsza realizacja obejmuje web, usunięcie danych konta i rozliczenia subskrypcji.

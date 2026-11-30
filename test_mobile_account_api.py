@@ -154,6 +154,72 @@ class MobileAccessTests(TestCase):
             self.assertEqual(self.get(client, self.token()).status_code, 200)
             self.assertEqual(client.delete("/v1/session", headers=headers).status_code, 503)
 
+    def test_mobile_closure_requires_storage_and_fails_closed(self):
+        config = {**self.config, "mobile_deletion_closure": True}
+        with self.assertRaises(ValueError):
+            account_api(config, None)
+        store = create_autospec(AccountDeletionRequests, instance=True)
+        store.mobile_disabled.side_effect = DeletionRequestsUnavailable
+        with TestClient(account_api(config, None, store)) as client:
+            self.assertEqual(self.get(client, self.token("admin")).status_code, 503)
+        store.mobile_disabled.assert_called_once_with("https://oidc-fixture.example.invalid|admin")
+
+    @skipUnless(os.environ.get("HOOPZARO_CI_DISPOSABLE_PG") == "true", "fixture database required")
+    def test_operator_closes_mobile_access_for_all_sessions_of_only_the_requested_account(self):
+        migrations = Path(__file__).with_name("migrations")
+        with psycopg.connect(OWNER) as conn:
+            conn.execute("""
+                DO $$ BEGIN
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hz_account_deletion_api') THEN
+                        CREATE ROLE hz_account_deletion_api LOGIN PASSWORD 'fixture';
+                    END IF;
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hz_account_deletion_operator') THEN
+                        CREATE ROLE hz_account_deletion_operator LOGIN PASSWORD 'fixture';
+                    END IF;
+                END $$;
+            """)
+            conn.execute((migrations / "20261130_account_deletion_requests.sql").read_text())
+            conn.execute((migrations / "20261130_account_mobile_closure.sql").read_text())
+
+        store = AccountDeletionRequests(DELETION_DSN)
+        config = {**self.config, "mobile_deletion_closure": True}
+        now = int(datetime.now(timezone.utc).timestamp())
+        subject = str(uuid4())
+        sessions = [self.token(subject, oidc={"auth_time": now}, jti=str(uuid4())) for _ in range(2)]
+        other = self.token(str(uuid4()), oidc={"auth_time": now})
+        with TestClient(account_api(config, None, store)) as client:
+            receipt = self.delete_request(client, sessions[0], uuid4())
+            self.assertEqual(receipt.status_code, 202)
+            request_id = UUID(receipt.json()["request_id"])
+            for session in sessions:
+                self.assertEqual(self.get(client, session).status_code, 200)
+
+        disable = "SELECT public.hz_disable_mobile_account_for_deletion(%s)"
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege), psycopg.connect(DELETION_DSN) as conn:
+            conn.execute(disable, (request_id,))
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege), psycopg.connect(DELETION_DSN) as conn:
+            conn.execute("""
+                INSERT INTO public.hz_account_deletion_requests
+                    (request_id, account_id, idempotency_key, mobile_disabled_at)
+                VALUES (%s, %s, %s, CURRENT_TIMESTAMP)
+            """, (uuid4(), "fixture|probe-" + str(uuid4()), uuid4()))
+        operator = "postgresql://hz_account_deletion_operator:fixture@127.0.0.1:5432/hoopzaro_props_fixture"
+        with psycopg.connect(operator) as conn:
+            self.assertIsNone(conn.execute(disable, (uuid4(),)).fetchone()[0])
+            timestamp = conn.execute(disable, (request_id,)).fetchone()[0]
+            self.assertIsNotNone(timestamp)
+            self.assertEqual(conn.execute(disable, (request_id,)).fetchone()[0], timestamp)
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege), psycopg.connect(operator) as conn:
+            conn.execute("SELECT account_id FROM public.hz_account_deletion_requests")
+
+        with TestClient(account_api(config, None, AccountDeletionRequests(DELETION_DSN))) as worker:
+            for session in sessions:
+                rejected = self.get(worker, session)
+                self.assertEqual(rejected.status_code, 403)
+                self.assertEqual(rejected.json(), {"error": "mobile_access_disabled"})
+            self.assertEqual(self.delete_request(worker, sessions[0], uuid4()).status_code, 403)
+            self.assertEqual(self.get(worker, other).status_code, 200)
+
     @skipUnless(os.environ.get("HOOPZARO_CI_DISPOSABLE_PG") == "true", "fixture database required")
     def test_logout_is_idempotent_and_revoked_across_api_workers(self):
         migration = Path(__file__).with_name("migrations") / "20261130_mobile_session_revocations.sql"

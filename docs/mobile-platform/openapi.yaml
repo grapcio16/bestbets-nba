@@ -40,10 +40,12 @@ paths:
                   expires_in: {type: integer, minimum: 1, maximum: 300}
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile access has been disabled for this account
         '422':
           description: Invalid request or unknown native client alias
         '503':
-          description: Mobile OIDC exchange is unavailable
+          description: Mobile OIDC exchange or account status is unavailable
   /session:
     delete:
       operationId: revokeMobileSession
@@ -66,6 +68,8 @@ paths:
                 $ref: '#/components/schemas/AccountAccess'
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile access has been disabled for this account
         '503':
           description: Session status or confirmed Free quota cannot be read
   /props/analyses:
@@ -188,6 +192,8 @@ paths:
                   status: {const: submitted}
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile access has been disabled for this account
         '404':
           description: The verified account has no registered deletion request
         '503':
@@ -208,6 +214,8 @@ paths:
                   request_id: {type: string, format: uuid}
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile access has been disabled for this account
         '422':
           description: Missing or malformed idempotency key
         '503':
