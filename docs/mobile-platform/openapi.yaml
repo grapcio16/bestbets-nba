@@ -8,6 +8,42 @@ servers:
 security:
   - verifiedSession: []
 paths:
+  /session/oidc-code:
+    post:
+      operationId: exchangeOidcCode
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [client, code, code_verifier, nonce]
+              properties:
+                client: {type: string, description: Server-configured native client alias}
+                code: {type: string, minLength: 1, maxLength: 2048}
+                code_verifier: {type: string, minLength: 43, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$'}
+                nonce: {type: string, minLength: 32, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$'}
+      responses:
+        '200':
+          description: Short-lived signed Hoopzaro API session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [access_token, token_type, expires_in]
+                properties:
+                  access_token: {type: string}
+                  token_type: {const: Bearer}
+                  expires_in: {type: integer, minimum: 1, maximum: 300}
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '422':
+          description: Invalid request or unknown native client alias
+        '503':
+          description: Mobile OIDC exchange is unavailable
   /me:
     get:
       operationId: getAccountAccess

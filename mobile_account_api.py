@@ -1,4 +1,4 @@
-"""Read-only account access for native clients using verified API sessions."""
+"""Account access for native clients using verified API sessions."""
 
 import json
 import os
@@ -15,6 +15,13 @@ from starlette.routing import Route
 
 from access_control import account_key, role_from_claims
 from account_deletion_requests import DeletionRequestsUnavailable, configured_deletion_requests
+from mobile_oidc_session import (
+    ExchangeUnavailable,
+    IdentityRejected,
+    InvalidExchange,
+    MobileSessionExchange,
+    exchange_payload,
+)
 from props_daily_quota import DailyPropsUnavailable, configured_daily_quota
 
 
@@ -43,8 +50,10 @@ def session_identity(header, keys, claims_registry):
     return principal, oidc
 
 
-def account_api(config, quota, deletion_requests=None):
+def account_api(config, quota, deletion_requests=None, *, exchange_transport=None):
     keys = KeySet.import_key_set(config["jwks"])
+    exchange = (MobileSessionExchange(config, transport=exchange_transport)
+                if "oidc_exchange" in config else None)
     registry = jwt.JWTClaimsRegistry(
         iss={"essential": True, "value": config["issuer"]},
         aud={"essential": True, "value": config["audience"]},
@@ -104,7 +113,22 @@ def account_api(config, quota, deletion_requests=None):
         return JSONResponse({"request_id": str(request_id)}, status_code=202,
                             headers={"Cache-Control": "no-store"})
 
+    async def start_session(request):
+        if exchange is None:
+            return error_response("oidc_exchange_unavailable", 503)
+        try:
+            values = await exchange_payload(request)
+            credentials = await exchange.issue(values)
+        except InvalidExchange:
+            return error_response("invalid_exchange", 422)
+        except IdentityRejected:
+            return error_response("authentication_required", 401)
+        except ExchangeUnavailable:
+            return error_response("oidc_exchange_unavailable", 503)
+        return JSONResponse(credentials, headers={"Cache-Control": "no-store"})
+
     return Starlette(routes=[
+        Route("/v1/session/oidc-code", start_session, methods=["POST"]),
         Route("/v1/me", get_access, methods=["GET"]),
         Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
     ])
