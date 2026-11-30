@@ -415,6 +415,31 @@ def check_rotation(browser, url, output):
         context.close()
 
 
+def check_missing_attempts(browser, url):
+    context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
+    athlete = "Ivana Test-Smith"
+    try:
+        nav_players(frame)
+        frame.get_by_role("button", name=f"Pokaż profil zawodnika: {athlete}").tap()
+        attempts = frame.locator('[data-hzp-market="FG3A"]')
+        expect(attempts.locator("strong")).to_have_text("—")
+        expect(frame.locator('[data-hzp-market="MIN"] strong')).to_have_text("31,5")
+        attempts.tap()
+        frame.locator("#hzp-props-dialog").get_by_role("button", name="Przejdź do Player Props").tap()
+        expect(frame.locator("#query")).to_have_value(athlete)
+        expect(frame.locator("#market")).to_have_value("FG3A")
+        frame.locator("#line").fill("3")
+        frame.locator('[data-side="OVER"]').tap()
+        frame.locator("#search-btn").tap()
+        expect(frame.locator("#notice")).to_contain_text("Brak pełnej zweryfikowanej historii sezonu")
+        expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(0)
+        search = page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search').at(-1)")
+        assert search["player_id"] == "90000002"
+        assert not errors, errors
+    finally:
+        context.close()
+
+
 def check_role_change(browser, url):
     context, _, frame, _ = open_app(browser, url, (1231, 691), "admin")
     try:
@@ -476,6 +501,7 @@ def main():
         check_player_view(browser, url, DESKTOP[0], args.output, role="admin")
         check_all_market_redirects(browser, url)
         check_rotation(browser, url, args.output)
+        check_missing_attempts(browser, url)
         check_role_change(browser, url)
         browser.close()
     print(f"{args.browser}: Spotlight, 3PA/MIN, authorisation and session transition passed.")

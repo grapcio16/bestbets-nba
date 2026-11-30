@@ -30,6 +30,7 @@ PROVIDER_ROSTER = pd.DataFrame([
 ])
 SOURCE = {"source": "Fixture ESPN · dane testowe"}
 FIRST_ID = ROSTER[0]["id"]
+SECOND_ID = ROSTER[1]["id"]
 
 
 def season_fixture(player_id=FIRST_ID, name=ATHLETE, team="BOS", season="2026-27", *_):
@@ -42,6 +43,8 @@ def season_fixture(player_id=FIRST_ID, name=ATHLETE, team="BOS", season="2026-27
          "MATCHUP": f"{team} {'@' if i % 2 else 'vs.'} ATL"}
         for i, attempted in enumerate(values)
     ])
+    if player_id == SECOND_ID:
+        rows = rows.drop(columns=["FG3A"])
     return rows, SOURCE
 
 
@@ -113,6 +116,16 @@ class PlayersSpotlightTests(unittest.TestCase):
                     self.assertEqual(restricted["analysis_scope"], "single")
                     self.assertTrue(all(set(row) == {"date", "matchup", "venue", market}
                                         for row in restricted["games"]))
+
+    def test_missing_attempts_do_not_form_a_successful_analysis(self):
+        with isolated_feeds():
+            for entitled in (False, True):
+                with self.subTest(entitled=entitled), patch.object(app, "premium_entitled", return_value=entitled):
+                    with self.assertRaisesRegex(ValueError, "Brak pełnej zweryfikowanej historii sezonu"):
+                        app._research(f"{SECOND} over 3 3PA", selected_player=ROSTER[1] if entitled else None)
+                    result = app._research(f"{SECOND} over 31.5 MIN", selected_player=ROSTER[1] if entitled else None)
+                    self.assertEqual((result["id"], result["market"]), (SECOND_ID, "MIN"))
+                    self.assertEqual([game["MIN"] for game in result["games"]], [31.5] * 12)
 
     def test_pinning_a_player_does_not_fall_back_to_a_different_identity(self):
         with isolated_feeds(), patch.object(app, "premium_entitled", return_value=True):
