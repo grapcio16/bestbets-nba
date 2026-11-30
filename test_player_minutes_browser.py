@@ -1,7 +1,7 @@
 """Real-browser historical ESPN Player Minutes across models; synthetic fixtures."""
 from pathlib import Path
 from shutil import which
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
 
@@ -192,7 +192,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert "30,0 → 35,0" in page.locator("#hzm-minute-minutes").inner_text()
+        expect(page.locator("#hzm-minute-minutes")).to_contain_text("30,0 → 35,0")
         assert page.locator("#hzm-minute-base-min").inner_text() == "30,0"
         assert page.locator("#hzm-minute-new-min").inner_text() == "35,0"
         assert "24,0 → 28,0" in page.locator("#hzm-minute-pts").inner_text()
@@ -219,7 +219,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert page.locator("#hzm-minute-run").is_enabled()
+        expect(page.locator("#hzm-minute-run")).to_be_enabled()
         assert page.locator("#hzm-minute-base-pts").inner_text() == "24,0"
         assert page.locator("#hzm-minute-base-min").inner_text() == "30,0"
         # Changing the model deliberately resets the user's delta to zero.
@@ -237,7 +237,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert page.locator("#hzm-minute-player").is_disabled()
+        expect(page.locator("#hzm-minute-player")).to_be_disabled()
         assert page.locator("#hzm-minute-picker-trigger").is_disabled()
         assert page.locator("#hzm-minute-picker-menu").is_hidden()
         assert page.locator("#hzm-minute-run").is_disabled()
