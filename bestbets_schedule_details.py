@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import re
 
+from bestbets_free_analyses import load_verified_final_summary
 from espn_player_data import ALIASES
 from teams import TEAM_FULL
 
@@ -355,12 +356,14 @@ def load_game_details(game_id, away, home, state):
         raise ValueError("Nieobsługiwany mecz")
     if away not in TEAM_FULL or home not in TEAM_FULL or away == home:
         raise ValueError("Nieprawidłowe drużyny")
-    from espn_player_data import ESPN_SUMMARY
-    from sources import memoized_json
-    payload, meta = memoized_json("bb-free-schedule-summary-v1-"+game_id,
-                                  ESPN_SUMMARY,params={"event":game_id},
-                                  ttl_seconds=45 if state=="live" else 3600,
-                                  request_timeout=7)
+    if state == "final":
+        payload, meta = load_verified_final_summary(game_id, away, home, ttl_seconds=3600, request_timeout=7)
+    else:
+        from espn_player_data import ESPN_SUMMARY
+        from sources import memoized_json
+        payload, meta = memoized_json("bb-free-schedule-summary-v1-" + game_id,
+                                     ESPN_SUMMARY, params={"event": game_id},
+                                     ttl_seconds=45, request_timeout=7)
     result = parse_game_details(payload, game_id, away, home)
     if not result["quarters"]:
         try:

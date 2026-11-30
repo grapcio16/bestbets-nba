@@ -109,18 +109,23 @@ def http_json(url,params=None,timeout=16):
     response.raise_for_status()
     return response.json()
 
-def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16):
+def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16,*,validate=None):
     cache,meta=read_cache(key,ttl_seconds)
-    if cache is not None and not refresh and not meta['stale']:
+    if (cache is not None and not refresh and not meta['stale']
+            and (validate is None or validate(cache))):
         return cache, {'source':'cache',**meta}
     # Double-check inside a key-specific lock: another session may have
     # refreshed the same event while this session was waiting.
     with _cache_lock(key):
         cache,meta=read_cache(key,ttl_seconds)
+        if cache is not None and validate is not None and not validate(cache):
+            cache,meta=None,None
         if cache is not None and not refresh and not meta['stale']:
             return cache, {'source':'cache',**meta}
         try:
             data=http_json(url,params=params,timeout=request_timeout)
+            if validate is not None and not validate(data):
+                raise ValueError("Źródło nie zwróciło zweryfikowanej odpowiedzi.")
             store_cache(key,data)
             return data,{'source':'live','timestamp':now_utc().isoformat(),'age_min':0,'stale':False}
         except Exception as exc:

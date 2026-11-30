@@ -9,12 +9,11 @@ import re
 import unicodedata
 
 import pandas as pd
+from espn_player_data import ALIASES
 from teams import TEAM_FULL
 
 MARKETS = {"points": "PTS", "rebounds": "REB", "assists": "AST"}
 POSITIONS = frozenset({"PG", "SG", "SF", "PF", "C", "G", "F", "G-F", "F-G", "F-C", "C-F"})
-ALIASES = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP",
-           "PHO": "PHX", "WSH": "WAS", "BRK": "BKN", "UTAH": "UTA"}
 LIMITS = {"PTS": 100, "REB": 55, "AST": 35, "3PM": 35}
 SCHEMA = 1
 
@@ -151,32 +150,57 @@ def select_leader(snapshot, key):
                  if row.get("detail_key") == key and detail_key(row) == key), None)
 
 
+def _final_start(payload, game_id, away, home):
+    try:
+        header = payload["header"]
+        competition = header["competitions"][0]
+        teams = competition["competitors"]
+        if (str(header.get("id")) != game_id or str(competition.get("id")) != game_id
+                or not completed({}, competition) or len(teams) != 2
+                or {row.get("homeAway"): team_code(row) for row in teams} != {"away": away, "home": home}):
+            return None
+        when = pd.to_datetime(competition.get("date"), utc=True, errors="coerce")
+        return when if pd.notna(when) and when <= pd.Timestamp.now(tz="UTC") else None
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+def load_verified_final_summary(game_id, away, home, *, ttl_seconds, request_timeout):
+    """Share completed ESPN summaries while keeping each caller's freshness limit."""
+    from espn_player_data import ESPN_SUMMARY
+    from sources import memoized_json, read_cache
+
+    def verified(payload):
+        return _final_start(payload, game_id, away, home) is not None
+
+    try:
+        return memoized_json(
+            "bb-free-final-summary-v1-" + game_id, ESPN_SUMMARY, params={"event": game_id},
+            ttl_seconds=ttl_seconds, request_timeout=request_timeout, validate=verified,
+        )
+    except RuntimeError:
+        # A previous Game Center cache may hold the only final during an outage.
+        legacy, meta = read_cache("bb-free-schedule-summary-v1-" + game_id, ttl_seconds)
+        if not verified(legacy):
+            raise
+        return legacy, {**meta, "source": "stale cache", "stale": True}
+
+
 def get_free_leader_boxscore(leader):
     """Verify raw ESPN header before reusing the established boxscore parser."""
-    from sources import memoized_json
-    from espn_player_data import ESPN_SUMMARY, parse_summary
+    from espn_player_data import parse_summary
     game_id, player_id = str(leader.get("game_id") or ""), str(leader.get("athlete_id") or "")
     team, opponent = leader.get("team"), leader.get("opponent")
     if (not identifier(game_id, 10) or not identifier(player_id) or team not in TEAM_FULL
             or opponent not in TEAM_FULL or team == opponent or leader.get("home_away") not in ("home", "away")
             or leader.get("market") not in LIMITS or detail_key(leader) != leader.get("detail_key")):
         raise ValueError("Brak zweryfikowanego identyfikatora meczu lub zawodnika.")
-    payload, meta = memoized_json("bb-free-final-summary-v1-" + game_id, ESPN_SUMMARY,
-                                 params={"event": game_id}, ttl_seconds=120, request_timeout=6)
-    header = payload.get("header") or {}
-    comps = header.get("competitions") or []
-    comp = comps[0] if comps else {}
-    when = pd.to_datetime(comp.get("date"), utc=True, errors="coerce")
-    expected = {team: leader["home_away"], opponent: "away" if leader["home_away"] == "home" else "home"}
-    actual = {team_code(c): c.get("homeAway") for c in comp.get("competitors") or []}
-    if (str(header.get("id")) != game_id or str(comp.get("id")) != game_id or not completed({}, comp)
-            or pd.isna(when) or when > pd.Timestamp.now(tz="UTC")
-            or when.tz_convert("America/New_York").date().isoformat() != leader["date"]
-            or actual != expected):
+    away, home = (opponent, team) if leader["home_away"] == "home" else (team, opponent)
+    payload, meta = load_verified_final_summary(game_id, away, home, ttl_seconds=120, request_timeout=6)
+    when = _final_start(payload, game_id, away, home)
+    if when is None or when.tz_convert("America/New_York").date().isoformat() != leader["date"]:
         raise ValueError("Niepotwierdzony mecz ESPN.")
-    game = {"game_id": game_id, "start_utc": when.isoformat(),
-            "away": next(k for k, v in expected.items() if v == "away"),
-            "home": next(k for k, v in expected.items() if v == "home")}
+    game = {"game_id": game_id, "start_utc": when.isoformat(), "away": away, "home": home}
     boxscore = payload.get("boxscore") or {}
     players = [
         {**block, "team": {**(block.get("team") or {}), "abbreviation": team_code(block)}}
