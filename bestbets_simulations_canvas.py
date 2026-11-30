@@ -407,11 +407,15 @@ def _fresh_selected_team_injuries(team: str):
     return _team_fetch(team)
 
 
-@st.cache_data(ttl=240, max_entries=90, show_spinner=False)
-def _official_selected_injury_feed(day: str, game_id: str, away: str,
-                                   home: str, start: str):
+@st.cache_data(ttl=240, max_entries=1, show_spinner=False)
+def _official_injury_report():
+    from simulation_official_nba_injuries import load_official_injury_report
+    return load_official_injury_report()
+
+
+def _official_selected_injury_feed(away: str, home: str, start: str):
     from simulation_official_nba_injuries import selected_official_injury_rows
-    return selected_official_injury_rows(away, home, start)
+    return selected_official_injury_rows(away, home, start, report_fetch=_official_injury_report)
 
 
 @st.cache_data(ttl=60, max_entries=90, show_spinner=False)
@@ -449,7 +453,7 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
                 team_fetch=_fresh_selected_team_injuries)
             official_future = pool.submit(
                 _official_selected_injury_feed,
-                day, game_id, str(fixture["away"]),
+                str(fixture["away"]),
                 str(fixture["home"]), str(fixture["start"]))
             raw, meta = espn_future.result()
             official, official_meta = official_future.result()

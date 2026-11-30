@@ -980,9 +980,9 @@ def main() -> None:
                             "ESPN manual refresh failed: %s", type(exc).__name__)
                     from bestbets_simulations_canvas import (
                         _fresh_selected_team_injuries,
-                        _official_selected_injury_feed)
+                        _official_injury_report)
                     _fresh_selected_team_injuries.clear()
-                    _official_selected_injury_feed.clear()
+                    _official_injury_report.clear()
                     _selected_injury_watch.clear(day, game_id)
                     _game_players.clear(day, game_id, model_id)
                     # Team rosters may change during the season. Re-check the

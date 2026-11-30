@@ -32,6 +32,7 @@ DATE_PATTERN = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
 VALID_STATUSES = frozenset({"Out", "Doubtful", "Questionable",
                             "Probable", "Available"})
 US_EAST = ZoneInfo("America/New_York")
+MAX_REPORT_AGE = pd.Timedelta(minutes=90)
 
 
 def latest_report_url(html: str, *, now=None):
@@ -53,10 +54,10 @@ def latest_report_url(html: str, *, now=None):
             stamp = pd.Timestamp(reported).tz_convert("UTC")
         except (ValueError, TypeError):
             continue
-        age = (moment - stamp).total_seconds()
+        age = moment - stamp
         # The NBA updates roughly every fifteen minutes. An older PDF can
         # contain outdated medical decisions. Do not trust it after 2h.
-        if age < 0 or age > 90 * 60:
+        if not pd.Timedelta(0) <= age <= MAX_REPORT_AGE:
             continue
         if best is None or stamp > best[0]:
             best = (stamp, url)
@@ -138,28 +139,15 @@ def parse_official_word_pages(pages):
     return rows
 
 
-def selected_official_injury_rows(away: str, home: str, tipoff, *,
-                                  now=None, get=None):
-    """(DataFrame, metadata) for a single verified future matchup.
-
-    Any HTML/PDF parser ambiguity is a recoverable provider failure. Never
-    use an old report for tomorrow's game or a different opponent.
-    """
+def load_official_injury_report(*, now=None, get=None):
+    """Fetch the published report and keep parsed status rows and its timestamp."""
     if get is None:
         get = requests.get
-    start = pd.to_datetime(tipoff, utc=True, errors="coerce")
-    now_time = (pd.to_datetime(now, utc=True, errors="coerce") if now is not None
-                else pd.Timestamp.now(tz="UTC"))
-    if pd.isna(start) or pd.isna(now_time) or start <= now_time:
-        return pd.DataFrame(), {"available": False, "source": "NBA",
-                                "reason": "Mecz już rozpoczęty lub brak terminu"}
-    wanted = f"{str(away).upper()}@{str(home).upper()}"
-    game_date = start.tz_convert(US_EAST).strftime("%m/%d/%Y")
     try:
         page = get(REPORT_PAGE, timeout=7,
                    headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html"})
         page.raise_for_status()
-        found = latest_report_url(page.text, now=now_time)
+        found = latest_report_url(page.text, now=now)
         if found is None:
             raise ValueError("No recent official NBA injury PDF")
         stamp, url = found
@@ -174,26 +162,46 @@ def selected_official_injury_rows(away: str, home: str, tipoff, *,
             if not (1 <= len(document.pages) <= 20):
                 raise ValueError("Unexpected number of NBA PDF pages")
             pages = [(float(p.width), p.extract_words()) for p in document.pages]
-        rows = parse_official_word_pages(pages)
-        selected = [r for r in rows if r["matchup"] == wanted
-                    and r["game_date"] == game_date
-                    and r["team"] in {away, home}]
-        # A PDF without selected fixture statuses may still be valid, but
-        # cannot certify any athlete as healthy. Keep ESPN / conditional UX.
-        if not selected:
-            return pd.DataFrame(), {"available": False, "source": "NBA",
-                                    "timestamp": stamp.isoformat(),
-                                    "reason": "Brak wpisów dla wybranego meczu"}
-        frame = pd.DataFrame(selected)
-        return frame, {"available": True, "stale": False,
-                       "source": "NBA oficjalny raport",
-                       "timestamp": stamp.isoformat(),
-                       "coverage_teams": sorted(set(frame["team"]))}
+        return parse_official_word_pages(pages), stamp
     except Exception as exc:
         # Third-party PDF parsers may raise their own exception subclasses.
         # A malformed NBA document must NEVER take down paid projections.
         import logging
         logging.getLogger(__name__).warning(
             "Official NBA injury source unavailable: %s", type(exc).__name__)
+        return [], None
+
+
+def selected_official_injury_rows(away: str, home: str, tipoff, *,
+                                  now=None, get=None, report_fetch=None):
+    """Return statuses from the current report for the exact upcoming matchup."""
+    start = pd.to_datetime(tipoff, utc=True, errors="coerce")
+    clock = pd.to_datetime(now, utc=True, errors="coerce") if now is not None else None
+    started = pd.Timestamp.now(tz="UTC") if clock is None else clock
+    if pd.isna(start) or pd.isna(started) or start <= started:
+        return pd.DataFrame(), {"available": False, "source": "NBA",
+                                "reason": "Mecz już rozpoczęty lub brak terminu"}
+
+    rows, stamp = (report_fetch() if report_fetch is not None
+                   else load_official_injury_report(now=now, get=get))
+    checked = pd.Timestamp.now(tz="UTC") if clock is None else clock
+    if start <= checked:
+        return pd.DataFrame(), {"available": False, "source": "NBA",
+                                "reason": "Mecz już rozpoczęty lub brak terminu"}
+    if stamp is None or not pd.Timedelta(0) <= checked - stamp <= MAX_REPORT_AGE:
         return pd.DataFrame(), {"available": False, "source": "NBA",
                                 "reason": "Nie udało się zweryfikować raportu NBA"}
+
+    wanted = f"{away}@{home}"
+    game_date = start.tz_convert(US_EAST).strftime("%m/%d/%Y")
+    selected = [row for row in rows if row["matchup"] == wanted
+                and row["game_date"] == game_date and row["team"] in {away, home}]
+    if not selected:
+        return pd.DataFrame(), {"available": False, "source": "NBA",
+                                "timestamp": stamp.isoformat(),
+                                "reason": "Brak wpisów dla wybranego meczu"}
+    frame = pd.DataFrame(selected)
+    return frame, {"available": True, "stale": False,
+                   "source": "NBA oficjalny raport",
+                   "timestamp": stamp.isoformat(),
+                   "coverage_teams": sorted(set(frame["team"]))}

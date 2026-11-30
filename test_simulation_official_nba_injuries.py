@@ -4,11 +4,14 @@ Synthetic test PDFs; no official document is stored in the repository.
 """
 import io
 import unittest
+from unittest.mock import Mock, patch
 
+import pandas as pd
 from reportlab.pdfgen.canvas import Canvas
 
 from simulation_official_nba_injuries import (
-    latest_report_url, parse_official_word_pages, selected_official_injury_rows,
+    latest_report_url, load_official_injury_report, parse_official_word_pages,
+    selected_official_injury_rows,
 )
 
 PDF_URL = ("https://ak-static.cms.nba.com/referee/injury/"
@@ -94,6 +97,45 @@ class OfficialSourceTests(unittest.TestCase):
             "POR", "PHI", "2026-11-24T00:00:00Z",
             now="2026-11-24T05:10:00Z",
             get=lambda *_a, **_kw: MockResponse(text=html))
+        self.assertTrue(rows.empty)
+        self.assertFalse(meta["available"])
+
+    def test_simulation_matchups_share_pdf_until_manual_refresh(self):
+        from bestbets_simulations_canvas import (
+            _official_injury_report, _official_selected_injury_feed,
+        )
+
+        pdf = sample_pdf()
+        html = '<a href="' + PDF_URL + '">Current report</a>'
+        getter = Mock(side_effect=lambda url, **_: (
+            MockResponse(content=pdf) if url == PDF_URL else MockResponse(text=html)
+        ))
+        _official_injury_report.clear()
+        self.addCleanup(_official_injury_report.clear)
+        with patch("simulation_official_nba_injuries.requests.get", getter), \
+             patch.object(pd.Timestamp, "now", return_value=pd.Timestamp(NOW)):
+            first, first_meta = _official_selected_injury_feed(
+                "POR", "PHI", "2026-11-24T00:00:00Z")
+            second, second_meta = _official_selected_injury_feed(
+                "NYK", "BOS", "2026-11-24T00:30:00Z")
+            self.assertEqual([call.args[0] for call in getter.call_args_list],
+                             ["https://www.nba.com/players/injury-report", PDF_URL])
+            self.assertEqual(set(first["team"]), {"POR", "PHI"})
+            self.assertEqual(set(second["team"]), {"NYK", "BOS"})
+            self.assertEqual(first_meta["timestamp"], second_meta["timestamp"])
+            _official_injury_report.clear()
+            _official_selected_injury_feed("NYK", "BOS", "2026-11-24T00:30:00Z")
+            self.assertEqual(getter.call_count, 4)
+
+    def test_cached_league_report_expires_by_publication_time(self):
+        html = '<a href="' + PDF_URL + '">Current report</a>'
+        snapshot = load_official_injury_report(
+            now=NOW, get=lambda url, **_: (
+                MockResponse(content=sample_pdf()) if url == PDF_URL else MockResponse(text=html)
+            ))
+        rows, meta = selected_official_injury_rows(
+            "POR", "PHI", "2026-11-24T00:00:00Z",
+            now="2026-11-23T21:30:01Z", report_fetch=lambda: snapshot)
         self.assertTrue(rows.empty)
         self.assertFalse(meta["available"])
 
