@@ -255,6 +255,14 @@ def next_calendar_month(year,month):
     return (year + (month==12), month%12+1)
 
 
+def espn_month_scoreboard(month, *, ttl_seconds=20 * 60, refresh=False):
+    """Reuse the raw monthly response while callers choose their freshness limit."""
+    return memoized_json(
+        "espn-nba-scoreboard-month-" + month, ESPN_SCOREBOARD,
+        params={"dates": month, "limit": 500}, ttl_seconds=ttl_seconds, refresh=refresh,
+    )
+
+
 def espn_schedule(refresh=False):
     """Fallback using the date-filtered ESPN scoreboard (not an official NBA feed).
 
@@ -267,8 +275,7 @@ def espn_schedule(refresh=False):
     for year,month in months:
         ym=f'{year}{month:02d}'
         try:
-            raw,meta=memoized_json('espn-nba-scoreboard-month-'+ym,
-                ESPN_SCOREBOARD,params={'dates':ym,'limit':500},ttl_seconds=20*60,refresh=refresh)
+            raw,meta=espn_month_scoreboard(ym,refresh=refresh)
             parsed=parse_espn_schedule(raw)
             output.append(parsed)
             any_stale|=meta.get('stale',False)
