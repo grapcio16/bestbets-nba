@@ -45,6 +45,8 @@ Smoke Compose zapisuje w `timings.json` zużycie pamięci, CPU i liczbę proces�
 
 `workload.json` obejmuje osobny pomiar w kontenerze aplikacji. Równolegle ruszają trzy analizy Props z syntetyczną historią i trzy odczyty wygenerowanego obrazu przez Tesseract. Raport zawiera czasy każdej operacji, łączny czas CPU kontenera i najwyższy odczyt pamięci z próbkowania co 25 ms. Wartości `memory_peak_before_bytes` i `memory_peak_after_bytes` pokazują też szczyt cgroup od uruchomienia kontenera. Scenariusz mierzy silniki bez ruchu do dostawców danych i osobno od przeglądarkowego pomiaru opóźnień.
 
+Obraz ustawia `OMP_THREAD_LIMIT=1`, żeby jednoczesne procesy Tesseract nie konkurowały o dodatkowe wątki OpenMP. Zmianę wartości warto zweryfikować tym samym testem na docelowej liczbie vCPU.
+
 | Dostawca | Koszt miesięczny | Dopasowanie |
 | --- | --- | --- |
 | Hetzner | CX23 2 współdzielone vCPU i 4 GB od 5,49 EUR netto w publicznym cenniku dla nowych zamówień w Niemczech, przy ograniczonej dostępności. Publiczny IPv4 i kopie mogą podnieść koszt. | Bezpośrednie uruchomienie Compose z Caddy. Aktualizacje VPS, monitoring i kopie wymagają obsługi. [Cennik](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/) · [Dostępność](https://www.hetzner.com/cloud/cost-optimized/) |

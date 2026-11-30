@@ -37,6 +37,7 @@ jobs:
           echo "HOOPZARO_SECRETS_FILE=$fixture_dir/secrets.toml" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait app proxy
       - name: Check write access for the non-root runtime
+        id: runtime_permissions
         run: |
           docker compose exec -T app sh -ec 'test "$(id -u)" = 10001
             test -w /app/assets/team_logos
@@ -48,6 +49,7 @@ jobs:
           docker compose exec -T app python - --measure-cgroup < tests/self_host_workload.py | tee evidence/workload.json
       - name: Verify TLS, redirects and independent WebSocket sessions
         id: browser_smoke
+        if: ${{ !cancelled() && steps.runtime_permissions.conclusion == 'success' }}
         run: |
           mkdir -p evidence
           docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt evidence/staging-ca.crt
