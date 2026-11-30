@@ -2449,6 +2449,7 @@ window.addEventListener("message",function(event){
     }
     state.playerIdentity=currentIdentity;
     state.directoryRole=directoryRole;
+    if(state.paywallOpen&&!premiumRequired())closePremiumPaywall();
     state.propsDraft=null;
     window.HoopzaroPlayers?.clear();
     state.teamAnalyticsRequested=false;

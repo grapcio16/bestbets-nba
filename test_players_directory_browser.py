@@ -444,6 +444,17 @@ def check_role_change(browser, url):
         expect(frame.locator(".hzp-player-row")).to_have_count(0)
         assert frame.evaluate("window.fixturePayload.premium_player_catalog === null")
         assert frame.evaluate("window.fixturePayload.premium_player_averages === null")
+
+        paywall = frame.locator("#hz-paywall-dialog")
+        expect(paywall).to_be_visible()
+        send(frame, "fixture_role", role="premium")
+        frame.wait_for_function("window.fixturePayload?.auth?.role === 'premium'")
+        expect(paywall).to_be_hidden()
+        assert frame.evaluate("window.fixturePayload.premium_player_catalog === null")
+        nav_players(frame)
+        expect(frame.locator("#hzp-players-pane")).to_be_visible()
+        expect(frame.locator('[data-hzp-market="MIN"] strong')).to_have_text("31,5")
+        expect(dialog).to_be_hidden()
     finally:
         context.close()
 
