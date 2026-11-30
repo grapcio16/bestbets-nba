@@ -22,6 +22,12 @@ calculations. It evaluates frozen `hoopzaro_v8_shadow_forecasts` and
   on different numbers of games (first archived 25 November: 79 vs 144),
   flag the comparison as confounded. An improved score is not attributable
   only to overtime resolution when the training sample also changed.
+- Compare recorded training counts within each common game. Report how many
+  pairs have known counts and how many differ. Equal counts describe sample
+  size. Identical training evidence requires the original input records.
+- Publish metrics for the subset with an identical recorded evidence cutoff.
+  Count different and unavailable cutoffs separately. Reject a reported V8
+  evidence cutoff after the archive clock at database timestamp precision.
 - No bankroll, sportsbook line, odds or bet settlement are archived here:
   **ROI, over/under betting accuracy and financial return are unavailable**.
 - Low-n research metrics must never be marketed as proven win rates.

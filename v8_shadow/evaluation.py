@@ -30,6 +30,11 @@ def _number(value):
         return None
 
 
+def _training_size(value):
+    n = _number(value)
+    return int(n) if n is not None and n >= 0 and n.is_integer() and not isinstance(value, bool) else None
+
+
 def _validated(row, source, asof):
     """Reject retrospective, incomplete, contradictory and tied NBA finals."""
     start = _timestamp(row.get("start_utc"))
@@ -66,16 +71,24 @@ def _validated(row, source, asof):
     if source == "v8":
         scenario_h, scenario_a = _number(row.get("scenario_home")), _number(row.get("scenario_away"))
     report = row.get("report") if source == "v8" else None
+    report = report if isinstance(report, dict) else {}
+    evidence_cutoff = issued if source == "v7" else None
+    if "forecast_time_utc" in report:
+        evidence_cutoff = _timestamp(report["forecast_time_utc"])
+        # The database stores issued_at at microsecond precision.
+        if evidence_cutoff is None or evidence_cutoff.floor("us") > issued.floor("us"):
+            return None
     return {
         "source": source, "model_id": model, "game_id": game_id,
         "home": home, "away": away, "actual_home": actual_h,
         "actual_away": actual_a, "mean_home": expected_h,
         "mean_away": expected_a, "home_win_pct": home_p,
         "scenario_home": scenario_h, "scenario_away": scenario_a,
-        "report": report if isinstance(report, dict) else {},
-        "training_examples": row.get("training_examples") if source == "v8" else None,
+        "report": report,
+        "training_examples": _training_size(row.get("training_examples")) if source == "v8" else None,
         "start_utc": start.isoformat(),
         "issued_at": issued.isoformat(),
+        "evidence_cutoff": evidence_cutoff,
     }
 
 
@@ -180,18 +193,36 @@ def evaluate_records(v8_rows, v7_rows, *, asof=None):
             return
         arr_a = [a[i] for i in good]
         arr_b = [b[i] for i in good]
-        sample_a = sorted({int(r["training_examples"]) for r in arr_a
+        sample_a = sorted({r["training_examples"] for r in arr_a
                            if r["training_examples"] is not None})
-        sample_b = sorted({int(r["training_examples"]) for r in arr_b
+        sample_b = sorted({r["training_examples"] for r in arr_b
                            if r["training_examples"] is not None})
+        training_pairs = [(l["training_examples"], r["training_examples"])
+                          for l, r in zip(arr_a, arr_b)
+                          if l["training_examples"] is not None and r["training_examples"] is not None]
+        differing_sizes = sum(l != r for l, r in training_pairs)
+        known_cutoffs = [i for i in good
+                         if a[i]["evidence_cutoff"] is not None and b[i]["evidence_cutoff"] is not None]
+        same_cutoff = [i for i in known_cutoffs if a[i]["evidence_cutoff"] == b[i]["evidence_cutoff"]]
+        left_metrics, right_metrics = _metrics(arr_a), _metrics(arr_b)
         scorecard["common_game_comparisons"].append({
             "comparison": label, "left": left, "right": right,
             "same_game_n": len(good),
             "left_training_sample_sizes": sample_a,
             "right_training_sample_sizes": sample_b,
-            "historical_training_sample_differs": bool(
-                sample_a and sample_b and sample_a != sample_b),
-            "left_metrics": _metrics(arr_a), "right_metrics": _metrics(arr_b),
+            "historical_training_sample_differs": bool(differing_sizes),
+            "training_size_pairs_known": len(training_pairs),
+            "training_size_pairs_differing": differing_sizes,
+            "left_metrics": left_metrics, "right_metrics": right_metrics,
+            "same_evidence_cutoff": {
+                "n": len(same_cutoff),
+                "different_cutoff_n": len(known_cutoffs) - len(same_cutoff),
+                "unknown_cutoff_n": len(good) - len(known_cutoffs),
+                "left_metrics": left_metrics if len(same_cutoff) == len(good)
+                else _metrics([a[i] for i in same_cutoff]),
+                "right_metrics": right_metrics if len(same_cutoff) == len(good)
+                else _metrics([b[i] for i in same_cutoff]),
+            },
         })
     for i, left in enumerate(v8_models):
         a = {k[1]: r for k, r in v8.items() if k[0] == left}

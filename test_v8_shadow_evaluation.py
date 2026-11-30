@@ -94,6 +94,45 @@ class ScorecardTest(unittest.TestCase):
         self.assertEqual(pair["right_metrics"]["total_points_mae"], 0.0)
         self.assertEqual(report["v8_pregame_rows_without_valid_settlement"], 1)
 
+    def test_compares_training_sizes_by_game_and_scores_same_cutoff_subset(self):
+        base = "v8_possessions_shadow_v02"
+        candidate = "v8_possessions_shadow_v03"
+        early = {"forecast_time_utc": "2026-11-25T16:00:00Z"}
+        later = {"forecast_time_utc": "2026-11-25T16:30:00Z"}
+        rows = [
+            v8(model=base, training_examples=79, report=early),
+            v8(model=candidate, training_examples=144, mean_home=125, mean_away=118,
+               report={"forecast_time_utc": "2026-11-25T11:00:00-05:00"}),
+            v8(model=base, game_id="401909318", training_examples=144, report=early),
+            v8(model=candidate, game_id="401909318", training_examples=79, report=later),
+            v8(model=base, game_id="401909319", training_examples=None, report=early),
+            v8(model=candidate, game_id="401909319", training_examples=True, report={}),
+        ]
+        pair, = evaluate_records(rows, [])["common_game_comparisons"]
+        self.assertEqual(pair["left_training_sample_sizes"], pair["right_training_sample_sizes"])
+        self.assertTrue(pair["historical_training_sample_differs"])
+        self.assertEqual(pair["training_size_pairs_known"], 2)
+        self.assertEqual(pair["training_size_pairs_differing"], 2)
+        self.assertEqual(pair["same_game_n"], 3)
+
+        same = pair["same_evidence_cutoff"]
+        self.assertEqual((same["n"], same["different_cutoff_n"], same["unknown_cutoff_n"]),
+                         (1, 1, 1))
+        self.assertEqual(same["left_metrics"]["total_points_mae"], 3.0)
+        self.assertEqual(same["right_metrics"]["total_points_mae"], 0.0)
+
+    def test_rejects_evidence_after_archival_clock_at_database_precision(self):
+        report = {"forecast_time_utc": "2026-11-25T17:00:50.123456789Z"}
+        archived = v8(issued_at="2026-11-25T17:00:50.123456Z", report=report)
+        valid = evaluate_records([archived], [])
+        self.assertEqual(valid["v8_pregame_rows_without_valid_settlement"], 0)
+
+        for cutoff in ("2026-11-25T17:00:50.123457Z", "invalid"):
+            with self.subTest(cutoff=cutoff):
+                bad = {**archived, "report": {"forecast_time_utc": cutoff}}
+                rejected = evaluate_records([bad], [])
+                self.assertEqual(rejected["v8_pregame_rows_without_valid_settlement"], 1)
+
     def test_no_retroactive_or_close_to_tipoff_predictions(self):
         late = v8(issued_at="2026-11-25T21:55:00Z")
         hindsight = v8(issued_at="2026-11-26T00:05:00Z")
