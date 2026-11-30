@@ -42,7 +42,8 @@ jobs:
           curl --fail --retry 5 --retry-all-errors --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
           test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8180/_stcore/health)" = https://localhost:8443/_stcore/health
           set -o pipefail
-          python scripts/check_self_host.py --ca evidence/staging-ca.crt --screenshot evidence/settings.png | tee evidence/timings.json
+          python scripts/check_self_host.py --ca evidence/staging-ca.crt --measure-compose \
+            --screenshot evidence/settings.png | tee evidence/timings.json
       - name: Rehearse image rollback with the same proxy and data volume
         shell: bash
         run: |

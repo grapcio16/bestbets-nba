@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import ssl
+import subprocess
 from time import perf_counter
 from urllib.parse import urlparse
 from urllib.request import urlopen
@@ -32,7 +33,33 @@ def http_timings(url, tls, samples, workers):
     }
 
 
-async def browser_timings(url, concurrency, screenshot):
+def compose_resources():
+    services = ("app", "proxy")
+    containers = {}
+    for service in services:
+        result = subprocess.check_output(
+            ["docker", "compose", "ps", "-q", service], text=True, timeout=10,
+        )
+        running = result.splitlines()
+        if len(running) != 1:
+            raise RuntimeError(f"Expected one running container for {service}")
+        containers[service] = running[0]
+
+    output = subprocess.check_output(
+        ["docker", "stats", "--no-stream", "--no-trunc", "--format", "{{json .}}", *containers.values()],
+        text=True, timeout=15,
+    )
+    readings = {entry["ID"]: entry for entry in map(json.loads, output.splitlines())}
+    return {
+        service: {key: readings[container][column] for key, column in (
+            ("cpu_percent", "CPUPerc"), ("memory_usage_and_limit", "MemUsage"),
+            ("memory_percent", "MemPerc"), ("processes", "PIDs"),
+        )}
+        for service, container in containers.items()
+    }
+
+
+async def browser_timings(url, concurrency, screenshot, measure_compose=False):
     async def session(page):
         async with page.expect_websocket(
             predicate=lambda socket: urlparse(socket.url).path == "/_stcore/stream",
@@ -62,6 +89,9 @@ async def browser_timings(url, concurrency, screenshot):
             results = await asyncio.gather(*(session(page) for page in pages))
             for socket, _, _ in results:
                 assert socket.url.startswith("wss://") and not socket.is_closed()
+            resources = await asyncio.to_thread(compose_resources) if measure_compose else None
+            if any(socket.is_closed() for socket, _, _ in results):
+                raise RuntimeError("A WebSocket closed before the load measurement finished")
             if screenshot:
                 await pages[0].screenshot(path=screenshot)
         finally:
@@ -70,6 +100,7 @@ async def browser_timings(url, concurrency, screenshot):
         "websocket_sessions": len(results),
         "iframe_ready_ms": [iframe for _, iframe, _ in results],
         "settings_ready_ms": [settings for _, _, settings in results],
+        **({"docker_compose": resources} if resources is not None else {}),
     }
 
 
@@ -81,6 +112,8 @@ def main():
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--browser-sessions", type=int, default=3)
     parser.add_argument("--screenshot")
+    parser.add_argument("--measure-compose", action="store_true",
+                        help="Read Docker app and proxy resource usage while all browser sessions are active")
     args = parser.parse_args()
     url = args.url.rstrip("/")
     if urlparse(url).scheme != "https" or min(args.samples, args.workers, args.browser_sessions) < 1:
@@ -89,7 +122,9 @@ def main():
     print(json.dumps({
         "health": http_timings(url + "/_stcore/health", tls, args.samples, args.workers),
         "shell": http_timings(url + "/", tls, args.samples, args.workers),
-        "browser": asyncio.run(browser_timings(url, args.browser_sessions, args.screenshot)),
+        "browser": asyncio.run(browser_timings(
+            url, args.browser_sessions, args.screenshot, args.measure_compose,
+        )),
     }, indent=2))
 
 
