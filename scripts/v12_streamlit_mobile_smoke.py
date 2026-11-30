@@ -2,24 +2,57 @@
 
 import argparse
 from pathlib import Path
+import re
 
 from playwright.sync_api import expect, sync_playwright
 
 from v12_mobile_qa import MOBILE
 
 
+def wait_for_bottom_navigation(page, iframe, height):
+    # Streamlit can briefly show an execution placeholder above the iframe.
+    # Wait for the frame and its bottom edge to reach their final position.
+    page.wait_for_function("""([frame, height]) => {
+        const nav = frame.contentDocument?.getElementById("hz-mobile-nav");
+        if (!nav || !nav.getClientRects().length) return false;
+        return Math.abs(frame.getBoundingClientRect().top + nav.getBoundingClientRect().bottom - height) <= 2;
+    }""", arg=[iframe.element_handle(), height], timeout=10000)
+
+
+def check_breakpoint_transition(page, frame, iframe, nav, height, output):
+    shell = frame.locator("#app-shell")
+    page.set_viewport_size({"width": 769, "height": height})
+    expect(shell).to_have_class(re.compile(r"\bhz-independent-scroll\b"))
+    expect(nav).to_be_hidden()
+    expect(frame.locator("aside").first).to_be_visible()
+    expect(frame.locator("#hero")).to_be_visible()
+    page.screenshot(path=output / f"streamlit-props-resize-769x{height}.png")
+
+    page.set_viewport_size({"width": 768, "height": height})
+    expect(shell).to_have_class(re.compile(r"\bhz-mobile-layout\b"))
+    expect(nav).to_be_visible()
+    expect(frame.locator("aside").first).to_be_hidden()
+    expect(frame.locator("#hero")).to_be_visible()
+    wait_for_bottom_navigation(page, iframe, height)
+    assert shell.evaluate("node => node.ownerDocument.documentElement.scrollWidth === 768")
+    nav.locator("[data-page=home]").tap()
+    expect(frame.locator("#bestbets-centre")).to_be_visible()
+
+
 def smoke(browser, url, size, output):
     width, height = size
     with browser.new_context(viewport={"width": width, "height": height},
                              has_touch=True, is_mobile=True) as context:
+        context.route("**/*", lambda route: (
+            route.continue_() if route.request.url.startswith(url.rstrip("/") + "/") else route.abort()
+        ))
         page = context.new_page()
         page.goto(url, wait_until="domcontentloaded")
         frame = page.frame_locator('[data-testid="stMain"] iframe').first
         nav = frame.locator("#hz-mobile-nav")
         expect(nav).to_be_visible(timeout=45000)
         iframe = page.locator('[data-testid="stMain"] iframe').first
-        bounds = nav.bounding_box()
-        assert abs(bounds["y"] + bounds["height"] - height) <= 2, (size, bounds)
+        wait_for_bottom_navigation(page, iframe, height)
         assert iframe.evaluate("""el => document.elementFromPoint(
             innerWidth/2, innerHeight-10) === el"""), size
         page.screenshot(path=output / f"streamlit-home-{width}x{height}.png")
@@ -29,6 +62,8 @@ def smoke(browser, url, size, output):
         box = frame.locator("#take").bounding_box()
         assert 0 <= box["y"] < height, (size, box)
         page.screenshot(path=output / f"streamlit-props-bottom-{width}x{height}.png")
+        if width == 768:
+            check_breakpoint_transition(page, frame, iframe, nav, height, output)
 
 
 def main():
