@@ -19,7 +19,7 @@ import requests
 
 SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
 ALIASES = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP",
-           "UT": "UTA", "PHO": "PHX", "WSH": "WAS", "BRK": "BKN"}
+           "UT": "UTA", "UTAH": "UTA", "PHO": "PHX", "WSH": "WAS", "BRK": "BKN"}
 PAIR = re.compile(r"^\s*(\d{1,3})\s*-\s*(\d{1,3})\s*$")
 
 
@@ -104,8 +104,8 @@ def parse_espn_summary(payload, expected):
     eid = str(expected.get("game_id") or "")
     if not (eid.isdecimal() and len(eid) <= 20):
         raise ValueError("invalid ESPN event id")
-    start = pd.to_datetime(expected.get("start_utc"), utc=True, errors="coerce")
-    if pd.isna(start):
+    start = pd.to_datetime(expected.get("start_utc"), errors="coerce")
+    if pd.isna(start) or start.tzinfo is None:
         raise ValueError("no observed scheduled start")
     if _integer(expected.get("status_code")) != 3:
         raise ValueError("only ESPN final games are eligible")
@@ -114,16 +114,20 @@ def parse_espn_summary(payload, expected):
     if not isinstance(match, dict):
         raise ValueError("unverified ESPN event header")
     header_id = str(header.get("id") or match.get("id") or "")
-    if header_id != eid:
+    if header_id != eid or (match.get("id") is not None and str(match["id"]) != eid):
         raise ValueError("ESPN summary ID does not match requested event")
+    summary_start = pd.to_datetime(match.get("date"), errors="coerce")
+    if pd.isna(summary_start) or summary_start.tzinfo is None or summary_start != start:
+        raise ValueError("ESPN summary tipoff mismatch")
     state = ((match.get("status") or {}).get("type") or {})
-    if state and not (state.get("completed") is True or
-                      str(state.get("name") or "").startswith("STATUS_FINAL")):
-        raise ValueError("ESPN summary is not completed")
+    if state.get("completed") is not True or state.get("name") != "STATUS_FINAL":
+        raise ValueError("ESPN summary is not a confirmed final")
     opponents = {}
     for side in match.get("competitors") or []:
         label = side.get("homeAway")
         if label in ("away", "home"):
+            if label in opponents:
+                raise ValueError("duplicate ESPN home/away evidence")
             opponents[label] = side
     if set(opponents) != {"home", "away"}:
         raise ValueError("ESPN home/away evidence incomplete")
@@ -138,6 +142,8 @@ def parse_espn_summary(payload, expected):
         scores = comp.get("linescores")
         if isinstance(scores, list) and len(scores) > 4:
             raise ValueError("overtime not normalized, excluded from V8 training")
+        if not isinstance(scores, list) or len(scores) != 4:
+            raise ValueError("regulation final lacks four periods")
         observed[side] = score
     items = (payload.get("boxscore") or {}).get("teams")
     if not isinstance(items, list):
@@ -160,7 +166,7 @@ def parse_espn_summary(payload, expected):
         raise ValueError("team possession estimates disagree")
     return {
         "game_id": eid, "season": str(expected["season"]),
-        "start_utc": start.isoformat(),
+        "start_utc": start.tz_convert("UTC").isoformat(),
         "home": str(expected["home"]), "away": str(expected["away"]),
         "home_score": observed["home"], "away_score": observed["away"],
         "home_fga": h["fga"], "home_fta": h["fta"],
@@ -199,8 +205,10 @@ def categorize_rejection(exc):
             return "required_box_stats_missing"
         if "score mismatch" in msg:
             return "score_mismatch"
+        if "tipoff mismatch" in msg or "summary id" in msg:
+            return "fixture_evidence_mismatch"
         if ("team id mismatch" in msg or "both team" in msg or
-            "duplicate boxscore team" in msg):
+            "duplicate boxscore team" in msg or "home/away evidence" in msg):
             return "team_evidence_mismatch"
         if "possession" in msg:
             return "invalid_possession_estimate"
