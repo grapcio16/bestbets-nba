@@ -36,7 +36,13 @@ jobs:
             --app-url https://localhost:8443 --issuer http://oidc-fixture:8403
           echo "HOOPZARO_SECRETS_FILE=$fixture_dir/secrets.toml" >> "$GITHUB_ENV"
       - run: docker compose up -d --build --wait app proxy
+      - name: Measure parallel Props and OCR on synthetic inputs
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          docker compose exec -T app python - --measure-cgroup < tests/self_host_workload.py | tee evidence/workload.json
       - name: Verify TLS, redirects and independent WebSocket sessions
+        id: browser_smoke
         run: |
           mkdir -p evidence
           docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt evidence/staging-ca.crt
@@ -45,10 +51,9 @@ jobs:
           set -o pipefail
           python scripts/check_self_host.py --ca evidence/staging-ca.crt --measure-compose \
             --screenshot evidence/settings.png | tee evidence/timings.json
-      - name: Measure parallel Props and OCR on synthetic inputs
-        run: |
-          set -o pipefail
-          docker compose exec -T app python - --measure-cgroup < tests/self_host_workload.py | tee evidence/workload.json
+      - name: Capture fixture startup logs on browser failure
+        if: failure() && steps.browser_smoke.conclusion == 'failure'
+        run: docker compose logs --no-color app proxy > evidence/fixture-startup.log
       - name: Rehearse image rollback with the same proxy and data volume
         shell: bash
         run: |
