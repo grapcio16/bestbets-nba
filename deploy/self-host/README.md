@@ -31,7 +31,7 @@ Ten sam workflow używa lokalnego dostawcy OIDC z jednorazowymi kluczami oraz iz
 ## Wydanie i rollback
 
 1. Zapisz SHA zweryfikowanego kodu, identyfikator bieżącego obrazu, użyte pliki Compose, publiczny URL i wersję schematu. Zachowaj działający obraz opisany SHA lub digestem do rollbacku.
-2. Wystartuj nowy obraz na stagingu. Zmierz zimny i ciepły start iframe, p95 dla HTTPS i liczbę aktywnych sesji. Zmierz też pamięć przy równoległych analizach przed doborem rozmiaru instancji. Odczyt Trackera i test OIDC są częścią akceptacji.
+2. Wystartuj nowy obraz na stagingu. Zmierz zimny i ciepły start iframe, p95 dla HTTPS i liczbę aktywnych sesji. `check_self_host.py` rozpoczyna sesje równolegle i podaje czasy gotowości iframe oraz ustawień dla każdej sesji. Wszystkie połączenia WebSocket muszą pozostać otwarte do końca tej próby. Zmierz też pamięć przy równoległych analizach przed doborem rozmiaru instancji. Odczyt Trackera i test OIDC są częścią akceptacji.
 3. Przy błędzie ustaw `HOOPZARO_IMAGE` na poprzedni, dostępny lokalnie obraz i wykonaj `docker compose up -d --no-build --pull never --wait`. Przywróć odpowiadającą wersję konfiguracji z kroku 1. Zachowaj wolumeny proxy, bazę i sekrety. Powtórz smoke, logowanie i odczyt Trackera. Użytkownicy mogą potrzebować ponownego połączenia WebSocket.
 4. Jeśli późniejsze wydanie zmieni schemat danych, używaj migracji zgodnych z poprzednim obrazem i ćwiczenia na gałęzi testowej. Przywracanie bazy wymaga osobnej decyzji i zachowania zapisów powstałych po migracji.
 

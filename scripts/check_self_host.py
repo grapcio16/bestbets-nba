@@ -1,6 +1,7 @@
 """Smoke and baseline timing through the deployed HTTPS reverse proxy."""
 
 import argparse
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
@@ -9,7 +10,7 @@ from time import perf_counter
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.async_api import async_playwright, expect
 
 
 def http_timings(url, tls, samples, workers):
@@ -31,36 +32,45 @@ def http_timings(url, tls, samples, workers):
     }
 
 
-def browser_timings(url, concurrency, screenshot):
-    contexts, sessions = [], []
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        for _ in range(concurrency):
-            # The HTTPS endpoint was already verified against the supplied
-            # root CA. Chromium has a separate test-runner trust store.
-            context = browser.new_context(ignore_https_errors=True)
-            contexts.append(context)
-            page = context.new_page()
-            sockets = []
-            page.on("websocket", lambda socket, dest=sockets: dest.append(socket))
-            sessions.append((page, sockets, perf_counter()))
-            page.goto(url, wait_until="domcontentloaded")
-        durations = []
-        for page, sockets, start in sessions:
+async def browser_timings(url, concurrency, screenshot):
+    async def session(page):
+        async with page.expect_websocket(
+            predicate=lambda socket: urlparse(socket.url).path == "/_stcore/stream",
+            timeout=45000,
+        ) as connection:
+            start = perf_counter()
+            await page.goto(url, wait_until="domcontentloaded")
             frame = page.frame_locator('[data-testid="stMain"] iframe').first
-            expect(frame.locator("#bc-day-label, #hz-mobile-day-label").first).to_be_attached(timeout=45000)
-            expect(frame.locator("aside [data-page='settings']")).to_be_visible(timeout=45000)
-            websocket = next((ws for ws in sockets if urlparse(ws.url).path == "/_stcore/stream"), None)
-            assert websocket and websocket.url.startswith("wss://") and not websocket.is_closed()
-            frame.locator("aside [data-page='settings']").click()
-            expect(frame.locator("#hz-account")).to_be_visible()
-            durations.append(round((perf_counter() - start) * 1000, 2))
-        if screenshot:
-            sessions[0][0].screenshot(path=screenshot)
-        for context in contexts:
-            context.close()
-        browser.close()
-    return {"websocket_sessions": concurrency, "settings_ready_ms": durations}
+            await expect(frame.locator("#bc-day-label, #hz-mobile-day-label").first).to_be_attached(timeout=45000)
+            settings = frame.locator("aside [data-page='settings']")
+            await expect(settings).to_be_visible(timeout=45000)
+            iframe_ready = round((perf_counter() - start) * 1000, 2)
+        websocket = await connection.value
+        await settings.click()
+        await expect(frame.locator("#hz-account")).to_be_visible()
+        return websocket, iframe_ready, round((perf_counter() - start) * 1000, 2)
+
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch()
+        try:
+            # Each session has its own cookie jar. The caller verifies the
+            # supplied TLS CA before using the browser's separate trust store.
+            contexts = await asyncio.gather(*(
+                browser.new_context(ignore_https_errors=True) for _ in range(concurrency)
+            ))
+            pages = await asyncio.gather(*(context.new_page() for context in contexts))
+            results = await asyncio.gather(*(session(page) for page in pages))
+            for socket, _, _ in results:
+                assert socket.url.startswith("wss://") and not socket.is_closed()
+            if screenshot:
+                await pages[0].screenshot(path=screenshot)
+        finally:
+            await browser.close()
+    return {
+        "websocket_sessions": len(results),
+        "iframe_ready_ms": [iframe for _, iframe, _ in results],
+        "settings_ready_ms": [settings for _, _, settings in results],
+    }
 
 
 def main():
@@ -79,7 +89,7 @@ def main():
     print(json.dumps({
         "health": http_timings(url + "/_stcore/health", tls, args.samples, args.workers),
         "shell": http_timings(url + "/", tls, args.samples, args.workers),
-        "browser": browser_timings(url, args.browser_sessions, args.screenshot),
+        "browser": asyncio.run(browser_timings(url, args.browser_sessions, args.screenshot)),
     }, indent=2))
 
 
