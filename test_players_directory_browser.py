@@ -382,6 +382,39 @@ def check_all_market_redirects(browser, url):
         context.close()
 
 
+def check_rotation(browser, url, output):
+    context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
+    try:
+        nav_players(frame)
+        tile = frame.locator('[data-hzp-market="MIN"]')
+        expect(tile.locator("strong")).to_have_text("31,5")
+        tile.tap()
+        dialog = frame.locator("#hzp-props-dialog")
+        expect(dialog).to_be_visible()
+
+        for width, height in ((844, 390), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            frame.wait_for_function("""([width, height]) => {
+                const dialog = document.getElementById("hzp-props-dialog");
+                const rect = dialog.getBoundingClientRect();
+                return dialog.open && innerWidth === width && Math.abs(innerHeight - height) <= 5 &&
+                    Math.abs(rect.x + rect.width / 2 - innerWidth / 2) <= 2 &&
+                    Math.abs(rect.y + rect.height / 2 - innerHeight / 2) <= 2 &&
+                    document.documentElement.scrollWidth === innerWidth;
+            }""", arg=[width, height])
+            expect(frame.locator("#hzp-props-selection")).to_have_text(f"{ATHLETE} · MIN")
+            expect(dialog.get_by_role("button", name="Przejdź do Player Props")).to_be_in_viewport()
+            page.screenshot(path=output / f"rotation-{width}x{height}-dialog.png")
+
+        dialog.get_by_role("button", name="Anuluj").tap()
+        expect(tile).to_be_focused()
+        expect(frame.locator("#hzp-players-pane")).to_be_visible()
+        assert page.evaluate("!window.fixtureRequests.some(event => event?.type === 'search')")
+        assert not errors, errors
+    finally:
+        context.close()
+
+
 def check_role_change(browser, url):
     context, _, frame, _ = open_app(browser, url, (1231, 691), "admin")
     try:
@@ -431,6 +464,7 @@ def main():
             print(f"{args.browser}: {viewport[0]}x{viewport[1]} passed", flush=True)
         check_player_view(browser, url, DESKTOP[0], args.output, role="admin")
         check_all_market_redirects(browser, url)
+        check_rotation(browser, url, args.output)
         check_role_change(browser, url)
         browser.close()
     print(f"{args.browser}: Spotlight, 3PA/MIN, authorisation and session transition passed.")
