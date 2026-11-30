@@ -4,7 +4,7 @@ from functools import partial
 import pandas as pd
 
 from v8_shadow.engine import LEAD, _observed_history, predict_v8
-from v8_shadow.engine_v803 import predict_v803
+from v8_shadow.engine_v803 import prepare_v803_predictor
 from v8_shadow.evaluation import evaluate_records
 
 
@@ -42,16 +42,21 @@ def replay_pair(*, cases, boxscores, evaluation_asof, n=5000):
 
     observed = _observed_history(boxscores, evaluation_clock)
     finals = {str(game["game_id"]): (game, available) for game, available in observed}
-    models = (partial(predict_v8, respect_collection_time=True), predict_v803)
     records = []
     coverage = []
+    previous_clock = None
     for game_id, (clock, fixture) in sorted(declared.items(), key=lambda item: item[1][0]):
-        past = tuple(row for row, available in observed
-                     if available <= clock and str(row["game_id"]) != game_id)
+        if clock != previous_clock:
+            evidence = tuple(row for row, available in observed if available <= clock)
+            candidate = prepare_v803_predictor(evidence, clock)
+            previous_clock = clock
+        past = tuple(row for row in evidence if row["game_id"] != game_id)
+        # The prepared candidate excludes any prior result with this fixture ID.
+        baseline = partial(predict_v8, past, asof=clock, respect_collection_time=True)
         predictions = []
-        for engine in models:
+        for engine in (baseline, candidate):
             try:
-                predictions.append(engine(past, fixture, clock, n=n))
+                predictions.append(engine(fixture, n=n))
             except ValueError:
                 predictions.append({"status": "model_rejected_evidence"})
         actual, settled = finals.get(game_id, (None, None))

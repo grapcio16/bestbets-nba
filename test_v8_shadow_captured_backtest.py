@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 
@@ -28,11 +28,13 @@ def prediction(model):
 class CapturedBacktestTests(unittest.TestCase):
     def setUp(self):
         baseline = patch("v8_shadow.captured_backtest.predict_v8", return_value=prediction(BASELINE))
-        candidate = patch("v8_shadow.captured_backtest.predict_v803", return_value=prediction(CANDIDATE))
+        self.candidate = Mock(return_value=prediction(CANDIDATE))
+        prepare = patch("v8_shadow.captured_backtest.prepare_v803_predictor",
+                        return_value=self.candidate)
         self.baseline = baseline.start()
-        self.candidate = candidate.start()
+        self.prepare = prepare.start()
         self.addCleanup(baseline.stop)
-        self.addCleanup(candidate.stop)
+        self.addCleanup(prepare.stop)
 
     def test_models_share_the_same_inputs_available_at_the_forecast_cutoff(self):
         older = dict(FIXTURE, game_id="401000002", start_utc=TIP - pd.Timedelta(days=3))
@@ -41,9 +43,10 @@ class CapturedBacktestTests(unittest.TestCase):
         actual = box(FIXTURE, TIP + pd.Timedelta(hours=5))
         result = replay_pair(cases=[CASE], boxscores=[actual, late, timely], evaluation_asof=EVALUATION)
 
-        self.baseline.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000,
-                                              respect_collection_time=True)
-        self.candidate.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000)
+        self.baseline.assert_called_once_with(
+            (timely,), FIXTURE, asof=ASOF, n=5000, respect_collection_time=True)
+        self.prepare.assert_called_once_with((timely,), ASOF)
+        self.candidate.assert_called_once_with(FIXTURE, n=5000)
         self.assertEqual(result["mode"], "captured_replay")
         self.assertEqual(result["coverage"][0]["settlement"], "paired_final")
         self.assertEqual(result["comparison"]["same_game_n"], 1)
@@ -58,6 +61,20 @@ class CapturedBacktestTests(unittest.TestCase):
         result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
         self.assertEqual(result["coverage"][0]["settlement"], "final_identity_or_score_mismatch")
         self.assertIsNone(result["comparison"])
+
+    def test_reuses_candidate_only_at_identical_cutoffs(self):
+        same_cutoff = dict(CASE, fixture=dict(FIXTURE, game_id="401000010"))
+        later_cutoff = ASOF + pd.Timedelta(minutes=1)
+        later_case = dict(CASE, asof=later_cutoff, fixture=dict(FIXTURE, game_id="401000011"))
+        old_fixture = dict(FIXTURE, game_id="401000012", start_utc=TIP - pd.Timedelta(days=1))
+        later_boxscore = box(old_fixture, later_cutoff)
+
+        replay_pair(cases=[later_case, CASE, same_cutoff], boxscores=[later_boxscore],
+                    evaluation_asof=EVALUATION)
+
+        self.assertEqual([call.args for call in self.prepare.call_args_list],
+                         [((), ASOF), ((later_boxscore,), later_cutoff)])
+        self.assertEqual(self.candidate.call_count, 3)
 
     def test_no_score_whether_one_model_abstains_or_rejects_evidence(self):
         actual = box(FIXTURE, EVALUATION)
@@ -80,4 +97,5 @@ class CapturedBacktestTests(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 replay_pair(cases=cases, boxscores=[], evaluation_asof=EVALUATION)
         self.baseline.assert_not_called()
+        self.prepare.assert_not_called()
         self.candidate.assert_not_called()
