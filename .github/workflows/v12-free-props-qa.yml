@@ -1,0 +1,56 @@
+name: Hoopzaro daily Free Player Props
+on:
+  pull_request:
+    paths:
+      - 'props_daily_quota.py'
+      - 'bestbets_custom_screen.py'
+      - 'test_props_daily_quota.py'
+      - 'mobile_account_api.py'
+      - 'mobile_oidc_session.py'
+      - 'test_mobile_oidc_session.py'
+      - 'account_deletion_requests.py'
+      - 'mobile_session_revocations.py'
+      - 'mobile_push_devices.py'
+      - 'test_mobile_push_devices.py'
+      - 'test_mobile_account_api.py'
+      - 'requirements-mobile-api.txt'
+      - 'migrations/20261129_free_props_daily.sql'
+      - 'migrations/20261130_account_deletion_requests.sql'
+      - 'migrations/20261130_account_mobile_closure.sql'
+      - 'migrations/20261130_mobile_session_revocations.sql'
+      - 'migrations/20261130_mobile_push_devices.sql'
+      - 'migrations/20261130_mobile_push_devices_closure.sql'
+      - 'docs/mobile-platform/openapi.yaml'
+      - '.github/workflows/v12-free-props-qa.yml'
+permissions:
+  contents: read
+jobs:
+  quota:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_props_fixture
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 4s --health-retries 10
+    env:
+      HOOPZARO_CI_DISPOSABLE_PG: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-mobile-api.txt
+      - run: |
+          python -c "import psycopg; psycopg.connect('postgresql://postgres:fixture@127.0.0.1:5432/hoopzaro_props_fixture', autocommit=True).execute(\"CREATE ROLE hz_props_quota_app LOGIN PASSWORD 'fixture'\")"
+          python -m unittest -v test_props_daily_quota test_access_control test_mobile_account_api test_mobile_oidc_session test_mobile_push_devices
+      - run: |
+          python -m pip install 'openapi-spec-validator>=0.7,<1'
+          python -m openapi_spec_validator docs/mobile-platform/openapi.yaml

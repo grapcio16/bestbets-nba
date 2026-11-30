@@ -23,6 +23,8 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          scenario_for_entitled_user,
                                          player_minutes_scenario_for_entitled_user,
                                          backtest_for_entitled_user)
+from props_daily_quota import (DailyPropsUnavailable, DailyPropsUsed, configured_daily_quota,
+                               scope_daily_props_result, warsaw_quota_day)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
 from checkout_links import validated_checkout_url, is_test_checkout_url
@@ -542,12 +544,18 @@ def main() -> None:
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
         }
     has_premium = premium_entitled()
-    is_admin = current_role() == "admin"
+    role = current_role()
+    is_admin = role == "admin"
+    daily_quota = configured_daily_quota() if role == "free" else None
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
             observe(st.session_state,"home")
         observe_account(st.session_state,principal)
-    if not has_premium and st.session_state["bb10_payload"].get("player") is not None:
+    props_data = st.session_state["bb10_payload"]
+    show_props = has_premium or (
+        daily_quota is not None and props_data.get("daily_free_day") == warsaw_quota_day()
+    )
+    if not show_props and props_data.get("player") is not None:
         # Also discard paid output if an unchanged account loses entitlement.
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
     payload = {
@@ -560,7 +568,8 @@ def main() -> None:
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
         "premium_checkout_url": premium_checkout_url(),
-        "player": st.session_state["bb10_payload"].get("player") if has_premium else None,
+        "free_props_available": daily_quota is not None,
+        "player": st.session_state["bb10_payload"].get("player") if show_props else None,
         "error": st.session_state["bb10_payload"].get("error", ""),
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
@@ -1116,13 +1125,15 @@ def main() -> None:
         return
     if event.get("type") != "search":
         return
-    # Player Props is a paid research tool. Keep the protection on the server;
-    # browser-only hiding can be bypassed by sending a component event.
-    if not premium_entitled():
+    if not has_premium and daily_quota is None:
         st.session_state["bb10_payload"] = {
             "player": None,
             "error": "Player Props wymaga konta Premium. Zaloguj się w Ustawieniach.",
         }
+        st.rerun()
+        return
+    if not has_premium and event.get("player_id") is not None:
+        st.session_state["bb10_payload"]["error"] = "Wpisz zdarzenie bezpośrednio w Player Props."
         st.rerun()
         return
     query = _plain(event.get("query"))
@@ -1132,8 +1143,23 @@ def main() -> None:
         st.session_state["bb10_payload"] = {"player": None, "error": "Wpisz zdarzenie do wyszukania."}
     else:
         try:
-            athlete = measured("props", _research, query)
-            st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
+            def analyse(value):
+                result = measured("props", _research, value)
+                return result if has_premium else scope_daily_props_result(result)
+            if has_premium:
+                st.session_state["bb10_payload"] = {"player": analyse(query), "error": ""}
+            else:
+                receipt = daily_quota.run_with_receipt(principal, analyse, query)
+                st.session_state["bb10_payload"] = {
+                    "player": receipt.analysis, "error": "", "daily_free_day": receipt.day,
+                }
+        except DailyPropsUsed:
+            st.session_state["bb10_payload"]["error"] = (
+                "Dzisiejsza darmowa analiza została już wykorzystana lub jest w toku. "
+                "Limit odnawia się o północy czasu polskiego."
+            )
+        except DailyPropsUnavailable:
+            st.session_state["bb10_payload"]["error"] = "Darmowa analiza jest chwilowo niedostępna."
         except (ValueError, KeyError, RuntimeError, TypeError, IndexError) as exc:
             st.session_state["bb10_payload"] = {"player": None, "error": str(exc)[:280]}
     st.rerun()

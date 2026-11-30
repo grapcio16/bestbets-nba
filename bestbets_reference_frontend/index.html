@@ -1733,6 +1733,8 @@ function renderPlayer(){
   if(signature===lastPlayerRenderSignature)return;
   lastPlayerRenderSignature=signature;
   const p=state.payload.player,m=p?measures(p):null;
+  const single=p?.analysis_scope==="single";
+  if(single)setMarketMenuOpen(false);
   const simLink=$("hz-props-open-simulation");
   if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||"")));
   const bridgeNote=$("hz-props-bridge-note");
@@ -1799,6 +1801,9 @@ function renderPlayer(){
   }
   $("loader").style.display=state.loading?"block":"none";
   syncMarketPicker();$("line").value=String(state.line);
+  document.querySelectorAll("#market-trigger,#line,#line-minus,#line-plus,[data-market],[data-side]").forEach(function(el){
+    el.disabled=single;
+  });
   document.querySelectorAll("[data-market]").forEach(function(el){el.classList.toggle("on",el.dataset.market===state.market)});
   document.querySelectorAll("[data-side]").forEach(function(el){el.classList.toggle("on",el.dataset.side===state.side)});
   document.querySelectorAll("[data-period]").forEach(function(el){el.classList.toggle("on",el.dataset.period===state.period)});
@@ -1834,7 +1839,9 @@ function render(){
   const propsHelp=$("props-heading")?.querySelector("p");
   if(propsHelp)propsHelp.textContent=role==="admin"||role==="premium"
     ?"Player prop analysis, stats & context"
-    :"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
+    :state.payload.free_props_available
+      ?"Jedna bezpłatna analiza dziennie"
+      :"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
   root.classList.toggle("bb-home-active",home);
   $("props-pane").style.display=active?"block":"none";
   const schedule=state.page==="games";
@@ -1943,7 +1950,7 @@ function search(query){
   // Top search from the free homepage opens the existing Props analysis.
   if(state.page==="home")state.page="props";
   state.query=query;$("query").value=query;
-  if(premiumRequired()){
+  if(premiumRequired() && state.payload.free_props_available!==true){
     state.payload.error="";state.loading=false;
     render();showPremiumPaywall();return;
   }
