@@ -132,6 +132,37 @@ class QuotaTests(unittest.TestCase):
                 finish.set()
             self.assertEqual(first.result(timeout=5), "first")
 
+    def test_expired_reservation_cannot_confirm_after_a_new_analysis(self):
+        principal = "issuer|stale"
+        started = Event()
+        finish = Event()
+
+        def slow(query):
+            started.set()
+            if not finish.wait(timeout=5):
+                raise TimeoutError()
+            return query
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(self.quota.run, principal, slow, "stale result")
+            try:
+                self.assertTrue(started.wait(timeout=5))
+                with psycopg.connect(OWNER) as conn:
+                    conn.execute("""
+                        UPDATE public.hz_props_free_daily
+                        SET expires_at = CURRENT_TIMESTAMP - interval '1 second'
+                        WHERE account_id = %s
+                    """, (self.quota._account_id(principal),))
+                self.assertEqual(self.quota.status(principal)[0], 1)
+                self.assertEqual(self.quota.run(principal, str.upper, "new result"), "NEW RESULT")
+            finally:
+                finish.set()
+            with self.assertRaises(DailyPropsUnavailable):
+                first.result(timeout=5)
+        self.assertEqual(self.quota.status(principal)[0], 0)
+        with self.assertRaises(DailyPropsUsed):
+            self.quota.run(principal, self.fail, "should not run")
+
 
 if __name__ == "__main__":
     unittest.main()
