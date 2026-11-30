@@ -11,7 +11,11 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from v8_shadow.engine import VERSION, _examples, _prepare_history, predict_v8
+from v8_shadow.engine import (
+    FINAL_RESULT_DELAY, LEAD, VERSION, _captured_examples, _examples,
+    _observed_history, _prepare_history, _residual_evidence, _ridge_fit, _time,
+    predict_v8,
+)
 
 
 def history(seed=13, total=260):
@@ -122,6 +126,39 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(seen[rows[2]["game_id"]], [])
         self.assertEqual(seen[rows[3]["game_id"]],
                          [rows[0]["game_id"], rows[1]["game_id"]])
+
+    def test_captured_baseline_uses_each_pregame_clock_and_purges_holdout_labels(self):
+        rows = [dict(game, collected_utc=_time(game["start_utc"]) + FINAL_RESULT_DELAY)
+                for game in self.history]
+        original = _observed_history(rows, self.time)
+        x, y, times = _captured_examples(original)
+        _, stats = _residual_evidence(x, y, times)
+        holdout = stats["holdout_n"]
+        holdout_start = times[-holdout][0] - LEAD
+        old_index = next(i for i, row in enumerate(rows)
+                         if _time(row["start_utc"]) == times[0][0])
+        late_row = dict(rows[old_index], collected_utc=holdout_start + pd.Timedelta(seconds=1))
+        rows[old_index] = late_row
+
+        observed = _observed_history(rows, self.time)
+        with patch("v8_shadow.engine._feature_row", return_value=None) as features:
+            _captured_examples(observed)
+        self.assertNotIn(late_row, features.call_args_list[old_index + 1].args[1])
+        self.assertIn(late_row, features.call_args_list[-1].args[1])
+
+        x, y, times = _captured_examples(observed)
+        holdout = max(16, int(len(x) * 0.24))
+        updated_boundary = times[-holdout][0] - LEAD
+        late_label = times.index((_time(late_row["start_utc"]), late_row["collected_utc"]))
+        self.assertLess(late_label, len(x) - holdout)
+        self.assertGreater(late_row["collected_utc"], updated_boundary)
+        eligible = [i for i, (_, available) in enumerate(times[:-holdout])
+                    if available <= updated_boundary]
+        with patch("v8_shadow.engine._ridge_fit", wraps=_ridge_fit) as fit:
+            result = predict_v8(rows, self.match, self.time, n=500, respect_collection_time=True)
+        self.assertEqual(result["status"], "shadow_only")
+        np.testing.assert_array_equal(fit.call_args_list[0].args[0], x[eligible])
+        np.testing.assert_array_equal(fit.call_args_list[0].args[1], y[eligible])
 
     def test_invalid_scores_no_guessed_box_stats(self):
         corrupted = list(self.history)

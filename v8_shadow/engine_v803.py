@@ -9,12 +9,12 @@ import numpy as np
 import pandas as pd
 
 from v8_shadow.engine import (
-    FINAL_RESULT_DELAY, MIN_TRAIN, MIN_HOLDOUT, _feature_row, _prepare_history,
-    _time, _ridge_fit, _predict, _scenario, _resolve_overtime_draws,
+    LEAD, MIN_TRAIN, MIN_HOLDOUT, _feature_row, _observed_history,
+    _observed_training_cases, _holdout_fit_indices, _time, _ridge_fit,
+    _predict, _scenario, _resolve_overtime_draws,
 )
 
 VERSION = "v8_possessions_shadow_v03"
-LEAD = pd.Timedelta(minutes=15)
 ALPHA = 24.0
 
 
@@ -33,33 +33,14 @@ def _points(targets):
     return targets[..., 0, None] * targets[..., 1:] / 100
 
 
-def _observed_history(games, cutoff):
-    history = []
-    for game in _prepare_history(games):
-        tip = _time(game["start_utc"])
-        try:
-            collected = pd.Timestamp(game.get("collected_utc"))
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if pd.isna(collected) or collected.tzinfo is None or collected < tip:
-            continue
-        available_at = max(tip + FINAL_RESULT_DELAY, collected.tz_convert("UTC"))
-        if available_at <= cutoff:
-            history.append((game, available_at))
-    return tuple(history)
-
-
 def _examples(history):
     features, targets, times = [], [], []
-    for index, (game, available_at) in enumerate(history):
-        tip = _time(game["start_utc"])
-        feature_clock = tip - LEAD
-        known = [row for row, observed_at in history[:index] if observed_at <= feature_clock]
+    for game, known, clocks in _observed_training_cases(history):
         row = _feature_row(game, known)
         if row is not None:
             features.append(_vector(row))
             targets.append(_targets(game))
-            times.append((tip, available_at))
+            times.append(clocks)
     return np.asarray(features), np.asarray(targets), times
 
 
@@ -68,9 +49,7 @@ def _fit(x, y, times):
     if len(x) <= holdout:
         return None
     # Delayed labels can be interleaved with labels collected on time.
-    boundary = times[-holdout][0] - LEAD
-    available_indices = [index for index, (_, observed_at) in enumerate(times[:-holdout])
-                         if observed_at <= boundary]
+    available_indices = _holdout_fit_indices(times, holdout)
     fit_n = len(available_indices)
     if fit_n < MIN_TRAIN:
         return None

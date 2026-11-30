@@ -28,6 +28,7 @@ VERSION = "v8_possessions_shadow_v02"
 MIN_TEAM_GAMES = 5
 MIN_TRAIN = 40
 MIN_HOLDOUT = 16
+LEAD = pd.Timedelta(minutes=15)
 # No historical final-result timestamp is archived by the current provider.
 # Treat a game as safely known only four hours after its recorded tipoff.
 # Conservative for regulation games; overtime is excluded from V8 evidence.
@@ -177,6 +178,47 @@ def _prepare_history(games):
     return sorted(valid.values(), key=lambda g: (_time(g["start_utc"]), g["game_id"]))
 
 
+def _observed_history(games, cutoff):
+    history = []
+    for game in _prepare_history(games):
+        tip = _time(game["start_utc"])
+        try:
+            collected = pd.Timestamp(game.get("collected_utc"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if pd.isna(collected) or collected.tzinfo is None or collected < tip:
+            continue
+        available_at = max(tip + FINAL_RESULT_DELAY, collected.tz_convert("UTC"))
+        if available_at <= cutoff:
+            history.append((game, available_at))
+    return tuple(history)
+
+
+def _observed_training_cases(history):
+    for index, (game, available_at) in enumerate(history):
+        tip = _time(game["start_utc"])
+        feature_clock = tip - LEAD
+        known = [row for row, observed_at in history[:index] if observed_at <= feature_clock]
+        yield game, known, (tip, available_at)
+
+
+def _holdout_fit_indices(times, holdout):
+    boundary = times[-holdout][0] - LEAD
+    return [index for index, (_, observed_at) in enumerate(times[:-holdout])
+            if observed_at <= boundary]
+
+
+def _captured_examples(history):
+    xs, ys, times = [], [], []
+    for game, known, clocks in _observed_training_cases(history):
+        row = _feature_row(game, known)
+        if row is not None:
+            xs.append(row["x"])
+            ys.append([float(game["home_score"]), float(game["away_score"])])
+            times.append(clocks)
+    return np.asarray(xs, dtype=float), np.asarray(ys, dtype=float), times
+
+
 def _examples(games, cutoff):
     """Construct genuine pregame features with a conservative results delay.
 
@@ -231,12 +273,16 @@ def _predict(model, xs):
     return np.column_stack((np.ones(len(x)), (x - mean) / std)) @ weights
 
 
-def _residual_evidence(xs, ys):
+def _residual_evidence(xs, ys, times=None):
     n = len(xs)
     holdout = max(MIN_HOLDOUT, int(n * 0.24))
     if n - holdout < MIN_TRAIN:
         raise ValueError(f"insufficient chronological training evidence ({n})")
-    early = _ridge_fit(xs[:-holdout], ys[:-holdout])
+    fit_rows = slice(None, -holdout) if times is None else _holdout_fit_indices(times, holdout)
+    fit_n = len(xs[fit_rows])
+    if fit_n < MIN_TRAIN:
+        raise ValueError(f"insufficient observed training labels at holdout ({fit_n})")
+    early = _ridge_fit(xs[fit_rows], ys[fit_rows])
     predicted = _predict(early, xs[-holdout:])
     residuals = np.asarray(ys[-holdout:] - predicted, dtype=float)
     if not np.isfinite(residuals).all():
@@ -308,28 +354,36 @@ def _resolve_overtime_draws(regulation, mean_score, rng):
     return final, initial_ties, periods
 
 
-def predict_v8(games, scheduled_game: dict, asof, n=5000):
+def predict_v8(games, scheduled_game: dict, asof, n=5000, *, respect_collection_time=False):
     """Return frozen pregame V8 forecast or explicit insufficiency diagnostic.
 
     Games must represent actual final team boxscores (no synthetic possession
     estimates). The upcoming event is never inserted into the training set.
+    Captured replays also enforce original collection clocks within the fit.
     """
     if n < 500 or n > 20000:
         raise ValueError("n outside research simulation bounds")
     cutoff = _time(asof)
     tipoff = _time(scheduled_game.get("start_utc"))
-    if tipoff <= cutoff + pd.Timedelta(minutes=15):
+    if tipoff <= cutoff + LEAD:
         raise ValueError("must capture at least 15 min before tipoff")
     if scheduled_game.get("home") == scheduled_game.get("away"):
         raise ValueError("same team scheduled twice")
-    history = _prepare_history(games)
     # Provider archives no reliable completion timestamp. A game whose tipoff
     # precedes this forecast by just 30–90 minutes may still be LIVE; its
     # final points could not have been known. Enforce the same conservative
     # four-hour availability rule in training and current-match features.
-    past = [g for g in history
-            if _time(g["start_utc"]) + FINAL_RESULT_DELAY <= cutoff]
-    x, y = _examples(past, cutoff)
+    times = None
+    if respect_collection_time:
+        game_id = str(scheduled_game["game_id"])
+        observed = tuple((game, available) for game, available in _observed_history(games, cutoff)
+                         if str(game["game_id"]) != game_id)
+        past = [game for game, _ in observed]
+        x, y, times = _captured_examples(observed)
+    else:
+        past = [game for game in _prepare_history(games)
+                if _time(game["start_utc"]) + FINAL_RESULT_DELAY <= cutoff]
+        x, y = _examples(past, cutoff)
     if len(x) < MIN_TRAIN + MIN_HOLDOUT:
         return {"status": "insufficient_evidence", "model_id": VERSION,
                 "training_examples": len(x), "required": MIN_TRAIN + MIN_HOLDOUT}
@@ -337,7 +391,7 @@ def predict_v8(games, scheduled_game: dict, asof, n=5000):
     if fresh is None:
         return {"status": "insufficient_team_history", "model_id": VERSION,
                 "training_examples": len(x)}
-    residuals, validation = _residual_evidence(x, y)
+    residuals, validation = _residual_evidence(x, y, times)
     model = _ridge_fit(x, y)
     mean_score = _predict(model, fresh["x"])[0]
     if np.any(~np.isfinite(mean_score)) or np.any((mean_score < 70) | (mean_score > 165)):

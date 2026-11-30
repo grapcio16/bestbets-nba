@@ -1,8 +1,10 @@
 """Offline comparison of V8 models using captured fixture and boxscore clocks."""
+from functools import partial
+
 import pandas as pd
 
-from v8_shadow.engine import predict_v8
-from v8_shadow.engine_v803 import LEAD, _observed_history, predict_v803
+from v8_shadow.engine import LEAD, _observed_history, predict_v8
+from v8_shadow.engine_v803 import predict_v803
 from v8_shadow.evaluation import evaluate_records
 
 
@@ -40,13 +42,14 @@ def replay_pair(*, cases, boxscores, evaluation_asof, n=5000):
 
     observed = _observed_history(boxscores, evaluation_clock)
     finals = {str(game["game_id"]): (game, available) for game, available in observed}
+    models = (partial(predict_v8, respect_collection_time=True), predict_v803)
     records = []
     coverage = []
     for game_id, (clock, fixture) in sorted(declared.items(), key=lambda item: item[1][0]):
         past = tuple(row for row, available in observed
                      if available <= clock and str(row["game_id"]) != game_id)
         predictions = []
-        for engine in (predict_v8, predict_v803):
+        for engine in models:
             try:
                 predictions.append(engine(past, fixture, clock, n=n))
             except ValueError:

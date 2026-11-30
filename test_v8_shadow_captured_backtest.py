@@ -41,8 +41,9 @@ class CapturedBacktestTests(unittest.TestCase):
         actual = box(FIXTURE, TIP + pd.Timedelta(hours=5))
         result = replay_pair(cases=[CASE], boxscores=[actual, late, timely], evaluation_asof=EVALUATION)
 
-        for model in (self.baseline, self.candidate):
-            model.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000)
+        self.baseline.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000,
+                                              respect_collection_time=True)
+        self.candidate.assert_called_once_with((timely,), FIXTURE, ASOF, n=5000)
         self.assertEqual(result["mode"], "captured_replay")
         self.assertEqual(result["coverage"][0]["settlement"], "paired_final")
         self.assertEqual(result["comparison"]["same_game_n"], 1)

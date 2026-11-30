@@ -60,6 +60,9 @@ the same finished games available at each case's cutoff. The comparison scores
 only paired forecasts joined to a matching final available at evaluation, with
 per-case coverage reported separately. Replay output stays outside the
 prospective archive. Verify capture provenance before interpreting the scores.
+In this replay, V8.02 and V8.03 use the same collection-time rule for each
+historical feature row and for labels in the holdout fit. The live V8.02
+collector still uses its original four-hour availability estimate.
 
 Initial isolated model QA: 41/41 tests passed on c64414d, including five
 V8.03 tests (GitHub Actions run 46027343028). Subsequent changes require
