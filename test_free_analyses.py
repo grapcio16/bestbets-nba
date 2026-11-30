@@ -137,11 +137,15 @@ class FreeAnalysesTest(unittest.TestCase):
 
     def test_verified_single_game_boxscore(self):
         leader=self.leader()
-        with patch('sources.memoized_json',return_value=(summary(leader),{'stale':False})) as fetch:
+        payload = summary(leader)
+        payload["plays"] = [{"description": "Example play"}]
+        previous = copy.deepcopy(payload)
+        with patch('sources.memoized_json',return_value=(payload,{'stale':False})) as fetch:
             out=get_free_leader_boxscore(leader)
         self.assertEqual([out[k] for k in ('PTS','REB','AST','3PM')],[26,7,5,3])
         self.assertTrue(out['verified']);self.assertEqual(fetch.call_args.kwargs['params'],{'event':'401234567'})
         self.assertEqual(fetch.call_args.kwargs['ttl_seconds'],120)
+        self.assertEqual(payload, previous)
 
     def test_inconsistent_header_identity_stats_fail_closed(self):
         leader=self.leader();good=summary(leader)

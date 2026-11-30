@@ -1,7 +1,6 @@
 """Centrum-only, single-game facts. No Props models, billing or remote image URLs."""
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 import math
@@ -178,9 +177,12 @@ def get_free_leader_boxscore(leader):
     game = {"game_id": game_id, "start_utc": when.isoformat(),
             "away": next(k for k, v in expected.items() if v == "away"),
             "home": next(k for k, v in expected.items() if v == "home")}
-    normalized = copy.deepcopy(payload)
-    for block in (normalized.get("boxscore") or {}).get("players", []):
-        block["team"]["abbreviation"] = team_code(block)
+    boxscore = payload.get("boxscore") or {}
+    players = [
+        {**block, "team": {**(block.get("team") or {}), "abbreviation": team_code(block)}}
+        for block in boxscore.get("players", [])
+    ]
+    normalized = {**payload, "boxscore": {**boxscore, "players": players}}
     rows = [r for r in parse_summary(normalized, game)
             if str(r.get("PLAYER_ID")) == player_id and r.get("TEAM_ABBREVIATION") == team]
     def name_key(name):
