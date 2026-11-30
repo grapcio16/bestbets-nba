@@ -399,6 +399,9 @@ def check_role_change(browser, url):
         expect(dialog).to_be_hidden()
         expect(frame.locator("#hzp-search")).to_have_value("")
         expect(frame.locator(".hzp-player-row")).to_have_count(7)
+        # Let the new account's real history request finish before sending another
+        # fixture command on the same Streamlit component value channel.
+        expect(frame.locator('[data-hzp-market="MIN"] strong')).to_have_text("31,5")
         tile.click()
         expect(dialog).to_be_visible()
         send(frame, "fixture_role", role="free")
