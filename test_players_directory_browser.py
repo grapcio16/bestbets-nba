@@ -68,7 +68,7 @@ def fixture_server(output):
                 process.wait()
 
 
-def open_app(browser, url, viewport, role):
+def open_app(browser, url, viewport, role, *, drop_history=0):
     width, height = viewport
     mobile = viewport in MOBILE
     context = browser.new_context(
@@ -78,6 +78,18 @@ def open_app(browser, url, viewport, role):
     context.route("**/*", lambda route: (
         route.continue_() if route.request.url.startswith(url + "/") else route.abort()
     ))
+    if drop_history:
+        context.add_init_script(f"""
+            window.fixtureDroppedHistory = 0;
+            window.addEventListener("message", event => {{
+              if (event.data?.type === "streamlit:setComponentValue" &&
+                  event.data?.value?.type === "premium_player_averages" &&
+                  window.fixtureDroppedHistory < {drop_history}) {{
+                window.fixtureDroppedHistory++;
+                event.stopImmediatePropagation();
+              }}
+            }});
+        """)
     context.add_init_script(BRIDGE_OBSERVER)
     page = context.new_page()
     errors = []
@@ -137,6 +149,32 @@ def tap_or_click(locator, mobile):
         locator.tap()
     else:
         locator.click()
+
+
+def check_history_request_recovery(browser, url):
+    for dropped in (1, 2):
+        context, page, frame, errors = open_app(browser, url, (1231, 691), "premium", drop_history=dropped)
+        try:
+            # Shorten the transport timeout only. WebSocket and the real
+            # Python handler continue to run without a simulated clock.
+            frame.evaluate("""() => {
+              const original = window.setTimeout;
+              window.setTimeout = (fn, delay, ...args) =>
+                original.call(window, fn, delay === 60000 ? 1000 : delay, ...args);
+            }""")
+            nav_players(frame)
+            tile = frame.locator('[data-hzp-market="MIN"] strong')
+            if dropped == 2:
+                expect(tile).to_have_text("—")
+                expect(frame.locator("#hzp-source")).to_contain_text("7 chwilowo niedostępnych")
+                assert page.evaluate("window.fixtureDroppedHistory") == 2
+                frame.locator("#hzp-refresh").click()
+            expect(tile).to_have_text("31,5")
+            frame.wait_for_function("window.fixturePayload?.premium_player_averages?.attempted_ids?.length === 7")
+            assert page.evaluate("window.fixtureDroppedHistory") == dropped
+            assert not errors, errors
+        finally:
+            context.close()
 
 
 def check_history_controls(frame, market, mobile):
@@ -309,6 +347,7 @@ def main():
     with fixture_server(args.output) as url, sync_playwright() as pw:
         browser = getattr(pw, args.browser).launch()
         check_access(browser, url)
+        check_history_request_recovery(browser, url)
         for viewport in DESKTOP + MOBILE:
             check_player_view(browser, url, viewport, args.output)
             print(f"{args.browser}: {viewport[0]}x{viewport[1]} passed", flush=True)

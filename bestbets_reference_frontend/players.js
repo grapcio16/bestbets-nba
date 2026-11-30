@@ -3,9 +3,11 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=7;
+const HISTORY_TIMEOUT_MS=60000;
+const HISTORY_ATTEMPTS=2;
 let callbacks={},catalog=null,averages=null,role="guest",page=0,query="",team="",position="";
-let selectedKey="",propsSelection=null;
-const requestedIds=new Set();
+let selectedKey="",propsSelection=null,historyRequest=null;
+const historyAttempts=new Map();
 const METRICS=[
   ["PTS","pts","PTS"], ["PRA","pra","PRA"], ["REB","reb","REB"], ["AST","ast","AST"],
   ["MIN","min","MIN"], ["3PM","three_pm","FG3M"], ["3PA","three_pa","FG3A"]
@@ -13,6 +15,7 @@ const METRICS=[
 const norm=name=>String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
   .toLowerCase().replace(/[^a-z0-9]/g,"");
 const entitled=()=>role==="premium"||role==="admin";
+const isPlayerId=value=>/^\d{1,12}$/.test(String(value||""));
 const safeNumber=(value,percent)=>{
   if(typeof value!=="number"||!Number.isFinite(value))return "—";
   return value.toFixed(1).replace(".",",")+(percent?"%":"");
@@ -46,6 +49,9 @@ function filteredPlayers(){
   });
 }
 const keyFor=player=>String(player.id||"")||norm(player.name)+"@"+String(player.team||"");
+function historyTimedOut(id){
+  return (historyAttempts.get(id)||0)>=HISTORY_ATTEMPTS&&!historyRequest?.ids.includes(id);
+}
 function avatarFor(player,spotlight=false){
   const initials=String(player.name||"").trim().split(/\s+/).filter(Boolean)
     .slice(0,2).map(part=>part[0]).join("").toUpperCase();
@@ -61,8 +67,8 @@ function dataFor(player){
   const data=averages?.id_rows?.[id];
   const reportedGames=Number(data?.games);
   const gameCount=Number.isInteger(reportedGames)&&reportedGames>0?reportedGames:0;
-  const waiting=entitled()&&!data&&!((averages?.attempted_ids||[]).includes(id));
-  const unavailable=(averages?.unavailable_ids||[]).includes(id);
+  const unavailable=(averages?.unavailable_ids||[]).includes(id)||historyTimedOut(id);
+  const waiting=entitled()&&isPlayerId(id)&&!data&&!unavailable&&!((averages?.attempted_ids||[]).includes(id));
   return {data,id,gameCount,waiting,unavailable};
 }
 const countFor=(info,field)=>info.data?.[field+"_games"];
@@ -72,7 +78,7 @@ function statFor(info,field,percent=false){
   const value=field==="games"?gameCount:data?.[field];
   const valid=field==="games"?gameCount>0:typeof value==="number"&&Number.isFinite(value);
   if(!valid)return {text:"—",status:"is-missing",title:unavailable?
-    "ESPN nie udostępnia teraz potwierdzonej historii. Spróbuj odświeżyć.":"Brak zweryfikowanych występów"};
+    "Nie udało się pobrać potwierdzonej historii. Spróbuj odświeżyć.":"Brak zweryfikowanych występów"};
   const sample=countFor(info,field);
   const count=Number.isFinite(sample)?sample:gameCount;
   return {text:field==="games"?String(gameCount):safeNumber(value,percent),status:"",title:
@@ -136,7 +142,7 @@ function statTile(player, info, [label, field, market], main=false){
   if(main)tile.append(value,make("span","","PTS / MECZ"));
   else tile.append(make("span","",label),value);
   tile.addEventListener("click",()=>{
-    if(!entitled()||!/^\d{1,12}$/.test(String(player.id)))return;
+    if(!entitled()||!isPlayerId(player.id))return;
     const dialog=$("hzp-props-dialog");
     propsSelection={id:String(player.id),name:player.name,market,trigger:tile};
     $("hzp-props-selection").textContent=player.name+" · "+label;
@@ -188,6 +194,28 @@ function renderSpotlight(player,note){
   ].filter(Boolean).join(" · ")));
   target.append(foot);
 }
+function clearHistoryRequest(){
+  clearTimeout(historyRequest?.timer);
+  historyRequest=null;
+}
+function resetRequests(){
+  clearHistoryRequest();
+  historyAttempts.clear();
+}
+function requestHistory(visible){
+  const done=new Set(averages?.attempted_ids||[]);
+  if(historyRequest?.ids.every(id=>done.has(id)))clearHistoryRequest();
+  if(historyRequest||!catalog||typeof callbacks.requestAverages!=="function")return;
+  const ids=visible.map(p=>String(p.id||"")).filter(id=>
+    isPlayerId(id)&&!done.has(id)&&!historyTimedOut(id));
+  if(!ids.length)return;
+  ids.forEach(id=>historyAttempts.set(id,(historyAttempts.get(id)||0)+1));
+  historyRequest={ids,timer:setTimeout(()=>{
+    historyRequest=null;
+    if(!$("hzp-players-pane").hidden)render(catalog,averages,role);
+  },HISTORY_TIMEOUT_MS)};
+  callbacks.requestAverages(ids);
+}
 function render(nextCatalog,nextAverages,nextRole){
   role=String(nextRole||"guest");
   if(!entitled()){clear();return;}
@@ -198,6 +226,7 @@ function render(nextCatalog,nextAverages,nextRole){
   const matches=filteredPlayers(),limit=matches.length;
   const totalPages=Math.max(1,Math.ceil(limit/PAGE_SIZE));page=Math.min(page,totalPages-1);
   const visible=matches.slice(page*PAGE_SIZE,Math.min((page+1)*PAGE_SIZE,limit));
+  requestHistory(visible);
   const chosen=visible.find(p=>keyFor(p)===selectedKey)||visible[0]||null;
   selectedKey=chosen?keyFor(chosen):"";
   renderSpotlight(chosen,!catalog?"Pobieranie składów NBA / ESPN…":
@@ -216,20 +245,11 @@ function render(nextCatalog,nextAverages,nextRole){
   $("hzp-table-count").textContent=!catalog?"Trwa pobieranie…":
     "Wyświetlono "+visible.length+" z "+matches.length+" zawodników";
   const source=$("hzp-source");
-  const loaded=visible.filter(p=>(averages?.attempted_ids||[]).includes(String(p.id||""))).length;
-  const failed=visible.filter(p=>(averages?.unavailable_ids||[]).includes(String(p.id||""))).length;
-  source.textContent="Źródło: ESPN · sezon 2026/27 · "+(loaded-failed)+"/"+visible.length+" historii na tej stronie"+
+  const loaded=visible.filter(p=>dataFor(p).data).length;
+  const failed=visible.filter(p=>{const info=dataFor(p);return !info.data&&info.unavailable}).length;
+  source.textContent="Źródło: ESPN · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
     (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
     " · średnie z potwierdzonych występów · najedź na statystykę, aby sprawdzić próbkę";
-  if(catalog&&visible.length&&typeof callbacks.requestAverages==="function"){
-    const done=new Set(averages?.attempted_ids||[]);
-    const missing=visible.map(p=>String(p.id||"")).filter(id=>
-      id&&/^\d+$/.test(id)&&!done.has(id)&&!requestedIds.has(id));
-    if(missing.length){
-      missing.forEach(id=>requestedIds.add(id));
-      callbacks.requestAverages(missing.slice(0,7));
-    }
-  }
 }
 function clear(){
   propsSelection=null;
@@ -240,12 +260,13 @@ function clear(){
   setOptions([]);
   $("hzp-table-rows").replaceChildren();
   $("hzp-spotlight-body").replaceChildren();
-  requestedIds.clear();
+  resetRequests();
 }
 function dismiss(){
   propsSelection=null;
   const dialog=$("hzp-props-dialog");
   if(dialog.open)dialog.close();
+  resetRequests();
 }
 function init(api){
   callbacks=api||{};
@@ -271,5 +292,5 @@ function init(api){
   $("hzp-refresh").addEventListener("click",()=>callbacks.refresh?.());
   $("hzp-cta").addEventListener("click",()=>callbacks.openProps?.());
 }
-global.HoopzaroPlayers={init,render,clear,dismiss,resetRequests:()=>requestedIds.clear()};
+global.HoopzaroPlayers={init,render,clear,dismiss,resetRequests};
 })(window);

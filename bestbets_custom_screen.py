@@ -1044,6 +1044,7 @@ def main() -> None:
         catalog_key = "bb10_premium_player_catalog" if directory else "bb10_player_catalog"
         last_key = catalog_key + "_at"
         force_key = catalog_key + "_force_at"
+        catalogue_revision = (st.session_state.get(catalog_key) or {}).get("revision", 0)
         # Do not delay first-paint Centrum: fetch full 30-team player index
         # only after explicit interaction with the picker.
         last = st.session_state.get(last_key, 0.0)
@@ -1066,6 +1067,12 @@ def main() -> None:
                 st.session_state[force_key] = time.monotonic()
                 if directory:
                     st.session_state.pop("bb10_premium_player_averages", None)
+        if directory:
+            # Acknowledge paid catalog requests even when the players are
+            # unchanged. Streamlit can coalesce identical component payloads.
+            st.session_state[catalog_key] = {
+                **st.session_state[catalog_key], "revision": catalogue_revision + 1,
+            }
         st.rerun()
         return
     if event.get("type") == "schedule_game_details":
