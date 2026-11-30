@@ -19,6 +19,7 @@ on:
       - 'migrations/20261130_account_mobile_closure.sql'
       - 'migrations/20261130_mobile_session_revocations.sql'
       - 'migrations/20261130_mobile_push_devices.sql'
+      - 'migrations/20261130_mobile_push_devices_closure.sql'
       - 'docs/mobile-platform/openapi.yaml'
       - '.github/workflows/v12-free-props-qa.yml'
 permissions:

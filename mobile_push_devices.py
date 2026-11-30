@@ -21,6 +21,10 @@ class DeviceConflict(RuntimeError):
     pass
 
 
+class PushAccountDisabled(RuntimeError):
+    pass
+
+
 class PushDevicesUnavailable(RuntimeError):
     pass
 
@@ -57,12 +61,16 @@ class MobilePushDevices:
     def _query(self, sql, args):
         try:
             with psycopg.connect(self.url, connect_timeout=4) as conn:
+                # Observe account closures committed while the registration waits for its lock.
+                conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
                 conn.execute("SET LOCAL statement_timeout = '4s'")
                 result = conn.execute(sql, args)
                 return result.fetchone() if result.description is not None else None
         except psycopg.errors.UniqueViolation:
             raise DeviceConflict from None
         except psycopg.Error as error:
+            if error.sqlstate == "HZ001":
+                raise PushAccountDisabled from None
             LOGGER.warning("Mobile push device storage unavailable: %s", type(error).__name__)
             raise PushDevicesUnavailable from None
 

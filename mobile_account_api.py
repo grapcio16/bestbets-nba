@@ -28,6 +28,7 @@ from mobile_oidc_session import (
 from mobile_push_devices import (
     DeviceConflict,
     InvalidDevice,
+    PushAccountDisabled,
     PushDevicesUnavailable,
     configured_push_devices,
     device_payload,
@@ -240,6 +241,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             SessionRevocationsUnavailable: revocation_unavailable,
             DeletionRequestsUnavailable: deletion_unavailable,
             MobileAccountDisabled: account_disabled,
+            PushAccountDisabled: account_disabled,
         },
     )
 
