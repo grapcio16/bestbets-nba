@@ -10,7 +10,7 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from access_control import account_key, role_from_claims
@@ -20,8 +20,10 @@ from mobile_oidc_session import (
     IdentityRejected,
     InvalidExchange,
     MobileSessionExchange,
+    SESSION_SECONDS,
     exchange_payload,
 )
+from mobile_session_revocations import SessionRevocationsUnavailable, configured_session_revocations
 from props_daily_quota import DailyPropsUnavailable, configured_daily_quota
 
 
@@ -47,10 +49,23 @@ def session_identity(header, keys, claims_registry):
     principal = account_key(oidc)
     if not principal or token.claims.get("sub") != principal:
         return None
-    return principal, oidc
+    return principal, oidc, token.claims
 
 
-def account_api(config, quota, deletion_requests=None, *, exchange_transport=None):
+def revocable_token(claims):
+    issued, expires = claims["iat"], claims["exp"]
+    if type(issued) is not int or type(expires) is not int or not 0 < expires - issued <= SESSION_SECONDS:
+        return None
+    token_id = claims.get("jti")
+    if not isinstance(token_id, str) or len(token_id) != 36:
+        return None
+    try:
+        return UUID(token_id), expires
+    except ValueError:
+        return None
+
+
+def account_api(config, quota, deletion_requests=None, *, exchange_transport=None, revocations=None):
     keys = KeySet.import_key_set(config["jwks"])
     exchange = (MobileSessionExchange(config, transport=exchange_transport)
                 if "oidc_exchange" in config else None)
@@ -64,7 +79,11 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
     def verified_account(request):
         session = session_identity(request.headers.get("Authorization", ""), keys, registry)
         if session:
-            principal, identity = session
+            principal, identity, claims = session
+            if revocations is not None:
+                credential = revocable_token(claims)
+                if credential is None or revocations.contains(credential[0]):
+                    return None
             role = role_from_claims(identity, config.get("access"))
             if role != "guest":
                 return principal, identity, role
@@ -75,6 +94,19 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
         if status == 401:
             headers["WWW-Authenticate"] = "Bearer"
         return JSONResponse({"error": error}, status_code=status, headers=headers)
+
+    def revocation_unavailable(request, exc):
+        return error_response("session_revocation_unavailable", 503)
+
+    def end_session(request):
+        if revocations is None:
+            return error_response("session_revocation_unavailable", 503)
+        session = session_identity(request.headers.get("Authorization", ""), keys, registry)
+        credential = revocable_token(session[2]) if session else None
+        if credential is None:
+            return error_response("authentication_required", 401)
+        revocations.revoke(*credential)
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
     def get_access(request):
         session = verified_account(request)
@@ -127,15 +159,20 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             return error_response("oidc_exchange_unavailable", 503)
         return JSONResponse(credentials, headers={"Cache-Control": "no-store"})
 
-    return Starlette(routes=[
-        Route("/v1/session/oidc-code", start_session, methods=["POST"]),
-        Route("/v1/me", get_access, methods=["GET"]),
-        Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
-    ])
+    return Starlette(
+        routes=[
+            Route("/v1/session/oidc-code", start_session, methods=["POST"]),
+            Route("/v1/session", end_session, methods=["DELETE"]),
+            Route("/v1/me", get_access, methods=["GET"]),
+            Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
+        ],
+        exception_handlers={SessionRevocationsUnavailable: revocation_unavailable},
+    )
 
 
 def create_app():
     """Uvicorn factory for a separately configured test service."""
     config_path = Path(os.environ["HOOPZARO_MOBILE_API_CONFIG"])
     return account_api(json.loads(config_path.read_text(encoding="utf-8")),
-                       configured_daily_quota(), configured_deletion_requests())
+                       configured_daily_quota(), configured_deletion_requests(),
+                       revocations=configured_session_revocations())

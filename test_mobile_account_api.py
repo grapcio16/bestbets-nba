@@ -15,10 +15,12 @@ from starlette.testclient import TestClient
 
 from account_deletion_requests import AccountDeletionRequests, DeletionRequestsUnavailable
 from mobile_account_api import account_api
+from mobile_session_revocations import MobileSessionRevocations, SessionRevocationsUnavailable
 from props_daily_quota import DailyPropsQuota, DailyPropsUnavailable, WARSAW
 from test_props_daily_quota import APP, OWNER, SECRET, init_quota_fixture
 
 
+REVOCATION_DSN = "postgresql://hz_mobile_session_api:fixture@127.0.0.1:5432/hoopzaro_props_fixture"
 DELETION_DSN = "postgresql://hz_account_deletion_api:fixture@127.0.0.1:5432/hoopzaro_props_fixture"
 
 
@@ -122,6 +124,62 @@ class MobileAccessTests(TestCase):
             with TestClient(account_api(self.config, None, configured)) as client:
                 response = self.delete_request(client, fresh, uuid4())
                 self.assertEqual(response.status_code, 503)
+
+    def test_revocation_store_unavailability_fails_closed(self):
+        store = create_autospec(MobileSessionRevocations, instance=True)
+        store.contains.side_effect = SessionRevocationsUnavailable
+        store.revoke.side_effect = SessionRevocationsUnavailable
+        bearer = self.token("admin", jti=str(uuid4()))
+        headers = {"Authorization": f"Bearer {bearer}"}
+        with TestClient(account_api(self.config, None, revocations=store)) as client:
+            self.assertEqual(self.get(client, bearer).status_code, 503)
+            self.assertEqual(self.delete_request(client, bearer, uuid4()).status_code, 503)
+            self.assertEqual(client.delete("/v1/session", headers=headers).status_code, 503)
+            self.assertEqual(client.delete("/v1/session").status_code, 401)
+            self.assertEqual(self.get(client, self.token()).status_code, 401)
+            self.assertEqual(self.get(client, self.token(jti="not-a-session")).status_code, 401)
+        with TestClient(account_api(self.config, None)) as client:
+            self.assertEqual(self.get(client, self.token()).status_code, 200)
+            self.assertEqual(client.delete("/v1/session", headers=headers).status_code, 503)
+
+    @skipUnless(os.environ.get("HOOPZARO_CI_DISPOSABLE_PG") == "true", "fixture database required")
+    def test_logout_is_idempotent_and_revoked_across_api_workers(self):
+        migration = Path(__file__).with_name("migrations") / "20261130_mobile_session_revocations.sql"
+        with psycopg.connect(OWNER) as conn:
+            conn.execute("""
+                DO $$ BEGIN
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'hz_mobile_session_api') THEN
+                        CREATE ROLE hz_mobile_session_api LOGIN PASSWORD 'fixture';
+                    END IF;
+                END $$;
+            """)
+            conn.execute(migration.read_text())
+        signed_id, other_id = uuid4(), uuid4()
+        now = int(datetime.now(timezone.utc).timestamp())
+        bearer = self.token("admin", jti=str(signed_id), oidc={"auth_time": now})
+        other = self.token("admin", jti=str(other_id))
+        deletion = create_autospec(AccountDeletionRequests, instance=True)
+        deletion.register.return_value = uuid4()
+        with TestClient(account_api(self.config, None, deletion, revocations=MobileSessionRevocations(REVOCATION_DSN))) as client:
+            self.assertEqual(self.get(client, bearer).status_code, 200)
+            for _ in range(2):
+                result = client.delete("/v1/session", headers={"Authorization": f"Bearer {bearer}"})
+                self.assertEqual(result.status_code, 204)
+                self.assertEqual(result.content, b"")
+                self.assertEqual(result.headers["Cache-Control"], "no-store")
+        with TestClient(account_api(self.config, None, deletion, revocations=MobileSessionRevocations(REVOCATION_DSN))) as worker:
+            self.assertEqual(self.get(worker, bearer).status_code, 401)
+            self.assertEqual(self.delete_request(worker, bearer, uuid4()).status_code, 401)
+            self.assertEqual(self.get(worker, other).status_code, 200)
+        deletion.register.assert_not_called()
+        with psycopg.connect(OWNER) as conn:
+            recorded = conn.execute(
+                "SELECT token_id FROM public.hz_mobile_session_revocations WHERE token_id IN (%s, %s)",
+                (signed_id, other_id),
+            ).fetchall()
+            self.assertEqual(recorded, [(signed_id,)])
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege), psycopg.connect(REVOCATION_DSN) as conn:
+            conn.execute("DELETE FROM public.hz_mobile_session_revocations WHERE token_id = %s", (signed_id,))
 
     @skipUnless(os.environ.get("HOOPZARO_CI_DISPOSABLE_PG") == "true", "fixture database required")
     def test_actual_web_quota_is_shared_without_reserving_on_read(self):

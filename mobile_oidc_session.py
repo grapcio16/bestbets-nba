@@ -4,6 +4,7 @@ import json
 import re
 import time
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import httpx
 from joserfc import jwt
@@ -119,7 +120,7 @@ class MobileSessionExchange:
                     if name in claims}
         bearer = jwt.encode({"alg": "RS256", "typ": "at+jwt", "kid": self.kid}, {
             "iss": self.api_issuer, "aud": self.api_audience, "sub": account_key(identity),
-            "oidc": identity, "iat": now, "exp": expires,
+            "oidc": identity, "iat": now, "exp": expires, "jti": str(uuid4()),
         }, self.signer)
         return {"access_token": bearer, "token_type": "Bearer", "expires_in": expires - now}
 

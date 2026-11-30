@@ -9,10 +9,12 @@ on:
       - 'mobile_oidc_session.py'
       - 'test_mobile_oidc_session.py'
       - 'account_deletion_requests.py'
+      - 'mobile_session_revocations.py'
       - 'test_mobile_account_api.py'
       - 'requirements-mobile-api.txt'
       - 'migrations/20261129_free_props_daily.sql'
       - 'migrations/20261130_account_deletion_requests.sql'
+      - 'migrations/20261130_mobile_session_revocations.sql'
       - 'docs/mobile-platform/openapi.yaml'
       - '.github/workflows/v12-free-props-qa.yml'
 permissions:

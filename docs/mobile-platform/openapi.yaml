@@ -44,6 +44,16 @@ paths:
           description: Invalid request or unknown native client alias
         '503':
           description: Mobile OIDC exchange is unavailable
+  /session:
+    delete:
+      operationId: revokeMobileSession
+      responses:
+        '204':
+          description: Presented API access token revoked or already revoked
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '503':
+          description: Mobile session revocation is unavailable
   /me:
     get:
       operationId: getAccountAccess
@@ -57,7 +67,7 @@ paths:
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
         '503':
-          description: Confirmed Free quota availability cannot be read
+          description: Session status or confirmed Free quota cannot be read
   /props/analyses:
     post:
       operationId: runPropsAnalysis
@@ -180,7 +190,7 @@ paths:
         '422':
           description: Missing or malformed idempotency key
         '503':
-          description: Deletion request intake is unavailable
+          description: Session status or deletion request intake is unavailable
 components:
   securitySchemes:
     verifiedSession:

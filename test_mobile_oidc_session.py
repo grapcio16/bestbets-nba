@@ -3,6 +3,7 @@
 from copy import deepcopy
 import time
 from unittest import TestCase
+from unittest.mock import create_autospec
 from urllib.parse import parse_qs
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from joserfc.jwk import RSAKey
 from starlette.testclient import TestClient
 
 from mobile_account_api import account_api
+from mobile_session_revocations import MobileSessionRevocations
 
 
 ISSUER = "https://mobile-fixture.example.invalid"
@@ -70,7 +72,9 @@ class MobileOidcSessionTests(TestCase):
                     raise AssertionError("incorrect canonical identity")
                 return uuid4()
 
-        with TestClient(account_api(self.config, None, Intake(),
+        revocations = create_autospec(MobileSessionRevocations, instance=True)
+        revocations.contains.return_value = False
+        with TestClient(account_api(self.config, None, Intake(), revocations=revocations,
                                     exchange_transport=httpx.MockTransport(token_endpoint))) as client:
             response = client.post("/v1/session/oidc-code", json=EXCHANGE)
             self.assertEqual(response.status_code, 200)
@@ -88,6 +92,11 @@ class MobileOidcSessionTests(TestCase):
                 **headers, "Idempotency-Key": str(uuid4()),
             })
             self.assertEqual(receipt.status_code, 202)
+            response = client.delete("/v1/session", headers=headers)
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(revocations.contains.call_count, 2)
+            revocations.revoke.assert_called_once()
+            self.assertEqual(revocations.revoke.call_args.args[0], revocations.contains.call_args.args[0])
             self.assertEqual(client.post("/v1/session/oidc-code", json=EXCHANGE).status_code, 401)
 
     def test_rejects_bad_identity_tokens(self):
