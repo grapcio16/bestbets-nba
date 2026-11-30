@@ -39,6 +39,38 @@ def check_breakpoint_transition(page, frame, iframe, nav, height, output):
     expect(frame.locator("#bestbets-centre")).to_be_visible()
 
 
+def check_guest_navigation(page, frame, iframe, nav, size, output):
+    width, height = size
+    for key, panel in (("games", "#schedule-pane"), ("simulations", "#simulations-pane")):
+        nav.locator(f"[data-page={key}]").tap()
+        expect(nav.locator(f"[data-page={key}]")).to_have_attribute("aria-current", "page")
+        expect(frame.locator(panel)).to_be_visible()
+        wait_for_bottom_navigation(page, iframe, height)
+
+    more = nav.locator("#hz-mobile-more-trigger")
+    menu = frame.locator("#hz-mobile-more-panel")
+    more.tap()
+    expect(more).to_have_attribute("aria-expanded", "true")
+    menu.locator("[data-page=settings]").tap()
+    expect(menu).to_be_hidden()
+    expect(frame.locator("#hz-account-role")).to_have_text("GOŚĆ")
+
+    shell = frame.locator("#app-shell")
+    shell.evaluate("""node => {
+        const doc = node.ownerDocument;
+        doc.defaultView.scrollTo(0, doc.documentElement.scrollHeight);
+    }""")
+    support = frame.locator(".hza-support")
+    expect(support).to_be_in_viewport()
+    assert shell.evaluate("node => node.ownerDocument.defaultView.scrollY > 0")
+    assert shell.evaluate("node => node.ownerDocument.documentElement.scrollWidth === innerWidth")
+    wait_for_bottom_navigation(page, iframe, height)
+    page.screenshot(path=output / f"streamlit-settings-bottom-{width}x{height}.png")
+    nav.locator("[data-page=home]").tap()
+    expect(frame.locator("#bestbets-centre")).to_be_visible()
+    assert shell.evaluate("node => node.ownerDocument.defaultView.scrollY === 0")
+
+
 def smoke(browser, url, size, output):
     width, height = size
     with browser.new_context(viewport={"width": width, "height": height},
@@ -64,6 +96,8 @@ def smoke(browser, url, size, output):
         page.screenshot(path=output / f"streamlit-props-bottom-{width}x{height}.png")
         if width == 768:
             check_breakpoint_transition(page, frame, iframe, nav, height, output)
+        if size in ((390, 844), (844, 390)):
+            check_guest_navigation(page, frame, iframe, nav, size, output)
 
 
 def main():
