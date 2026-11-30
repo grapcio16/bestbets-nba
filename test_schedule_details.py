@@ -63,6 +63,23 @@ class ScheduleDetailsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_game_details(sample(),EVENT,"BOS","NYK")
 
+    def test_espn_utah_aliases_keep_verified_details_on_either_side(self):
+        for code in ("UTAH", "UT"):
+            for index, side, away, home in ((0, "home", "NYK", "UTA"), (1, "away", "UTA", "BOS")):
+                with self.subTest(code=code, side=side):
+                    raw = sample()
+                    competitors = raw["header"]["competitions"][0]["competitors"]
+                    competitors[index]["team"]["abbreviation"] = code
+                    for key in ("teams", "players"):
+                        raw["boxscore"][key][index]["team"]["abbreviation"] = code
+
+                    result = parse_game_details(raw, EVENT, away, home)
+
+                    self.assertEqual(result[side], "UTA")
+                    self.assertEqual(len(result["quarters"]), 2)
+                    self.assertTrue(result["team_stats"])
+                    self.assertTrue(result["leaders"][side])
+
     def test_absent_details_are_not_invented(self):
         src=sample()
         src["boxscore"]={}

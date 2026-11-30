@@ -8,16 +8,14 @@ from __future__ import annotations
 import math
 import re
 
+from espn_player_data import ALIASES
 from teams import TEAM_FULL
-
-_ALIASES = {"GS":"GSW", "NY":"NYK", "SA":"SAS", "NO":"NOP",
-            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN"}
 
 
 def _code(competitor):
     team = competitor.get("team") or {}
     name = str(team.get("abbreviation") or "").upper()
-    return _ALIASES.get(name, name)
+    return ALIASES.get(name, name)
 
 
 def _integer(value, max_value=300):
