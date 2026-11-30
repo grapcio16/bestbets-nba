@@ -2,9 +2,11 @@
 import copy
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest.mock import patch
 import pandas as pd
 from bestbets_free_analyses import (extract_free_leaders, get_free_leader_boxscore,
@@ -212,12 +214,60 @@ class FreeAnalysesTest(unittest.TestCase):
         leader = self.leader()
         game_id = leader["game_id"]
         with TemporaryDirectory() as directory, patch.object(sources, "CACHE", Path(directory)), \
-             patch.object(sources, "http_json", side_effect=TimeoutError), \
+             patch.object(sources, "http_json", side_effect=TimeoutError) as provider, \
              patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
              patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
             sources.store_cache("bb-free-schedule-summary-v1-" + game_id, summary(leader))
             self.assertTrue(load_game_details(game_id, "NYK", "BOS", "final")["stale"])
             self.assertTrue(get_free_leader_boxscore(leader)["stale"])
+            self.assertEqual(provider.call_count, 1)
+
+    def test_final_summary_transport_outage_coalesces_and_recovers(self):
+        import sources
+        from bestbets_schedule_details import load_game_details
+
+        leader = self.leader()
+        game_id = leader["game_id"]
+        payload = summary(leader)
+        clock = datetime(2026, 11, 30, tzinfo=timezone.utc)
+
+        def read(index):
+            if index % 2:
+                return get_free_leader_boxscore(leader)
+            return load_game_details(game_id, "NYK", "BOS", "final")
+
+        for seed in (False, True):
+            with self.subTest(stale_cache=seed), TemporaryDirectory() as directory, \
+                 patch.object(sources, "CACHE", Path(directory)), \
+                 patch.object(sources, "http_json", side_effect=TimeoutError) as provider, \
+                 patch.object(sources, "now_utc", return_value=clock - timedelta(hours=2)) as now, \
+                 patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
+                 patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
+                if seed:
+                    sources.store_cache("bb-free-final-summary-v1-" + game_id, payload)
+                now.return_value = clock
+                start = Barrier(8)
+
+                def read_during_outage(index):
+                    start.wait(timeout=3)
+                    if seed:
+                        return read(index)["stale"]
+                    with self.assertRaises(RuntimeError):
+                        read(index)
+                    return True
+
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    self.assertTrue(all(pool.map(read_during_outage, range(8))))
+                self.assertEqual(provider.call_count, 1)
+
+                provider.side_effect = None
+                provider.return_value = payload
+                self.assertFalse(load_game_details(game_id, "NYK", "BOS", "live")["stale"])
+                self.assertEqual(provider.call_count, 2)
+                now.return_value = clock + timedelta(seconds=16)
+                self.assertFalse(read(1)["stale"])
+                self.assertFalse(read(0)["stale"])
+                self.assertEqual(provider.call_count, 3)
 
     def test_inconsistent_header_identity_stats_fail_closed(self):
         leader=self.leader();good=summary(leader)

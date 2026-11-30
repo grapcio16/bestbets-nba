@@ -109,13 +109,15 @@ def http_json(url,params=None,timeout=16):
     response.raise_for_status()
     return response.json()
 
-def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16,*,validate=None):
+def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16,
+                  *,validate=None,failure_backoff_seconds=0):
     cache,meta=read_cache(key,ttl_seconds)
     if (cache is not None and not refresh and not meta['stale']
             and (validate is None or validate(cache))):
         return cache, {'source':'cache',**meta}
     # Double-check inside a key-specific lock: another session may have
     # refreshed the same event while this session was waiting.
+    failure_key = 'json-fetch-failure-' + key
     with _cache_lock(key):
         cache,meta=read_cache(key,ttl_seconds)
         if cache is not None and validate is not None and not validate(cache):
@@ -123,12 +125,20 @@ def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_tim
         if cache is not None and not refresh and not meta['stale']:
             return cache, {'source':'cache',**meta}
         try:
+            if (failure_backoff_seconds and not refresh
+                    and failure_backoff_active(failure_key, failure_backoff_seconds)):
+                raise RuntimeError('Ponowna próba połączenia ze źródłem została odroczona.')
             data=http_json(url,params=params,timeout=request_timeout)
             if validate is not None and not validate(data):
                 raise ValueError("Źródło nie zwróciło zweryfikowanej odpowiedzi.")
             store_cache(key,data)
+            if failure_backoff_seconds and refresh:
+                with suppress(OSError):
+                    cache_file(failure_key).unlink(missing_ok=True)
             return data,{'source':'live','timestamp':now_utc().isoformat(),'age_min':0,'stale':False}
         except Exception as exc:
+            if failure_backoff_seconds and isinstance(exc, (requests.RequestException, TimeoutError, ConnectionError)):
+                store_cache(failure_key, {'failed': True})
             if cache is not None:
                 return cache,{'source':'stale cache','warning':str(exc),**meta,'stale':True}
             raise RuntimeError(f'Źródło nie odpowiada: {url} — {exc}') from exc

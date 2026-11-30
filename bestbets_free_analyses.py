@@ -177,6 +177,7 @@ def load_verified_final_summary(game_id, away, home, *, ttl_seconds, request_tim
         return memoized_json(
             "bb-free-final-summary-v1-" + game_id, ESPN_SUMMARY, params={"event": game_id},
             ttl_seconds=ttl_seconds, request_timeout=request_timeout, validate=verified,
+            failure_backoff_seconds=15,
         )
     except RuntimeError:
         # A previous Game Center cache may hold the only final during an outage.
