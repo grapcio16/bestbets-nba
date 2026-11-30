@@ -1,6 +1,6 @@
 """Resilient live NBA availability retrieval, entirely offline synthetic QA."""
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 
@@ -43,6 +43,52 @@ class InjurySourcesTest(unittest.TestCase):
         self.assertEqual(meta["source"], "ESPN drużyny")
         self.assertEqual(set(meta["coverage_teams"]), {"POR", "PHI"})
         self.assertFalse(meta["partial"])
+
+    def test_checks_league_freshness_after_request_completes(self):
+        moment = pd.Timestamp("2026-11-23T20:00:00Z")
+
+        def league():
+            nonlocal moment
+            moment = moment + pd.Timedelta(seconds=1)
+            return pd.concat([rows("POR"), rows("PHI")]), {
+                "timestamp": moment.isoformat(), "stale": False
+            }
+
+        team = Mock()
+        with patch.object(pd.Timestamp, "now", side_effect=lambda **_: moment):
+            got, meta = selected_matchup_availability(
+                "POR", "PHI", league_fetch=league, team_fetch=team)
+        team.assert_not_called()
+        self.assertEqual(meta["timestamp"], moment.isoformat())
+        self.assertEqual(set(got["team"]), {"POR", "PHI"})
+        self.assertFalse(meta["partial"])
+
+    def test_only_uncovered_team_uses_team_fallback(self):
+        league = lambda: (rows("POR"), {"timestamp": "2026-11-23T19:58Z", "stale": False})
+        for failure in (False, True):
+            with self.subTest(failure=failure):
+                team = Mock(return_value=rows("PHI", "Questionable"),
+                            side_effect=RuntimeError("offline") if failure else None)
+                got, meta = selected_matchup_availability(
+                    "POR", "PHI", league_fetch=league, team_fetch=team,
+                    now="2026-11-23T20:00Z")
+                team.assert_called_once_with("PHI")
+                self.assertEqual(meta["timestamp"], "2026-11-23T19:58:00+00:00")
+                self.assertEqual(meta["partial"], failure)
+                self.assertEqual(got["team"].tolist(), ["POR"] if failure else ["POR", "PHI"])
+
+    def test_rejects_future_and_expired_league_report(self):
+        team = Mock(return_value=pd.DataFrame())
+        for stamp in ("2026-11-23T20:01:00Z", "2026-11-23T18:29:00Z"):
+            with self.subTest(stamp=stamp):
+                team.reset_mock()
+                got, meta = selected_matchup_availability(
+                    "POR", "PHI", now="2026-11-23T20:00Z", team_fetch=team,
+                    league_fetch=lambda: (
+                        rows("POR"), {"timestamp": stamp, "stale": False}))
+                self.assertTrue(got.empty)
+                self.assertCountEqual([call.args[0] for call in team.call_args_list], ["POR", "PHI"])
+                self.assertEqual(meta["source"], "ESPN drużyny")
 
     def test_espn_utah_out_remains_attached_to_the_matchup(self):
         payload = {"injuries": [{"id": "26", "displayName": "Utah Jazz", "injuries": [
