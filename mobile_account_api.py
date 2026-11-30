@@ -3,6 +3,8 @@
 import json
 import os
 from pathlib import Path
+import time
+from uuid import UUID
 
 from joserfc import jwt
 from joserfc.errors import JoseError
@@ -12,7 +14,11 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from access_control import account_key, role_from_claims
+from account_deletion_requests import DeletionRequestsUnavailable, configured_deletion_requests
 from props_daily_quota import DailyPropsUnavailable, configured_daily_quota
+
+
+RECENT_SIGN_IN_SECONDS = 300
 
 
 def session_identity(header, keys, claims_registry):
@@ -37,7 +43,7 @@ def session_identity(header, keys, claims_registry):
     return principal, oidc
 
 
-def account_api(config, quota):
+def account_api(config, quota, deletion_requests=None):
     keys = KeySet.import_key_set(config["jwks"])
     registry = jwt.JWTClaimsRegistry(
         iss={"essential": True, "value": config["issuer"]},
@@ -46,27 +52,66 @@ def account_api(config, quota):
         exp={"essential": True},
     )
 
-    def get_access(request):
-        headers = {"Cache-Control": "no-store"}
+    def verified_account(request):
         session = session_identity(request.headers.get("Authorization", ""), keys, registry)
-        role = role_from_claims(session[1], config.get("access")) if session else "guest"
-        if role == "guest":
+        if session:
+            principal, identity = session
+            role = role_from_claims(identity, config.get("access"))
+            if role != "guest":
+                return principal, identity, role
+        return None
+
+    def error_response(error, status):
+        headers = {"Cache-Control": "no-store"}
+        if status == 401:
             headers["WWW-Authenticate"] = "Bearer"
-            return JSONResponse({"error": "authentication_required"}, status_code=401, headers=headers)
+        return JSONResponse({"error": error}, status_code=status, headers=headers)
+
+    def get_access(request):
+        session = verified_account(request)
+        if session is None:
+            return error_response("authentication_required", 401)
+        principal, _, role = session
 
         access = {"role": role, "premium": role in ("admin", "premium"), "free_props_remaining": 0}
         if role == "free" and quota is not None:
             try:
-                remaining, resets_at = quota.status(session[0])
+                remaining, resets_at = quota.status(principal)
             except DailyPropsUnavailable:
-                return JSONResponse({"error": "quota_unavailable"}, status_code=503, headers=headers)
+                return error_response("quota_unavailable", 503)
             access.update(free_props_remaining=remaining, free_props_resets_at=resets_at.isoformat())
-        return JSONResponse(access, headers=headers)
+        return JSONResponse(access, headers={"Cache-Control": "no-store"})
 
-    return Starlette(routes=[Route("/v1/me", get_access, methods=["GET"])])
+    def request_deletion(request):
+        session = verified_account(request)
+        if session is None:
+            return error_response("authentication_required", 401)
+        principal, identity, _ = session
+        auth_time = identity.get("auth_time")
+        now = int(time.time())
+        if type(auth_time) is not int or not now - RECENT_SIGN_IN_SECONDS <= auth_time <= now:
+            return error_response("recent_authentication_required", 401)
+        try:
+            idempotency_key = UUID(request.headers.get("Idempotency-Key", ""))
+        except ValueError:
+            return error_response("invalid_idempotency_key", 422)
+        if deletion_requests is None:
+            return error_response("deletion_requests_unavailable", 503)
+        try:
+            request_id = deletion_requests.register(principal, idempotency_key)
+        except DeletionRequestsUnavailable:
+            return error_response("deletion_requests_unavailable", 503)
+        return JSONResponse({"request_id": str(request_id)}, status_code=202,
+                            headers={"Cache-Control": "no-store"})
+
+    return Starlette(routes=[
+        Route("/v1/me", get_access, methods=["GET"]),
+        Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
+    ])
 
 
 def create_app():
     """Uvicorn factory for a separately configured test service."""
     config_path = Path(os.environ["HOOPZARO_MOBILE_API_CONFIG"])
-    return account_api(json.loads(config_path.read_text(encoding="utf-8")), configured_daily_quota())
+    return account_api(json.loads(config_path.read_text(encoding="utf-8")),
+                       configured_daily_quota(), configured_deletion_requests())

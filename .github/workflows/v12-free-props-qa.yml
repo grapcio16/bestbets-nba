@@ -6,9 +6,11 @@ on:
       - 'bestbets_custom_screen.py'
       - 'test_props_daily_quota.py'
       - 'mobile_account_api.py'
+      - 'account_deletion_requests.py'
       - 'test_mobile_account_api.py'
       - 'requirements-mobile-api.txt'
       - 'migrations/20261129_free_props_daily.sql'
+      - 'migrations/20261130_account_deletion_requests.sql'
       - 'docs/mobile-platform/openapi.yaml'
       - '.github/workflows/v12-free-props-qa.yml'
 permissions:

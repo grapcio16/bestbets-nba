@@ -141,6 +141,10 @@ paths:
                   request_id: {type: string, format: uuid}
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '422':
+          description: Missing or malformed idempotency key
+        '503':
+          description: Deletion request intake is unavailable
 components:
   securitySchemes:
     verifiedSession:

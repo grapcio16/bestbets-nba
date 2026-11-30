@@ -31,4 +31,6 @@ python -m pip install -r requirements-mobile-api.txt
 python -m uvicorn mobile_account_api:create_app --factory --host 127.0.0.1
 ```
 
-Endpoint przyjmuje podpisany przez skonfigurowanego wystawcę token `at+jwt` RS256 z odbiorcą API, czasem wydania i wygaśnięcia, kanonicznym identyfikatorem konta w `sub` i zweryfikowanymi informacjami źródłowymi w `oidc`. Do obsługi rzeczywistych klientów pozostaje wydawanie i odnawianie tokenów po weryfikacji OIDC, rotacja kluczy, pozostałe endpointy oraz aplikacje.
+Endpoint przyjmuje podpisany przez skonfigurowanego wystawcę token `at+jwt` RS256 z odbiorcą API, czasem wydania i wygaśnięcia, kanonicznym identyfikatorem konta w `sub` i zweryfikowanymi informacjami źródłowymi w `oidc`. Do obsługi rzeczywistych klientów pozostaje wydawanie i odnawianie tokenów po weryfikacji OIDC, rotacja kluczy i dalsza implementacja aplikacji.
+
+`POST /v1/account/deletion-requests` rejestruje wniosek dla konta z sesji. Wymaga świeżego logowania OIDC z podpisanym `oidc.auth_time` z ostatnich pięciu minut i identyfikatora UUID w nagłówku `Idempotency-Key`. Ponowienie zwraca istniejący identyfikator wniosku. Na testowym PostgreSQL użyj migracji `20261130_account_deletion_requests.sql` i ustaw `HOOPZARO_ACCOUNT_DELETION_DATABASE_URL` dla roli `hz_account_deletion_api`. Kod przyjmuje wniosek. Wykonanie usunięcia, obsługa rozliczeń i cofnięcie dostępu pozostają kolejnymi etapami.
