@@ -407,6 +407,31 @@ def check_all_market_redirects(browser, url):
         context.close()
 
 
+def check_edit_after_redirect(browser, url):
+    context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
+    try:
+        nav_players(frame)
+        frame.locator('[data-hzp-market="FG3A"]').tap()
+        frame.locator("#hzp-props-dialog").get_by_role("button", name="Przejdź do Player Props").tap()
+        search = frame.locator("#query")
+        expect(search).to_have_value(ATHLETE)
+        expect(frame.locator("#market")).to_have_value("FG3A")
+        edited = "Ivana Test-Smith over 30.5 MIN"
+        search.fill(edited)
+        assert page.evaluate("!window.fixtureRequests.some(event => event?.type === 'search')")
+        search.press("Enter")
+        frame.wait_for_function(
+            """() => window.fixturePayload?.player?.id === '90000002' &&
+                window.fixturePayload.player.market === 'MIN'"""
+        )
+        requests = page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search')")
+        assert len(requests) == 1 and requests[0]["query"] == edited
+        assert requests[0].get("player_id") is None, requests
+        assert not errors, errors
+    finally:
+        context.close()
+
+
 def check_rotation(browser, url, output):
     context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
     try:
@@ -532,6 +557,7 @@ def main():
             print(f"{args.browser}: {viewport[0]}x{viewport[1]} passed", flush=True)
         check_player_view(browser, url, DESKTOP[0], args.output, role="admin")
         check_all_market_redirects(browser, url)
+        check_edit_after_redirect(browser, url)
         check_rotation(browser, url, args.output)
         check_missing_attempts(browser, url)
         check_role_change(browser, url)
