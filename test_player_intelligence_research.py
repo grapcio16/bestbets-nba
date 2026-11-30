@@ -112,10 +112,28 @@ class ResearchTests(unittest.TestCase):
         self.assertIsNotNone(result["models"][MODEL]["interval_80_coverage"]["PTS"])
         self.assertEqual(result["models"][VERSION]["interval_80_n"]["PTS"],0)
         self.assertEqual(result["models"][MODEL]["interval_80_n"]["PTS"],20)
+        self.assertEqual(result["paired_interval_80_n"]["PTS"], 0)
         for model in (VERSION,MODEL):
+            self.assertIsNone(result["models"][model]["paired_interval_80_coverage"]["PTS"])
             minutes=result["models"][model]["minutes_by_observed_appearance"]
             self.assertEqual(minutes["dnp"],{"n":1,"mae":0.,"bias":0.})
             self.assertEqual(minutes["played"]["n"],19)
+
+    def test_compares_interval_coverage_only_on_the_same_player_and_market(self):
+        _, records, actuals = forecast_pair()
+        team = next(row["projection"] for row in records
+                    if row["projection"]["model_id"] == VERSION and row["projection"]["team"] == "BOS")
+        dnp = next(row for row in team["players"] if row["player_id"] == "nba:100")
+        dnp["PTS"] = {"mean": dnp["PTS"], "p10": 1, "p90": 2}
+        result = evaluate_paired(forecasts=records, actuals=actuals, models=[VERSION, MODEL],
+                                 asof=TIP + pd.Timedelta(hours=6))
+
+        self.assertEqual(result["paired_players"], 20)
+        self.assertEqual(result["paired_interval_80_n"]["PTS"], 1)
+        self.assertEqual(result["paired_interval_80_n"]["REB"], 0)
+        self.assertEqual(result["models"][MODEL]["interval_80_n"]["PTS"], 20)
+        self.assertEqual(result["models"][VERSION]["paired_interval_80_coverage"]["PTS"], 0.0)
+        self.assertEqual(result["models"][MODEL]["paired_interval_80_coverage"]["PTS"], 1.0)
 
     def test_missing_actual_not_zero_and_future_observation_excluded(self):
         _,records,actuals=forecast_pair()

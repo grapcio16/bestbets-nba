@@ -41,6 +41,7 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
 
     Forecast envelope must carry start_utc, issued_at, scenario_id and model
     output. issued_at must be the actual archived time, not backdated.
+    Paired interval coverage uses the player-market rows with bands in every model.
     """
     if mode not in ("prospective", "captured_replay"):
         raise ValueError("invalid evaluation evidence mode")
@@ -77,6 +78,7 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
         candidates.setdefault((gid,team,scenario),{})[model]=f
     errors={m:{k:[] for k in METRICS} for m in models}
     intervals={m:{k:[] for k in METRICS} for m in models}
+    paired_intervals={m:{k:[] for k in METRICS} for m in models}
     bias={m:{k:[] for k in METRICS} for m in models}
     minute_errors={m:{"played":[],"dnp":[]} for m in models}
     coverage={m:0 for m in models}
@@ -138,13 +140,18 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
                         band=(lo,hi)
                     stats[k]=(mean,band)
                 validated[m]=stats
+            shared_bands={k for k in METRICS
+                          if all(stats[k][1] is not None for stats in validated.values())}
             for m,stats in validated.items():
                 for k,(pred,band) in stats.items():
                     err=pred-truth[k]
                     errors[m][k].append(abs(err))
                     bias[m][k].append(err)
                     if band is not None:
-                        intervals[m][k].append(band[0]<=truth[k]<=band[1])
+                        covered=band[0]<=truth[k]<=band[1]
+                        intervals[m][k].append(covered)
+                        if k in shared_bands:
+                            paired_intervals[m][k].append(covered)
                 minute_errors[m]["played" if played else "dnp"].append(stats["minutes"][0]-truth["minutes"])
             matched+=1
             played_count+=int(played)
@@ -158,11 +165,13 @@ def evaluate_paired(*, forecasts, actuals, models, asof, mode="prospective"):
             "paired_team_games":paired_team_games,"missing_actual_players":missing_actual,
             "unmatched_players":unmatched_players,"excluded_multiple_scenario_team_games":excluded_multiple,
             "excluded_evidence_mismatch_team_games":excluded_evidence_mismatch,
+            "paired_interval_80_n":{k:len(paired_intervals[models[0]][k]) for k in METRICS},
             "models":{m:{"candidate_player_rows":coverage[m],
                          "mae":{k:avg(errors[m][k]) for k in METRICS},
                          "bias":{k:avg(bias[m][k]) for k in METRICS},
                          "interval_80_coverage":{k:avg(intervals[m][k]) for k in METRICS},
                          "interval_80_n":{k:len(intervals[m][k]) for k in METRICS},
+                         "paired_interval_80_coverage":{k:avg(paired_intervals[m][k]) for k in METRICS},
                          "minutes_by_observed_appearance":{
                              group:{"n":len(values), "mae":avg([abs(v) for v in values]),
                                     "bias":avg(values)}
