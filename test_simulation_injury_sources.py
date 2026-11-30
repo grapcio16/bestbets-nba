@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from simulation_injury_sources import _team_fetch, selected_matchup_availability
+from sources import injury_rows
 
 
 def rows(team, status="Out", name="Sample Player"):
@@ -42,6 +43,25 @@ class InjurySourcesTest(unittest.TestCase):
         self.assertEqual(meta["source"], "ESPN drużyny")
         self.assertEqual(set(meta["coverage_teams"]), {"POR", "PHI"})
         self.assertFalse(meta["partial"])
+
+    def test_espn_utah_out_remains_attached_to_the_matchup(self):
+        payload = {"injuries": [{"id": "26", "displayName": "Utah Jazz", "injuries": [
+            {"athlete": {"id": "555001", "displayName": "Example Out",
+                         "team": {"id": "26", "abbreviation": "UTAH"}},
+             "status": "Out"},
+        ]}]}
+        all_rows = pd.concat([injury_rows(payload), rows("PHX", "Probable")])
+        with patch("simulation_injury_sources._team_fetch") as team_fetch:
+            result, meta = selected_matchup_availability(
+                "PHX", "UTA", now="2026-11-29T20:00:00Z",
+                league_fetch=lambda: (all_rows, {"timestamp": "2026-11-29T19:58:00Z",
+                                                 "stale": False}))
+        team_fetch.assert_not_called()
+        self.assertEqual(meta["source"], "ESPN liga")
+        self.assertEqual(result[["team", "athlete_id", "status"]].to_dict("records"), [
+            {"team": "UTA", "athlete_id": "555001", "status": "Out"},
+            {"team": "PHX", "athlete_id": "123456", "status": "Probable"},
+        ])
 
     def test_one_team_failure_preserves_its_explicit_out_only(self):
         def teams(code):

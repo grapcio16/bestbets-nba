@@ -345,7 +345,7 @@ def injury_rows(payload):
             raw_team=str(team or '').strip()
             if raw_team in TEAM_MAP:raw_team=TEAM_MAP[raw_team]
             aliases={'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP',
-                     'PHO':'PHX','WSH':'WAS','BRK':'BKN','UT':'UTA','WS':'WAS'}
+                     'PHO':'PHX','WSH':'WAS','BRK':'BKN','UT':'UTA','UTAH':'UTA','WS':'WAS'}
             team=aliases.get(raw_team.upper(),raw_team.upper())
             if team not in set(TEAM_MAP.values()):team='—'
             details=node.get('details') or {}
