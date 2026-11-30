@@ -289,9 +289,16 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             page.screenshot(path=output / f"{size}-{role}-spotlight.png")
 
         dialog = frame.locator("#hzp-props-dialog")
+        cancel = dialog.get_by_role("button", name="Anuluj")
+        close = dialog.get_by_role("button", name="Zamknij")
+        confirm = dialog.get_by_role("button", name="Przejdź do Player Props")
         for market in MARKETS:
             tile = frame.locator(f'[data-hzp-market="{market}"]')
-            tap_or_click(tile, mobile)
+            if market == "PTS" and not mobile:
+                tile.focus()
+                page.keyboard.press("Enter")
+            else:
+                tap_or_click(tile, mobile)
             expect(dialog).to_be_visible()
             expect(dialog).to_contain_text(ATHLETE)
             label = {"FG3M": "3PM", "FG3A": "3PA"}.get(market, market)
@@ -304,18 +311,35 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             if market == "FG3A":
                 page.screenshot(path=output / f"{size}-{role}-dialog.png")
             if market == "PTS":
+                if not mobile:
+                    expect(cancel).to_be_focused()
+                    page.keyboard.press("Shift+Tab")
+                    expect(close).to_be_focused()
+                    page.keyboard.press("Tab")
+                    expect(cancel).to_be_focused()
+                    page.keyboard.press("Tab")
+                    expect(confirm).to_be_focused()
                 page.keyboard.press("Escape")
             elif market == "PRA":
-                tap_or_click(dialog.get_by_role("button", name="Zamknij"), mobile)
+                tap_or_click(close, mobile)
             else:
-                tap_or_click(dialog.get_by_role("button", name="Anuluj"), mobile)
+                tap_or_click(cancel, mobile)
             expect(dialog).to_be_hidden()
             expect(tile).to_be_focused()
             expect(directory).to_be_visible()
 
         selected = "MIN" if role == "admin" else "FG3A"
-        tap_or_click(frame.locator(f'[data-hzp-market="{selected}"]'), mobile)
-        tap_or_click(dialog.get_by_role("button", name="Przejdź do Player Props"), mobile)
+        tile = frame.locator(f'[data-hzp-market="{selected}"]')
+        if mobile:
+            tile.tap()
+            confirm.tap()
+        else:
+            tile.focus()
+            page.keyboard.press("Space")
+            expect(cancel).to_be_focused()
+            page.keyboard.press("Tab")
+            expect(confirm).to_be_focused()
+            page.keyboard.press("Enter")
         expect(frame.locator("#query")).to_have_value(ATHLETE)
         expect(frame.locator("#market")).to_have_value(selected)
         expect(frame.locator("#line")).to_have_value("")
