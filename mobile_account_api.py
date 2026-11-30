@@ -25,6 +25,13 @@ from mobile_oidc_session import (
     SESSION_SECONDS,
     exchange_payload,
 )
+from mobile_push_devices import (
+    DeviceConflict,
+    InvalidDevice,
+    PushDevicesUnavailable,
+    configured_push_devices,
+    device_payload,
+)
 from mobile_session_revocations import SessionRevocationsUnavailable, configured_session_revocations
 from props_daily_quota import DailyPropsUnavailable, configured_daily_quota
 
@@ -71,7 +78,7 @@ def revocable_token(claims):
         return None
 
 
-def account_api(config, quota, deletion_requests=None, *, exchange_transport=None, revocations=None):
+def account_api(config, quota, deletion_requests=None, *, exchange_transport=None, revocations=None, push_devices=None):
     enforce_closure = config.get("mobile_deletion_closure") is True
     if enforce_closure and deletion_requests is None:
         raise ValueError("Mobile deletion closure requires the account deletion database")
@@ -178,6 +185,31 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
         return JSONResponse({"request_id": str(request_id)}, status_code=202,
                             headers={"Cache-Control": "no-store"})
 
+    async def update_push_device(request):
+        session = await run_in_threadpool(verified_account, request)
+        if session is None:
+            return error_response("authentication_required", 401)
+        try:
+            installation_id = UUID(request.path_params["installation_id"])
+        except ValueError:
+            return error_response("invalid_installation_id", 422)
+        if push_devices is None:
+            return error_response("push_devices_unavailable", 503)
+
+        try:
+            if request.method == "PUT":
+                platform, token, topics = await device_payload(request)
+                await run_in_threadpool(push_devices.put, installation_id, session[0], platform, token, topics)
+            else:
+                await run_in_threadpool(push_devices.remove, installation_id, session[0])
+        except InvalidDevice:
+            return error_response("invalid_device", 422)
+        except DeviceConflict:
+            return error_response("push_device_conflict", 409)
+        except PushDevicesUnavailable:
+            return error_response("push_devices_unavailable", 503)
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
     async def start_session(request):
         if exchange is None:
             return error_response("oidc_exchange_unavailable", 503)
@@ -200,6 +232,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             Route("/v1/session/oidc-code", start_session, methods=["POST"]),
             Route("/v1/session", end_session, methods=["DELETE"]),
             Route("/v1/me", get_access, methods=["GET"]),
+            Route("/v1/devices/{installation_id}", update_push_device, methods=["PUT", "DELETE"]),
             Route("/v1/account/deletion-requests", get_deletion_receipt, methods=["GET"]),
             Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
         ],
@@ -216,4 +249,4 @@ def create_app():
     config_path = Path(os.environ["HOOPZARO_MOBILE_API_CONFIG"])
     return account_api(json.loads(config_path.read_text(encoding="utf-8")),
                        configured_daily_quota(), configured_deletion_requests(),
-                       revocations=configured_session_revocations())
+                       revocations=configured_session_revocations(), push_devices=configured_push_devices())

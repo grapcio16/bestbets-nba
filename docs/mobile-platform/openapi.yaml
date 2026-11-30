@@ -164,16 +164,30 @@ paths:
               $ref: '#/components/schemas/PushDevice'
       responses:
         '204':
-          description: Device and opted-in topics stored for the verified account
+          description: Device registration updated, or removed for empty topics
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile account access is disabled
+        '409':
+          description: Installation or token is already associated with a different registration
+        '422':
+          description: Invalid installation ID or device registration
+        '503':
+          description: Session status or device storage is unavailable
     delete:
       operationId: removePushDevice
       responses:
         '204':
-          description: Device detached from the verified account
+          description: No registration is retained for this installation on the verified account
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
+        '403':
+          description: Mobile account access is disabled
+        '422':
+          description: Invalid installation ID
+        '503':
+          description: Session status or device storage is unavailable
   /account/deletion-requests:
     get:
       operationId: getAccountDeletionReceipt
@@ -272,7 +286,7 @@ components:
       required: [platform, token, topics]
       properties:
         platform: {type: string, enum: [ios, android]}
-        token: {type: string, minLength: 1, maxLength: 4096}
+        token: {type: string, minLength: 1, maxLength: 4096, pattern: '^[!-~]+$'}
         topics:
           type: array
           uniqueItems: true

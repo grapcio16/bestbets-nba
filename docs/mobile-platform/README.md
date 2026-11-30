@@ -46,3 +46,10 @@ Klient otwiera stronę OIDC w systemowej przeglądarce z `scope=openid`, losowym
 Po decyzji operatora można odłączyć konto od mobilnego API. Na izolowanej bazie zastosuj migrację `20261130_account_mobile_closure.sql` po migracji wniosków. Konfiguracja API `"mobile_deletion_closure": true` wymaga połączenia `HOOPZARO_ACCOUNT_DELETION_DATABASE_URL`. Na wszystkich instancjach API włącz tę samą konfigurację i ten sam magazyn.
 
 Rola `hz_account_deletion_operator` ma prawo wywołać `SELECT public.hz_disable_mobile_account_for_deletion(<request_uuid>)` dla zweryfikowanego wniosku. Wynik jest czasem odłączenia, a pusty wynik oznacza brak takiego wniosku. Ponowienie zachowuje czas pierwszej operacji. Po zatwierdzeniu transakcji aktywne tokeny tego konta zwracają 403 przy chronionych operacjach, a nowe logowanie OIDC także zwraca 403 przed wydaniem tokenu. Wniosek pozostaje w rejestrze. Dalsza realizacja obejmuje web, usunięcie danych konta i rozliczenia subskrypcji.
+
+
+## Rejestracja powiadomień w testach
+
+`PUT /v1/devices/{installationId}` zapisuje token APNs lub FCM i wybrane kategorie dla konta z sesji. Klient generuje UUID instalacji i wysyła rejestrację po uzyskaniu zgody systemowej. Ponowienie aktualizuje to samo urządzenie. Pusta lista kategorii albo `DELETE /v1/devices/{installationId}` usuwa rejestrację. Przed wylogowaniem lub zmianą konta klient odłącza instalację, używając bieżącej sesji. Konflikt z inną rejestracją zwraca 409. API nie zwraca tokenów urządzeń.
+
+Na izolowanym PostgreSQL zastosuj `20261130_mobile_push_devices.sql` i skonfiguruj `HOOPZARO_MOBILE_DEVICES_DATABASE_URL` dla roli `hz_mobile_devices_api`. Do testów używaj wygenerowanych tokenów. Do uruchomienia dostarczania powiadomień pozostają integracja APNs/FCM i obsługa retencji tokenów oraz usuwania rejestracji przy zamknięciu konta.
