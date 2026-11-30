@@ -91,7 +91,7 @@
 
 /* Native-width mobile Results layout. Reuses the shared premium phone shell
    and preserves the original 1231px desktop composition without alterations. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="results"] .hzm-hero{
     display:grid!important;grid-template-columns:minmax(0,1fr)!important;
     width:100%!important;height:auto!important;min-height:0!important;
@@ -226,7 +226,7 @@
 
 /* Explicit mobile grid placement: inherited desktop selectors otherwise
    assign automatic columns and collapse the chart to a sliver. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   html:has(#app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="results"]),
   body:has(#app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="results"]){
     overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;
@@ -257,7 +257,7 @@
 
 
 /* Mobile graph and O/U must never occupy the same grid track. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="results"] #hzm-plot{
     grid-column:1!important;grid-row:1!important;z-index:2!important;
     position:relative!important;display:block!important;
@@ -302,7 +302,7 @@
   font-size:12px;
   line-height:1;
 }
-@media(max-width:767px){
+@media(max-width:768px){
  #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="results"] #hzm-player-rows .hzm-conditional-warning{
    max-height:none;
    min-height:0;

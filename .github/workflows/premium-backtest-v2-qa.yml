@@ -33,7 +33,7 @@ jobs:
           html = (base / 'index.html').read_text(encoding='utf-8')
           css = (base / 'backtest_premium_v2.css').read_text(encoding='utf-8')
           assert html.count('href="backtest_premium_v2.css"') == 1
-          assert '["intelligence","comparison","scenario","players","results","backtest"]' in html
+          assert 'shell.classList.toggle("hz-mobile-intelligence",mobileLayout && state.page==="simulations")' in html
           assert '#simulations-pane[data-hzm-view="backtest"]' in css
           assert 'b:nth-of-type(4)::before{content:"BRIER"}' in css
           assert '<span>Brak wiarygodnego archiwum kursów — wynik niedostępny.</span>' in html

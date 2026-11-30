@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HOOPZARO | NBA Analytics</title>
 <style>
 :root{--bg:#020915;--navy:#051326;--border:#264b73;--cyan:#00c3ff;--orange:#ff8529;--green:#05ee75;--red:#ff534e;--white:#f4f8ff;font-family:Inter,Arial,Helvetica,sans-serif}
@@ -1538,59 +1538,42 @@ setInterval(function(){
     type:"usage_sample",id:String(Date.now())+"-usage"
   }});
 },30000);
+// Keep this query in sync with mobile.css and the host iframe stylesheet.
+const mobileViewport=window.matchMedia("(max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)");
 function resize(){
-  // Keep the approved 1231px-wide design; isolate vertical scrolling in #work.
   const viewportWidth=Math.max(320,document.documentElement.clientWidth||window.innerWidth||1231);
-  const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
-    viewportWidth>window.innerHeight;
-  const mobileLayout=viewportWidth<=767 || shortLandscape;
-  const mobileSettings=mobileLayout && state.page==="settings";
-  shell.classList.toggle("hza-mobile",mobileSettings);
-  const mobileHome=mobileLayout && state.page==="home";
-  const mobileSchedule=mobileLayout && state.page==="games";
-  // All active Premium module views use native-width phone UI.
-  // All other existing Premium modules keep their current viewport behavior.
-  const mobileIntelligence=mobileLayout && state.page==="simulations" &&
-    ["intelligence","comparison","scenario","players","results","backtest"].includes($("simulations-pane")?.dataset.hzmView);
-  shell.classList.toggle("hz-mobile-intelligence",mobileIntelligence);
-  shell.classList.toggle("hz-mobile-centre",mobileHome);
-  shell.classList.toggle("hz-mobile-schedule",mobileSchedule);
+  const mobileLayout=mobileViewport.matches;
+  shell.classList.toggle("hz-mobile-layout",mobileLayout);
+  shell.classList.toggle("hza-mobile",mobileLayout && state.page==="settings");
+  shell.classList.toggle("hz-mobile-intelligence",mobileLayout && state.page==="simulations");
+  shell.classList.toggle("hz-mobile-centre",mobileLayout && state.page==="home");
+  shell.classList.toggle("hz-mobile-schedule",mobileLayout && state.page==="games");
+  shell.classList.toggle("hz-mobile-props",mobileLayout && state.page==="props");
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
-  if(mobileHome||mobileSchedule||mobileIntelligence||mobileSettings){
-    // Native touch scrolling for the free Home and Schedule routes.
+  const visibleHeight=window.innerHeight||document.documentElement.clientHeight||700;
+  if(mobileLayout){
     root.style.transform="none";
     root.style.height="";
     shell.style.removeProperty("--hz-split-height");
     shell.style.width="100%";
     shell.style.height="auto";
-    document.documentElement.style.overflowY="auto";
-    document.body.style.overflowY="auto";
-    document.documentElement.style.webkitOverflowScrolling="touch";
-    document.body.style.webkitOverflowScrolling="touch";
-    notify("streamlit:setFrameHeight",{height:Math.max(320,Math.ceil(window.innerHeight||700))});
+    document.documentElement.style.overflowY="";
+    document.body.style.overflowY="";
+    notify("streamlit:setFrameHeight",{height:Math.ceil(visibleHeight)});
     return;
   }
+  // Keep the approved 1231px-wide desktop design and its split scrolling.
   const scale=viewportWidth/1231;
+  const desktopHeight=Math.max(320,visibleHeight);
+  const unscaledHeight=Math.ceil(desktopHeight/scale);
   root.style.transform="scale("+scale+")";
+  root.style.height=unscaledHeight+"px";
   shell.style.width=Math.round(1231*scale)+"px";
-  if(!mobileLayout){
-    const visibleHeight=Math.max(320,window.innerHeight||document.documentElement.clientHeight||700);
-    const unscaledHeight=Math.ceil(visibleHeight/scale);
-    root.style.height=unscaledHeight+"px";
-    shell.style.setProperty("--hz-split-height",unscaledHeight+"px");
-    shell.style.height=visibleHeight+"px";
-    document.documentElement.style.overflowY="hidden";
-    document.body.style.overflowY="hidden";
-    notify("streamlit:setFrameHeight",{height:visibleHeight});
-    return;
-  }
-  // Narrow non-Centrum screens retain their original scaling.
-  root.style.height="";
-  shell.style.removeProperty("--hz-split-height");
-  document.documentElement.style.overflowY="";
-  document.body.style.overflowY="";
-  shell.style.height=Math.ceil(691*scale)+"px";
-  notify("streamlit:setFrameHeight",{height:Math.ceil(691*scale)+2});
+  shell.style.height=desktopHeight+"px";
+  shell.style.setProperty("--hz-split-height",unscaledHeight+"px");
+  document.documentElement.style.overflowY="hidden";
+  document.body.style.overflowY="hidden";
+  notify("streamlit:setFrameHeight",{height:desktopHeight});
 }
 const animatedMetrics=new Set([
   "hero-avg","hero-line","hero-rate","rate5","rate10","rate15","rate-season",
@@ -2258,7 +2241,8 @@ document.querySelectorAll("[data-query]").forEach(function(b){b.addEventListener
 document.querySelectorAll("[data-page]").forEach(function(el){el.addEventListener("click",function(){
   if(state.page==="games"&&el.dataset.page!=="games")window.HoopzaroSchedule?.dismissOnNavigation?.();
   state.page=el.dataset.page;state.payload.error="";render();
-   if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
+  if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
+  else window.scrollTo(0,0);
   if(state.page==="admin"&&!state.payload.admin_report)requestAdminReport();
   if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
@@ -2267,6 +2251,11 @@ function closeMobileMore(){
   $("hz-mobile-more-panel").hidden=true;
   $("hz-mobile-more-trigger").setAttribute("aria-expanded","false");
 }
+document.addEventListener("keydown",function(event){
+  if(event.key!=="Escape" || $("hz-mobile-more-panel").hidden)return;
+  closeMobileMore();
+  $("hz-mobile-more-trigger").focus({preventScroll:true});
+});
 $("hz-mobile-more-trigger").addEventListener("click",function(){
   const isOpen=!$("hz-mobile-more-panel").hidden;
   $("hz-mobile-more-panel").hidden=isOpen;
@@ -2334,20 +2323,7 @@ $("line-minus").addEventListener("click",function(){state.line=Math.max(.5,state
 $("line-plus").addEventListener("click",function(){state.line=Math.min(150,state.line+.5);render()});
 $("line").addEventListener("change",function(){const value=Number(this.value);state.line=Number.isFinite(value)?Math.min(150,Math.max(.5,value)):state.line;render()});
 window.addEventListener("resize",resize);
-// Keep the iframe height in sync when live data or expanded panels change the
-// mobile dashboard height, so vertical swipes scroll the host page.
-const mobileCentre=$("bestbets-centre");
-if(window.ResizeObserver&&mobileCentre){
-  let mobileResizeFrame=0;
-  const mobileHeightObserver=new ResizeObserver(function(){
-    if(!shell.classList.contains("hz-mobile-centre")||mobileResizeFrame)return;
-    mobileResizeFrame=requestAnimationFrame(function(){
-      mobileResizeFrame=0;
-      resize();
-    });
-  });
-  mobileHeightObserver.observe(mobileCentre);
-}
+mobileViewport.addEventListener("change",resize);
 // In production a delayed Streamlit handshake can drop the first
 // setComponentValue. Recover on the current iframe rather than leaving
 // every panel stuck on "Wczytywanie..." forever. No page reload / resize.
