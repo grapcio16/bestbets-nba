@@ -11,22 +11,32 @@ from collections import Counter
 import pandas as pd
 
 from v8_shadow.engine import (
-    MIN_HOLDOUT, MIN_TEAM_GAMES, MIN_TRAIN, _examples, _prepare_history, _time,
+    MIN_HOLDOUT, MIN_TEAM_GAMES, MIN_TRAIN, _captured_examples, _examples,
+    _holdout_fit_indices, _observed_history, _prepare_history, _time,
 )
 
 
-def audit_evidence(games, asof):
+def audit_evidence(games, asof, *, respect_collection_time=False):
+    """Check whether the evidence and chronological holdout can support a fit."""
     clock = _time(asof)
-    history = [g for g in _prepare_history(games)
-               if _time(g["start_utc"]) < clock]
+    times = None
+    if respect_collection_time:
+        observed = _observed_history(games, clock)
+        history = [game for game, _ in observed]
+        xs, _, times = _captured_examples(observed)
+    else:
+        history = [g for g in _prepare_history(games) if _time(g["start_utc"]) < clock]
+        xs, _ = _examples(history, clock)
+
     team_count = Counter()
     for g in history:
         team_count[g["home"]] += 1
         team_count[g["away"]] += 1
-    xs, _ = _examples(history, clock)
-    n = int(len(xs))
+    n = len(xs)
     validation_n = max(MIN_HOLDOUT, int(n * 0.24))
     train_n = max(0, n - validation_n)
+    if times is not None and train_n:
+        train_n = len(_holdout_fit_indices(times, validation_n))
     ready = n >= MIN_TRAIN + MIN_HOLDOUT and train_n >= MIN_TRAIN
     return {
         "model": "V8 Shadow",

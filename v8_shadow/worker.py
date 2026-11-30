@@ -134,6 +134,7 @@ def run():
     v803_enabled = os.environ.get("HOOPZARO_V803_ENABLED", "").strip() == "true"
     v803_forecasts, v803_skipped = [], {}
     v803_history_count = None
+    v803_readiness = None
     if v803_enabled:
         from v8_shadow.season_gate import calendar_supported, filter_regular_window
         if not calendar_supported(season):
@@ -142,9 +143,13 @@ def run():
             regular_history = filter_regular_window(evidence, season)
             regular_upcoming = filter_regular_window(selected, season)
             v803_history_count = len(regular_history)
-            v803_forecasts, v803_skipped = collect_v803(
-                regular_history, regular_upcoming, clock, enabled=True,
-                ready=readiness["ready_for_eligible_matchups"])
+            if regular_upcoming:
+                v803_readiness = audit_evidence(regular_history, clock, respect_collection_time=True)
+                if v803_readiness["ready_for_eligible_matchups"]:
+                    v803_forecasts, v803_skipped = collect_v803(
+                        regular_history, regular_upcoming, clock, enabled=True, ready=True)
+                else:
+                    v803_skipped["chronological_history_incomplete"] = len(regular_upcoming)
             excluded = len(selected) - len(regular_upcoming)
             if excluded:
                 v803_skipped["outside_regular_window"] = excluded
@@ -161,6 +166,7 @@ def run():
         "model_skips": skipped,
         "v803": {"enabled": v803_enabled, "calculated": len(v803_forecasts),
                  "archived": v803_new, "regular_history_games": v803_history_count,
+                 "readiness": v803_readiness,
                  "skipped": v803_skipped},
         "settlement": settled,
         "no_v7_changes": True,
