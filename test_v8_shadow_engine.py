@@ -170,6 +170,14 @@ class EngineTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"duplicate game"):
             _prepare_history([self.history[0],self.history[0]])
 
+    def test_history_ids_are_canonical_across_source_representations(self):
+        first = self.history[0]
+        numeric = dict(first, game_id=int(first["game_id"]))
+        same_tip = dict(self.history[1], start_utc=first["start_utc"])
+        self.assertEqual(_prepare_history([numeric, same_tip]), [first, same_tip])
+        with self.assertRaisesRegex(ValueError, "duplicate game id"):
+            _prepare_history([first, numeric])
+
     def test_no_model_without_history_and_cutoff(self):
         empty = predict_v8([], self.match, self.time, n=1000)
         self.assertEqual(empty["status"], "insufficient_evidence")

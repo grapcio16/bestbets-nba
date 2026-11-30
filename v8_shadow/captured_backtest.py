@@ -56,7 +56,9 @@ def replay_pair(*, cases, boxscores, evaluation_asof, n=5000):
                 predictions.append({"status": "model_rejected_evidence"})
         status = [p["status"] for p in predictions]
         row = {"game_id": game_id, "asof": clock.isoformat(), "history_games": len(past),
-               "baseline_status": status[0], "candidate_status": status[1]}
+               "baseline_status": status[0], "candidate_status": status[1],
+               "baseline_training_examples": predictions[0].get("training_examples"),
+               "candidate_training_examples": predictions[1].get("training_examples")}
         coverage.append(row)
         if status != ["shadow_only", "shadow_only"]:
             row["settlement"] = "missing_paired_forecast"

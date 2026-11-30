@@ -61,9 +61,10 @@ class CapturedBacktestTests(unittest.TestCase):
 
     def test_no_score_whether_one_model_abstains_or_rejects_evidence(self):
         actual = box(FIXTURE, EVALUATION)
-        self.candidate.return_value = {"status": "insufficient_evidence"}
+        self.candidate.return_value = {"status": "insufficient_evidence", "training_examples": 14}
         result = replay_pair(cases=[CASE], boxscores=[actual], evaluation_asof=EVALUATION)
         self.assertEqual(result["coverage"][0]["candidate_status"], "insufficient_evidence")
+        self.assertEqual(result["coverage"][0]["candidate_training_examples"], 14)
         self.assertEqual(result["coverage"][0]["settlement"], "missing_paired_forecast")
         self.assertIsNone(result["comparison"])
 

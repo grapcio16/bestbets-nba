@@ -171,9 +171,10 @@ def _prepare_history(games):
             row = dict(_valid_game(dict(original)))
         except (ValueError, TypeError, KeyError):
             continue
-        key = row["game_id"]
+        key = str(row["game_id"])
         if key in valid:
             raise ValueError("duplicate game id in V8 historical evidence")
+        row["game_id"] = key
         valid[key] = row
     return sorted(valid.values(), key=lambda g: (_time(g["start_utc"]), g["game_id"]))
 
