@@ -26,11 +26,12 @@ def _fixture(fixture, asof):
 
 
 def _source_times(record, cutoff):
-    published, captured = utc(record["published_at"]), utc(record["captured_at"])
-    if published > captured:
-        raise ValueError("publication after capture")
+    captured = utc(record["captured_at"])
     if captured > cutoff:
         return None
+    published = utc(record["published_at"])
+    if published > captured:
+        raise ValueError("publication after capture")
     return published, captured
 
 
@@ -80,19 +81,21 @@ def build_snapshot(*, fixture, asof, rosters, reports):
     roster_ids = {t:{p["player_id"] for p in normalized[t]["players"]} for t in teams}
     if roster_ids[teams[0]] & roster_ids[teams[1]]:
         raise ValueError("player assigned to both teams")
+    reports_by_team = {team: [] for team in teams}
+    for report in reports:
+        team = report.get("team")
+        if (team not in reports_by_team or report.get("game_id") != game["game_id"]
+                or report.get("verified") is not True):
+            continue
+        times = _source_times(report, cutoff)
+        if times is None:
+            continue
+        if not _match(report, game):
+            raise ValueError("report fixture identity mismatch")
+        reports_by_team[team].append((*times, report))
+
     availability, diagnostics = [], {}
-    for team in teams:
-        candidates = []
-        for r in reports:
-            if r.get("team") != team or r.get("game_id") != game["game_id"]:
-                continue
-            if not _match(r,game):
-                raise ValueError("report fixture identity mismatch")
-            if r.get("verified") is not True:
-                continue
-            times = _source_times(r,cutoff)
-            if times is not None:
-                candidates.append((times[0],times[1],r))
+    for team, candidates in reports_by_team.items():
         status, latest_ref, rows = "missing_report",None,[]
         if candidates:
             latest_pub=max(c[0] for c in candidates)

@@ -73,6 +73,27 @@ class SnapshotTests(unittest.TestCase):
             published_at=NOW-pd.Timedelta(minutes=30),captured_at=NOW+pd.Timedelta(seconds=1)))
         self.assertEqual(len(build_snapshot(**f)["availability"]),1)
 
+    def test_later_reschedule_does_not_change_an_earlier_snapshot(self):
+        f = fixture()
+        original = build_snapshot(**f)
+        later = dict(f["reports"][0], start_utc=TIP + pd.Timedelta(hours=2),
+                     captured_at=NOW + pd.Timedelta(minutes=5))
+        f["reports"].append(later)
+        self.assertEqual(build_snapshot(**f), original)
+        later["captured_at"] = NOW
+        with self.assertRaisesRegex(ValueError, "fixture identity"):
+            build_snapshot(**f)
+
+    def test_one_pass_report_stream_preserves_both_teams(self):
+        f = fixture()
+        away = dict(f["reports"][0], team="NYK", evidence_ref="nyk-report",
+                    players=[{"team": "NYK", "nba_person_id": 200,
+                              "identity_verified": True, "status": "out"}])
+        f["reports"] = iter([away, *f["reports"]])
+        snapshot = build_snapshot(**f)
+        self.assertEqual([(p["team"], p["player_id"]) for p in snapshot["availability"]],
+                         [("BOS", "nba:100"), ("NYK", "nba:200")])
+
     def test_conflicting_same_publication(self):
         f=fixture()
         f["reports"].append(dict(f["reports"][0],players=[]))
