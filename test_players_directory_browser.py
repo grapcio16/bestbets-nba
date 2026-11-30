@@ -351,6 +351,37 @@ def check_player_view(browser, url, viewport, output, role="premium"):
         context.close()
 
 
+def check_all_market_redirects(browser, url):
+    context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
+    try:
+        dialog = frame.locator("#hzp-props-dialog")
+        for index, market in enumerate(MARKETS):
+            nav_players(frame)
+            frame.locator(f'[data-hzp-market="{market}"]').tap()
+            dialog.get_by_role("button", name="Przejdź do Player Props").tap()
+            expect(frame.locator("#query")).to_have_value(ATHLETE)
+            expect(frame.locator("#market")).to_have_value(market)
+            expect(frame.locator("#line")).to_have_value("")
+            expect(frame.locator("#side-group button.on")).to_have_count(0)
+            expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(0)
+            assert page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search').length") == index
+
+            frame.locator("#line").fill("10")
+            frame.locator('[data-side="OVER"]').tap()
+            frame.locator("#search-btn").tap()
+            frame.wait_for_function(
+                """([id, market]) => window.fixturePayload?.player?.id === id &&
+                    window.fixturePayload.player.market === market""",
+                arg=[PLAYER_ID, market], timeout=20000,
+            )
+            searches = page.evaluate("window.fixtureRequests.filter(event => event?.type === 'search')")
+            assert len(searches) == index + 1
+            assert searches[-1]["player_id"] == PLAYER_ID
+        assert not errors, errors
+    finally:
+        context.close()
+
+
 def check_role_change(browser, url):
     context, _, frame, _ = open_app(browser, url, (1231, 691), "admin")
     try:
@@ -396,6 +427,7 @@ def main():
             check_player_view(browser, url, viewport, args.output)
             print(f"{args.browser}: {viewport[0]}x{viewport[1]} passed", flush=True)
         check_player_view(browser, url, DESKTOP[0], args.output, role="admin")
+        check_all_market_redirects(browser, url)
         check_role_change(browser, url)
         browser.close()
     print(f"{args.browser}: Spotlight, 3PA/MIN, authorisation and session transition passed.")
