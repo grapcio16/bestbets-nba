@@ -1,0 +1,113 @@
+name: Hoopzaro self-host smoke
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'deploy/self-host/**'
+      - 'scripts/check_self_host.py'
+      - 'scripts/check_self_host_oidc.py'
+      - 'tests/self_host_oidc_*'
+      - 'tests/self_host_workload.py'
+      - '.github/workflows/v12-self-host-qa.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: compose.yaml:tests/self_host_oidc_compose.yaml
+      COMPOSE_PROJECT_NAME: hoopzaro-self-host-qa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium
+      - name: Prepare the staging fixture outside the build and artifact directories
+        run: |
+          fixture_dir=$(mktemp -d "$RUNNER_TEMP/hoopzaro-oidc.XXXXXX")
+          python tests/self_host_oidc_app.py --write-secrets "$fixture_dir/secrets.toml" \
+            --app-url https://localhost:8443 --issuer http://oidc-fixture:8403
+          echo "HOOPZARO_SECRETS_FILE=$fixture_dir/secrets.toml" >> "$GITHUB_ENV"
+      - run: docker compose up -d --build --wait app proxy
+      - name: Check write access for the non-root runtime
+        id: runtime_permissions
+        run: |
+          docker compose exec -T app sh -ec 'test "$(id -u)" = 10001
+            test -w /app/assets/team_logos
+            test ! -w /app/app.py'
+      - name: Measure parallel Props and OCR on synthetic inputs
+        run: |
+          mkdir -p evidence
+          set -o pipefail
+          docker compose exec -T app python - --measure-cgroup < tests/self_host_workload.py | tee evidence/workload.json
+      - name: Verify TLS, redirects and independent WebSocket sessions
+        id: browser_smoke
+        if: ${{ !cancelled() && steps.runtime_permissions.conclusion == 'success' }}
+        run: |
+          mkdir -p evidence
+          docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt evidence/staging-ca.crt
+          curl --fail --retry 5 --retry-all-errors --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8180/_stcore/health)" = https://localhost:8443/_stcore/health
+          set -o pipefail
+          python scripts/check_self_host.py --ca evidence/staging-ca.crt --measure-compose \
+            --screenshot evidence/settings.png | tee evidence/timings.json
+      - name: Capture fixture startup logs on browser failure
+        if: failure() && steps.browser_smoke.conclusion == 'failure'
+        run: docker compose logs --no-color app proxy > evidence/fixture-startup.log
+      - name: Rehearse image rollback with the same proxy and data volume
+        shell: bash
+        run: |
+          previous_image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")
+          proxy_container=$(docker compose ps -q proxy)
+          docker image tag "$previous_image" hoopzaro:qa-previous
+          docker build --pull=false --tag hoopzaro:qa-candidate - <<'DOCKERFILE'
+          FROM hoopzaro:qa-previous
+          LABEL org.opencontainers.image.title="Hoopzaro rollback test candidate"
+          DOCKERFILE
+          candidate_image=$(docker image inspect --format '{{.Id}}' hoopzaro:qa-candidate)
+          test "$previous_image" != "$candidate_image"
+          docker compose exec -T app sh -c 'echo rollback-fixture > /app/data/.rollback-fixture'
+
+          verify_running_image() {
+            test "$(docker inspect --format '{{.Image}}' "$(docker compose ps -q app)")" = "$1"
+            test "$(docker compose ps -q proxy)" = "$proxy_container"
+            test "$(docker compose exec -T app cat /app/data/.rollback-fixture)" = rollback-fixture
+            curl --silent --show-error --fail --retry 5 --retry-all-errors \
+              --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
+          }
+          HOOPZARO_IMAGE=hoopzaro:qa-candidate docker compose up -d --no-deps --no-build --pull never --wait app
+          verify_running_image "$candidate_image"
+          HOOPZARO_IMAGE=hoopzaro:qa-previous docker compose up -d --no-deps --no-build --pull never --wait app
+          verify_running_image "$previous_image"
+          python scripts/check_self_host.py --ca evidence/staging-ca.crt --samples 10 --workers 2 \
+            --screenshot evidence/restored-settings.png | tee evidence/rollback-timings.json
+          jq -n --arg previous "$previous_image" --arg candidate "$candidate_image" \
+            '{previous_image:$previous,candidate_image:$candidate,restored_image:$previous,proxy_reused:true,data_volume_verified:true}' \
+            > evidence/rollback.json
+      - name: Verify signed OIDC sessions and Tracker over the HTTPS proxy
+        shell: bash
+        run: |
+          compose_files=(-f compose.yaml -f deploy/self-host/compose.auth.yaml -f tests/self_host_oidc_compose.yaml)
+          trap 'docker compose "${compose_files[@]}" down --volumes' EXIT
+          docker compose "${compose_files[@]}" up -d --no-build --wait oidc-fixture tracker-fixture
+          docker compose "${compose_files[@]}" run --rm --no-deps \
+            -e HOOPZARO_TEST_TRACKER_OWNER_URL=postgresql://postgres:fixture@tracker-fixture:5432/hoopzaro_host_fixture \
+            app python tests/self_host_oidc_app.py --seed-tracker
+          docker compose "${compose_files[@]}" up -d --no-deps --no-build --pull never --wait app
+          curl --silent --show-error --fail --retry 5 --retry-all-errors \
+            --cacert evidence/staging-ca.crt https://localhost:8443/_stcore/health
+          python scripts/check_self_host_oidc.py --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: self-host-evidence
+          path: evidence/
+      - if: always()
+        run: docker compose down

@@ -1,0 +1,42 @@
+services:
+  app:
+    command: ["streamlit", "run", "tests/self_host_oidc_app.py"]
+    environment:
+      HOOPZARO_SELF_HOST_AUTH_FIXTURE: "1"
+      PYTHONPATH: /app
+      TRACKER_DATABASE_URL: postgresql://hz_host_fixture_reader:fixture@tracker-fixture:5432/hoopzaro_host_fixture
+    volumes:
+      - ./tests/self_host_oidc_app.py:/app/tests/self_host_oidc_app.py:ro
+
+  oidc-fixture:
+    image: ${HOOPZARO_IMAGE:-hoopzaro:local}
+    command:
+      - python
+      - /fixture/oidc.py
+      - --issuer
+      - http://oidc-fixture:8403
+      - --secrets
+      - /fixture/secrets.toml
+      - --bind
+      - 0.0.0.0
+    ports:
+      - "127.0.0.1:8403:8403"
+    volumes:
+      - ./tests/self_host_oidc_provider.py:/fixture/oidc.py:ro
+      - ${HOOPZARO_SECRETS_FILE:?Set the absolute path to the fixture secrets file}:/fixture/secrets.toml:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8403/.well-known/openid-configuration', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  tracker-fixture:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: hoopzaro_host_fixture
+      POSTGRES_PASSWORD: fixture
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "hoopzaro_host_fixture"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

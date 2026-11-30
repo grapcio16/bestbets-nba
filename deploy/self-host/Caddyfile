@@ -1,0 +1,8 @@
+{$HOOPZARO_HOST:localhost} {
+	encode zstd gzip
+	reverse_proxy app:8501
+}
+
+http://{$HOOPZARO_HOST:localhost} {
+	redir {$HOOPZARO_PUBLIC_URL:https://localhost:8443}{uri} 308
+}
