@@ -270,6 +270,15 @@ def next_calendar_month(year,month):
     return (year + (month==12), month%12+1)
 
 
+def espn_day_scoreboard(day, *, ttl_seconds, validate=None):
+    """Share the raw ESPN match-day response across Centrum and Game Center."""
+    return memoized_json(
+        "bb-centre-espn-daily-r2-" + day, ESPN_SCOREBOARD,
+        params={"dates": day, "limit": 100}, ttl_seconds=ttl_seconds,
+        request_timeout=6, validate=validate,
+    )
+
+
 def espn_month_scoreboard(month, *, ttl_seconds=20 * 60, refresh=False):
     """Reuse the raw monthly response while callers choose their freshness limit."""
     return memoized_json(

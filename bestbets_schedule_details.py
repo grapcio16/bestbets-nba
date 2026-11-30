@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import re
 
-from bestbets_free_analyses import load_verified_final_summary
+from bestbets_free_analyses import completed, load_verified_final_summary
 from espn_player_data import ALIASES
 from teams import TEAM_FULL
 
@@ -97,8 +97,7 @@ def _periods_from_plays(payload):
     """Derive quarter deltas from ESPN-confirmed cumulative play scores only.
 
     A play's raw running totals are never interpreted as points *in* a quarter.
-    For final games require their last play to match the official boxscore totals
-    when both are known. Incomplete period data is not charted as a full period.
+    The caller checks final periods against the official boxscore totals.
     """
     raw=payload.get("plays") if isinstance(payload,dict) else None
     if isinstance(raw,dict):
@@ -138,11 +137,29 @@ def _periods_from_plays(payload):
     return out
 
 
-def _verified_scoreboard_quarters(game_id, away, home, game_start):
+def _team_score(competitor):
+    value = competitor.get("score")
+    if isinstance(value, dict):
+        value = value.get("value", value.get("displayValue"))
+    return _integer(value, 300)
+
+
+def _verified_periods(periods, final_scores):
+    if final_scores is None:
+        return periods
+    if len(periods) < 4 or any(
+        total is not None and sum(period[side] for period in periods) != total
+        for side, total in final_scores.items()
+    ):
+        return []
+    return periods
+
+
+def _verified_scoreboard_quarters(game_id, away, home, game_start, *, final_scores=None):
     """One cached on-demand ESPN scoreboard date, anchored in US/Eastern."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    from sources import ESPN_SCOREBOARD, memoized_json
+    from sources import espn_day_scoreboard, read_cache
     if not isinstance(game_start,str) or not game_start:
         return []
     try:
@@ -152,19 +169,37 @@ def _verified_scoreboard_quarters(game_id, away, home, game_start):
         day=when.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
     except (ValueError,TypeError):
         return []
-    payload,_=memoized_json("bb-free-game-scoreboard-quarters-v1-"+day,
-                             ESPN_SCOREBOARD,params={"dates":day,"limit":100},
-                             ttl_seconds=180 if day == datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d") else 86400,
-                             request_timeout=6)
-    for event in (payload.get("events") or []) if isinstance(payload,dict) else []:
-        if not isinstance(event,dict) or str(event.get("id") or "")!=game_id:
-            continue
-        for comp in event.get("competitions") or []:
-            if isinstance(comp,dict) and str(comp.get("id") or game_id)==game_id:
-                matched=_team_sides(comp,away,home)
-                if matched:
+    def quarters(payload):
+        events = payload.get("events") if isinstance(payload, dict) else None
+        for event in events if isinstance(events, list) else []:
+            if not isinstance(event, dict) or str(event.get("id") or "") != game_id:
+                continue
+            competitions = event.get("competitions")
+            for comp in competitions if isinstance(competitions, list) else []:
+                if not isinstance(comp, dict) or str(comp.get("id") or game_id) != game_id:
+                    continue
+                matched = _team_sides(comp, away, home)
+                if not matched:
+                    continue
+                if final_scores is None:
                     return _periods_from_sides(matched)
-    return []
+                if not completed(event, comp):
+                    continue
+                scores = {side: total if total is not None else _team_score(matched[side])
+                          for side, total in final_scores.items()}
+                periods = _verified_periods(_periods_from_sides(matched), scores)
+                if periods:
+                    return periods
+        return []
+
+    ttl = 180 if day == datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d") else 86400
+    try:
+        # A shared cache may contain the pregame snapshot of an already finished game.
+        payload, _ = espn_day_scoreboard(day, ttl_seconds=ttl,
+                                         validate=quarters if final_scores is not None else None)
+    except RuntimeError:
+        payload, _ = read_cache("bb-free-game-scoreboard-quarters-v1-" + day, ttl)
+    return quarters(payload)
 
 
 def _verified_schedule_event(event):
@@ -187,12 +222,7 @@ def _verified_schedule_event(event):
     ac=_code(sides["away"]);hc=_code(sides["home"])
     if ac not in TEAM_FULL or hc not in TEAM_FULL or ac==hc:
         return None
-    def score(side):
-        value=sides[side].get("score")
-        if isinstance(value,dict):
-            value=value.get("value",value.get("displayValue"))
-        return _integer(value,300)
-    a=score("away");h=score("home")
+    a=_team_score(sides["away"]);h=_team_score(sides["home"])
     start=str(event.get("date") or comp.get("date") or "")
     if a is None or h is None or not start:
         return None
@@ -273,9 +303,11 @@ def parse_game_details(payload, game_id, away, home):
     by_side = {c.get("homeAway"): c for c in competitors if isinstance(c, dict)}
     if set(by_side) != {"home", "away"} or _code(by_side["away"]) != away or _code(by_side["home"]) != home:
         raise ValueError("Niezgodne drużyny meczu")
-    quarters = _periods_from_sides(by_side)
+    final_scores = ({side: _team_score(row) for side, row in by_side.items()}
+                    if completed({}, comp) else None)
+    quarters = _verified_periods(_periods_from_sides(by_side), final_scores)
     if not quarters:
-        quarters = _periods_from_plays(payload)
+        quarters = _verified_periods(_periods_from_plays(payload), final_scores)
     boxscore = payload.get("boxscore") or {}
     team_blocks = {}
     for block in boxscore.get("teams") or []:
@@ -365,14 +397,17 @@ def load_game_details(game_id, away, home, state):
                                      ESPN_SUMMARY, params={"event": game_id},
                                      ttl_seconds=45, request_timeout=7)
     result = parse_game_details(payload, game_id, away, home)
+    comp = payload["header"]["competitions"][0]
+    game_start = comp.get("date")
     if not result["quarters"]:
         try:
-            game_start=((payload.get("header") or {}).get("competitions") or [{}])[0].get("date")
-            result["quarters"]=_verified_scoreboard_quarters(game_id,away,home,game_start)
+            final_scores = ({row["homeAway"]: _team_score(row) for row in comp["competitors"]}
+                            if completed({}, comp) else None)
+            result["quarters"]=_verified_scoreboard_quarters(
+                game_id,away,home,game_start,final_scores=final_scores)
         except Exception:
             pass
     try:
-        game_start=((payload.get("header") or {}).get("competitions") or [{}])[0].get("date")
         result["history"]=fetch_game_history(away,home,game_start,game_id)
     except Exception:
         result["history"]={"h2h":[],"recent":{},"coverage":[],"error":"Historia ESPN jest chwilowo niedostępna"}
