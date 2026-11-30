@@ -9,6 +9,7 @@ on:
       - 'scripts/check_self_host.py'
       - 'scripts/check_self_host_oidc.py'
       - 'tests/self_host_oidc_*'
+      - 'tests/self_host_workload.py'
       - '.github/workflows/v12-self-host-qa.yml'
 permissions:
   contents: read
@@ -44,6 +45,10 @@ jobs:
           set -o pipefail
           python scripts/check_self_host.py --ca evidence/staging-ca.crt --measure-compose \
             --screenshot evidence/settings.png | tee evidence/timings.json
+      - name: Measure parallel Props and OCR on synthetic inputs
+        run: |
+          set -o pipefail
+          docker compose exec -T app python - --measure-cgroup < tests/self_host_workload.py | tee evidence/workload.json
       - name: Rehearse image rollback with the same proxy and data volume
         shell: bash
         run: |

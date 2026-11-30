@@ -41,7 +41,9 @@ Workflow `v12-self-host-qa` ćwiczy wymianę i przywrócenie obrazu na testowym 
 
 Wymagania Hoopzaro obejmują proces działający stale, połączenia WebSocket, HTTPS i wyjście do Neon oraz źródeł sportowych. Aplikacja korzysta z pandas, NumPy, wykresów i OCR. Rozmiar obrazu Docker nie określa zapotrzebowania na RAM. Punktem startowym jest 2 GB RAM na zarządzanym serwisie albo 4 GB na VPS, gdzie system i proxy współdzielą zasoby.
 
-Smoke Compose zapisuje w `timings.json` zużycie pamięci, CPU i liczbę procesów osobno dla aplikacji i Caddy. Pomiar odbywa się po załadowaniu Ustawień, przy trzech otwartych sesjach WebSocket. To punktowy pomiar scenariusza na danych testowych. Dobór instancji wymaga także pomiaru szczytów podczas równoległych analiz i OCR.
+Smoke Compose zapisuje w `timings.json` zużycie pamięci, CPU i liczbę procesów osobno dla aplikacji i Caddy. Pomiar odbywa się po załadowaniu Ustawień, przy trzech otwartych sesjach WebSocket.
+
+`workload.json` obejmuje osobny pomiar w kontenerze aplikacji. Równolegle ruszają trzy analizy Props z syntetyczną historią i trzy odczyty wygenerowanego obrazu przez Tesseract. Raport zawiera czasy każdej operacji, łączny czas CPU kontenera i najwyższy odczyt pamięci z próbkowania co 25 ms. Wartości `memory_peak_before_bytes` i `memory_peak_after_bytes` pokazują też szczyt cgroup od uruchomienia kontenera. Scenariusz mierzy silniki bez ruchu do dostawców danych i osobno od przeglądarkowego pomiaru opóźnień.
 
 | Dostawca | Koszt miesięczny | Dopasowanie |
 | --- | --- | --- |
