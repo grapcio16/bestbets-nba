@@ -171,6 +171,27 @@ paths:
         '401':
           $ref: '#/components/responses/AuthenticationRequired'
   /account/deletion-requests:
+    get:
+      operationId: getAccountDeletionReceipt
+      responses:
+        '200':
+          description: Receipt for the deletion request submitted by the verified account
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [request_id, requested_at, status]
+                properties:
+                  request_id: {type: string, format: uuid}
+                  requested_at: {type: string, format: date-time}
+                  status: {const: submitted}
+        '401':
+          $ref: '#/components/responses/AuthenticationRequired'
+        '404':
+          description: The verified account has no registered deletion request
+        '503':
+          description: Session status or deletion request storage is unavailable
     post:
       operationId: requestAccountDeletion
       parameters:

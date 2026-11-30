@@ -125,6 +125,18 @@ class MobileAccessTests(TestCase):
                 response = self.delete_request(client, fresh, uuid4())
                 self.assertEqual(response.status_code, 503)
 
+    def test_receipt_status_requires_a_valid_session_and_fails_closed(self):
+        store = create_autospec(AccountDeletionRequests, instance=True)
+        store.receipt.side_effect = DeletionRequestsUnavailable
+        with TestClient(account_api(self.config, None, store)) as client:
+            path = "/v1/account/deletion-requests"
+            self.assertEqual(client.get(path).status_code, 401)
+            store.receipt.assert_not_called()
+            response = client.get(path, headers={"Authorization": f"Bearer {self.token()}"})
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+        store.receipt.assert_called_once_with("https://oidc-fixture.example.invalid|free")
+
     def test_revocation_store_unavailability_fails_closed(self):
         store = create_autospec(MobileSessionRevocations, instance=True)
         store.contains.side_effect = SessionRevocationsUnavailable
@@ -170,8 +182,12 @@ class MobileAccessTests(TestCase):
         with TestClient(account_api(self.config, None, deletion, revocations=MobileSessionRevocations(REVOCATION_DSN))) as worker:
             self.assertEqual(self.get(worker, bearer).status_code, 401)
             self.assertEqual(self.delete_request(worker, bearer, uuid4()).status_code, 401)
+            self.assertEqual(worker.get("/v1/account/deletion-requests", headers={
+                "Authorization": f"Bearer {bearer}",
+            }).status_code, 401)
             self.assertEqual(self.get(worker, other).status_code, 200)
         deletion.register.assert_not_called()
+        deletion.receipt.assert_not_called()
         with psycopg.connect(OWNER) as conn:
             recorded = conn.execute(
                 "SELECT token_id FROM public.hz_mobile_session_revocations WHERE token_id IN (%s, %s)",
@@ -217,6 +233,8 @@ class MobileAccessTests(TestCase):
         key = uuid4()
         with TestClient(account_api(self.config, None, store)) as client:
             token = self.token(subject, oidc={"auth_time": now})
+            receipt_path = "/v1/account/deletion-requests"
+            self.assertEqual(client.get(receipt_path, headers={"Authorization": f"Bearer {token}"}).status_code, 404)
             with ThreadPoolExecutor(max_workers=4) as pool:
                 requests = list(pool.map(lambda _: self.delete_request(client, token, key), range(8)))
             self.assertTrue(all(response.status_code == 202 for response in requests))
@@ -224,7 +242,20 @@ class MobileAccessTests(TestCase):
             self.assertEqual(len(receipt_ids), 1)
             receipt = UUID(receipt_ids.pop())
             self.assertEqual(self.delete_request(client, token, uuid4()).json()["request_id"], str(receipt))
+            # A renewed session can read its own request without reauthenticating
+            # for a new deletion or knowing the previous idempotency key.
+            fresh_session = self.token(subject)
+            lookup = client.get(receipt_path, headers={"Authorization": f"Bearer {fresh_session}"})
+            self.assertEqual(lookup.status_code, 200)
+            self.assertEqual(lookup.headers["Cache-Control"], "no-store")
+            self.assertEqual(set(lookup.json()), {"request_id", "requested_at", "status"})
+            self.assertEqual(lookup.json()["request_id"], str(receipt))
+            self.assertEqual(lookup.json()["status"], "submitted")
+            self.assertEqual(datetime.fromisoformat(lookup.json()["requested_at"]).tzinfo, timezone.utc)
             other = self.token(other_subject, oidc={"auth_time": now})
+            self.assertEqual(client.get(receipt_path, params={"request_id": str(receipt)}, headers={
+                "Authorization": f"Bearer {other}",
+            }).status_code, 404)
             self.assertNotEqual(self.delete_request(client, other, key).json()["request_id"], str(receipt))
         with psycopg.connect(OWNER) as conn:
             rows = conn.execute("""

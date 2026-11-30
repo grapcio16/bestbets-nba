@@ -44,6 +44,20 @@ class AccountDeletionRequests:
         raise DeletionRequestsUnavailable
 
 
+    def receipt(self, principal):
+        try:
+            with psycopg.connect(self.url, connect_timeout=4) as conn:
+                conn.execute("SET LOCAL statement_timeout = '4s'")
+                return conn.execute("""
+                    SELECT request_id, requested_at
+                    FROM public.hz_account_deletion_requests
+                    WHERE account_id = %s
+                """, (principal,)).fetchone()
+        except psycopg.Error as error:
+            LOGGER.warning("Account deletion receipt unavailable: %s", type(error).__name__)
+            raise DeletionRequestsUnavailable from None
+
+
 def configured_deletion_requests():
     url = os.environ.get("HOOPZARO_ACCOUNT_DELETION_DATABASE_URL", "").strip()
     return AccountDeletionRequests(url) if url else None

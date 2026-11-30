@@ -1,5 +1,6 @@
 """Account access for native clients using verified API sessions."""
 
+from datetime import timezone
 import json
 import os
 from pathlib import Path
@@ -123,6 +124,25 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             access.update(free_props_remaining=remaining, free_props_resets_at=resets_at.isoformat())
         return JSONResponse(access, headers={"Cache-Control": "no-store"})
 
+    def get_deletion_receipt(request):
+        session = verified_account(request)
+        if session is None:
+            return error_response("authentication_required", 401)
+        if deletion_requests is None:
+            return error_response("deletion_requests_unavailable", 503)
+        try:
+            receipt = deletion_requests.receipt(session[0])
+        except DeletionRequestsUnavailable:
+            return error_response("deletion_requests_unavailable", 503)
+        if receipt is None:
+            return error_response("deletion_request_not_found", 404)
+        request_id, requested_at = receipt
+        return JSONResponse({
+            "request_id": str(request_id),
+            "requested_at": requested_at.astimezone(timezone.utc).isoformat(),
+            "status": "submitted",
+        }, headers={"Cache-Control": "no-store"})
+
     def request_deletion(request):
         session = verified_account(request)
         if session is None:
@@ -164,6 +184,7 @@ def account_api(config, quota, deletion_requests=None, *, exchange_transport=Non
             Route("/v1/session/oidc-code", start_session, methods=["POST"]),
             Route("/v1/session", end_session, methods=["DELETE"]),
             Route("/v1/me", get_access, methods=["GET"]),
+            Route("/v1/account/deletion-requests", get_deletion_receipt, methods=["GET"]),
             Route("/v1/account/deletion-requests", request_deletion, methods=["POST"]),
         ],
         exception_handlers={SessionRevocationsUnavailable: revocation_unavailable},
