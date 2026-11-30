@@ -300,4 +300,34 @@ class FreeAnalysesTest(unittest.TestCase):
             if forged:fetch.assert_not_called();self.assertTrue(session['bb10_free_leader_details']['error'])
             else:fetch.assert_called_once_with(leader)
 
+    def test_final_detail_events_retry_after_stale_result_and_cache_recovery(self):
+        import bestbets_custom_screen as app
+
+        leader = self.leader()
+        game_id, day = leader["game_id"], leader["date"]
+        game = {"id": game_id, "day": day, "away": "NYK", "home": "BOS", "state": "final"}
+        snapshot = {"games": [], "ticker": [], "calendar_games": [game], **self.rows()}
+        scenarios = (
+            ({"type": "free_leader_details", "key": leader["detail_key"]},
+             "bb10_free_leader_details", "bestbets_free_analyses.get_free_leader_boxscore",
+             app._cached_free_details, (leader,)),
+            ({"type": "schedule_game_details", "game_id": game_id, "date": day},
+             "bb10_schedule_game_details", "bestbets_schedule_details.load_game_details",
+             app._cached_schedule_details_final, (game_id, "NYK", "BOS")),
+        )
+        for event, state, adapter, cache, cache_args in scenarios:
+            with self.subTest(view=event["type"]):
+                cache.clear(*cache_args)
+                self.addCleanup(cache.clear, *cache_args)
+                session = {"bb10_centre_data": snapshot}
+                with patch.object(app.st, "session_state", session), patch.object(app.st, "markdown"), \
+                     patch.object(app.st, "rerun"), patch.object(app, "_cached_brand", return_value=""), \
+                     patch.object(app, "COMPONENT") as component, \
+                     patch(adapter, side_effect=[{"stale": True}, {"stale": False}]) as backend:
+                    for index, stale in enumerate((True, False, False)):
+                        component.return_value = {**event, "id": f"retry-final-{index}"}
+                        app.main()
+                        self.assertEqual(session[state]["data"], {"stale": stale})
+                    self.assertEqual(backend.call_count, 2)
+
 if __name__=='__main__':unittest.main()
