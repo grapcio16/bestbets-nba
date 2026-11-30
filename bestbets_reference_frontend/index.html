@@ -1434,7 +1434,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 const $=function(id){return document.getElementById(id)};
 const root=$("stage"),shell=$("app-shell");
 const pages={home:"Centrum",props:"Player Props",games:"Terminarz",simulations:"Symulacje",players:"Zawodnicy",teams:"Drużyny",settings:"Ustawienia",shortcuts:"Skrót wpisywania",admin:"Model Performance"};
-const state={propsDraft:null,propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
+const state={propsDraft:null,propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
 const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",FG3A:"3-Point Attempts",MIN:"Minutes",PRA:"PTS + REB + AST"};
 // The server sends each logo once rather than repeating base64 in every game.
@@ -2068,18 +2068,6 @@ function openHistoryForSimulatedPlayer(selection){
   // Existing validated search() enforces Premium and session limits server-side.
   search(query);
 }
-function requestPlayersData(){
-  if(state.page!=="players"||premiumRequired())return;
-  if(!state.payload.premium_player_catalog&&!state.playerCatalogRequested){
-    state.playerCatalogRequested=true;
-    notify("streamlit:setComponentValue",{dataType:"json",value:{
-      type:"premium_player_catalog",id:String(Date.now())+"-directory-catalog"
-    }});
-    return;
-  }
-  // Individual season histories are requested by the Players directory only
-  // for the visible seven athletes, once the authenticated roster is known.
-}
 function requestTeamsData(){
   if(state.page!=="teams"||premiumRequired()||
      state.payload.premium_team_analytics||state.teamAnalyticsRequested)return;
@@ -2102,12 +2090,11 @@ if(window.HoopzaroTeams){
 }
 if(window.HoopzaroPlayers){
   window.HoopzaroPlayers.init({
-    refresh:function(){
+    requestCatalog:function(force){
       if(state.page!=="players"||premiumRequired())return;
-      state.playerCatalogRequested=true;
-      window.HoopzaroPlayers.resetRequests();
       notify("streamlit:setComponentValue",{dataType:"json",value:{
-        type:"premium_player_catalog",force:true,id:String(Date.now())+"-directory-refresh"
+        type:"premium_player_catalog",force,
+        id:String(Date.now())+"-directory-catalog-"+Math.random().toString(36).slice(2)
       }});
     },
     requestAverages:function(ids){
@@ -2138,7 +2125,6 @@ if(window.BestBetsCentre){
     go:function(page){
       if(page==="players"&&premiumRequired()){showPremiumPaywall();return;}
       state.page=page;render();
-      if(page==="players")requestPlayersData();
       if(page==="teams")requestTeamsData();
     },
     leaderDetails:function(key){
@@ -2329,7 +2315,6 @@ document.querySelectorAll("[data-page]").forEach(function(el){el.addEventListene
    if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
    else if(shell.classList.contains("hz-player-tools-mobile"))window.scrollTo(0,0);
   if(state.page==="admin"&&!state.payload.admin_report)requestAdminReport();
-  if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
 })});
 function closeMobileMore(){
@@ -2465,13 +2450,10 @@ window.addEventListener("message",function(event){
     state.playerIdentity=currentIdentity;
     state.directoryRole=directoryRole;
     state.propsDraft=null;
-    state.playerCatalogRequested=false;
     window.HoopzaroPlayers?.clear();
-    state.playerAveragesRequested=false;state.teamAnalyticsRequested=false;
+    state.teamAnalyticsRequested=false;
     window.HoopzaroTeams?.resetRequests?.();
   }
-  if(state.payload.premium_player_catalog)state.playerCatalogRequested=false;
-  if(state.payload.premium_player_averages)state.playerAveragesRequested=false;
   if(state.payload.premium_team_analytics)state.teamAnalyticsRequested=false;
   state.adminLoading=false;
   if(state.payload.home){
@@ -2490,7 +2472,6 @@ window.addEventListener("message",function(event){
     }
   }
   render();
-  if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
   window.BestBetsCentre?.recordFreePropsResult?.(p,state.payload.error,state.query);
 });

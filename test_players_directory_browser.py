@@ -68,7 +68,7 @@ def fixture_server(output):
                 process.wait()
 
 
-def open_app(browser, url, viewport, role, *, drop_history=0):
+def open_app(browser, url, viewport, role, *, drop_event=None, drop_count=0):
     width, height = viewport
     mobile = viewport in MOBILE
     context = browser.new_context(
@@ -78,14 +78,14 @@ def open_app(browser, url, viewport, role, *, drop_history=0):
     context.route("**/*", lambda route: (
         route.continue_() if route.request.url.startswith(url + "/") else route.abort()
     ))
-    if drop_history:
+    if drop_event and drop_count:
         context.add_init_script(f"""
-            window.fixtureDroppedHistory = 0;
+            window.fixtureDropped = 0;
             window.addEventListener("message", event => {{
               if (event.data?.type === "streamlit:setComponentValue" &&
-                  event.data?.value?.type === "premium_player_averages" &&
-                  window.fixtureDroppedHistory < {drop_history}) {{
-                window.fixtureDroppedHistory++;
+                  event.data?.value?.type === "{drop_event}" &&
+                  window.fixtureDropped < {drop_count}) {{
+                window.fixtureDropped++;
                 event.stopImmediatePropagation();
               }}
             }});
@@ -151,27 +151,59 @@ def tap_or_click(locator, mobile):
         locator.click()
 
 
+def shorten_transport_timeout(frame):
+    # WebSocket and the real Python handler continue without a simulated clock.
+    frame.evaluate("""() => {
+      const original = window.setTimeout;
+      window.setTimeout = (fn, delay, ...args) =>
+        original.call(window, fn, delay === 60000 ? 2000 : delay, ...args);
+    }""")
+
+
+def check_catalog_request_recovery(browser, url):
+    for dropped in (1, 2):
+        context, page, frame, errors = open_app(
+            browser, url, (1231, 691), "premium",
+            drop_event="premium_player_catalog", drop_count=dropped,
+        )
+        try:
+            shorten_transport_timeout(frame)
+            nav_players(frame)
+            if dropped == 2:
+                expect(frame.locator("#hzp-table-count")).to_have_text("Lista niedostępna", timeout=10000)
+                assert page.evaluate("window.fixtureDropped") == 2
+                frame.locator("#hzp-refresh").click()
+            expect(frame.locator(".hzp-player-row")).to_have_count(7, timeout=10000)
+            expect(frame.locator('[data-hzp-market="MIN"] strong')).to_have_text("31,5", timeout=10000)
+            assert page.evaluate("window.fixtureDropped") == dropped
+            assert not errors, errors
+        finally:
+            context.close()
+
+
 def check_history_request_recovery(browser, url):
     for dropped in (1, 2):
-        context, page, frame, errors = open_app(browser, url, (1231, 691), "premium", drop_history=dropped)
+        context, page, frame, errors = open_app(
+            browser, url, (1231, 691), "premium",
+            drop_event="premium_player_averages", drop_count=dropped,
+        )
         try:
-            # Shorten the transport timeout only. WebSocket and the real
-            # Python handler continue to run without a simulated clock.
-            frame.evaluate("""() => {
-              const original = window.setTimeout;
-              window.setTimeout = (fn, delay, ...args) =>
-                original.call(window, fn, delay === 60000 ? 1000 : delay, ...args);
-            }""")
+            shorten_transport_timeout(frame)
             nav_players(frame)
-            tile = frame.locator('[data-hzp-market="MIN"] strong')
+            tile = frame.locator('[data-hzp-market="MIN"]')
             if dropped == 2:
-                expect(tile).to_have_text("—")
+                expect(tile.locator("strong")).to_have_text("—", timeout=10000)
                 expect(frame.locator("#hzp-source")).to_contain_text("7 chwilowo niedostępnych")
-                assert page.evaluate("window.fixtureDroppedHistory") == 2
+                assert page.evaluate("window.fixtureDropped") == 2
                 frame.locator("#hzp-refresh").click()
-            expect(tile).to_have_text("31,5")
+            else:
+                expect(tile.locator("strong")).to_have_text("…")
+                tile.focus()
+            expect(tile.locator("strong")).to_have_text("31,5")
+            if dropped == 1:
+                expect(tile).to_be_focused()
             frame.wait_for_function("window.fixturePayload?.premium_player_averages?.attempted_ids?.length === 7")
-            assert page.evaluate("window.fixtureDroppedHistory") == dropped
+            assert page.evaluate("window.fixtureDropped") == dropped
             assert not errors, errors
         finally:
             context.close()
@@ -325,8 +357,19 @@ def check_role_change(browser, url):
         nav_players(frame)
         expect(frame.locator(".hzp-player-row")).to_have_count(7)
         frame.wait_for_function("window.fixturePayload?.premium_player_averages?.attempted_ids?.length === 7")
-        frame.locator('[data-hzp-market="PTS"]').click()
-        expect(frame.locator("#hzp-props-dialog")).to_be_visible()
+        dialog = frame.locator("#hzp-props-dialog")
+        tile = frame.locator('[data-hzp-market="PTS"]')
+        frame.locator("#hzp-search").fill(ATHLETE)
+        tile.click()
+        expect(dialog).to_be_visible()
+        epoch = frame.evaluate("window.fixturePayload.auth.session_epoch")
+        send(frame, "fixture_role", role="admin", account="alternate")
+        frame.wait_for_function("(epoch) => window.fixturePayload?.auth?.session_epoch > epoch", arg=epoch)
+        expect(dialog).to_be_hidden()
+        expect(frame.locator("#hzp-search")).to_have_value("")
+        expect(frame.locator(".hzp-player-row")).to_have_count(7)
+        tile.click()
+        expect(dialog).to_be_visible()
         send(frame, "fixture_role", role="free")
         frame.wait_for_function("window.fixturePayload?.auth?.role === 'free'")
         expect(frame.locator("#hzp-props-dialog")).to_be_hidden()
@@ -347,6 +390,7 @@ def main():
     with fixture_server(args.output) as url, sync_playwright() as pw:
         browser = getattr(pw, args.browser).launch()
         check_access(browser, url)
+        check_catalog_request_recovery(browser, url)
         check_history_request_recovery(browser, url)
         for viewport in DESKTOP + MOBILE:
             check_player_view(browser, url, viewport, args.output)

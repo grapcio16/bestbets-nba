@@ -18,7 +18,10 @@ if os.environ.get("HOOPZARO_LOCAL_PLAYERS_FIXTURE") != "1":
 role = st.session_state.get("_fixture_role", st.query_params.get("fixture_role", "guest"))
 if role not in {"guest", "free", "premium", "admin"}:
     raise ValueError("Invalid fixture role")
-principal = "guest" if role == "guest" else "fixture|" + role
+account = st.session_state.get("_fixture_account", "default")
+principal = "guest" if role == "guest" else f"fixture|{role}"
+if role != "guest" and account == "alternate":
+    principal += "|alternate"
 component = app.COMPONENT
 
 
@@ -28,6 +31,7 @@ def fixture_component(**kwargs):
         if event.get("id") != st.session_state.get("_fixture_role_event"):
             st.session_state["_fixture_role_event"] = event["id"]
             st.session_state["_fixture_role"] = event["role"]
+            st.session_state["_fixture_account"] = "alternate" if event.get("account") == "alternate" else "default"
             st.rerun()
         return None
     return event

@@ -3,10 +3,10 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=7;
-const HISTORY_TIMEOUT_MS=60000;
-const HISTORY_ATTEMPTS=2;
+const REQUEST_TIMEOUT_MS=60000;
+const REQUEST_ATTEMPTS=2;
 let callbacks={},catalog=null,averages=null,role="guest",page=0,query="",team="",position="";
-let selectedKey="",propsSelection=null,historyRequest=null;
+let selectedKey="",propsSelection=null,historyRequest=null,catalogRequest=null,catalogAttempts=0;
 const historyAttempts=new Map();
 const METRICS=[
   ["PTS","pts","PTS"], ["PRA","pra","PRA"], ["REB","reb","REB"], ["AST","ast","AST"],
@@ -50,7 +50,7 @@ function filteredPlayers(){
 }
 const keyFor=player=>String(player.id||"")||norm(player.name)+"@"+String(player.team||"");
 function historyTimedOut(id){
-  return (historyAttempts.get(id)||0)>=HISTORY_ATTEMPTS&&!historyRequest?.ids.includes(id);
+  return (historyAttempts.get(id)||0)>=REQUEST_ATTEMPTS&&!historyRequest?.ids.includes(id);
 }
 function avatarFor(player,spotlight=false){
   const initials=String(player.name||"").trim().split(/\s+/).filter(Boolean)
@@ -152,7 +152,10 @@ function statTile(player, info, [label, field, market], main=false){
   return tile;
 }
 function renderSpotlight(player,note){
-  const target=$("hzp-spotlight-body");target.replaceChildren();
+  const target=$("hzp-spotlight-body");
+  const active=document.activeElement;
+  const focusedMarket=target.contains(active)?active.dataset.hzpMarket:null;
+  target.replaceChildren();
   if(!player){
     target.append(make("div","hzp-empty",note));
     return;
@@ -193,14 +196,35 @@ function renderSpotlight(player,note){
     info.data?.partial?"dostępna próbka sezonu":""
   ].filter(Boolean).join(" · ")));
   target.append(foot);
+  if(focusedMarket)metrics.querySelector('[data-hzp-market="'+focusedMarket+'"]')?.focus({preventScroll:true});
 }
 function clearHistoryRequest(){
   clearTimeout(historyRequest?.timer);
   historyRequest=null;
 }
-function resetRequests(){
+function clearCatalogRequest(){
+  clearTimeout(catalogRequest?.timer);
+  catalogRequest=null;
+  catalogAttempts=0;
+}
+function resetHistoryRequests(){
   clearHistoryRequest();
   historyAttempts.clear();
+}
+function resetRequests(){
+  clearCatalogRequest();
+  resetHistoryRequests();
+}
+function requestCatalog(force){
+  if(!entitled()||catalogRequest||typeof callbacks.requestCatalog!=="function")return;
+  catalogAttempts++;
+  catalogRequest={revision:catalog?.revision,timer:setTimeout(()=>{
+    catalogRequest=null;
+    if($("hzp-players-pane").hidden)return;
+    if(catalogAttempts<REQUEST_ATTEMPTS)requestCatalog(force);
+    else render(catalog,averages,role);
+  },REQUEST_TIMEOUT_MS)};
+  callbacks.requestCatalog(force);
 }
 function requestHistory(visible){
   const done=new Set(averages?.attempted_ids||[]);
@@ -213,7 +237,7 @@ function requestHistory(visible){
   historyRequest={ids,timer:setTimeout(()=>{
     historyRequest=null;
     if(!$("hzp-players-pane").hidden)render(catalog,averages,role);
-  },HISTORY_TIMEOUT_MS)};
+  },REQUEST_TIMEOUT_MS)};
   callbacks.requestAverages(ids);
 }
 function render(nextCatalog,nextAverages,nextRole){
@@ -226,13 +250,20 @@ function render(nextCatalog,nextAverages,nextRole){
   const matches=filteredPlayers(),limit=matches.length;
   const totalPages=Math.max(1,Math.ceil(limit/PAGE_SIZE));page=Math.min(page,totalPages-1);
   const visible=matches.slice(page*PAGE_SIZE,Math.min((page+1)*PAGE_SIZE,limit));
-  requestHistory(visible);
+  if(catalogRequest&&catalog&&catalog.revision!==catalogRequest.revision)clearCatalogRequest();
+  if(!catalog&&catalogAttempts<REQUEST_ATTEMPTS)requestCatalog(false);
+  if(!catalogRequest)requestHistory(visible);
   const chosen=visible.find(p=>keyFor(p)===selectedKey)||visible[0]||null;
   selectedKey=chosen?keyFor(chosen):"";
-  renderSpotlight(chosen,!catalog?"Pobieranie składów NBA / ESPN…":
+  const catalogTimedOut=!catalogRequest&&catalogAttempts>=REQUEST_ATTEMPTS;
+  const rosterStatus=catalogTimedOut?"Nie udało się pobrać składów NBA. Wybierz Odśwież.":"Pobieranie składów NBA / ESPN…";
+  renderSpotlight(chosen,!catalog?rosterStatus:
     catalog.error||(!chosen?"Brak zawodników dla wybranych filtrów.":""));
-  const rows=$("hzp-table-rows"),scroll=rows.scrollTop;rows.replaceChildren();
-  if(!catalog){rows.append(make("div","hzp-empty","Pobieranie aktualnych składów NBA / ESPN…"));}
+  const rows=$("hzp-table-rows"),scroll=rows.scrollTop;
+  const active=document.activeElement;
+  const focusedPlayer=rows.contains(active)?active.dataset.playerKey:null;
+  rows.replaceChildren();
+  if(!catalog){rows.append(make("div","hzp-empty",rosterStatus));}
   else if(catalog.error||!players.length){
     rows.append(make("div","hzp-empty",catalog.error||"Brak potwierdzonych składów NBA. Spróbuj odświeżyć."));
   }else if(!matches.length){rows.append(make("div","hzp-empty","Nie znaleziono zawodnika dla wybranych filtrów."));}
@@ -240,15 +271,17 @@ function render(nextCatalog,nextAverages,nextRole){
     visible.forEach(p=>rows.append(playerRow(p,keyFor(p)===selectedKey)));
   }
   rows.scrollTop=scroll;
+  if(focusedPlayer)Array.from(rows.children).find(row=>row.dataset.playerKey===focusedPlayer)?.focus({preventScroll:true});
   $("hzp-page").textContent=(page+1)+" / "+totalPages;
   $("hzp-prev").disabled=page===0;$("hzp-next").disabled=page+1>=totalPages;
-  $("hzp-table-count").textContent=!catalog?"Trwa pobieranie…":
+  $("hzp-table-count").textContent=!catalog?(catalogTimedOut?"Lista niedostępna":"Trwa pobieranie…"):
     "Wyświetlono "+visible.length+" z "+matches.length+" zawodników";
   const source=$("hzp-source");
   const loaded=visible.filter(p=>dataFor(p).data).length;
   const failed=visible.filter(p=>{const info=dataFor(p);return !info.data&&info.unavailable}).length;
   source.textContent="Źródło: ESPN · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
     (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
+    (catalog&&catalogTimedOut?" · odświeżanie składu nie powiodło się":"")+
     " · średnie z potwierdzonych występów · najedź na statystykę, aby sprawdzić próbkę";
 }
 function clear(){
@@ -289,8 +322,13 @@ function init(api){
   $("hzp-position").addEventListener("change",e=>{position=e.target.value;page=0;resetListScroll();render(catalog,averages,role)});
   $("hzp-prev").addEventListener("click",()=>{page=Math.max(0,page-1);resetListScroll();render(catalog,averages,role)});
   $("hzp-next").addEventListener("click",()=>{page++;resetListScroll();render(catalog,averages,role)});
-  $("hzp-refresh").addEventListener("click",()=>callbacks.refresh?.());
+  $("hzp-refresh").addEventListener("click",()=>{
+    if(!entitled())return;
+    resetRequests();
+    requestCatalog(true);
+    if(!catalog)render(catalog,averages,role);
+  });
   $("hzp-cta").addEventListener("click",()=>callbacks.openProps?.());
 }
-global.HoopzaroPlayers={init,render,clear,dismiss,resetRequests};
+global.HoopzaroPlayers={init,render,clear,dismiss};
 })(window);
