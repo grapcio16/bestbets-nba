@@ -120,6 +120,25 @@ function openFromProps(ctx,home){
  return {ok:true,day:game.day,gameId:String(game.id)};
 }
 function clearBridge(){state.fromProps=null}
+function selectGame(gameId){
+ state.gameId=gameId;state.chartLine={match:null,away:null,home:null};
+ state.gamePending="";state.playersPending="";state.chart="match";
+ state.playerIndex=-1;state.fromProps=null;state.scenarioPct=0;
+ state.offAwayPct=0;state.offHomePct=0;state.scenarioPending="";
+ state.expanded=state.view==="players";
+}
+function openFromCentre(selection,home){
+ const id=String(selection?.id||"");
+ if(!/^\d{6,15}$/.test(id)||!Number.isFinite(Date.parse(selection.start)))return false;
+ const day=selection.day||localDay(selection.start);
+ if(!withinRange(day))return false;
+ const rows=home?.calendar_extras?.[day]?.games??home?.calendar_games;
+ if(!Array.isArray(rows)||!rows.some(game=>String(game.id)===id&&game.state==="scheduled"&&
+    (game.day||localDay(game.start))===day&&Date.parse(game.start)>Date.now()))return false;
+ state.day=day;state.localDayIntent=true;state.view="results";
+ selectGame(id);
+ return true;
+}
 function bridgeToHistory(market){
  if(!["PTS","REB","AST","PRA"].includes(market)||!state.lastPremium?.entitled)return;
  const game=gamesForDay(state.lastHome).games.find(g=>g.id===state.gameId);
@@ -2907,8 +2926,7 @@ function init(api){
     // The date buttons are wired directly above rather than delegated.
     const gameButton=event.target.closest("[data-hzm-game]");
     if(gameButton){
-      state.gameId=gameButton.dataset.hzmGame;state.chartLine={match:null,away:null,home:null};state.gamePending="";state.playersPending="";state.chart="match";state.playerIndex=-1;state.fromProps=null;state.scenarioPct=0;state.offAwayPct=0;state.offHomePct=0;state.scenarioPending="";
-      state.expanded=state.view==="players";toggleMatchPicker(false);
+      selectGame(gameButton.dataset.hzmGame);toggleMatchPicker(false);
       render(state.lastHome,state.lastPremium);return;
     }
     // #hzm-chart-tabs has a dedicated handler; no full-page rerender on team switch.
@@ -2954,5 +2972,5 @@ function init(api){
     else event.target.value=state.day; // reject invalid or out-of-range dates
   });
 }
-window.HoopzaroSimulations={init,render,openFromProps,clearBridge};
+window.HoopzaroSimulations={init,render,openFromProps,openFromCentre,clearBridge};
 })();

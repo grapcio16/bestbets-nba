@@ -27,8 +27,9 @@ def main():
             expect(page.locator('.bc-pick')).to_have_count(3)
             assert page.locator('.bc-free-avatar img').count()==0
             assert not any('/headshots/' in url for url in requests)
-            for button in page.locator('.bc-bottom-item').all():
-                b=button.bounding_box();assert b['y']+b['height']<=h and b['x']>=0 and b['x']+b['width']<=w
+            assert page.locator('.bc-bottom-item').count()==0
+            b=page.locator('.bc-disclaimer').bounding_box()
+            assert b and b['y']+b['height']<=h and b['x']>=0 and b['x']+b['width']<=w
             # Same rows do not recreate avatars on unrelated Streamlit rerenders.
             page.locator('.bc-pick').first.evaluate('e=>e.dataset.testPersistent="true"');render(page,home)
             assert page.locator('.bc-pick').first.get_attribute('data-test-persistent')=='true'

@@ -1,0 +1,38 @@
+name: Centrum V12.1 visual and role QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'bestbets_reference_frontend/centrum.*'
+      - 'bestbets_reference_frontend/index.html'
+      - 'bestbets_reference_frontend/simulations.js'
+      - 'test_centrum_v12_1_browser.py'
+      - '.github/workflows/centrum-v12-1.yml'
+permissions:
+  contents: read
+jobs:
+  centrum:
+    if: github.head_ref == 'platform/v12-centrum-v12-1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: python -m unittest -q test_mobile_centrum_static
+      - run: python test_centrum_v12_1_browser.py --browser ${{ matrix.browser }} --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: centrum-v12-1-${{ matrix.browser }}
+          path: evidence/
