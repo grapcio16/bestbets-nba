@@ -52,7 +52,7 @@
   background:linear-gradient(110deg,#241a45,#151d3e);
   border-color:rgba(178,106,234,.68);
 }
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="backtest"] .hzm-hero{
     display:none!important;
   }
@@ -140,7 +140,7 @@
    window.scrollY remains zero, so lower backtest rows are unreachable.
    Clip horizontal decoration without establishing that scroll container.
    Scope to this backtest view only; leave other pages untouched. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   html:has(#app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="backtest"]),
   body:has(#app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="backtest"]){
     height:auto!important;min-height:100%!important;
@@ -152,7 +152,7 @@
 /* Avoid irrelevant game Monte Carlo count above an offline walk-forward report,
    and remove the legacy compressed sidebar-style insights on narrow screens.
    The verified methodology, sample and Premium disclosures remain visible. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="backtest"] .hzm-simulation-count{
     display:none!important;
   }

@@ -217,7 +217,7 @@
 #simulations-pane[data-hzm-view="results"] .hzm-result-team-filters button:focus-visible{
   outline:2px solid #58f0fb;outline-offset:2px;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-header{height:auto!important;min-height:0!important;flex-wrap:wrap}
   #simulations-pane[data-hzm-view="results"] .hzm-hero{height:auto!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible}
   #simulations-pane[data-hzm-view="results"] .hzm-match-identity,
@@ -248,7 +248,7 @@
 }
 #simulations-pane[data-hzm-view="results"] .hzm-mini-nav-row button:hover{filter:brightness(1.2)}
 #simulations-pane[data-hzm-view="results"] .hzm-mini-nav-row button:focus-visible{outline:2px solid #5ef1ff;outline-offset:1px}
-@media(max-width:767px){
+@media(max-width:768px){
  #simulations-pane[data-hzm-view="results"] .hzm-reference-dashboard{height:auto}
 }
 
@@ -407,7 +407,7 @@
 #simulations-pane[data-hzm-view="results"] .hzm-player-rows{
   height:161px!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-reference-dashboard{
     height:auto!important;min-height:0!important;
   }
@@ -851,7 +851,7 @@
   font-size:7px!important;line-height:1.15!important;
   overflow-wrap:anywhere;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane .hzm-day-control{
     flex:0 1 229px!important;max-width:100%!important;
   }
@@ -1099,7 +1099,7 @@
 #simulations-pane[data-hzm-view="results"] .hzm-prob-row.is-selected-line{
   background:linear-gradient(90deg,rgba(38,209,224,.19),rgba(137,75,219,.16))!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-ou-head input{
     width:50px!important;max-width:50px!important;
   }
@@ -1813,7 +1813,7 @@
 #simulations-pane[data-hzm-view="results"] .hzm-ref-card:nth-child(2) h3{
   margin-bottom:5px!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-header{
     flex-wrap:wrap!important;height:auto!important;
   }
@@ -1912,7 +1912,7 @@
   -webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;
   color:#cddaf0!important;font-size:9px!important;line-height:1.28!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-reference-dashboard{
     height:auto!important;min-height:0!important;
   }
@@ -1992,7 +1992,7 @@
   font-size:9px!important;line-height:1.3!important;
   overflow-wrap:break-word!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="results"] .hzm-reference-dashboard{
     height:auto!important;min-height:0!important;
   }
@@ -2715,7 +2715,7 @@
   }
   #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-insight{min-height:81px}
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-panel{
     grid-template-columns:minmax(0,1fr)!important;gap:10px!important;
   }
@@ -2973,7 +2973,7 @@
     overflow:visible!important;
   }
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-panel{
     grid-template-columns:minmax(0,1fr)!important;
   }
@@ -3028,7 +3028,7 @@
 #simulations-pane[data-hzm-view="scenario"] .hzm-availability-freshness{
   flex:0 0 auto;max-width:100%;overflow-wrap:break-word;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="scenario"] #hzm-availability-refresh{
     margin-left:0!important;
   }

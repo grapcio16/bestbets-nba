@@ -468,17 +468,13 @@ def main() -> None:
             height:calc(100dvh - 4px)!important;
             min-height:0!important;
         }
-        /* Retain the previous mobile sizing and touch-scroll behavior. */
-        @media (max-width:767px){
-            [data-testid="stMain"] iframe{
-                height:max(calc(100dvh - 4px), 56.1332vw)!important;
+        @media (max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+            [data-testid="stAppViewContainer"],[data-testid="stMain"]{
+                min-height:100dvh!important
             }
-        }
-        /* A phone held horizontally must keep its iframe within the visible
-           viewport so the fixed mobile tab bar remains reachable. */
-        @media (max-width:1200px) and (max-height:500px) and (orientation:landscape){
             [data-testid="stMain"] iframe{
-                height:calc(100dvh - 4px)!important;
+                height:100vh!important;
+                height:100dvh!important
             }
         }
         .stApp{background:#020713!important}

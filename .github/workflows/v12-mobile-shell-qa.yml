@@ -1,0 +1,64 @@
+name: V12 mobile shell comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'bestbets_reference_frontend/**'
+      - 'bestbets_custom_screen.py'
+      - 'scripts/v12_mobile_qa.py'
+      - 'scripts/v12_streamlit_mobile_smoke.py'
+      - 'scripts/v12_streamlit_mobile_fixture.py'
+      - 'test_mobile_centrum_static.py'
+      - '.github/workflows/v12-mobile-shell-qa.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.head_ref == 'visual/v12-mobile-shell-nav' || github.head_ref == 'release/v12-web-global'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: github.head_ref == 'release/v12-web-global'
+        with:
+          node-version: '22'
+      - name: Test locale, timezone and clock rules
+        if: github.head_ref == 'release/v12-web-global'
+        working-directory: candidate
+        run: node --test test_v12_i18n.js
+      - run: pip install playwright==1.65.2 Pillow
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Test the mobile shell and compare desktop pixels
+        working-directory: candidate
+        run: |
+          python -m unittest test_mobile_centrum_static
+          python scripts/v12_mobile_qa.py --browser ${{ matrix.browser }} --baseline ../baseline --output ../evidence
+      - name: Test fixed bottom navigation inside the Streamlit iframe
+        working-directory: candidate
+        run: |
+          pip install -r requirements.txt
+          HOOPZARO_V12_MOBILE_FIXTURE=1 python -m streamlit run scripts/v12_streamlit_mobile_fixture.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+          python scripts/v12_streamlit_mobile_smoke.py --browser ${{ matrix.browser }} --url http://127.0.0.1:8764 --output ../evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-mobile-shell-${{ matrix.browser }}
+          path: evidence/

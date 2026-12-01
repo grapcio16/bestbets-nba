@@ -215,7 +215,7 @@
   #simulations-pane .hzm-flow-momentum header{grid-column:1/-1}
   #simulations-pane .hzm-flow-kpi{margin:0}
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane .hzm-flow-controls{align-items:flex-start;flex-direction:column}
   #simulations-pane .hzm-flow-upper,#simulations-pane .hzm-flow-lower{grid-template-columns:minmax(0,1fr)}
   #simulations-pane .hzm-flow-momentum{display:flex;flex-direction:column}
@@ -535,7 +535,7 @@
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-kpi{margin:0!important}
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-heat-legend{display:none!important}
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-upper,
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-lower{
     grid-template-columns:minmax(0,1fr)!important
@@ -586,7 +586,7 @@
 #simulations-pane[data-hzm-view="flow"] .hzm-flow-legend .cyan{
   background:#24f1f6
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-legend{
     flex-wrap:wrap!important;row-gap:4px!important;overflow:visible!important
   }
@@ -594,7 +594,7 @@
 
 /* Keep projected Q scores legible on iPhone: swipe the actual chart,
    not the global page/sidebar. No vertical page-scroll locking. */
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-plot{
     display:block!important;overflow-x:auto!important;overflow-y:hidden!important;
     box-sizing:border-box!important;min-width:0!important;width:100%!important;
@@ -626,7 +626,7 @@
   box-sizing:border-box!important;max-height:none!important;height:auto!important;
   min-height:254px!important;
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane[data-hzm-view="flow"] .hzm-flow-legend{
     gap:5px 8px!important
   }
