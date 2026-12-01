@@ -31,7 +31,8 @@ def check_static(page,out):
     assert page.locator(".utility").is_hidden()
     assert page.locator(".bc-hero").bounding_box()["y"] < 35
     assert "Brak potwierdzonych liderów" in page.locator(".bc-pick-list").inner_text()
-    assert page.locator(".bc-bottom-item").count()==6
+    assert page.locator(".bc-bottom-item").count()==0
+    expect(page.locator('aside [data-page="simulations"]')).to_be_visible()
     assert page.locator("#footer").is_hidden()
     assert page.locator("#props-pane").is_hidden()
     assert home.evaluate("el => getComputedStyle(el).display")=="grid"
@@ -177,13 +178,12 @@ def check_static(page,out):
     # Return to today before other expected fixture interactions.
     page.locator('.bc-calendar-arrow[data-centre-day-dir="-1"]').click()
     page.locator(".bc-premium-top").click()
-    expect(page.locator("#bc-dialog")).to_be_visible()
-    expect(page.locator("#bc-dialog-title")).to_have_text("HOOPZARO Premium — wkrótce")
-    assert "NIE" in page.locator("#bc-dialog-body").inner_text()
-    page.locator("[data-centre-close]").last.click()
-    expect(page.locator("#bc-dialog")).to_be_hidden()
+    expect(page.locator("#hz-paywall-dialog")).to_be_visible()
+    expect(page.locator("#hz-paywall-settings")).to_be_visible()
+    page.locator("#hz-paywall-close").click()
+    expect(page.locator("#hz-paywall-dialog")).to_be_hidden()
     # Free analysis MUST remain inside Centrum and must not run Player Props.
-    assert [v.strip() for v in page.locator(".bc-pick-tag").all_inner_texts()] == [
+    assert [v.split()[-1] for v in page.locator(".bc-pick-tag").all_inner_texts()] == [
         "PTS","REB","AST"]
     page.locator(".bc-pick").first.click()
     expect(page.locator("#bc-dialog")).to_be_visible()
@@ -237,7 +237,8 @@ def check_streamlit(browser,url,out):
         assert frame.locator(".topsearch").is_hidden()
         assert frame.locator(".suggestions").is_hidden()
         assert frame.locator(".bc-hot").count()==0
-        assert frame.locator(".bc-bottom-item").count()==6
+        assert frame.locator(".bc-bottom-item").count()==0
+        expect(frame.locator('aside [data-page="simulations"]')).to_be_visible()
         # During load there are no invented player picks. Once the
         # verified game feed arrives the section can contain up to 3.
         assert frame.locator(".bc-pick").count()<=3

@@ -2,7 +2,7 @@
    This module is isolated from the approved Player Props rendering and sizing. */
 (function(){
 "use strict";
-let api=null,homeData=null,selectedDay="",pendingDay="";
+let api=null,homeData=null,selectedDay="",pendingDay="",matchOfDay=null;
 function dayFromTimestamp(iso){
  const date=new Date(iso);if(!Number.isFinite(date.getTime()))return "";
  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Warsaw",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -99,11 +99,11 @@ function teamBadge(code){
    (typeof uri==="string"&&uri.startsWith("data:image/png;base64,")?'<img src="'+uri+'" alt="" loading="lazy">':"")+
    '<strong>'+escapeHtml(code||"NBA")+'</strong></span>';
 }
-function localTime(iso){
+function localTime(iso,timeZone){
  if(!iso)return "—";
  const d=new Date(iso);
  if(!Number.isFinite(d.getTime()))return "—";
- return new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(d);
+ return new Intl.DateTimeFormat("pl-PL",{timeZone,hour:"2-digit",minute:"2-digit"}).format(d);
 }
 function status(g){
  if(g.state==="live")return '<b class="bc-gstatus live">NA ŻYWO</b>';
@@ -235,9 +235,11 @@ function renderGames(data){
      ?'<span class="bc-row-score'+(g.state==="live"?' live':'')+'" title="Wynik: '+escapeHtml(g.away)+' – '+escapeHtml(g.home)+'">'+
         (valid?escapeHtml(String(g.away_score)+" : "+String(g.home_score)):"—")+'</span>'
      :'<span class="bc-mini-btn">Podgląd ›</span>';
+   const winner=g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)&&g.away_score!==g.home_score
+     ?Number(g.away_score)>Number(g.home_score)?g.away:g.home:null;
    return '<button class="bc-game" type="button" data-centre-row="'+i+'">'+
-    '<span class="bc-gteam">'+shortTeam(g.away,g.away_logo)+'</span>'+
-    '<span class="bc-gteam">'+shortTeam(g.home,g.home_logo)+'</span>'+
+    '<span class="bc-gteam'+(winner===g.away?' bc-winner':'')+'">'+shortTeam(g.away,g.away_logo)+'</span>'+
+    '<span class="bc-gteam'+(winner===g.home?' bc-winner':'')+'">'+shortTeam(g.home,g.home_logo)+'</span>'+
     status(g)+result+'</button>';
  }).join("");
 }
@@ -389,7 +391,7 @@ function renderForm(data){
    return '<div class="bc-team-form">'+logo(t.team,t.logo)+
     '<strong>'+escapeHtml(t.team)+'</strong>'+
     '<span class="bc-form-record">'+(known?'Bilans '+escapeHtml(t.wins)+'–'+escapeHtml(t.losses):'Brak danych')+'</span>'+
-    '<i>'+(known?escapeHtml(sample)+' mecz.':'—')+'</i>'+
+    recentResults(data,t.team)+
     favoriteStar(t.team)+'</div>';
   }).join("");
  }
@@ -400,6 +402,24 @@ function renderForm(data){
     :'☆ Sezon '+data.form_period+' · tabela niedostępna';
  }
  renderFormPicker(data);
+}
+function recentResults(data,team){
+ const games=Array.isArray(data?.calendar_games)?data.calendar_games:[];
+ const seen=new Set();
+ const results=[];
+ for(const game of games.slice().sort((a,b)=>Date.parse(b.start)-Date.parse(a.start))){
+  if(game.state!=="final"||!game.id||seen.has(game.id)||![game.away,game.home].includes(team)||
+    !Number.isFinite(Date.parse(game.start))||!Number.isInteger(game.away_score)||
+    !Number.isInteger(game.home_score)||game.away_score===game.home_score)continue;
+  seen.add(game.id);
+  const homeWon=game.home_score>game.away_score;
+  results.unshift(homeWon===(game.home===team)?"W":"P");
+  if(results.length===5)break;
+ }
+ if(!results.length)return '<i title="Brak potwierdzonych wyników w pobranym zakresie">—</i>';
+ return '<span class="bc-form-l5" title="'+results.length+'/5 · zakończone mecze w pobranym zakresie, od najstarszego" aria-label="Ostatnie wyniki: '+
+  results.map(result=>result==="W"?"wygrana":"przegrana").join(", ")+'">'+
+  results.map(result=>'<b class="'+(result==="W"?'bc-form-win':'bc-form-loss')+'" aria-hidden="true">'+result+'</b>').join("")+'</span>';
 }
 function toggleTeamFavorite(code){
  if(!formCatalog(homeData).some(team=>team.team===code))return;
@@ -523,7 +543,7 @@ function renderFreeLeaders(data){
     (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small>'+escapeHtml(freeLabels[market])+
     ' · '+escapeHtml(p.value)+' '+market+(p.tie_count>1?' · ex aequo':'')+'</small></span>'+
-    '<span class="bc-pick-tag">'+market+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
+    '<span class="bc-pick-tag">'+escapeHtml(p.value)+' '+market+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
     teamBadge(p.opponent)+'<br><i>'+escapeHtml(p.date)+' NBA/ET</i></span>'+
     '<span class="bc-mini-btn">Szczegóły ›</span></button>';
  }).join("");
@@ -567,15 +587,53 @@ function renderFreeLeaderDetails(reply){
  showFreeDetails(leader,p,(p.stale?"Dane z pamięci podręcznej — ESPN chwilowo niedostępne. ":"")+
   "Potwierdzony wynik jednego zakończonego meczu ESPN. Nie jest prognozą przyszłego występu.",true);
 }
-function renderSimulationPreview(data){
- const box=document.querySelector(".bc-lock-teams");
+function nextFeaturedGame(data){
+ const today=data?.calendar_today;
+ if(!today||data.error||data.stale)return null;
+ const now=Date.now();
+ for(let i=0;i<=8;i++){
+  const day=offsetDay(today,i), result=loadedGames(data,day);
+  const extra=data.calendar_extras?.[day];
+  if(result.error||(extra?extra.complete!==true:!data.calendar_loaded_days?.includes(day)))return null;
+  const games=result.games.filter(g=>g.state==="scheduled"&&
+   /^\d{6,15}$/.test(String(g.id||""))&&dayFromTimestamp(g.start)===day&&
+   Date.parse(g.start)>now&&/^[A-Z]{3}$/.test(g.away)&&/^[A-Z]{3}$/.test(g.home)&&
+   g.away!==g.home&&g.away!=="NBA"&&g.home!=="NBA");
+  if(games.length)return games.sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
+ }
+ return null;
+}
+function renderMatchOfDay(data){
+ const box=$("bc-feature-game");
  if(!box)return;
- const teams=box.querySelectorAll(":scope > span");
- if(teams.length<2)return;
- const games=Array.isArray(data&&data.games)?data.games:[];
- const g=games.find(x=>x.state==="scheduled") || games[0];
- teams[0].textContent=g?g.away:"—";
- teams[1].textContent=g?g.home:"—";
+ matchOfDay=nextFeaturedGame(data);
+ if(!matchOfDay){
+  setText("bc-feature-game",!data?"Sprawdzanie terminarza…":
+   data.error||data.stale?"Aktualny terminarz jest niedostępny.":"Brak potwierdzonego nadchodzącego meczu.");
+  return;
+ }
+ const game=matchOfDay;
+ const records=new Map(formCatalog(data).filter(team=>team.record_verified===true).map(team=>[team.team,team]));
+ const team=code=>{
+  const record=records.get(code);
+  const valid=Number.isInteger(record?.wins)&&Number.isInteger(record?.losses);
+  return '<div class="bc-feature-team"><strong>'+escapeHtml(code)+'</strong><small>'+
+   (valid?"Bilans "+record.wins+"–"+record.losses:"Bilans —")+'</small></div>';
+ };
+ box.innerHTML='<div class="bc-feature-matchup">'+team(game.away)+'<span>VS</span>'+team(game.home)+
+  '</div><time datetime="'+escapeHtml(game.start)+'">'+escapeHtml(displayDay(dayOfGame(game)))+
+  ' · '+escapeHtml(localTime(game.start,"Europe/Warsaw"))+' CET/CEST</time>';
+}
+function renderCentreAccess(){
+ if(!$("bc-premium-active"))return;
+ const entitled=api?.hasPremium?.()===true;
+ const centre=$("bestbets-centre");
+ centre.classList.toggle("bc-entitled",entitled);
+ centre.querySelectorAll("[data-centre-discover]").forEach(button=>{button.hidden=entitled});
+ $("bc-premium-active").hidden=!entitled;
+ $("bc-feature-action").hidden=!(entitled&&matchOfDay);
+ setText("bc-hero-subtitle",entitled?"Twoje centrum zaawansowanej analityki":"Odkryj pełny potencjał Hoopzaro");
+ setText("bc-feature-plan",entitled?"PREMIUM":"FREE");
 }
 function setText(id,v){const e=$(id);if(e)e.textContent=v}
 let lastHomeSignature=null;
@@ -604,15 +662,17 @@ function renderHome(data,details){
    signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
  }
  if(!data){
-  if(snapshotChanged){renderPlayers({players:[]});renderFreeLeaders(null)}
+  if(snapshotChanged){renderPlayers({players:[]});renderFreeLeaders(null);renderMatchOfDay(null)}
+  renderCentreAccess();
   setText("bc-data-meta","Ładowanie potwierdzonych danych NBA / ESPN…");
   return;
  }
  if(snapshotChanged){
   renderTicker(data);renderGames(data);renderInjuryWatch(data);
   renderForm(data);renderPlayers(data);renderFreeLeaders(data);
-  renderSimulationPreview(data);
+  renderMatchOfDay(data);
  }
+ renderCentreAccess();
  // Details are a separate, on-demand response: update the open modal even
  // when the scoreboard has not changed.
  renderFreeLeaderDetails(details);
@@ -753,6 +813,11 @@ function init(context){
   }
   if(button.matches("[data-centre-photo-credits]")){photoCredits();return;}
   if(button.matches("[data-centre-injury-report]")){openInjuryReport();return;}
+  if(button.matches("[data-centre-discover]")){api.openPremium?.();return;}
+  if(button.matches("[data-centre-projections]")){
+   if(api.hasPremium?.()&&matchOfDay)api.openProjections?.(matchOfDay);
+   return;
+  }
   if(button.matches("[data-centre-form-toggle]")){
    teamPickerOpen=!teamPickerOpen;
    renderFormPicker(homeData);

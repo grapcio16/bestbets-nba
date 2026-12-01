@@ -55,12 +55,7 @@ class MobileCentrumStaticTests(unittest.TestCase):
                 )
                 self.assertIsNotNone(sidebar)
                 self.assertIn(f'<use href="#hz-icon-{icon}"/>', sidebar.group(1))
-        bottom = HTML.split('<div class="bc-bottom">', 1)[1].split('</div>', 1)[0]
-        for route in ("home", "simulations", "games", "players", "teams"):
-            self.assertRegex(
-                bottom,
-                rf'data-centre-nav="{route}"[^>]*>.*?<use href="#hz-icon-{icons[route]}"/>',
-            )
+        self.assertNotIn('class="bc-bottom"', HTML)
         mobile = HTML.split('id="hz-mobile-nav"', 1)[1].split('</nav>', 1)[0]
         for route in ("home", "props", "games", "simulations"):
             self.assertRegex(
@@ -84,7 +79,7 @@ class MobileCentrumStaticTests(unittest.TestCase):
         self.assertLess(HTML.index('href="teams.css"'),
                         HTML.index('href="mobile.css"'))
         self.assertRegex(CSS, r"@media\s*\(max-width:767px\)")
-        self.assertIn("#bestbets-centre .bc-bottom{display:none!important}", CSS)
+        self.assertIn(".hz-mobile-nav", CSS)
 
     def test_team_icons_have_offline_fallbacks(self):
         self.assertIn('bc-team-monogram', CENTRE_JS)
