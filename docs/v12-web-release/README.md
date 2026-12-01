@@ -1,0 +1,12 @@
+# V12 WWW · przygotowanie #226
+
+Okno publikacji wygasło 1 grudnia 2026 o 06:00 CET. Wyjściowa wersja `main` to `4efcb64586948d5f5ff4ed1dea9a355c8020c2f3`. Gałąź jest robocza i wymaga osobnej zgody właściciela oraz niezależnego GO QA na dokładnym, zintegrowanym SHA przed kolejnym wydaniem.
+
+- #225 `41ff5d2` i #217 `c8c2894` nakładają się w rendererze, pliku wejściowym frontendu, warstwie symulacji i testach. Przy przeniesieniu zachować obie poprawki Utah, autoryzację, działające Ustawienia oraz dotychczasowe modele.
+- #220 `5198a53` i #225 konkurują o serwerowy limit Free. Najpierw uzgodnić z Core jedno obowiązujące źródło, bez migracji ani podwójnego naliczania. Strefa wyświetlania meczów jest niezależna od strefy resetu.
+- #223 `91072b6` czeka na poprawki i końcowy odbiór właściciela. Wersja robocza gałęzi omija widok Zawodników z tego PR.
+- #219 pozostaje osobnym stagingiem. Stripe Live, migracje i nowy hosting są poza zakresem przygotowywanego wydania.
+
+Moduł V12 i18n standaryzuje wybór PL/EN, IANA i 12/24 h. Pozostaje jeszcze podłączenie ustawień do sesji i konta, pełne tłumaczenia oraz testy wszystkich ekranów. Dotychczasowy interfejs nie ładuje modułu.
+
+Przed zatwierdzeniem wydania zapisać aktualny poprzedni SHA `main`, sprawdzić możliwość weryfikacji live i uzgodnić procedurę revertu wyłącznie własnych commitów, z zachowaniem cudzych zmian. Obecny stan nie wymaga rollbacku.

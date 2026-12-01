@@ -1,0 +1,39 @@
+const assert = require("node:assert/strict");
+const {test} = require("node:test");
+const {resolvePreferences, translate, formatTimestamp} = require("./bestbets_reference_frontend/v12-i18n.js");
+
+test("explicit supported language wins over browser preferences", () => {
+  const prefs = resolvePreferences({language: "en-GB"}, ["pl-PL"], "Europe/Warsaw");
+  assert.equal(prefs.language, "en");
+  assert.equal(translate("language", prefs), "Language");
+  assert.equal(resolvePreferences({}, ["es-MX", "pl-PL"], "UTC").language, "pl");
+  assert.equal(resolvePreferences({}, ["es", "de"], "UTC").language, "en");
+  assert.throws(() => translate("toString", prefs), RangeError);
+});
+
+test("manual zone and 12/24-hour choices override automatic settings", () => {
+  const prefs = resolvePreferences({language: "pl", timeZoneMode: "manual",
+    timeZone: "America/New_York", hourCycle: "h12"}, ["en"], "Asia/Tokyo");
+  assert.equal(prefs.timeZone, "America/New_York");
+  assert.equal(prefs.hourCycle, "h12");
+  assert.equal(resolvePreferences({timeZoneMode: "manual", timeZone: "+02:00"}, [], "Asia/Tokyo").timeZone, "UTC");
+  assert.equal(resolvePreferences({}, ["pl"], "Bad/Zone").timeZone, "UTC");
+});
+
+test("display converts DST and calendar days without changing source day keys", () => {
+  const instant = "2026-11-30T23:30:00Z";
+  const expected = {
+    "Europe/Warsaw": "01.12.2026, 00:30", "America/New_York": "30.11.2026, 18:30",
+    "America/Los_Angeles": "30.11.2026, 15:30", "Asia/Tokyo": "01.12.2026, 08:30",
+    "Australia/Sydney": "01.12.2026, 10:30", "UTC": "30.11.2026, 23:30",
+  };
+  for (const [zone, output] of Object.entries(expected)) {
+    const prefs = resolvePreferences({language: "pl"}, [], zone);
+    assert.equal(formatTimestamp(instant, prefs), output);
+    assert.equal(formatTimestamp("2026-11-30", prefs), "2026-11-30");
+    assert.equal(formatTimestamp("2026-11-30T23:30:00", prefs), "2026-11-30T23:30:00");
+  }
+  const warsaw = resolvePreferences({language: "pl"}, [], "Europe/Warsaw");
+  assert.match(formatTimestamp("2026-03-29T00:59:00Z", warsaw), /01:59$/);
+  assert.match(formatTimestamp("2026-03-29T01:00:00Z", warsaw), /03:00$/);
+});
