@@ -181,3 +181,38 @@ https://github.com/swar/nba_api/blob/master/docs/nba_api/stats/endpoints/commont
 Official reporting policy: https://www.nba.com/players/injury-report .
 Latest tests pending; actual source verification and prospective cohorts
 remain release blockers.
+
+## Składy i scenariusze #230
+
+- `build_rotation_plan` przyjmuje snapshot z `build_snapshot` oraz historię
+  z poprzednich zweryfikowanych meczów. `lineups` to opcjonalne dowody
+  `confirmed` lub `projected` z tą samą tożsamością meczu, dwoma zegarami,
+  `evidence_ref` i pięcioma zweryfikowanymi `nba_person_ids`. Brak piątki
+  oznacza `unknown`. Konflikt potwierdzonej piątki z dostępnością blokuje wynik.
+  Wykluczenie zawodnika z przewidywanej piątki sygnalizuje wolne miejsce.
+- Brak świeżego, złożonego raportu dowolnej drużyny blokuje wynik.
+  Raport z pominiętym zawodnikiem zostawia go w stanie nieustalonym.
+  Dalsza rotacja wymaga jawnego założenia i zweryfikowanej historii.
+  `compare_gtd` porównuje `plays` i `sits` przy tych samych danych wejściowych
+  i zwraca zmiany minut pozostałych graczy. Scenariusze mają osobne skróty
+  i nie dostają wag prawdopodobieństwa.
+- `player_intelligence_lineup_shadow_v01` używa wcześniejszego estymatora
+  stawek per minuta. `player_intelligence_lineup_empirical_shadow_v01`
+  rozszerza scenariusz wynikami empirycznymi przy jawnym `n` i dostatecznej
+  historii pełnych rotacji. Każdy draw ma 240 minut dla drużyny, a gracz OUT
+  ma zero minut i statystyk oraz pozostaje poza aktywnym payloadem. Osobny
+  plan minut jednej możliwej dogrywki ma 25 minut drużyny i maksymalnie 5 na
+  gracza. Proporcje z regulacji są założeniem, którego jeszcze nie oceniono na
+  historii OT. Budżet minut nie opisuje zmian piątki podczas meczu.
+- Do porównania w MAP-01 zachowaj `asof` i `evidence_sha256` jako cutoff i
+  skrót wspólnego manifestu wejścia. `snapshot_sha256` identyfikuje sam roster
+  i raporty. `scenario_sha256` dodatkowo wiąże założenia i wersję obliczeń.
+  Wszystkie skróty sprawdzają zgodność danych, a wiarygodność źródła musi
+  potwierdzać dowód przechwycenia. Obecne archiwum SQLite przechowuje pierwszy
+  wariant danego modelu i drużyny dla meczu. Przed zapisem wielu cutoffów lub
+  wyników GTD trzeba uzgodnić osobny klucz z QA.
+- Zastępstwa według roli, usage, korekty tempa i rozkładu wyniku oraz
+  adaptery modeli V7, V8 i kwart to następne etapy. Ten pakiet daje interfejs
+  badawczy dla Player Intelligence oraz testy syntetyczne z pełną rotacją.
+  Ocena skuteczności wymaga faktycznych snapshotów archiwizowanych przed
+  tipoff i wspólnej rozliczonej próby.
