@@ -12,6 +12,11 @@ from player_intelligence.nba_boxscore import TEAMS, _game_id, _player_id, utc
 from player_intelligence.rotation import MAX_ROSTER_AGE, MAX_STATUS_AGE, LEAD, STATUSES
 
 
+def snapshot_digest(record):
+    """Canonical fingerprint shared by the snapshot and its consumers."""
+    return sha256(json.dumps(record, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def _fixture(fixture, asof):
     if fixture.get("provider") != "nba" or fixture.get("verified") is not True:
         raise ValueError("verified NBA fixture required")
@@ -143,5 +148,5 @@ def build_snapshot(*, fixture, asof, rosters, reports):
     result={"game":game,"asof":cutoff.isoformat(),"rosters":normalized,
             "availability":sorted(availability,key=lambda r:(r["team"],r["player_id"])),
             "diagnostics":diagnostics}
-    result["snapshot_sha256"]=sha256(json.dumps(result,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    result["snapshot_sha256"] = snapshot_digest(result)
     return result

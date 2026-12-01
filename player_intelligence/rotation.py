@@ -7,6 +7,8 @@ injury records are never treated as confirmed available.
 from __future__ import annotations
 
 from collections import defaultdict
+from hashlib import sha256
+import json
 from math import isfinite
 import numpy as np
 import pandas as pd
@@ -17,10 +19,12 @@ MIN_HISTORY = 3
 MAX_HISTORY = 15
 MAX_PLAYER_MINUTES = 48.0
 TEAM_MINUTES = 240.0
+OVERTIME_MINUTES = 5
 MAX_ROSTER_AGE = pd.Timedelta(hours=24)
 MAX_STATUS_AGE = pd.Timedelta(hours=6)
 LEAD = pd.Timedelta(minutes=15)
-STATUSES = {"available", "out", "questionable", "doubtful", "probable", "unknown"}
+GTD_STATUSES = frozenset({"questionable", "doubtful", "probable", "gtd"})
+STATUSES = {"available", "out", "unknown"} | GTD_STATUSES
 
 
 def _time(value):
@@ -67,7 +71,7 @@ def _allocate_minutes(weights, target=TEAM_MINUTES):
     return allocation
 
 
-def _history(logs, team, roster_ids, asof, game_id):
+def _history(logs, team, roster_ids, asof, game_id, *, evidence=None):
     by_player = defaultdict(list)
     seen = set()
     for row in logs:
@@ -95,6 +99,8 @@ def _history(logs, team, roster_ids, asof, game_id):
         if stats[3] * 3 > stats[0]:
             raise ValueError("three-point makes exceed total points")
         by_player[key[0]].append((tip, mins, stats))
+        if evidence is not None:
+            evidence.append((*key, tip.isoformat(), observed.isoformat(), mins, *stats.tolist()))
     return by_player
 
 
@@ -115,7 +121,7 @@ def _profile(rows):
 
 
 def project_rotation(*, game, team, asof, roster, logs, availability,
-                     assume_active_ids=(), assume_out_ids=()):
+                     assume_active_ids=(), assume_out_ids=(), include_evidence=False):
     """Conditional regulation projection, not an injury probability model.
 
     roster: {team, observed_at, complete_verified, players:[{player_id}]}.
@@ -177,7 +183,8 @@ def project_rotation(*, game, team, asof, roster, logs, availability,
     if unresolved:
         return {"status": "unresolved_availability", "model_id": VERSION,
                 "unresolved_player_ids": unresolved}
-    evidence = _history(logs, team, set(ids), cutoff, gid)
+    history_manifest = [] if include_evidence else None
+    evidence = _history(logs, team, set(ids), cutoff, gid, evidence=history_manifest)
     profiles, missing = {}, []
     for pid in ids:
         if resolved[pid][1]:
@@ -207,8 +214,12 @@ def project_rotation(*, game, team, asof, roster, logs, availability,
         result.update({m: float(value) for m, value in zip(MARKETS, values)})
         result["PRA"] = result["PTS"] + result["REB"] + result["AST"]
         players.append(result)
-    return {"status": "shadow_conditional", "model_id": VERSION,
+    result = {"status": "shadow_conditional", "model_id": VERSION,
             "game_id": gid, "team": team, "asof": cutoff.isoformat(),
             "team_minutes": float(allocation.sum()), "players": players,
             "assumptions_used": any(p["availability"].startswith("assumed_") for p in players),
             "limitations": "Conditional active rates; no calibrated injury probabilities, team impact, OT or matchup adjustment."}
+    if history_manifest is not None:
+        encoded = json.dumps(sorted(history_manifest), separators=(",", ":")).encode()
+        result["history_sha256"] = sha256(encoded).hexdigest()
+    return result

@@ -10,8 +10,9 @@ import pandas as pd
 
 from player_intelligence.rotation import (
     project_rotation, _allocate_minutes, _time, _number, MARKETS,
-    MAX_PLAYER_MINUTES, TEAM_MINUTES,
+    MAX_PLAYER_MINUTES, TEAM_MINUTES, OVERTIME_MINUTES,
 )
+from player_intelligence.pregame_snapshot import snapshot_digest
 
 MODEL = "player_intelligence_empirical_shadow_v02"
 MIN_MATCHED = 3
@@ -53,7 +54,8 @@ def complete_history(logs, *, team, asof, exclude_game_id):
                 continue
         except (KeyError,TypeError,ValueError):
             continue
-        result.append({"game_id":gid,"tip":_time(rows[0]["start_utc"]),"players":parsed})
+        result.append({"game_id": gid, "tip": _time(rows[0]["start_utc"]), "players": parsed,
+                       "observed_at": max(_time(row["observed_at"]) for row in rows)})
     return sorted(result,key=lambda g:(g["tip"],g["game_id"]))[-MAX_GAMES:]
 
 
@@ -65,7 +67,8 @@ def _scenario_games(history, active, inactive):
 
 
 def simulate_players(*, game, team, asof, roster, logs, availability,
-                     assume_active_ids=(), assume_out_ids=(), n=MAX_DRAWS):
+                     assume_active_ids=(), assume_out_ids=(), n=MAX_DRAWS,
+                     include_overtime_evidence=False):
     """Conditional empirical draws. Joint minute budget; no V8 score coupling."""
     if type(n) is not int or not 100<=n<=MAX_DRAWS:
         raise ValueError("research draws must be 100–5000")
@@ -124,22 +127,41 @@ def simulate_players(*, game, team, asof, roster, logs, availability,
         draws[:,j,0]=rounded[:,0]+3*rounded[:,3]
         draws[:,j,1:4]=rounded[:,1:4]
         draws[:,j,4]=draws[:,j,0]+draws[:,j,1]+draws[:,j,2]
-    if not np.allclose(minutes.sum(axis=1),TEAM_MINUTES,atol=1e-7) or (minutes>48+1e-7).any():
+    if not np.allclose(minutes.sum(axis=1),TEAM_MINUTES,atol=1e-7,rtol=0) or (minutes>48+1e-7).any():
         raise AssertionError("rotation budget violated")
+    excluded = [idx for idx, player in enumerate(ids) if player not in rates]
+    if minutes[:, excluded].any() or draws[:, excluded].any():
+        raise AssertionError("unavailable player assigned minutes or stats")
+    overtime = None
+    if include_overtime_evidence:
+        overtime = minutes * (OVERTIME_MINUTES / MAX_PLAYER_MINUTES)
+        target = TEAM_MINUTES * OVERTIME_MINUTES / MAX_PLAYER_MINUTES
+        if not np.allclose(overtime.sum(axis=1), target, atol=1e-7, rtol=0) or (overtime>OVERTIME_MINUTES+1e-7).any():
+            raise AssertionError("overtime rotation budget violated")
     players=[]
     for j,pid in enumerate(ids):
         row={"player_id":pid,"availability":baseline["players"][j]["availability"]}
-        for market,x in zip(("minutes",*MARKETS,"PRA"),(minutes[:,j],*draws[:,j,:].T)):
+        markets = dict(zip(("minutes", *MARKETS, "PRA"), (minutes[:,j], *draws[:,j,:].T)))
+        if overtime is not None:
+            markets["overtime_minutes_per_period"] = overtime[:,j]
+        for market,x in markets.items():
             row[market]={"mean":float(x.mean()),"p10":float(np.quantile(x,.1)),
                          "p50":float(np.quantile(x,.5)),"p90":float(np.quantile(x,.9))}
         players.append(row)
-    return {"status":"shadow_conditional","model_id":MODEL,"game_id":game["game_id"],
+    result = {"status":"shadow_conditional","model_id":MODEL,"game_id":game["game_id"],
             "team":team,"asof":_time(asof).isoformat(),"n":n,"players":players,
             "assumptions_used":baseline["assumptions_used"],
             "comparable_games":len(comparable),"same_absence_games":len(matched),
             "rotation_pool_games":len(empirical),"same_absence_used":use_matched,
             "empirical_weight":shrink,"team_minutes":float(minutes.sum(axis=1).mean()),
             "limitations":"Conditional, not calibrated play probabilities; historical DNP is not injury causality; no joint team-score or pace adjustment."}
+    if overtime is not None:
+        result["complete_history_sha256"] = snapshot_digest([
+            {"game_id": g["game_id"], "tip": g["tip"].isoformat(), "observed_at": g["observed_at"].isoformat(),
+             "players": {pid: [mins, *stats.tolist()] for pid, (mins, stats) in g["players"].items()}}
+            for g in history
+        ])
+    return result
 
 
 def absence_impact(*, logs, team, player_id, asof, exclude_game_id):
