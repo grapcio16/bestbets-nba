@@ -324,7 +324,7 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 def _research(query: str) -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
-    from mvp_app import get_logs
+    from mvp_app import _zone, get_logs
     from mvp_prop_ui import _match_proposals, _run_research
     from prop_search import parse_prop_batch
     from props_matchup import player_h2h
@@ -359,10 +359,11 @@ def _research(query: str) -> dict:
     def get_props_schedule(nonce):
         return schedule(refresh=nonce > 0, preserve_conflicts=True)
 
-    today = pd.Timestamp.now(tz="Europe/Warsaw").date()
+    zone = _zone()
+    today = pd.Timestamp.now(tz=zone).date()
     show_matchup_context = premium_entitled()
     table, histories, fixtures, notices = _run_research(
-        proposals, SEASON, 0, today, "Europe/Warsaw",
+        proposals, SEASON, 0, today, zone,
         get_props_schedule, get_normalized_logs, nearest_props=True,
         include_matchup_context=show_matchup_context,
     )
@@ -425,7 +426,7 @@ def _research(query: str) -> dict:
     if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
         time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
         if not pd.isna(time) and opponent:
-            start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
+            start_label = time.tz_convert(zone).strftime("%d.%m %H:%M")
             upcoming = {"game_id": event["game_id"], "provider": event["provider"],
                         "simulation_game_id": event["game_id"] if event["provider"] == "ESPN" else None,
                         "start_utc": time.isoformat(), "opponent": opponent, "venue": event["venue"]}

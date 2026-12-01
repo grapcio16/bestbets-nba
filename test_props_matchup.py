@@ -178,6 +178,31 @@ class H2HTests(unittest.TestCase):
 
 
 class SearchIntegrationTests(unittest.TestCase):
+    def test_card_preserves_exact_utc_and_displays_preferred_local_zone(self):
+        from zoneinfo import ZoneInfo
+        from bestbets_custom_screen import _research
+
+        roster = pd.DataFrame([{"PLAYER_NAME": "A Player", "PLAYER_ID": "20", "TEAM_ABBREVIATION": "BOS"}])
+        logs = pd.DataFrame([{"PLAYER_NAME": "A Player", "PLAYER_ID": "20", "GAME_ID": "12",
+                             "GAME_DATE": "2026-11-05T02:00Z", "MATCHUP": "BOS @ UTA", "OPPONENT": "UTA",
+                             "PTS": 10, "REB": 3, "AST": 2, "FG3M": 0, "MIN": 21}])
+        table = pd.DataFrame([{"Zawodnik": "A Player", "Drużyna": "BOS", "_espn_id": "20",
+                              "Występy sezon": 1, "Rynek": "PTS", "Linia": 10, "Wybór": "OVER"}])
+        event = {"game_id": "11", "provider": "ESPN", "opponent": "UTA", "venue": "home",
+                 "start_utc": "2026-11-08T02:15:00Z", "asof_utc": CLOCK.isoformat(),
+                 "defense_context": {"markets": {"PTS": {"season": 109}}}}
+        with patch("screenshot_ui._safe_catalog", return_value=(roster, {})), \
+                patch("mvp_prop_ui._run_research", return_value=(table, {"aplayer": logs}, {"BOS": event}, [])), \
+                patch("mvp_app._zone", return_value=ZoneInfo("America/Los_Angeles")), \
+                patch("team_logos.logo_data_uri", return_value=""), \
+                patch("bestbets_custom_screen.premium_entitled", return_value=False):
+            result = _research("A Player over 10 points")
+        self.assertEqual(result["next_game"], "07.11 18:15")
+        self.assertEqual(result["next_fixture"]["start_utc"], "2026-11-08T02:15:00+00:00")
+        self.assertEqual(result["next_fixture"]["simulation_game_id"], "11")
+        self.assertEqual(result["matchup_context"], {})
+        self.assertIsNone(result["defense"])
+
     def test_tomorrow_for_props_requires_verified_roster_and_entitlement_for_data(self):
         from mvp_prop_ui import _run_research
 
