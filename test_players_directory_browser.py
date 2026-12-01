@@ -112,6 +112,10 @@ def nav_players(frame):
         frame.locator('aside [data-page="players"]').click()
 
 
+def open_mobile_spotlight(frame):
+    frame.get_by_role("button", name=f"Pokaż profil zawodnika: {ATHLETE}").tap()
+
+
 def send(frame, event_type, **values):
     frame.evaluate("""value => parent.postMessage({
        isStreamlitMessage:true, type:"streamlit:setComponentValue", dataType:"json", value
@@ -247,7 +251,18 @@ def check_player_view(browser, url, viewport, output, role="premium"):
         directory = frame.locator("#hzp-players-pane")
         expect(directory).to_be_visible(timeout=20000)
         expect(frame.locator(".hzp-player-row")).to_have_count(7)
-        player = frame.get_by_role("button", name=f"Pokaż profil zawodnika: {ATHLETE}")
+        player = frame.get_by_role("button", name=f"Pokaż profil zawodnika: {ATHLETE}", include_hidden=True)
+        if mobile:
+            expect(frame.locator(".hzp-spotlight")).to_be_hidden()
+            expect(player.locator(".hzp-stat-primary")).to_have_text("25,5")
+            page.screenshot(path=output / f"{size}-{role}-directory.png")
+            columns = player.evaluate("""row => [...row.children]
+                .filter(cell => cell.getClientRects().length)
+                .map(cell => {
+                    const r = cell.getBoundingClientRect();
+                    return r.x + r.width / 2;
+                })""")
+            assert len(columns) == 6 and all(a < b for a, b in zip(columns, columns[1:])), columns
         tap_or_click(player, mobile)
         expect(frame.locator(".hzp-spotlight-identity h2")).to_have_text(ATHLETE)
         expect(frame.locator('#hzp-spotlight-body [data-hzp-market="MIN"] strong')).to_have_text("31,5")
@@ -264,17 +279,14 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             expect(nav).to_be_visible()
             labels = nav.locator("small").all_text_contents()
             assert labels == ["Centrum", "Props", "Mecze", "Symulacje", "Więcej"]
-            columns = player.evaluate("""row => [...row.children]
-                .filter(cell => cell.getClientRects().length)
-                .map(cell => {
-                    const r = cell.getBoundingClientRect();
-                    return r.x + r.width / 2;
-                })""")
-            assert len(columns) == 6 and all(a < b for a, b in zip(columns, columns[1:])), columns
+            expect(frame.locator(".hzp-table-card")).to_be_hidden()
+            expect(frame.locator("#hzp-back")).to_be_focused()
+            assert frame.evaluate("scrollY") == 0
+            page.screenshot(path=output / f"{size}-{role}-spotlight.png")
             cta = frame.locator("#hzp-cta")
             cta.scroll_into_view_if_needed()
-            assert frame.evaluate("window.scrollY") > 0
-            assert cta.bounding_box()["y"] < nav.bounding_box()["y"]
+            cta_box = cta.bounding_box()
+            assert cta_box["y"] + cta_box["height"] <= nav.bounding_box()["y"] + 2
             frame.evaluate("scrollTo(0,0)")
             assert frame.evaluate("scrollY") == 0
         else:
@@ -284,10 +296,7 @@ def check_player_view(browser, url, viewport, output, role="premium"):
             assert right["x"] > left["x"] + left["width"], (left, right)
             cta = frame.locator("#hzp-cta").bounding_box()
             assert cta and cta["y"] + cta["height"] <= height, cta
-        page.screenshot(path=output / f"{size}-{role}-directory.png")
-        if mobile:
-            frame.locator(".hzp-spotlight-heading").evaluate("node => node.scrollIntoView({block:'start'})")
-            page.screenshot(path=output / f"{size}-{role}-spotlight.png")
+            page.screenshot(path=output / f"{size}-{role}-directory.png")
 
         dialog = frame.locator("#hzp-props-dialog")
         cancel = dialog.get_by_role("button", name="Anuluj")
@@ -382,6 +391,7 @@ def check_all_market_redirects(browser, url):
         dialog = frame.locator("#hzp-props-dialog")
         for index, market in enumerate(MARKETS):
             nav_players(frame)
+            open_mobile_spotlight(frame)
             frame.locator(f'[data-hzp-market="{market}"]').tap()
             dialog.get_by_role("button", name="Przejdź do Player Props").tap()
             expect(frame.locator("#query")).to_have_value(ATHLETE)
@@ -411,6 +421,7 @@ def check_edit_after_redirect(browser, url):
     context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
     try:
         nav_players(frame)
+        open_mobile_spotlight(frame)
         frame.locator('[data-hzp-market="FG3A"]').tap()
         frame.locator("#hzp-props-dialog").get_by_role("button", name="Przejdź do Player Props").tap()
         search = frame.locator("#query")
@@ -436,6 +447,7 @@ def check_rotation(browser, url, output):
     context, page, frame, errors = open_app(browser, url, (390, 844), "premium")
     try:
         nav_players(frame)
+        open_mobile_spotlight(frame)
         tile = frame.locator('[data-hzp-market="MIN"]')
         expect(tile.locator("strong")).to_have_text("31,5")
         tile.tap()
@@ -460,6 +472,71 @@ def check_rotation(browser, url, output):
         expect(tile).to_be_focused()
         expect(frame.locator("#hzp-players-pane")).to_be_visible()
         assert page.evaluate("!window.fixtureRequests.some(event => event?.type === 'search')")
+        assert not errors, errors
+    finally:
+        context.close()
+
+
+def check_mobile_spotlight_navigation(browser, url):
+    context, page, frame, errors = open_app(browser, url, (844, 390), "premium")
+    try:
+        nav_players(frame)
+        search = frame.locator("#hzp-search")
+        results = frame.locator(".hzp-player-row")
+        table = frame.locator(".hzp-table-card")
+        profile = frame.locator("#hzp-spotlight-body")
+        back = frame.locator("#hzp-back")
+        expect(results).to_have_count(7)
+        frame.wait_for_function("window.fixturePayload?.premium_player_averages?.attempted_ids?.length === 7")
+        search.fill("a")
+        expect(results).to_have_count(5)
+        row = results.last
+        expect(row).to_have_attribute("data-player-key", "90000007")
+        frame.evaluate("scrollTo(0,document.documentElement.scrollHeight)")
+        row.scroll_into_view_if_needed()
+        before = frame.evaluate("scrollY")
+        assert before > 0
+        catalog_events = page.evaluate("window.fixtureRequests.filter(e => e?.type === 'premium_player_catalog').length")
+        row.tap()
+        expect(profile).to_have_attribute("data-player-key", "90000007")
+        expect(profile.get_by_role("heading", name="Jordan Hill")).to_be_visible()
+        expect(table).to_be_hidden()
+        back.tap()
+        expect(row).to_be_focused()
+        expect(search).to_have_value("a")
+        frame.wait_for_function("y => Math.abs(scrollY - y) <= 2", arg=before)
+
+        row.tap()
+        for width in (768, 769, 768):
+            page.set_viewport_size({"width": width, "height": 844})
+            if width <= 768:
+                expect(table).to_be_hidden()
+                expect(back).to_be_visible()
+            else:
+                expect(table).to_be_visible()
+                expect(back).to_be_hidden()
+            expect(profile).to_have_attribute("data-player-key", "90000007")
+        frame.locator('[data-hzp-market="MIN"]').tap()
+        dialog = frame.locator("#hzp-props-dialog")
+        expect(dialog).to_be_visible()
+        # Traverse the joint session history through the top-level page. The
+        # iframe entry does not produce a main-document navigation event.
+        page.evaluate("history.back()")
+        expect(dialog).to_be_hidden()
+        expect(table).to_be_visible()
+        expect(row).to_be_focused()
+        expect(search).to_have_value("a")
+        team = frame.locator("#hzp-team")
+        team.select_option("BOS")
+        expect(results).to_have_count(1)
+        results.first.tap()
+        expect(profile).to_have_attribute("data-player-key", PLAYER_ID)
+        expect(profile.get_by_role("heading", name=ATHLETE)).to_be_visible()
+        back.tap()
+        expect(team).to_have_value("BOS")
+        expect(search).to_have_value("a")
+        assert page.evaluate("window.fixtureRequests.filter(e => e?.type === 'premium_player_catalog').length") == catalog_events
+        assert page.evaluate("!window.fixtureRequests.some(e => e?.type === 'search')")
         assert not errors, errors
     finally:
         context.close()
@@ -559,6 +636,7 @@ def main():
         check_all_market_redirects(browser, url)
         check_edit_after_redirect(browser, url)
         check_rotation(browser, url, args.output)
+        check_mobile_spotlight_navigation(browser, url)
         check_missing_attempts(browser, url)
         check_role_change(browser, url)
         browser.close()

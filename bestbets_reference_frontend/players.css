@@ -51,9 +51,11 @@
 #hzp-refresh:hover{border-color:#22dcfc;color:#fff}
 .hzp-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;min-height:0}
 .hzp-table-card{display:flex;flex-direction:column;min-width:0;min-height:0;
-  background:linear-gradient(130deg,rgba(8,27,54,.96),rgba(12,18,47,.96));
-  border:1px solid rgba(54,134,223,.67);border-radius:17px;overflow:hidden;
-  box-shadow:inset 0 1px rgba(175,221,255,.09),0 0 26px rgba(0,163,245,.08)}
+  background:radial-gradient(ellipse at 0 12%,#133b58,transparent 53%) padding-box,
+    linear-gradient(144deg,#0b1d37,#100e2b) padding-box,
+    linear-gradient(135deg,#3bbbd8,#4555a7 56%,#7953b5) border-box;
+  border:1px solid transparent;border-radius:17px;overflow:hidden;
+  box-shadow:inset 0 1px rgba(175,221,255,.11),0 5px 20px rgba(0,7,26,.42)}
 .hzp-table-top{display:flex;align-items:center;gap:10px;flex:0 0 39px;padding:0 16px;
   border-bottom:1px solid rgba(80,122,198,.38);
   background:radial-gradient(ellipse at top right,#6240ac55,transparent 58%),linear-gradient(95deg,#2a245b7d,#0a274b66)}
@@ -137,11 +139,12 @@
 .hzp-footnote{display:flex;justify-content:space-between;gap:10px;min-height:14px;
   color:#8ea8c6;font-size:10px}
 .hzp-bottom-card{display:flex;align-items:center;gap:18px;flex:0 0 64px;min-height:64px;padding:9px 17px;
-  border-radius:17px;border:1px solid rgba(167,87,255,.83);
-  background:radial-gradient(ellipse at 87% 15%,rgba(121,34,188,.27),transparent 55%),
-             linear-gradient(90deg,#18183d 28%,#0c2448a3 67%,#201747),
-             url("arena_hero.svg") center 66% / cover no-repeat;
-  box-shadow:0 0 17px rgba(119,36,216,.13)}
+  border-radius:17px;border:1px solid transparent;
+  background:radial-gradient(ellipse at 75% 100%,#13b8e542,transparent 52%) padding-box,
+    linear-gradient(90deg,#231742 28%,#0c24488a 67%,#201747) padding-box,
+    url("arena_hero.svg") center 66% / cover no-repeat padding-box,
+    linear-gradient(108deg,#9e65ed,#377ca7 62%,#a667e8) border-box;
+  box-shadow:inset 0 1px #c09cff2b,0 3px 18px #6322ae43}
 .hzp-bottom-icon{display:grid;place-items:center;flex:0 0 44px;height:44px;width:44px;
   border:1px solid #c79bff;border-radius:12px;color:#e5bcff;font-size:28px;background:#251751}
 .hzp-bottom-card>div:nth-child(2){flex:1;min-width:0}
@@ -153,13 +156,15 @@
 #hzp-cta:hover{filter:brightness(1.1)}
 #hzp-cta span{padding-left:9px;font-size:18px}
 
-/* Player Spotlight: a selected historical profile always occupies this panel. */
+/* Player Spotlight shares the desktop grid and opens from the mobile list. */
+#hzp-back{display:none}
 .hzp-spotlight{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;
-  overflow:hidden;border-radius:17px;border:1px solid rgba(164,79,247,.78);
-  background:radial-gradient(ellipse at 96% 9%,rgba(137,48,219,.42),transparent 40%),
-    radial-gradient(ellipse at 12% 62%,rgba(15,83,152,.32),transparent 60%),
-    linear-gradient(145deg,#0d2544 0%,#10173c 64%,#211341 100%);
-  box-shadow:inset 0 1px rgba(220,195,255,.11),0 0 20px rgba(111,44,205,.13)}
+  overflow:hidden;border-radius:17px;border:1px solid transparent;
+  background:radial-gradient(ellipse at 96% 9%,#892fdb6b,transparent 46%) padding-box,
+    radial-gradient(ellipse at 9% 59%,#11639643,transparent 65%) padding-box,
+    linear-gradient(145deg,#0d2544,#10173c 64%,#211341) padding-box,
+    linear-gradient(148deg,#b47ae9,#4f75c8 53%,#a45ce9) border-box;
+  box-shadow:inset 0 1px #dcc3ff32,0 5px 28px #6f2ccd38}
 .hzp-spotlight::before{content:"";position:absolute;z-index:0;pointer-events:none;
   width:275px;height:175px;right:-72px;top:-100px;border-radius:50%;transform:rotate(-23deg);
   border:1px solid rgba(48,219,255,.48);box-shadow:0 0 31px rgba(117,45,222,.2)}
@@ -173,7 +178,7 @@
 .hzp-spotlight-body{display:flex;flex-direction:column;flex:1;min-height:0}
 .hzp-spotlight-hero{display:flex;align-items:center;gap:18px;min-height:115px;padding:10px 21px;
   border-bottom:1px solid rgba(80,139,221,.35);
-  background:linear-gradient(90deg,#091b36 8%,rgba(11,22,49,.84) 68%,rgba(16,22,55,.4)),
+  background:linear-gradient(90deg,#091b36 12%,#0b1631ed 48%,#1016372e),
     url("arena_hero.svg") center right / auto 120% no-repeat}
 .hzp-spotlight-avatar{flex:0 0 91px;width:91px;height:91px;border-width:2px;
   box-shadow:0 0 0 4px rgba(1,26,57,.4),0 0 20px rgba(var(--hz-identity-accent),.38),
@@ -190,12 +195,15 @@
   border:1px solid rgba(95,147,219,.5);border-radius:10px;
   color:inherit;background:linear-gradient(145deg,#122a4e,#111a3a)
 }
+.hzp-spotlight-points{border-color:#548bba;
+  background:radial-gradient(ellipse at 12% 0,#24628a,transparent 65%),linear-gradient(145deg,#132e54,#111937);
+  box-shadow:inset 0 1px #91d8ff3d,inset 0 -12px 24px #0a0d2c8c}
 .hzp-spotlight-points:hover,.hzp-spotlight-metric:hover{border-color:#4eeefd}
 .hzp-spotlight-points:focus-visible,.hzp-spotlight-metric:focus-visible{outline-offset:-3px}
 .hzp-spotlight-points,.hzp-spotlight-metric{-webkit-tap-highlight-color:transparent}
 .hzp-spotlight-points:active,.hzp-spotlight-metric:active{border-color:#4eeefd;box-shadow:inset 0 0 10px #28c6df4d}
 .hzp-spotlight-points>strong{font-size:56px;font-weight:950;letter-spacing:-2.7px;line-height:1.05;color:#fff;
-  text-shadow:0 3px 18px rgba(146,194,255,.16)}
+  text-shadow:0 3px 18px #75deff49}
 .hzp-spotlight-points>span{color:#e0edff;font-weight:900;font-size:11px;letter-spacing:2px;margin-top:5px}
 .hzp-spotlight-secondary{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(52px,1fr));
@@ -231,9 +239,12 @@
   box-sizing:border-box;inset:0;margin:auto;
   width:min(466px,calc(100vw - 28px));max-height:calc(100dvh - 28px);
   overflow:auto;padding:clamp(16px,3.4vw,28px) clamp(14px,3vw,20px) 23px;
-  color:#f4f8ff;border:1px solid #937ce5;border-radius:24px;text-align:center;
-  background:radial-gradient(ellipse at 100% 100%,#06334b 0%,transparent 52%),linear-gradient(150deg,#101a45,#1d1548 53%,#101a36);
-  box-shadow:inset 1px 1px 19px #a368f45c,inset -2px -2px 16px #29c7fa52,0 0 34px #513d8766,0 16px 48px #010713aa;
+  color:#f4f8ff;border:1px solid transparent;border-radius:24px;text-align:center;
+  background:radial-gradient(ellipse at 10% 0,#3f2571,transparent 54%) padding-box,
+    radial-gradient(ellipse at 100% 100%,#09526b,transparent 57%) padding-box,
+    linear-gradient(150deg,#101a45,#1d1548 53%,#101a36) padding-box,
+    linear-gradient(136deg,#b976ed,#546eae 51%,#49d8e7) border-box;
+  box-shadow:inset 0 1px #d8b2ff36,0 0 32px #513d8766,0 16px 48px #010713aa;
 }
 .hzp-props-dialog::backdrop{background:#02071356;backdrop-filter:blur(1.5px)}
 .hzp-props-dialog h2{max-width:300px;margin:12px auto 10px;font-size:clamp(22px,5vw,30px);line-height:1.12}
@@ -280,9 +291,19 @@ html:has(.hz-player-tools-mobile),body:has(.hz-player-tools-mobile){
 .hz-player-tools-mobile :is(.hzp-head,.hzp-toolbar,.hzp-bottom-card,.hzp-footnote){height:auto;flex-basis:auto;flex-wrap:wrap}
 .hz-player-tools-mobile .hzp-head h1{font-size:clamp(27px,7vw,38px)}
 .hz-player-tools-mobile .hzp-search-wrap{flex:1 0 100%;min-height:44px}
-.hz-player-tools-mobile .hzp-filter{flex:1 1 100px;min-height:44px}
+.hz-player-tools-mobile .hzp-filter{flex:1 1 100px;min-height:44px;padding-inline:10px}
+.hz-player-tools-mobile .hzp-filter::after{right:10px}
 .hz-player-tools-mobile #hzp-refresh{min-width:44px;min-height:44px}
 .hz-player-tools-mobile .hzp-main{grid-template-columns:minmax(0,1fr)}
+.hz-player-tools-mobile #hzp-players-pane:not([data-hzp-detail]) .hzp-spotlight,
+.hz-player-tools-mobile #hzp-players-pane[data-hzp-detail] :is(.hzp-head,.hzp-toolbar,.hzp-table-card,.hzp-footnote){display:none}
+.hz-player-tools-mobile #hzp-back{display:flex;align-items:center;gap:8px;align-self:flex-start;
+  margin:8px 12px 0;padding:4px 12px;min-height:44px;border:1px solid #526fa4;border-radius:10px;
+  color:#e3f4ff;background:#111f40;font:inherit;font-size:13px;font-weight:750}
+#hzp-back span{font-size:23px;line-height:1}
+#hzp-back:focus-visible,.hzp-search-wrap:focus-within{outline:2px solid #78e9ff;outline-offset:2px}
+.hz-player-tools-mobile .hzp-search-wrap input{min-height:44px}
+.hz-player-tools-mobile .hzp-filter select{font-size:14px;padding-right:14px}
 .hz-player-tools-mobile .hzp-table-rows{overflow:visible}
 .hz-player-tools-mobile #hzp-players-pane :is(.hzp-table-header,.hzp-player-row){
   grid-template-columns:minmax(96px,2.6fr) repeat(5,minmax(0,1fr));

@@ -7,6 +7,7 @@ const REQUEST_TIMEOUT_MS=60000;
 const REQUEST_ATTEMPTS=2;
 let callbacks={},catalog=null,averages=null,role="guest",page=0,query="",team="",position="";
 let selectedKey="",propsSelection=null,historyRequest=null,catalogRequest=null,catalogAttempts=0;
+let spotlight=null,spotlightSequence=0;
 const historyAttempts=new Map();
 const METRICS=[
   ["PTS","pts","PTS"], ["PRA","pra","PRA"], ["REB","reb","REB"], ["AST","ast","AST"],
@@ -26,7 +27,7 @@ function setOptions(players){
   const signature=values.join("|");
   if(select.dataset.signature===signature)return;
   select.dataset.signature=signature;
-  select.replaceChildren(new Option("Wszystkie drużyny",""));
+  select.replaceChildren(new Option("Wszystkie",""));
   values.forEach(value=>select.append(new Option(value,value)));
   select.value=values.includes(existing)?existing:"";
   team=select.value;
@@ -49,6 +50,39 @@ function filteredPlayers(){
   });
 }
 const keyFor=player=>String(player.id||"")||norm(player.name)+"@"+String(player.team||"");
+function showMobileSpotlight(key){
+  if(!$("app-shell").classList.contains("hz-player-tools-mobile")||spotlight)return;
+  const rowList=$("hzp-table-rows");
+  const entry=Date.now()+":"+(++spotlightSequence);
+  spotlight={key,entry,scrollY:global.scrollY,rowsTop:rowList.scrollTop};
+  try{
+    global.history.pushState({...global.history.state,hoopzaroSpotlight:entry},"");
+  }catch(error){
+    if(error.name!=="SecurityError")throw error;
+  }
+  $("hzp-players-pane").setAttribute("data-hzp-detail","");
+  global.scrollTo(0,0);
+  $("hzp-back").focus({preventScroll:true});
+}
+function hideMobileSpotlight(restoreList){
+  if(!spotlight)return;
+  const previous=spotlight;
+  spotlight=null;
+  closePropsDialog();
+  const pane=$("hzp-players-pane");
+  pane.removeAttribute("data-hzp-detail");
+  if(restoreList)global.requestAnimationFrame(()=>{
+    if(spotlight||pane.hidden||!entitled())return;
+    const rows=$("hzp-table-rows");
+    const row=Array.from(rows.children).find(button=>button.dataset.playerKey===previous.key);
+    (row||$("hzp-search")).focus({preventScroll:true});
+    rows.scrollTop=previous.rowsTop;
+    global.scrollTo(0,previous.scrollY);
+  });
+}
+function hasSpotlightEntry(){
+  return spotlight&&global.history.state?.hoopzaroSpotlight===spotlight.entry;
+}
 function historyTimedOut(id){
   return (historyAttempts.get(id)||0)>=REQUEST_ATTEMPTS&&!historyRequest?.ids.includes(id);
 }
@@ -132,6 +166,7 @@ function playerRow(player,active){
       button.setAttribute("aria-pressed",String(selected));
     });
     renderSpotlight(player,"");
+    showMobileSpotlight(selectedKey);
   });
   return row;
 }
@@ -162,6 +197,8 @@ function renderSpotlight(player,note){
   const active=document.activeElement;
   const focusedMarket=target.contains(active)?active.dataset.hzpMarket:null;
   target.replaceChildren();
+  if(player)target.dataset.playerKey=keyFor(player);
+  else delete target.dataset.playerKey;
   if(!player){
     target.append(make("div","hzp-empty",note));
     return;
@@ -197,7 +234,10 @@ function renderSpotlight(player,note){
   const foot=make("div","hzp-spotlight-note");
   foot.append(make("span","hzp-note-icon","ⓘ"));
   const sampleSource=info.data?.sample_source;
-  foot.append(make("span","",note||[
+  const historyStatus=info.waiting?"Pobieranie potwierdzonej historii zawodnika…":info.unavailable&&!info.data?
+    "Historia zawodnika jest chwilowo niedostępna. Wróć do listy i wybierz Odśwież.":
+    !info.gameCount?"Brak potwierdzonych występów zawodnika.":"";
+  foot.append(make("span","",note||historyStatus||[
     "Średnie z potwierdzonych występów", sampleSource,
     info.data?.partial?"dostępna próbka sezonu":""
   ].filter(Boolean).join(" · ")));
@@ -259,12 +299,13 @@ function render(nextCatalog,nextAverages,nextRole){
   if(catalogRequest&&catalog&&catalog.revision!==catalogRequest.revision)clearCatalogRequest();
   if(!catalog&&catalogAttempts<REQUEST_ATTEMPTS)requestCatalog(false);
   if(!catalogRequest)requestHistory(visible);
-  const chosen=visible.find(p=>keyFor(p)===selectedKey)||visible[0]||null;
-  selectedKey=chosen?keyFor(chosen):"";
+  const selected=visible.find(p=>keyFor(p)===selectedKey);
+  const chosen=selected||(spotlight?null:visible[0]);
+  if(!spotlight)selectedKey=chosen?keyFor(chosen):"";
   const catalogTimedOut=!catalogRequest&&catalogAttempts>=REQUEST_ATTEMPTS;
   const rosterStatus=catalogTimedOut?"Nie udało się pobrać składów NBA. Wybierz Odśwież.":"Pobieranie składów NBA / ESPN…";
   renderSpotlight(chosen,!catalog?rosterStatus:
-    catalog.error||(!chosen?"Brak zawodników dla wybranych filtrów.":""));
+    catalog.error||(!chosen?(spotlight?"Profil zawodnika jest niedostępny.":"Brak zawodników dla wybranych filtrów."):""));
   const rows=$("hzp-table-rows"),scroll=rows.scrollTop;
   const active=document.activeElement;
   const focusedPlayer=rows.contains(active)?active.dataset.playerKey:null;
@@ -290,22 +331,27 @@ function render(nextCatalog,nextAverages,nextRole){
     (catalog&&catalogTimedOut?" · odświeżanie składu nie powiodło się":"")+
     " · średnie z potwierdzonych występów · najedź na statystykę, aby sprawdzić próbkę";
 }
-function clear(){
+function closePropsDialog(){
   propsSelection=null;
   const dialog=$("hzp-props-dialog");
   if(dialog.open)dialog.close();
+}
+function dismiss(){
+  const hasEntry=hasSpotlightEntry();
+  if(!spotlight)closePropsDialog();
+  hideMobileSpotlight(false);
+  if(hasEntry)global.history.back();
+  resetRequests();
+}
+function clear(){
+  dismiss();
   catalog=null;averages=null;selectedKey="";page=0;query="";team="";position="";
   $("hzp-search").value="";$("hzp-position").value="";
   setOptions([]);
   $("hzp-table-rows").replaceChildren();
-  $("hzp-spotlight-body").replaceChildren();
-  resetRequests();
-}
-function dismiss(){
-  propsSelection=null;
-  const dialog=$("hzp-props-dialog");
-  if(dialog.open)dialog.close();
-  resetRequests();
+  const target=$("hzp-spotlight-body");
+  delete target.dataset.playerKey;
+  target.replaceChildren();
 }
 function init(api){
   callbacks=api||{};
@@ -321,6 +367,13 @@ function init(api){
     const target=selection.trigger.isConnected?selection.trigger:
       $("hzp-spotlight-body").querySelector('[data-hzp-market="'+selection.market+'"]');
     target?.focus({preventScroll:true});
+  });
+  $("hzp-back").addEventListener("click",()=>{
+    if(hasSpotlightEntry())global.history.back();
+    else hideMobileSpotlight(true);
+  });
+  global.addEventListener("popstate",()=>{
+    if(spotlight&&!hasSpotlightEntry())hideMobileSpotlight(true);
   });
   const resetListScroll=()=>{$("hzp-table-rows").scrollTop=0};
   $("hzp-search").addEventListener("input",e=>{query=e.target.value;page=0;resetListScroll();render(catalog,averages,role)});
