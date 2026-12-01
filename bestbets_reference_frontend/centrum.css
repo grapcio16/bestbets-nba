@@ -978,17 +978,24 @@
 #bestbets-centre.bc-v12-1 #bc-feature-action:hover{background:#352849}
 
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1{
+  --bc-summary-height:151px;
   height:603px;grid-template:
     "hero" 101px "." 12px
     "ticker" 81px "." 13px
     "main" 199px "." 13px
-    "summaries" 151px "." 18px
+    "summaries" var(--bc-summary-height) "." 18px
     "source" 15px / minmax(0,1fr)
+}
+#app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1.bc-entitled{
+  --bc-summary-height:168px;height:620px
 }
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-hero-title{flex:0 0 280px}
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1.bc-entitled .bc-hero-title{flex-basis:308px}
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1.bc-entitled .bc-hero-title p{font-size:15px}
-#app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-premium-top{order:1;flex-basis:161px;margin-left:20px}
+#app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-premium-top{order:1;flex-basis:188px;margin-left:20px}
+#app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-premium-active{
+  justify-content:center;min-width:174px;text-transform:uppercase
+}
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-ticker-card{min-height:0}
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-schedule .bc-game-list{max-height:154px}
 #app-shell:not(.hz-mobile-centre) #bestbets-centre.bc-v12-1 .bc-game{height:30px;flex:0 0 30px}
