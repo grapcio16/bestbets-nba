@@ -854,3 +854,161 @@
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-callout{flex-wrap:wrap;gap:5px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-callout b{border-right:0;padding-right:0}
 }
+
+/* Game Center V12.1 · confirmed box-score leaders */
+#schedule-pane.hzv4 .hzv-game-leaders h2{
+ margin:0 0 10px;color:#f3f8ff;font-size:16px;line-height:1.25
+}
+#schedule-pane.hzv4 .hzv-game-leader-teams{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px
+}
+#schedule-pane.hzv4 .hzv-leader-side{
+ --hzv-leader-rgb:32,233,244;
+ display:grid;align-content:start;min-width:0;padding:8px 9px;border-radius:11px;
+ border:1px solid rgba(var(--hzv-leader-rgb),.64);
+ background:radial-gradient(ellipse at 50% 0%,rgba(var(--hzv-leader-rgb),.16),transparent 70%),
+  linear-gradient(160deg,#0a1d37,#071126);
+ box-shadow:inset 0 0 13px rgba(var(--hzv-leader-rgb),.12),0 0 11px rgba(var(--hzv-leader-rgb),.1)
+}
+#schedule-pane.hzv4 .hzv-leader-home{--hzv-leader-rgb:223,131,255}
+#schedule-pane.hzv4 .hzv-leader-side h3{
+ margin:0 0 3px;padding:0 0 6px;text-align:center;
+ border-bottom:1px solid rgba(var(--hzv-leader-rgb),.55);
+ color:rgb(var(--hzv-leader-rgb));font-size:15px;font-weight:850
+}
+#schedule-pane.hzv4 .hzv-leader-market{padding:6px 0;border-bottom:1px solid #233d58}
+#schedule-pane.hzv4 .hzv-leader-market:last-child{border-bottom:0}
+#schedule-pane.hzv4 .hzv-leader-market h4{
+ margin:0 0 4px;color:#e8f6ff;font-size:10px;font-weight:760
+}
+#schedule-pane.hzv4 .hzv-leader-market h4 small{color:#bbd4e8;font-weight:550}
+#schedule-pane.hzv4 .hzv-leader-market ul{padding:0;margin:0;list-style:none}
+#schedule-pane.hzv4 .hzv-leader-market li{
+ display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:6px;
+ align-items:center;min-height:29px;color:#f4f8fc;font-size:10px
+}
+#schedule-pane.hzv4 .hzv-leader-initials{
+ display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+ border:1px solid rgba(var(--hzv-leader-rgb),.72);
+ background:#101d37;color:rgb(var(--hzv-leader-rgb));font-size:8px;font-weight:800
+}
+#schedule-pane.hzv4 .hzv-leader-name{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+#schedule-pane.hzv4 .hzv-leader-market strong{
+ color:rgb(var(--hzv-leader-rgb));font-size:18px;font-weight:900;font-variant-numeric:tabular-nums
+}
+#schedule-pane.hzv4 .hzv-leader-empty{color:#a4c4df;font-size:13px}
+#schedule-pane.hzv4 .hzv-game-leaders-source{margin:8px 0 0;color:#b7d0e4;font-size:10px}
+@media (max-width:530px){
+ #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-game-leader-teams{grid-template-columns:minmax(0,1fr)}
+ #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-leader-market h4,
+ #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-leader-market li{font-size:12px}
+}
+
+/* Game Center V12.1 grid, scoped to the verified live/final view. */
+#schedule-pane.hzv4 .hzv-game-content-v12{
+ display:flex;flex-direction:column;align-items:stretch;gap:10px
+}
+#schedule-pane.hzv4 .hzv-gc-top,
+#schedule-pane.hzv4 .hzv-gc-middle,
+#schedule-pane.hzv4 .hzv-gc-bottom{display:grid;gap:10px;min-width:0}
+#schedule-pane.hzv4 .hzv-gc-top{grid-template-columns:minmax(0,61fr) minmax(0,39fr)}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-game-summary{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:8px;
+ background:radial-gradient(ellipse at 50% 100%,rgba(33,47,141,.28),transparent 65%),
+  linear-gradient(100deg,rgba(6,15,35,.72),rgba(7,17,44,.38)),url("arena_hero.svg") center/cover,#091a33
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-game-summary:has(>.hzv-quarter-table){
+ grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:center
+}
+#schedule-pane.hzv4 .hzv-gc-score-area{min-width:0}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-game-meta{
+ grid-column:1/-1;margin:0;align-self:end;flex-wrap:wrap;gap:4px 12px
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-table{min-width:0;margin:0;padding:6px}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-row{
+ grid-template-columns:minmax(25px,1.2fr) repeat(var(--quarter-count,4),minmax(17px,1fr)) minmax(33px,1.3fr);gap:2px
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-row span,
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-row strong{white-space:nowrap}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-value.is-leading{
+ color:var(--hzv-accent);font-weight:850
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-quarter-total{min-width:31px;padding-inline:3px}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-game-summary:has(.hzv-quarter-row span:nth-child(8)){
+ grid-template-columns:minmax(0,1fr)
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-game-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-gc-team small{
+ white-space:normal;overflow-wrap:anywhere;text-align:center
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-xfactor-body{min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-gc-callout{margin:0;align-items:flex-start;flex-direction:column}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-gc-callout b{border:0;padding:0}
+#schedule-pane.hzv4 .hzv-gc-middle{
+ grid-template-columns:minmax(0,30fr) minmax(0,35fr) minmax(0,35fr);
+ grid-template-areas:"stats chart leaders";align-items:start
+}
+#schedule-pane.hzv4 .hzv-gc-stats{grid-area:stats}
+#schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-panel{
+ padding:0;margin:0;border:0;background:none;box-shadow:none
+}
+#schedule-pane.hzv4 .hzv-gc-chart{grid-area:chart}
+#schedule-pane.hzv4 .hzv-gc-middle .hzv-game-leaders{grid-area:leaders}
+#schedule-pane.hzv4 .hzv-game-chart-head{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 0 10px
+}
+#schedule-pane.hzv4 .hzv-game-chart-head h2,
+#schedule-pane.hzv4 .hzv-gc-bottom h2{margin:0;color:#f3f8ff;font-size:15px;line-height:1.2}
+#schedule-pane.hzv4 .hzv-game-chart-head .hzv-history-tabs{margin:0;gap:3px}
+#schedule-pane.hzv4 .hzv-game-chart-head button{padding:4px 7px;font-size:9px}
+#schedule-pane.hzv4 .hzv-game-chart-head button:focus-visible{outline:2px solid #94faff;outline-offset:2px}
+#schedule-pane.hzv4 .hzv-gc-bottom{grid-template-columns:minmax(0,46fr) minmax(0,54fr);align-items:start}
+#schedule-pane.hzv4 .hzv-gc-bottom h2{margin-bottom:8px}
+#schedule-pane.hzv4 .hzv-h2h-sample{
+ display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;
+ padding:8px 10px;margin:0 0 8px;border:1px solid #25668b;border-radius:8px;background:#0e2547
+}
+#schedule-pane.hzv4 .hzv-h2h-sample strong{color:#e2f9ff;font-size:20px;font-variant-numeric:tabular-nums}
+#schedule-pane.hzv4 .hzv-h2h-sample small,
+#schedule-pane.hzv4 .hzv-recent-teams h3 small{color:#a3c4df;font-size:9px}
+#schedule-pane.hzv4 .hzv-gc-bottom .hzv-history-list{max-height:none;overflow:visible}
+#schedule-pane.hzv4 .hzv-recent-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-row{
+ grid-template-columns:minmax(0,1fr) minmax(82px,1fr) auto 17px;gap:4px;padding:5px
+}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-date{font-size:8px}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-date svg,
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-participant .hzs-team-mark{display:none}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-participant{padding:2px}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-score,
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-score .hzv-score-value.is-winner{font-size:11px}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-empty{grid-column:1/-1}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-outcome{
+ justify-self:center;border-radius:4px;padding:1px 4px;
+ background:#622c4b;color:#ffe0ea;font-size:9px;font-weight:800
+}
+#schedule-pane.hzv4 .hzv-recent-teams .hzv-history-outcome[data-hzv-outcome="Z"]{
+ background:#104e44;color:#ccfff2
+}
+#schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-market{padding-block:4px}
+#schedule-pane.hzv4 .hzv-game-content-v12 .hzv-game-card{padding:12px}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-xfactor-player{
+ display:grid;grid-template-columns:52px minmax(0,1fr);gap:3px 8px;align-items:center
+}
+#schedule-pane.hzv4 .hzv-gc-top .hzv-xfactor-avatar{grid-row:1/4}
+
+#app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-top,
+#app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-bottom,
+#app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-top .hzv-game-summary,
+#app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-top .hzv-xfactor-body{
+ grid-template-columns:minmax(0,1fr)
+}
+#app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-middle{
+ grid-template-columns:minmax(0,1fr);grid-template-areas:"chart" "stats" "leaders"
+}
+@media(max-width:530px){
+ #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-recent-teams{grid-template-columns:minmax(0,1fr)}
+}
+@media(pointer:coarse){
+ #schedule-pane.hzv4 .hzv-game-chart-head button{min-height:44px}
+}

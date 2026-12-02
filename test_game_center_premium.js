@@ -59,6 +59,30 @@ for(const quarters of [[],periods.slice(0,2),periods.map(q=>({...q,home:q.home+1
   assert.doesNotMatch(fallback,/hzv-quarter-endpoint/);
   assert.doesNotMatch(fallback,/hzv-quarter-table/);
 }
+const leaderPack = packet(selected);
+Object.assign(leaderPack.data, {id:selected.id, source:"ESPN", leaders_by_market:{
+  away:{
+    REB:{status:"verified",players:[
+      {athlete_id:"10",name:"<Leader A>",team:"CHA",value:7},
+      {athlete_id:20,name:"Leader B",team:"CHA",value:7},
+    ]},
+    AST:{status:"verified",players:[{athlete_id:"21",name:"Mismatched team",team:"ATL",value:8}]},
+  },
+  home:{
+    PTS:{status:"verified",players:[{athlete_id:"30",name:"Leader C",team:"ATL",value:28}]},
+    REB:{status:"verified",players:[
+      {athlete_id:"30",name:"Duplicate",team:"ATL",value:7},
+      {athlete_id:"30",name:"Duplicate",team:"ATL",value:7},
+    ]},
+  },
+}});
+const renderedLeaders=api.render(data,selected,leaderPack);
+assert.match(renderedLeaders,/ex aequo/);
+assert.match(renderedLeaders,/&lt;Leader A&gt;/);
+assert.doesNotMatch(renderedLeaders,/<Leader A>|Mismatched team|Duplicate/);
+assert.match(renderedLeaders,/data-hzv-leader-id="30".*Leader C/);
+leaderPack.data.id=previous.id;
+assert.doesNotMatch(api.render(data,selected,leaderPack),/data-hzv-leader-id=/);
 const live={...selected,state:"live"};
 assert.doesNotMatch(api.render(data,live,packet(live)),/hzv-winner-badge/);
 const missing={...selected,away_score:null};

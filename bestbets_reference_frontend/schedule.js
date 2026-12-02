@@ -11,7 +11,7 @@ const WEST=new Set([...VALID].filter(t=>!EAST.has(t)));
 const MONTHS=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
 const MONTH_CAP=["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
 let callback=null,selectedDay="",selectedGameId="",selectedFilter="all",requestedDay="";
-let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h";
+let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h",chartMode="score";
 let renderedGameId="",listReturn=null;
 const expandedTables=new Set();
 const readFavorites=()=>{try{const obj=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(obj)?obj.filter(x=>VALID.has(x)):[];}catch(_){return [];}};
@@ -276,6 +276,26 @@ function gameCenterScore(game,selected,separator){
   gameCenterTone(game[side],selected)+(won?(won===side?' is-winner':' is-loser'):'')+'">'+game[side+"_score"]+'</span>')
   .join('<span class="hzv-score-separator">'+separator+'</span>');
 }
+function quarterTable(quarters,game,won){
+ if(!quarters.length)return "";
+ const columnCount=quarters.length;
+ const label=q=>'<span>'+esc(q.period)+'</span>';
+ const team=side=>{
+  const opposite=side==="away"?"home":"away";
+  const tone=gameCenterTone(game[side],game);
+  const values=quarters.map(q=>{
+   const isLeader=q[side]>q[opposite];
+   return '<span class="hzv-quarter-value '+tone+(isLeader?' is-leading':'')+'"'+
+    (isLeader?' aria-label="'+q[side]+' pkt · wygrana '+esc(q.period)+'"':'')+'>'+q[side]+'</span>';
+  }).join("");
+  return '<div class="hzv-quarter-row" data-hzv-quarter-team="'+esc(game[side])+'"><strong>'+esc(game[side])+'</strong>'+values+
+   '<span class="hzv-quarter-total '+tone+(won?(won===side?' is-winner':' is-loser'):'')+'">'+
+   quarters.reduce((sum,q)=>sum+q[side],0)+'</span></div>';
+ };
+ return '<div class="hzv-quarter-table" style="--quarter-count:'+columnCount+'"><h3>Przebieg meczu · kwarty</h3>'+
+  '<div class="hzv-quarter-row hzv-quarter-head"><span aria-label="Drużyna">Zesp.</span>'+
+  quarters.map(label).join("")+'<span>Suma</span></div>'+team("away")+team("home")+'</div>';
+}
 function quarterGraph(quarters,away,home){
  if(!quarters.length)return '<p class="hzv-history-empty">Brak potwierdzonych wyników kwart do wykresu.</p>';
  let a=0,h=0;const av=[],hv=[];for(const q of quarters){a+=q.away;h+=q.home;av.push(a);hv.push(h)}
@@ -304,6 +324,30 @@ function quarterGraph(quarters,away,home){
  endpoint(away,a,ay,"#20e9f4","away")+endpoint(home,h,hy,"#df83ff","home")+
  '</svg><small class="hzv-quarter-legend">Cyan: '+esc(away)+' · Fiolet: '+esc(home)+' · końce kwart</small>';
 }
+function quarterLeadGraph(quarters,away,home){
+ let lead=0;
+ const values=quarters.map(q=>lead+=q.home-q.away);
+ const limit=Math.max(5,Math.ceil(Math.max(...values.map(Math.abs))/5)*5);
+ const x=index=>32+284*(index+1)/quarters.length;
+ const y=value=>56-44*value/limit;
+ const color=value=>value>0?"#df83ff":value<0?"#20e9f4":"#b1c7df";
+ const points=values.map((value,index)=>{
+  const position=x(index),vertical=y(value);
+  return '<circle class="hzv-lead-point" data-hzv-lead="'+value+'" cx="'+position+'" cy="'+vertical+
+   '" r="4" fill="'+color(value)+'"><title>'+esc(quarters[index].period)+': '+(value>0?"+":"")+value+'</title></circle>'+
+   '<text x="'+position+'" y="117" text-anchor="middle" fill="#c0d7ed" font-size="10">'+esc(quarters[index].period)+'</text>';
+ }).join("");
+ const path="M"+values.map((value,index)=>x(index)+","+y(value)).join(" L");
+ return '<svg viewBox="0 0 343 126" role="img" aria-label="Przewaga gospodarzy nad gośćmi na koniec kwart">'+
+  '<defs><linearGradient id="hzv-lead-colors" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="112">'+
+  '<stop offset="0.5" stop-color="#df83ff"/><stop offset="0.5" stop-color="#20e9f4"/></linearGradient></defs>'+
+  '<path d="M32 12H316 M32 56H316 M32 100H316" stroke="#39566f" fill="none"/>'+
+  '<text x="26" y="15" text-anchor="end" fill="#c0d7ed" font-size="9">+'+limit+'</text>'+
+  '<text x="26" y="59" text-anchor="end" fill="#c0d7ed" font-size="9">0</text>'+
+  '<text x="26" y="103" text-anchor="end" fill="#c0d7ed" font-size="9">−'+limit+'</text>'+
+  '<path d="'+path+'" stroke="'+(values.every(value=>value===0)?"#b1c7df":"url(#hzv-lead-colors)")+'" stroke-width="2.5" fill="none"/>'+
+  points+'</svg><small class="hzv-quarter-legend">Na koniec kwart · + '+esc(home)+' · − '+esc(away)+'</small>';
+}
 function lastGamesForTeams(data,game){
  const known=allKnownGames(data),t=String(game.start||"");
  return known.filter(g=>g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)&&String(g.id)!==String(game.id)&&
@@ -314,13 +358,26 @@ function recentMeetings(data,game){return lastGamesForTeams(data,game).filter(g=
  (g.away===game.away&&g.home===game.home)||(g.away===game.home&&g.home===game.away));}
 /* The short Centrum fixture window is not a season-long H2H.
    Use separately verified ESPN team schedules once a game is selected. */
-function historyMarkup(data,game){
+function historyMarkup(data,game,view=historyTab){
  const active=lastDetails?.id===String(game.id)&&lastDetails?.day===selectedDay
    &&lastDetails?.data?.away===game.away&&lastDetails?.data?.home===game.home;
  const history=active?lastDetails.data.history:null;
  const official=history&&Array.isArray(history.h2h)&&history.recent;
- const renderRows=games=>'<div class="hzv-history-list">'+games.map(g=>{
+ const before=Date.parse(game.start);
+ const verifiedGames=(games,includesTeams,limit)=>{
+  const seen=new Set();
+  return games.filter(g=>g?.state==="final"&&g.id&&String(g.id)!==String(game.id)&&
+   Date.parse(g.start)<before&&includesTeams(g)&&[g.away_score,g.home_score].every(Number.isInteger))
+   .sort((a,b)=>Date.parse(b.start)-Date.parse(a.start)).filter(g=>{
+    const id=String(g.id);
+    if(seen.has(id))return false;
+    seen.add(id);
+    return true;
+   }).slice(0,limit);
+ };
+ const renderRows=(games,team)=>'<div class="hzv-history-list">'+games.map(g=>{
   const won=gameCenterWinner(g);
+  const outcome=team&&won?g[won]===team?"Z":"P":"";
   const participant=side=>'<span data-hzv-team="'+esc(g[side])+'" class="hzv-history-participant '+
    gameCenterTone(g[side],game)+(won?(won===side?' is-winner':' is-loser'):'')+'"'+
    (won===side?' aria-label="'+esc(g[side])+' — zwycięzca"':'')+'>'+teamLogo(data,g[side],g,side)+'<b>'+esc(g[side])+'</b></span>';
@@ -329,13 +386,31 @@ function historyMarkup(data,game){
     '<svg class="hzv-calendar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 7h12M5 10h1m3 0h1m-5 2h1"/></svg>'+
     '<span>'+esc(fullHistoryDate(g.start))+'</span></time>'+
    '<span class="hzv-history-matchup">'+participant("away")+'<span class="hzv-history-versus">–</span>'+participant("home")+'</span>'+
-   '<strong class="hzv-history-score">'+gameCenterScore(g,game," : ")+'</strong></div>';
+   '<strong class="hzv-history-score">'+gameCenterScore(g,game," : ")+'</strong>'+
+   (outcome?'<span class="hzv-history-outcome" data-hzv-outcome="'+outcome+
+    '" aria-label="'+(outcome==="Z"?"Zwycięstwo":"Porażka")+' '+esc(team)+'">'+outcome+'</span>':"")+'</div>';
  }).join("")+'</div>';
  if(official){
   const coverage=Array.isArray(history.coverage)?history.coverage:[];
-  if(historyTab==="h2h"){
-   const games=history.h2h.filter(g=>g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score));
-   if(games.length)return renderRows(games);
+  if(view==="h2h"){
+   const games=verifiedGames(history.h2h,g=>
+    (g.away===game.away&&g.home===game.home)||(g.away===game.home&&g.home===game.away),6);
+   if(games.length){
+    const teams=[game.away,game.home];
+    const summarize=team=>games.reduce((sample,g)=>{
+     const side=g.away===team?"away":"home";
+     sample.points+=g[side+"_score"];
+     sample.wins+=Number(gameCenterWinner(g)===side);
+     return sample;
+    },{points:0,wins:0});
+    const [away,home]=teams.map(summarize);
+    const average=points=>(points/games.length).toLocaleString("pl-PL",{maximumFractionDigits:1});
+    const summary=game.state!=="scheduled"?
+     '<div class="hzv-h2h-sample"><strong>'+esc(game.away)+' '+away.wins+'–'+home.wins+' '+esc(game.home)+
+     '</strong><small>Bilans zweryfikowanych spotkań · n='+games.length+'</small>'+
+     '<small>Śr. pkt · '+esc(game.away)+' '+average(away.points)+' · '+esc(game.home)+' '+average(home.points)+'</small></div>':"";
+    return summary+renderRows(games);
+   }
    return '<div class="hzv-history-empty">'+(history.error?esc(history.error):
     'Brak potwierdzonych wcześniejszych spotkań tych drużyn w pobranych sezonach ESPN.')+
     (coverage.length?'<small class="hzv-history-coverage"> Zweryfikowano '+esc([...new Set(coverage.map(x=>x.season-1+"/"+String(x.season).slice(-2)))].join(", "))+'.</small>':'')+'</div>';
@@ -343,10 +418,10 @@ function historyMarkup(data,game){
   const recent=history.recent||{};
   const teams=[game.away,game.home];
   const panels=teams.map(team=>{
-   const games=(Array.isArray(recent[team])?recent[team]:[]).filter(g=>
-    g?.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score));
-   return '<div class="hzv-history-team"><h3>'+teamLogo(data,team,null,"home")+esc(team)+' · ostatnie mecze</h3>'+
-    (games.length?renderRows(games):'<p class="hzv-history-empty">Brak potwierdzonych spotkań.</p>')+'</div>';
+   const games=verifiedGames(Array.isArray(recent[team])?recent[team]:[],g=>g.away===team||g.home===team,5);
+   return '<div class="hzv-history-team"><h3>'+teamLogo(data,team,null,"home")+esc(team)+' · ostatnie mecze'+
+    (game.state!=="scheduled"?' <small>n='+games.length+'</small>':'')+'</h3>'+
+    (games.length?renderRows(games,game.state==="scheduled"?null:team):'<p class="hzv-history-empty">Brak potwierdzonych spotkań.</p>')+'</div>';
   });
   if(panels.some(panel=>panel.includes("hzv-history-row")))return panels.join("");
   return '<p class="hzv-history-empty">'+esc(history.error||"Brak potwierdzonych poprzednich meczów w pobranej historii ESPN.")+'</p>';
@@ -398,8 +473,9 @@ function scoreFallbackGraph(game){
  if(!Number.isInteger(game.away_score)||!Number.isInteger(game.home_score))
   return '<p class="hzv-history-empty">Brak potwierdzonego wykresu kwartowego ESPN.</p>';
  const a=game.away_score,h=game.home_score,max=Math.max(a,h,1);
- return '<div class="hzv-xfactor-final" role="img" aria-label="'+esc("Wynik końcowy "+game.away+" "+a+", "+game.home+" "+h)+'">'+
-  '<p>Przebieg kwartowy niedostępny. Wynik końcowy:</p>'+
+ const label=isFinal(game)?"Wynik końcowy":"Aktualny wynik";
+ return '<div class="hzv-xfactor-final" role="img" aria-label="'+esc(label+" "+game.away+" "+a+", "+game.home+" "+h)+'">'+
+  '<p>Przebieg kwartowy niedostępny. '+label+':</p>'+
   '<div class="hzv-xfactor-final-row"><b>'+esc(game.away)+'</b><div class="hzv-xfactor-final-track"><i class="hzv-xfactor-final-away" style="width:'+(100*a/max).toFixed(1)+'%"></i></div><strong>'+a+'</strong></div>'+
   '<div class="hzv-xfactor-final-row"><b>'+esc(game.home)+'</b><div class="hzv-xfactor-final-track"><i class="hzv-xfactor-final-home" style="width:'+(100*h/max).toFixed(1)+'%"></i></div><strong>'+h+'</strong></div>'+
  '</div>';
@@ -424,6 +500,38 @@ function pregameMarkup(data,game){
   '<div id="hzv-history-results">'+historyMarkup(data,game)+'</div></section>';
  return status+right;
 }
+function gameLeadersMarkup(game,details){
+ const final=isFinal(game);
+ const verified=final&&details?.source==="ESPN"&&String(details.id)===String(game.id)
+  ?details.leaders_by_market:null;
+ const categories=[["PTS","Punkty"],["REB","Zbiórki"],["AST","Asysty"]];
+ const teams=["away","home"].map(side=>{
+  const team=game[side];
+  const rows=categories.map(([market,label])=>{
+   const group=verified?.[side]?.[market];
+   const players=group?.status==="verified"&&Array.isArray(group.players)?group.players:[];
+   const ids=players.map(p=>String(p?.athlete_id??""));
+   const hasLeaders=players.length>0&&new Set(ids).size===players.length&&players.every((p,index)=>
+    /^[1-9][0-9]{0,14}$/.test(ids[index])&&p.team===team&&typeof p.name==="string"&&p.name.trim()&&
+    Number.isInteger(p.value)&&p.value>=0&&p.value===players[0].value);
+   return '<div class="hzv-leader-market" data-hzv-leader-market="'+market+'">'+
+    '<h4>'+label+(hasLeaders&&players.length>1?' <small>ex aequo</small>':'')+'</h4>'+
+    (hasLeaders?'<ul>'+players.map(p=>
+     '<li data-hzv-leader-id="'+esc(p.athlete_id)+'"><span class="hzv-leader-initials" aria-hidden="true">'+
+     esc(initials(p.name))+'</span><span class="hzv-leader-name">'+esc(p.name)+'</span><strong>'+
+     p.value+'</strong></li>').join("")+'</ul>':
+     '<span class="hzv-leader-empty" aria-label="Brak potwierdzonych danych">—</span>')+'</div>';
+  }).join("");
+  return '<article class="hzv-leader-side hzv-leader-'+side+'" data-hzv-leader-team="'+esc(team)+'">'+
+   '<h3>'+esc(team)+'</h3>'+rows+'</article>';
+ }).join("");
+ const status=!final?"Zestawienie dostępne po potwierdzonym finale.":
+  verified?"ESPN · zestawienie zweryfikowane dla każdej dostępnej statystyki.":
+  "Brak potwierdzonego zestawienia dla tego meczu.";
+ return '<section class="hzv-game-card hzv-game-leaders" aria-label="Liderzy spotkania">'+
+  '<h2>Liderzy spotkania</h2><div class="hzv-game-leader-teams">'+teams+
+  '</div><p class="hzv-game-leaders-source">'+status+'</p></section>';
+}
 function detailsMarkup(data,game,packet){
  if(game.state==="scheduled")return pregameMarkup(data,game);
  const away=String(game.away||""),home=String(game.home||"");
@@ -437,7 +545,10 @@ function detailsMarkup(data,game,packet){
  const quarters=isFinal(game)&&(reportedQuarters.length<4||["away","home"].some(side=>
   reportedQuarters.reduce((sum,q)=>sum+q[side],0)!==game[side+"_score"]))?[]:reportedQuarters;
  const metrics=Array.isArray(details?.team_stats)?details.team_stats:[];
- const leaderRows=[...(details?.leaders?.away||[]).map(p=>({...p,team:away})),...(details?.leaders?.home||[]).map(p=>({...p,team:home}))];
+ const leaderRows=["away","home"].flatMap(side=>
+  (Array.isArray(details?.leaders?.[side])?details.leaders[side]:[])
+   .filter(p=>typeof p?.name==="string"&&p.name.trim()&&[p.pts,p.reb,p.ast].every(value=>Number.isInteger(value)&&value>=0))
+   .map(p=>({...p,team:game[side]})));
  leaderRows.sort((a,b)=>b.pts-a.pts||b.reb-a.reb);
  const leader=leaderRows[0]||null;
  const won=gameCenterWinner(game);
@@ -445,45 +556,51 @@ function detailsMarkup(data,game,packet){
  const winnerBadge=side=>won===side?'<span class="hzv-winner-badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8v5a4 4 0 0 1-8 0V3Zm0 1H3v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4M10 12v4m-4 1h8"/></svg>ZWYCIĘZCA</span>':"";
  let periodChange="Kluczowe momenty wymagają potwierdzonych danych play-by-play.";
  if(quarters.length>=2){
-  let prevDiff=0,maxChange=0,changedPeriod="";
+  let prevDiff=0,maxChange=0,changedPeriod=quarters[0].period;
   let a=0,h=0;for(const q of quarters){a+=q.away;h+=q.home;const diff=h-a;const swing=Math.abs(diff-prevDiff);
    if(swing>maxChange){maxChange=swing;changedPeriod=q.period;}prevDiff=diff;}
   periodChange="Największa zmiana różnicy punktów między końcami kwart: "+maxChange+" pkt ("+changedPeriod+").";
  }
- const first='<section class="hzv-game-card hzv-game-summary">'+
- '<div class="hzv-game-ribbon">✦ MECZ NBA ✦</div>'+
+ const summary='<section class="hzv-game-card hzv-game-summary">'+
+ '<div class="hzv-gc-score-area"><div class="hzv-game-ribbon">✦ MECZ NBA ✦</div>'+
  '<div class="hzv-game-scoreboard"><div data-hzv-team="'+esc(away)+'" class="'+teamClass("away")+'">'+winnerBadge("away")+teamLogo(data,away,game,"away")+
  '<strong>'+esc(away)+'</strong><small>'+esc(codeLabel(data,away))+'</small><span>'+esc(statsAway?statsAway.wins+"–"+statsAway.losses:"—")+' W–L</span></div>'+
  '<div class="hzv-gc-score"><strong>'+gameCenterScore(game,game," – ")+'</strong><em>'+esc(badge(game))+'</em></div>'+
  '<div data-hzv-team="'+esc(home)+'" class="'+teamClass("home")+'">'+winnerBadge("home")+teamLogo(data,home,game,"home")+
- '<strong>'+esc(home)+'</strong><small>'+esc(codeLabel(data,home))+'</small><span>'+esc(statsHome?statsHome.wins+"–"+statsHome.losses:"—")+' W–L</span></div></div>'+
- '<div class="hzv-game-meta"><span>◷ '+esc(game.state==="scheduled"?"Rozpoczęcie "+localTime(game.start):"Czas "+localTime(game.start))+'</span>'+
- '<span>▦ '+esc(shortDate(game.day||selectedDay))+'</span>'+
- (details?.arena?'<span>⌖ '+esc(details.arena)+'</span>':'')+'</div>'+
- (quarters.length?'<div class="hzv-quarter-table"><h3>Przebieg meczu · kwarty</h3><div style="--quarter-count:'+Math.min(quarters.length+1,9)+'" class="hzv-quarter-row hzv-quarter-head"><span>Drużyna</span>'+quarters.map(q=>'<span>'+esc(q.period)+'</span>').join("")+'<span>SUMA</span></div>'+
- ['away','home'].map(side=>'<div style="--quarter-count:'+Math.min(quarters.length+1,9)+'" class="hzv-quarter-row"><strong>'+esc(game[side])+'</strong>'+quarters.map(q=>'<span>'+esc(q[side])+'</span>').join("")+
- '<span class="hzv-quarter-total '+gameCenterTone(game[side],game)+(won?(won===side?' is-winner':' is-loser'):'')+'">'+quarters.reduce((sum,q)=>sum+q[side],0)+'</span></div>').join("")+'</div>':'')+
+ '<strong>'+esc(home)+'</strong><small>'+esc(codeLabel(data,home))+'</small><span>'+esc(statsHome?statsHome.wins+"–"+statsHome.losses:"—")+' W–L</span></div></div></div>'+
+ quarterTable(quarters,game,won)+
+ '<div class="hzv-game-meta"><span>◷ '+esc("Czas "+localTime(game.start))+'</span>'+
+ '<span>▦ '+esc(fullHistoryDate(game.start))+'</span>'+
+ (details?.arena?'<span>⌖ '+esc(details.arena)+'</span>':'')+'</div></section>';
+ const stats='<section class="hzv-game-card hzv-gc-stats">'+
  (metrics.length?teamComparisonMarkup(metrics,data,away,home,game):'<div class="hzv-history-empty">'+(game.state==="scheduled"?"Spotkanie jeszcze się nie rozpoczęło — statystyki będą dostępne po ich publikacji przez ESPN.":packetForGame?.error?esc(packetForGame.error):loading?"Pobieranie zweryfikowanego box score ESPN…":"Brak potwierdzonych statystyk drużyn.")+
  (packetForGame?.error?'<div><button type="button" class="hzv-retry-button" data-hzv-retry-game="'+esc(game.id)+'">Ponów pobieranie statystyk</button></div>':"")+'</div>')+
  '<p class="hzv-game-source">Źródło: ESPN · statystyki historyczne, bez symulacji i prognoz'+(details?.stale?' · dane opóźnione':'')+'</p>'+
  '</section>';
- const right='<div class="hzv-gc-right"><section class="hzv-game-card hzv-gc-xfactor">'+
+ const xfactor='<section class="hzv-game-card hzv-gc-xfactor">'+
  '<h2 class="hzv-xfactor-title"><span>ϟ</span> X-FACTOR MECZU</h2>'+
  '<div class="hzv-xfactor-body"><div class="hzv-xfactor-player">'+
  (leader?'<span class="hzv-xfactor-avatar '+gameCenterTone(leader.team,game)+'" aria-hidden="true">'+esc(initials(leader.name))+'</span>'+
   '<strong>'+esc(leader.name)+'</strong><small>'+esc(leader.team)+' · lider punktowy</small>'+
   '<small>'+leader.pts+' PTS · '+leader.reb+' REB · '+leader.ast+' AST</small>':
   '<p class="hzv-history-empty">Brak potwierdzonego lidera punktowego.</p>')+
- '</div><div class="hzv-xfactor-chart"><h3>'+(quarters.length?"Przebieg punktacji":"Porównanie punktów")+'</h3>'+
- (quarters.length?quarterGraph(quarters,away,home):scoreFallbackGraph(game))+'</div></div>'+
- '<div class="hzv-gc-callout"><b><span aria-hidden="true">★</span> KLUCZOWY MOMENT</b><span>'+esc(periodChange)+'</span></div>'+
- '</section><section class="hzv-game-card hzv-gc-history">'+
- '<div class="hzv-history-tabs" role="group" aria-label="Porównanie historyczne">'+
- '<button type="button" data-hzv-history="h2h" class="'+(historyTab==="h2h"?"selected":"")+'">Head to Head</button>'+
- '<button type="button" data-hzv-history="recent" class="'+(historyTab==="recent"?"selected":"")+'">Ostatnie mecze</button></div>'+
- '<div id="hzv-history-results">'+historyMarkup(data,game)+'</div>'+
- '</section></div>';
- return first+right;
+ '</div><div class="hzv-gc-callout"><b><span aria-hidden="true">★</span> KLUCZOWY MOMENT</b><span>'+esc(periodChange)+'</span></div>'+
+ '</div></section>';
+ const chart='<section class="hzv-game-card hzv-gc-chart"><div class="hzv-game-chart-head"><h2>Przebieg meczu</h2>'+
+ (quarters.length?'<div class="hzv-history-tabs" role="group" aria-label="Przebieg meczu">'+
+ [["score","Punktacja"],["lead","Przewaga"]].map(([mode,label])=>
+  '<button type="button" data-hzv-chart-mode="'+mode+'" aria-pressed="'+(mode===chartMode)+'" class="'+
+  (mode===chartMode?"selected":"")+'">'+label+'</button>').join("")+'</div>':'')+'</div>'+
+ '<div class="hzv-xfactor-chart">'+
+ (quarters.length?(chartMode==="lead"?quarterLeadGraph(quarters,away,home):quarterGraph(quarters,away,home)):scoreFallbackGraph(game))+
+ '</div></section>';
+ const history='<section class="hzv-game-card hzv-gc-history" data-hzv-history-panel="h2h"><h2>Head to Head</h2>'+
+ historyMarkup(data,game,"h2h")+'</section>'+
+ '<section class="hzv-game-card hzv-gc-history" data-hzv-history-panel="recent"><h2>Ostatnie mecze</h2>'+
+ '<div class="hzv-recent-teams">'+historyMarkup(data,game,"recent")+'</div></section>';
+ return '<div class="hzv-gc-top">'+summary+xfactor+'</div>'+
+ '<div class="hzv-gc-middle">'+chart+stats+gameLeadersMarkup(game,details)+'</div>'+
+ '<div class="hzv-gc-bottom">'+history+'</div>';
 }
 function renderGamePage(){
  const pane=$("schedule-pane"),page=$("hzv-game-page"),content=$("hzv-game-content");
@@ -491,6 +608,7 @@ function renderGamePage(){
  const game=selectedGameId&&lastData?gameFromSelected(lastData):null;
  const active=Boolean(game);
  pane.classList.toggle("hzv-show-game",active);page.hidden=!active;
+ content.classList.toggle("hzv-game-content-v12",active&&game.state!=="scheduled");
  if(active){
   try{
    content.innerHTML=detailsMarkup(lastData,game,lastDetails);
@@ -521,7 +639,7 @@ function openGame(id, fromHero){
   fromHero,board:$("hzs-board")?.scrollTop||0,work:$("work")?.scrollTop||0,
   page:document.scrollingElement?.scrollTop||0,body:document.body.scrollTop
  };
- selectedGameId=id;historyTab="h2h";toggleCalendar(false);
+ selectedGameId=id;historyTab="h2h";chartMode="score";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
@@ -570,6 +688,15 @@ function init(api){
    lastDetails=null;
    renderGamePage();
    callback?.gameDetails?.({game_id:selectedGameId,date:selectedDay});
+   return;
+  }
+  const chartButton=event.target.closest("[data-hzv-chart-mode]");
+  if(chartButton){
+   const mode=chartButton.dataset.hzvChartMode;
+   if(["score","lead"].includes(mode)&&mode!==chartMode){
+    chartMode=mode;renderGamePage();
+    $("hzv-game-content").querySelector('[data-hzv-chart-mode="'+mode+'"]')?.focus({preventScroll:true});
+   }
    return;
   }
   const button=event.target.closest("[data-hzv-history]");if(!button)return;

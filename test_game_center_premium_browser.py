@@ -20,6 +20,13 @@ HISTORY = [
         ("2025-11-24","CHA","ATL",110,113)])]
 
 
+def verified_leader(team, *players):
+    return {"status": "verified", "players": [
+        {"athlete_id": athlete, "name": name, "team": team, "value": value}
+        for athlete, name, value in players
+    ]}
+
+
 def payload(day, *, away_score=97, home_score=111, state="final", quarters=None):
     game={"id":"401999001","day":day,"start":day+"T00:00:00Z","away":"CHA","home":"ATL",
           "away_score":away_score,"home_score":home_score,"state":state}
@@ -29,9 +36,28 @@ def payload(day, *, away_score=97, home_score=111, state="final", quarters=None)
               {"team":"ATL","name":"Atlanta Hawks"}]}
     other={"id":"401999999","start":"2026-11-10T00:00:00Z","away":"CHA","home":"ORL",
            "away_score":100,"home_score":115,"state":"final"}
-    details={"id":game["id"],"day":day,"data":{"away":"CHA","home":"ATL",
+    details={"id":game["id"],"day":day,"data":{
+        "id":game["id"],"source":"ESPN","away":"CHA","home":"ATL",
+        "leaders_by_market":{
+            "away":{
+                "PTS":verified_leader("CHA",("41","Test Scoring Leader A",31)),
+                "REB":verified_leader("CHA",("61","Testowy Zawodnik Z Dłuższym Nazwiskiem",7),("62","Test Rebounds B",7)),
+                "AST":{"status":"unavailable","players":[]},
+            },
+            "home":{
+                "PTS":verified_leader("ATL",("70","Test Scoring Leader B",29)),
+                "REB":verified_leader("ATL",("72","Test Rebounds C",10)),
+                "AST":verified_leader("ATL",("80","Test Assists A",7)),
+            },
+        },
         "quarters":copy.deepcopy(PERIODS if quarters is None else quarters),
-        "team_stats":[{"label":"Celne z gry %","away":"40.0%","home":"51.0%"}],
+        "team_stats":[{"label":label,"away":away,"home":home}
+            for label,away,home in [
+                ("Celne z gry %","40.0%","51.0%"),("Za 3 punkty %","34.0%","37.0%"),
+                ("Rzuty wolne %","84.0%","76.0%"),("Zbiórki","40","45"),
+                ("Zbiórki w ataku","9","11"),("Asysty","19","28"),("Bloki","4","5"),
+                ("Przechwyty","7","6"),("Straty","14","10"),("Faule","15","17"),
+            ]],
         "leaders":{"away":[],"home":[{"name":"Test Scoring Leader","pts":26,"reb":6,"ast":6}]},
         "history":{"h2h":HISTORY,"recent":{"CHA":[other],"ATL":[HISTORY[0]]}}}}
     return {"home":home,"schedule_game_details":details,"auth":{"role":"guest"}}
@@ -44,13 +70,13 @@ def render(page, data):
 
 def geometry(page):
     return page.evaluate("""() => {
-      const overflow=[...document.querySelectorAll('.hzv-history-row,.hzv-history-date,.hzv-history-participant,.hzv-history-score,.hzv-gc-team small')]
+      const overflow=[...document.querySelectorAll('.hzv-history-row,.hzv-history-date,.hzv-history-participant,.hzv-history-score,.hzv-gc-team small,.hzv-quarter-row,.hzv-quarter-total')]
         .filter(e=>e.clientWidth>0&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent);
       const boxes=[...document.querySelectorAll('.hzv-quarter-endpoint rect')].map(e=>e.getBoundingClientRect());
       const labelsOverlap=boxes.length===2 && Math.min(boxes[0].bottom,boxes[1].bottom)>
         Math.max(boxes[0].top,boxes[1].top)+.5;
       const svg=document.querySelector('.hzv-xfactor-chart svg')?.getBoundingClientRect();
-      const card=document.querySelector('.hzv-gc-xfactor').getBoundingClientRect();
+      const card=document.querySelector('.hzv-gc-chart').getBoundingClientRect();
       return {viewport:innerWidth,document:document.documentElement.scrollWidth,overflow,
         labelsOverlap,chartInside:!svg||(svg.left>=card.left&&svg.right<=card.right+1&&svg.bottom<=card.bottom)};
     }""")
@@ -112,28 +138,70 @@ def verify_schedule_return(page, day):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=ROOT/"work/game-center-premium")
+    parser.add_argument("--browser",choices=("chromium","webkit"),default="chromium")
     args=parser.parse_args();args.out.mkdir(parents=True,exist_ok=True)
     report=[]
     with sync_playwright() as pw:
-        browser=pw.chromium.launch()
-        for w,h in [(1920,1080),(1710,998),(1600,900),(1366,768),(768,1024),
-                    (430,932),(390,844),(360,800),(320,720),(844,390)]:
-            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce")
+        browser=getattr(pw,args.browser).launch()
+        for w,h in [(1920,1080),(1710,998),(1703,923),(1672,941),(1600,900),(1366,768),
+                    (769,1024),(768,1024),(430,932),(390,844),(360,800),(320,720),(844,390)]:
+            mobile=w<768 or (w<=1200 and h<=500)
+            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce",
+                                        has_touch=mobile)
             page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(DOC,wait_until="load")
-            mobile=w<768 or (w<=1200 and h<=500)
             page.locator('#hz-mobile-nav [data-page="games"]' if mobile else '.nav-btn[data-page="games"]').click()
             day=page.locator(".hzs-date.selected").get_attribute("data-hzs-day")
             data=payload(day)
+            results=data["schedule_game_details"]["data"]["history"]
+            results["h2h"] = HISTORY + [copy.deepcopy(HISTORY[0]), {
+                **HISTORY[0], "id": "401999911", "start": "2030-11-22T00:00:00Z",
+            }]
             page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')",data)
             page.locator('[data-hzs-game="401999001"]').first.click()
             expect(page.locator('.hzv-gc-team.is-winner')).to_have_attribute("data-hzv-team","ATL")
             expect(page.locator('.hzv-winner-badge')).to_have_text("ZWYCIĘZCA")
             expect(page.locator('.hzv-quarter-total.is-winner')).to_have_text("111")
+            quarter_rows=page.locator("[data-hzv-quarter-team]")
+            expect(quarter_rows.locator(".hzv-quarter-value.is-leading")).to_have_count(4)
+            expect(quarter_rows.first.locator(".hzv-quarter-value.is-leading")).to_have_text("31")
             expect(page.locator('.hzv-quarter-endpoint[data-hzv-team="ATL"]')).to_have_attribute("data-hzv-points","111")
             expect(page.locator('.hzv-quarter-endpoint[data-hzv-team="CHA"]')).to_have_attribute("data-hzv-points","97")
             expect(page.locator('.hzv-gc-callout')).to_contain_text("12 pkt (Q3)")
-            for row, fixture in zip(page.locator('.hzv-history-row').all(),HISTORY):
+            leaders=page.locator(".hzv-game-leaders")
+            expect(leaders.locator("[data-hzv-leader-id]")).to_have_count(6)
+            away=leaders.locator('[data-hzv-leader-team="CHA"]')
+            expect(away.locator('[data-hzv-leader-market="REB"] h4')).to_contain_text("ex aequo")
+            assert away.locator('[data-hzv-leader-market="REB"] li strong').all_text_contents()==["7","7"]
+            expect(away.locator('[data-hzv-leader-market="AST"] .hzv-leader-empty')).to_have_text("—")
+            assert leaders.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            assert away.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            expect(page.locator(".hzv-compare-row")).to_have_count(10)
+            expect(page.locator('[data-hzv-metric="Straty"]')).to_have_attribute("data-hzv-advantage","home")
+            chart=page.locator(".hzv-gc-chart")
+            point_button=chart.get_by_role("button",name="Punktacja")
+            lead_button=chart.get_by_role("button",name="Przewaga")
+            lead_button.click()
+            expect(lead_button).to_be_focused()
+            expect(lead_button).to_have_attribute("aria-pressed","true")
+            assert chart.locator(".hzv-lead-point").evaluate_all(
+                "points=>points.map(point=>Number(point.dataset.hzvLead))"
+            )==[-8,-1,11,14]
+            assert geometry(page)["chartInside"]
+            point_button.press("Enter")
+            expect(point_button).to_be_focused()
+            expect(point_button).to_have_attribute("aria-pressed","true")
+            history=page.locator('[data-hzv-history-panel="h2h"]')
+            recent=page.locator('[data-hzv-history-panel="recent"]')
+            expect(history.get_by_role("heading",name="Head to Head")).to_be_visible()
+            expect(recent.get_by_role("heading",name="Ostatnie mecze",exact=True)).to_be_visible()
+            expect(history.locator(".hzv-h2h-sample")).to_contain_text("n=5")
+            expect(history.locator(".hzv-h2h-sample")).to_contain_text("Śr. pkt · CHA 112 · ATL 118,6")
+            expect(recent.get_by_label("Porażka CHA")).to_have_text("P")
+            expect(recent.get_by_label("Zwycięstwo ATL")).to_have_text("Z")
+            rows=history.locator(".hzv-history-row")
+            expect(rows).to_have_count(len(HISTORY))
+            for row, fixture in zip(rows.all(),HISTORY):
                 winner=fixture['away'] if fixture['away_score']>fixture['home_score'] else fixture['home']
                 expect(row).to_have_attribute('data-hzv-winner',winner)
                 expect(row.locator('.hzv-history-participant.is-winner')).to_have_attribute('data-hzv-team',winner)
@@ -141,11 +209,16 @@ def main():
                 assert row.locator('.hzv-score-value.is-winner').evaluate('e=>getComputedStyle(e).color')==color
             dims=geometry(page);assert not dims['overflow'],dims
             assert dims['document']<=w+1 and dims['chartInside'] and not dims['labelsOverlap'],dims
-            page.screenshot(path=str(args.out/f'home-winner-{w}x{h}.png'),full_page=mobile,animations="disabled")
-            page.locator('[data-hzv-history="recent"]').click()
-            other=page.locator('.hzv-history-participant.is-winner[data-hzv-team="ORL"]')
+            page.locator("#hzv-game-back").scroll_into_view_if_needed()
+            page.screenshot(path=str(args.out/f'fixture-home-winner-{w}x{h}.png'),animations="disabled")
+            if w in (1672, 390):
+                recent.scroll_into_view_if_needed()
+                page.screenshot(path=str(args.out/f'fixture-history-{w}x{h}.png'),animations="disabled")
+            other=recent.locator('.hzv-history-participant.is-winner[data-hzv-team="ORL"]')
             assert other.evaluate('e=>getComputedStyle(e).borderColor')=='rgb(255, 220, 134)'
             assert not geometry(page)['overflow']
+            history.locator(".hzv-history-row").last.scroll_into_view_if_needed()
+            expect(history.locator(".hzv-history-row").last).to_be_in_viewport()
             # Away winner, and close endpoint values, still use the club's cyan.
             away=payload(day,away_score=117,quarters=PERIODS[:-1]+[{"period":"Q4","away":41,"home":24}])
             render(page,away)
@@ -160,13 +233,23 @@ def main():
                 render(page,payload(day,quarters=broken))
                 expect(page.locator('.hzv-xfactor-final')).to_be_visible()
                 assert page.locator('.hzv-quarter-endpoint').count()==0
+                expect(lead_button).to_have_count(0)
+            mismatched=payload(day)
+            mismatched["schedule_game_details"]["data"]["id"]="401999009"
+            render(page,mismatched)
+            expect(leaders.locator("[data-hzv-leader-id]")).to_have_count(0)
+            tied_quarter=PERIODS[:-1]+[{"period":"Q4","away":24,"home":24}]
+            render(page,payload(day,away_score=100,quarters=tied_quarter))
+            expect(quarter_rows.locator(".hzv-quarter-value.is-leading")).to_have_count(3)
             render(page,payload(day,state='live'))
             assert page.locator('.hzv-winner-badge').count()==0
+            expect(leaders).to_contain_text("po potwierdzonym finale")
+            expect(leaders.locator("[data-hzv-leader-id]")).to_have_count(0)
             render(page,payload(day,away_score=None,quarters=[]))
             assert page.locator('.hzv-winner-badge').count()==0
             assert 'NaN' not in page.locator('#hzv-game-content').inner_text()
             page.locator('#hzv-game-back').click();expect(page.locator('#hzv-game-page')).to_be_hidden()
-            if w in (1710, 390, 844):
+            if w in (1672, 390, 844):
                 verify_schedule_return(page,day)
             assert not errors,errors
             report.append({'viewport':[w,h],'winner_home_and_away':True,'club_colors':True,
@@ -174,7 +257,7 @@ def main():
             context.close()
         browser.close()
     (args.out/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    print(f"PASS: Game Center Premium, {len(report)} viewports, home/away winners, OT, missing data and history colors")
+    print(f"PASS: Game Center Premium, {args.browser}, {len(report)} viewports, winners, OT, chart modes, ties and history")
 
 
 if __name__=='__main__':
