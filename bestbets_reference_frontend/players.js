@@ -106,8 +106,16 @@ function dataFor(player){
   return {data,id,gameCount,waiting,unavailable};
 }
 const countFor=(info,field)=>info.data?.[field+"_games"];
+
+function sampleDescription(data){
+  const source=String(data?.sample_source||"");
+  if(/dane testowe/i.test(source))return "dane testowe";
+  if(source.includes("ostatnie potwierdzone boxscore drużyny"))return "ostatnie potwierdzone mecze drużyny";
+  return "";
+}
 function statFor(info,field,percent=false){
   const {data,gameCount,waiting,unavailable}=info;
+  const description=sampleDescription(data);
   if(waiting)return {text:"…",status:"is-loading",title:"Pobieranie zweryfikowanej historii zawodnika…"};
   const value=field==="games"?gameCount:data?.[field];
   const valid=field==="games"?gameCount>0:typeof value==="number"&&Number.isFinite(value);
@@ -115,7 +123,7 @@ function statFor(info,field,percent=false){
     let title="Brak zweryfikowanych występów";
     if(unavailable)title="Nie udało się pobrać potwierdzonej historii. Spróbuj odświeżyć.";
     else if(gameCount>0)title="Brak tej statystyki · potwierdzone występy: 0/"+gameCount+
-      (data?.sample_source?" · "+data.sample_source:"");
+      (description?" · "+description:"");
     return {text:"—",status:"is-missing",title};
   }
   const sample=countFor(info,field);
@@ -125,7 +133,7 @@ function statFor(info,field,percent=false){
     (field!=="games"&&Number.isFinite(sample)&&count<gameCount?" · część meczów bez tej statystyki":"")+
     (data?.partial?" · historia może być niepełna":"")+
     (data?.last_game?" · ostatni: "+data.last_game:"")+
-    (data?.sample_source?" · "+data.sample_source:"")};
+    (description?" · "+description:"")};
 }
 function playerRow(player,active){
   const row=make("button","hzp-player-row"+(active?" is-active":""));row.type="button";
@@ -136,10 +144,10 @@ function playerRow(player,active){
   name.append(avatarFor(player));
   const identity=make("span","hzp-player-identity");
   identity.title=player.name;
-  identity.append(make("strong","",player.name),make("small","",player.position||"NBA"));
+  identity.append(make("strong","",player.name),make("small","",player.position||"—"));
   name.append(identity);row.append(name);
   row.append(make("span","hzp-player-position",player.position||"—"));
-  const teamCell=make("span","hzp-player-team");teamCell.append(make("span","hzp-team-tag",player.team||"NBA"));
+  const teamCell=make("span","hzp-player-team");teamCell.append(make("span","hzp-team-tag",player.team||"—"));
   row.append(teamCell);
   const info=dataFor(player),games=statFor(info,"games");
   const gpCell=make("span","hzp-games "+games.status,games.text);
@@ -208,7 +216,7 @@ function renderSpotlight(player,note){
   hero.append(avatarFor(player,true));
   const copy=make("div","hzp-spotlight-identity");
   copy.append(make("h2","",player.name));
-  copy.append(make("p","",(player.team||"NBA")+" · "+(player.position||"NBA")));
+  copy.append(make("p","",(player.team||"—")+" · "+(player.position||"—")));
   hero.append(copy);target.append(hero);
   const metrics=make("div","hzp-spotlight-metrics");
   metrics.append(statTile(player,info,METRICS[0],true));
@@ -233,7 +241,7 @@ function renderSpotlight(player,note){
   target.append(bottom);
   const foot=make("div","hzp-spotlight-note");
   foot.append(make("span","hzp-note-icon","ⓘ"));
-  const sampleSource=info.data?.sample_source;
+  const sampleSource=sampleDescription(info.data);
   const historyStatus=info.waiting?"Pobieranie potwierdzonej historii zawodnika…":info.unavailable&&!info.data?
     "Historia zawodnika jest chwilowo niedostępna. Wróć do listy i wybierz Odśwież.":
     !info.gameCount?"Brak potwierdzonych występów zawodnika.":"";
@@ -303,16 +311,17 @@ function render(nextCatalog,nextAverages,nextRole){
   const chosen=selected||(spotlight?null:visible[0]);
   if(!spotlight)selectedKey=chosen?keyFor(chosen):"";
   const catalogTimedOut=!catalogRequest&&catalogAttempts>=REQUEST_ATTEMPTS;
-  const rosterStatus=catalogTimedOut?"Nie udało się pobrać składów NBA. Wybierz Odśwież.":"Pobieranie składów NBA / ESPN…";
+  const rosterStatus=catalogTimedOut?"Nie udało się pobrać składów. Wybierz Odśwież.":"Pobieranie aktualnych składów…";
+  const catalogError=catalog?.error?"Lista zawodników jest chwilowo niedostępna. Wybierz Odśwież.":"";
   renderSpotlight(chosen,!catalog?rosterStatus:
-    catalog.error||(!chosen?(spotlight?"Profil zawodnika jest niedostępny.":"Brak zawodników dla wybranych filtrów."):""));
+    catalogError||(!chosen?(spotlight?"Profil zawodnika jest niedostępny.":"Brak zawodników dla wybranych filtrów."):""));
   const rows=$("hzp-table-rows"),scroll=rows.scrollTop;
   const active=document.activeElement;
   const focusedPlayer=rows.contains(active)?active.dataset.playerKey:null;
   rows.replaceChildren();
   if(!catalog){rows.append(make("div","hzp-empty",rosterStatus));}
   else if(catalog.error||!players.length){
-    rows.append(make("div","hzp-empty",catalog.error||"Brak potwierdzonych składów NBA. Spróbuj odświeżyć."));
+    rows.append(make("div","hzp-empty",catalogError||"Brak potwierdzonych składów. Spróbuj odświeżyć."));
   }else if(!matches.length){rows.append(make("div","hzp-empty","Nie znaleziono zawodnika dla wybranych filtrów."));}
   else{
     visible.forEach(p=>rows.append(playerRow(p,keyFor(p)===selectedKey)));
@@ -326,7 +335,7 @@ function render(nextCatalog,nextAverages,nextRole){
   const source=$("hzp-source");
   const loaded=visible.filter(p=>dataFor(p).data).length;
   const failed=visible.filter(p=>{const info=dataFor(p);return !info.data&&info.unavailable}).length;
-  source.textContent="Źródło: ESPN · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
+  source.textContent="Potwierdzone dane · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
     (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
     (catalog&&catalogTimedOut?" · odświeżanie składu nie powiodło się":"")+
     " · średnie z potwierdzonych występów · najedź na statystykę, aby sprawdzić próbkę";

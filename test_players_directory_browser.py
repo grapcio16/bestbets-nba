@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent
 MOBILE = [(360, 800), (390, 844), (430, 932), (768, 1024), (844, 390)]
-DESKTOP = [(1231, 691), (1672, 941), (1703, 923)]
+DESKTOP = [(1231, 691), (1672, 941), (1703, 923), (769, 1024)]
 MARKETS = ("PTS", "PRA", "REB", "AST", "MIN", "FG3M", "FG3A")
 ATHLETE = "Amari Long-Surname Montgomery"
 PLAYER_ID = "90000001"
@@ -250,11 +250,24 @@ def check_player_view(browser, url, viewport, output, role="premium"):
         nav_players(frame)
         directory = frame.locator("#hzp-players-pane")
         expect(directory).to_be_visible(timeout=20000)
+        expect(directory.get_by_role("heading",name="Zawodnicy",exact=True)).to_be_visible()
+        expect(frame.locator("#hzp-source")).to_contain_text("Potwierdzone dane")
         expect(frame.locator(".hzp-player-row")).to_have_count(7)
         player = frame.get_by_role("button", name=f"Pokaż profil zawodnika: {ATHLETE}", include_hidden=True)
         if mobile:
             expect(frame.locator(".hzp-spotlight")).to_be_hidden()
             expect(player.locator(".hzp-stat-primary")).to_have_text("25,5")
+            name = player.locator(".hzp-player-identity strong")
+            expect(name).to_have_text(ATHLETE)
+            assert name.evaluate("""element => {
+                const style = getComputedStyle(element);
+                return style.textOverflow === 'ellipsis' && style.whiteSpace === 'nowrap';
+            }""")
+            assert player.evaluate("""row => {
+                const name = row.querySelector('.hzp-player-identity');
+                const next = row.querySelector('.hzp-player-team');
+                return name.getBoundingClientRect().right <= next.getBoundingClientRect().left + 1;
+            }""")
             page.screenshot(path=output / f"{size}-{role}-directory.png")
             columns = player.evaluate("""row => [...row.children]
                 .filter(cell => cell.getClientRects().length)
@@ -551,7 +564,7 @@ def check_missing_attempts(browser, url):
         attempts = frame.locator('[data-hzp-market="FG3A"]')
         expect(attempts.locator("strong")).to_have_text("—")
         expect(attempts).to_have_accessible_description(
-            "Brak tej statystyki · potwierdzone występy: 0/12 · Fixture ESPN · dane testowe"
+            "Brak tej statystyki · potwierdzone występy: 0/12 · dane testowe"
         )
         minutes = frame.locator('[data-hzp-market="MIN"]')
         expect(minutes.locator("strong")).to_have_text("31,5")
