@@ -1,7 +1,7 @@
 """Premium Simulation Lab request budget and stale fixture switching regression.
 
 Synthetic fixtures only. Verify no player data fetch on team-only views,
-no selected-game compute on Backtest, and correct refetch when returning
+no extra compute from opening the picker, and correct refetch when returning
 to a fixture previously visited.
 """
 from pathlib import Path
@@ -29,7 +29,7 @@ def main():
           window.addEventListener('message', e => {
             if (e.data?.type!=='streamlit:setComponentValue') return;
             const value=e.data.value;
-            if (['premium_sim_game','premium_sim_players','premium_sim_backtest'].includes(value?.type))
+            if (['premium_sim_game','premium_sim_players','admin_model_backtest'].includes(value?.type))
               window.__premiumLoadEvents.push(value);
           });
         }""")
@@ -56,7 +56,7 @@ def main():
             },
             "premium_simulation": {
                 "entitled": True, "game": None, "players": None,
-                "scenario": None, "minute_scenario": None, "backtest": None,
+                "scenario": None, "minute_scenario": None,
             },
         }
 
@@ -78,16 +78,14 @@ def main():
         assert requests("premium_sim_game") == [first["id"]]
         assert requests("premium_sim_players") == []
 
-        # Enter Backtest before any game finished loading. Switching fixtures
-        # should never trigger match or player model computations.
-        page.locator("#hzm-lab-tab-backtest").click()
+        # Opening the picker does not compute anything before a selection.
         page.locator("#hzm-match-picker").click()
-        page.locator(f"#hzm-matches [data-hzm-game='{second['id']}']").click()
         assert requests("premium_sim_game") == [first["id"]]
         assert requests("premium_sim_players") == []
-        assert requests("premium_sim_backtest") == []
+        assert requests("admin_model_backtest") == []
 
-        # Analysis requires the match summary but NOT costly player projections.
+        # Switching fixtures loads a match summary without player projections.
+        page.locator(f"#hzm-matches [data-hzm-game='{second['id']}']").click()
         page.locator("#hzm-lab-tab-intelligence").click()
         page.wait_for_function(
             "() => window.__premiumLoadEvents.filter(e=>e.type==='premium_sim_game').length===2")
@@ -125,7 +123,7 @@ def main():
         payload["auth"] = {"role": "free"}
         payload["premium_simulation"] = {
             "entitled": False, "game": None, "players": None,
-            "scenario": None, "minute_scenario": None, "backtest": None,
+            "scenario": None, "minute_scenario": None,
         }
         push()
         page.locator("#hzm-lab-tab-scenario").click()
