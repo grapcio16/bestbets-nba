@@ -334,9 +334,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <div id="props-pane">
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
-    <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
+    <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">—</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Potwierdzone dane historyczne</div></div>
     <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em id="hero-defense-unit">—</em></div></div>
-    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
+    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade" data-rank="unavailable">—</div></div>
   </section>
   <section class="controls">
     <div class="control-group" id="market-group"><label>Rynek</label>
@@ -360,7 +360,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
-    <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
+    <div id="props-chart-scroll" tabindex="-1" role="region" aria-label="Wykres statystyk. Przewiń, aby zobaczyć kolejne mecze.">
+      <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
+    </div>
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
@@ -1408,6 +1410,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <script src="portraits.js"></script>
 <script src="centrum.js"></script>
 <script src="player_picker.js"></script>
+<link rel="stylesheet" href="props-matchup.css">
 <script src="props-matchup.js"></script>
 <script src="schedule.js"></script>
 <script src="player_simulations_v3.js"></script>
@@ -1548,6 +1551,11 @@ function resize(){
   const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
     viewportWidth>window.innerHeight;
   const mobileLayout=viewportWidth<=767 || shortLandscape;
+  const mobileProps=mobileLayout && state.page==="props";
+  const chartLayoutChanged=mobileProps!==shell.classList.contains("hz-props-native");
+  shell.classList.toggle("hz-props-native",mobileProps);
+  $("props-chart-scroll").tabIndex=mobileProps?0:-1;
+  if(chartLayoutChanged)renderChart(state.payload?.player);
   const mobileSettings=mobileLayout && state.page==="settings";
   shell.classList.toggle("hza-mobile",mobileSettings);
   const mobileHome=mobileLayout && state.page==="home";
@@ -1560,7 +1568,7 @@ function resize(){
   shell.classList.toggle("hz-mobile-centre",mobileHome);
   shell.classList.toggle("hz-mobile-schedule",mobileSchedule);
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
-  if(mobileHome||mobileSchedule||mobileIntelligence||mobileSettings){
+  if(mobileHome||mobileSchedule||mobileIntelligence||mobileSettings||mobileProps){
     // Native touch scrolling for the free Home and Schedule routes.
     root.style.transform="none";
     root.style.height="";
@@ -1656,10 +1664,13 @@ function setImage(id,url,alternate){
 function escapeHtml(raw){
   return String(raw==null?"":raw).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
 }
-function chartMarkup(games){
+function chartMarkup(games,width,height,mobile){
   if(!games.length)return "";
-  const padLeft=37,padRight=9,top=11,bottom=44;
-  const w=581-padLeft-padRight,h=185-top-bottom;
+  const padLeft=mobile?46:37,padRight=9,top=mobile?16:11,bottom=mobile?59:44;
+  const w=width-padLeft-padRight,h=height-top-bottom;
+  const baseline=height-bottom;
+  const dateY=baseline+(mobile?16:12), opponentY=baseline+(mobile?30:22);
+  const badgeY=baseline+(mobile?36:27), badgeHeight=mobile?16:13;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
   const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
@@ -1671,41 +1682,50 @@ function chartMarkup(games){
   for(let i=0;i<=4;i++){
     const v=max*i/4,y=Y(v);
     svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+y+'" y2="'+y+'" stroke="#23405f" stroke-width=".6"/>';
-    svg+='<text x="'+(padLeft-8)+'" y="'+(y+3)+'" fill="#a8bed6" font-size="9" text-anchor="end">'+Math.round(v)+'</text>';
+    svg+='<text x="'+(padLeft-8)+'" y="'+(y+3)+'" fill="#a8bed6" class="bb-plot-tick" font-size="'+(mobile?12:9)+'" text-anchor="end">'+Math.round(v)+'</text>';
   }
   const lineY=Y(state.line);
   svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+lineY+'" y2="'+lineY+'" stroke="#dbf6ff" stroke-width="1.1" stroke-dasharray="5,4"/>';
-  svg+='<rect x="1" y="'+(lineY-10)+'" width="34" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="18" y="'+(lineY+2)+'" text-anchor="middle" font-size="10" font-weight="bold" fill="white">'+fmt(state.line,1)+'</text>';
+  svg+='<rect x="1" y="'+(lineY-10)+'" width="'+(mobile?41:34)+'" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="'+(mobile?21:18)+'" y="'+(lineY+2)+'" text-anchor="middle" font-size="'+(mobile?12:10)+'" font-weight="bold" fill="white">'+fmt(state.line,1)+'</text>';
   games.forEach(function(g,i){
     const v=values[i], x=padLeft+step*i+(step-bar)/2,y=Y(v),bh=Math.max(0.8,h*v/max);
     const over=v>state.line,under=v<state.line;
     const color=over?"#00ec79":under?"#ff514b":"#ffac41";
     svg+='<rect class="bb-plot-bar" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:1)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(mobile?13:n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:1)+'</text>';
     const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" class="bb-plot-date" y="'+dateY+'" fill="#b5c8e0" font-size="'+(mobile?12:n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" class="bb-plot-opponent" y="'+opponentY+'" fill="#abc6e3" font-size="'+(mobile?12:n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
     if(venue){
-      const center=x+bar/2, badgeWidth=14;
-      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
-      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="177.7" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
+      const center=x+bar/2, badgeWidth=mobile?18:14;
+      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="'+badgeY+'" width="'+badgeWidth+'" height="'+badgeHeight+'" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
+      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="'+(badgeY+badgeHeight*.75)+'" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="'+(mobile?11:9)+'" text-anchor="middle">'+venue+'</text>';
     }
   });
   return svg+"</g>";
 }
 function renderChart(p){
   const svg=$("chart-svg"),placeholder=$("chart-placeholder");
-  if(!p||!Array.isArray(p.games)){svg.innerHTML="";placeholder.style.display="block";return}
-  let rows=p.games.filter(function(g){return finite(g[state.market])&&venueMatches(g)});
+  const hasGames=Array.isArray(p?.games);
+  let rows=hasGames?p.games.filter(function(g){return finite(g[state.market])&&venueMatches(g)}):[];
   if(state.period==="L5")rows=rows.slice(-5);
   else if(state.period==="L10")rows=rows.slice(-10);
   else if(state.period==="L15")rows=rows.slice(-15);
   else if(state.period==="2026")rows=rows.filter(function(g){return String(g.date||"").startsWith("2026")});
   if(rows.length>20)rows=rows.slice(-20);
+  const mobile=shell.classList.contains("hz-props-native");
+  const width=mobile?Math.max(310,rows.length*43+55):581;
+  const height=mobile?220:185;
+  svg.setAttribute("viewBox","0 0 "+width+" "+height);
+  svg.style.setProperty("--props-plot-width",width+"px");
   placeholder.style.display=rows.length?"none":"block";
   if(!rows.length){
     svg.innerHTML="";
+    if(!hasGames){
+      placeholder.textContent="Wpisz nazwisko i rynek, aby zobaczyć historię występów.";
+      return;
+    }
     placeholder.textContent=state.venue==="HOME"
       ?"Brak potwierdzonych występów domowych w wybranym okresie."
       :state.venue==="AWAY"
@@ -1713,7 +1733,7 @@ function renderChart(p){
       :"Brak występów w wybranym okresie.";
     return;
   }
-  svg.innerHTML=chartMarkup(rows);
+  svg.innerHTML=chartMarkup(rows,width,height,mobile);
 }
 const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",PRA:"PRA"};
 function currentSearchText(p){
@@ -1768,10 +1788,11 @@ function renderPlayer(){
   if(bridgeNote){bridgeNote.hidden=!state.propsBridgeNote;bridgeNote.textContent=state.propsBridgeNote}
   syncSearchWithAnalysis(p);
   text("player-name",p?p.name:"Wyszukaj zawodnika");
-  text("team",p?p.team:"NBA");
+  $("player-name").title=p?.name||"";
+  text("team",p?p.team:"—");
   text("position",p?p.position:"");
   text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | Rywal do potwierdzenia"):"Wpisz zdarzenie w wyszukiwarce");
-  text("hero-sub",p?("NBA "+p.season+" · "+p.games.length+" zweryfikowanych występów"+(p.next_game?" · "+p.next_game:"")):"Prawdziwe dane NBA / ESPN · bez przykładowych statystyk");
+  text("hero-sub",p?("Sezon "+p.season+" · "+p.games.length+" zweryfikowanych występów"+(p.next_game?" · "+p.next_game:"")):"Potwierdzone dane historyczne");
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");

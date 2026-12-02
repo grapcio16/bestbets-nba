@@ -74,7 +74,7 @@
     if (available) {
       const sample = (n, finals) => schemaCount(finals) && finals >= n ? `${n}/${finals}` : `n=${n}`;
       const duration = Array.isArray(profile.range_utc) && profile.range_utc.length === 2 ? profile.range_utc.join(" – ") : "";
-      const title = [text.teamSample, context.source, duration, context.asof_utc].filter(Boolean).join(" · ");
+      const title = [text.teamSample, duration, context.asof_utc].filter(Boolean).join(" · ");
       result.value = number.format(profile.season);
       result.rows.push({text: `${text.season} ${result.value} ${result.unit} · ${sample(profile.n, profile.known_team_finals)}`, title});
       const observedL10 = isNumber(profile.last10) && schemaCount(profile.last10_n) && profile.last10_n > 0;

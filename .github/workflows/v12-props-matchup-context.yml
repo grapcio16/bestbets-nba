@@ -4,14 +4,16 @@ on:
     paths:
       - 'bestbets_reference_frontend/index.html'
       - 'bestbets_reference_frontend/props-matchup.js'
+      - 'bestbets_reference_frontend/props-matchup.css'
       - 'bestbets_reference_frontend/simulations.js'
       - 'test_props_matchup_context_browser.py'
       - '.github/workflows/v12-props-matchup-context.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   props-matchup:
-    if: github.head_ref == 'platform/v12-props-matchup-context'
+    if: github.head_ref == 'platform/v12-props-matchup-context' || github.ref_name == 'platform/v12-props-matchup-context'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -21,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:

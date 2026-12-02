@@ -3,6 +3,8 @@
 import argparse
 from functools import lru_cache
 import mimetypes
+import re
+from datetime import date, timedelta
 from pathlib import Path
 import subprocess
 from urllib.parse import urlsplit
@@ -11,7 +13,8 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).parent
 ORIGIN = "http://fixture.hoopzaro.invalid"
-VIEWPORTS = ((1703, 923), (360, 800), (390, 844), (430, 932), (844, 390))
+VIEWPORTS = ((1231, 691), (1703, 923), (360, 800), (390, 844), (430, 932),
+             (768, 1024), (769, 1024), (844, 390))
 MARKETS = {"PTS": 113.25, "REB": 43.5, "AST": 24.5, "FG3M": 12.5, "FG3A": 34.5, "PRA": 181.25, "MIN": None}
 DAY = "2026-12-03"
 GAME_ID = "990015888"
@@ -36,7 +39,7 @@ def fixture():
     history = [{"date": f"2026-11-{day}", "matchup": "BOS vs CHA", "venue": "HOME",
                 "PTS": score, "REB": 5, "AST": 6, "FG3M": 2, "PRA": score + 11}
                for day, score in ((23, 22), (25, 25), (28, 32))]
-    return {"name": "Synthetic Athlete", "team": "BOS", "opponent": "CHA", "games": history,
+    return {"name": "Amari Long-Surname Montgomery", "team": "BOS", "opponent": "CHA", "games": history,
             "market": "PTS", "side": "OVER", "line": 25, "season": "2026-27",
             "next_fixture": fixture, "next_game": "03.12 03:30", "matchup_context": context}
 
@@ -98,14 +101,40 @@ def verify(browser, size, output):
     expect(details).to_contain_text("19/19")
     expect(details).to_contain_text("1/4 hit · 1 push")
     expect(page.locator("#defense-title")).to_have_attribute("title", "Następny mecz u siebie")
-    expect(page.locator("#chart-svg .bb-plot-bar")).to_have_count(3)
+    chart = page.locator("#chart-svg")
+    expect(chart.locator(".bb-plot-bar")).to_have_count(3)
+    name = page.locator("#player-name")
+    expect(name).to_have_text(player["name"])
+    expect(name).to_have_attribute("title",player["name"])
+    assert name.evaluate("""name => {
+        const label = name.getBoundingClientRect();
+        const kpis = document.querySelector('#hero .hero-kpis').getBoundingClientRect();
+        if (label.top >= kpis.bottom || label.bottom <= kpis.top) return true;
+        return label.right <= kpis.left + 1 && getComputedStyle(name).overflow === 'hidden';
+    }""")
+    if mobile:
+        expect(page.locator("#app-shell")).to_have_class(re.compile(r"hz-props-native"))
+        expect(chart.locator(".bb-plot-date").first).to_have_attribute("font-size","12")
+        assert chart.bounding_box()["height"] >= 200
+        assert chart.locator(".bb-plot-date").first.bounding_box()["height"] >= 11
+        expect(chart.locator(".bb-venue-label")).to_have_count(3)
     if output:
+        page.evaluate("""() => {
+            const mark=document.createElement('span');
+            mark.textContent='DANE TESTOWE';
+            mark.style.cssText='position:fixed;right:8px;top:6px;z-index:99999;pointer-events:none;background:#101a2e;color:#e6f5ff;font:700 10px Arial;padding:4px';
+            document.body.append(mark);
+        }""")
         page.screenshot(path=output / f"{width}x{height}-pts.png", animations="disabled")
+        if mobile:
+            chart.scroll_into_view_if_needed()
+            page.screenshot(path=output / f"{width}x{height}-mobile-chart.png", animations="disabled")
 
     for market in ("REB", "AST", "FG3M", "PRA"):
         page.locator(f'.tab-control [data-market="{market}"]').click()
         expect(defense).to_have_text(str(MARKETS[market]).replace(".", ","))
         expect(grade).to_have_attribute("data-rank", "unavailable")
+        assert grade.evaluate("el=>getComputedStyle(el).borderTopColor") == "rgb(106, 128, 151)"
         expect(details).to_contain_text("4/19")
     expect(page.locator("#hero-defense-unit")).to_have_text("PRA/mecz")
     assert page.evaluate("!qaEvents.some(e=>e.type==='search')")
@@ -120,6 +149,7 @@ def verify(browser, size, output):
         assert result["value"] == (str(MARKETS[market]) if MARKETS[market] is not None else "—")
         if market == "MIN":
             assert result["rows"][0]["text"] == "No defense metric for minutes"
+            assert result["grade"] == "—"
     # CDN supports opposition facts, but cannot select an ESPN simulation ID.
     push("admin", {**player, "next_fixture": {**player["next_fixture"], "provider": "NBA"}}, 2)
     expect(defense).to_have_text("113,25")
@@ -130,6 +160,24 @@ def verify(browser, size, output):
         expect(grade).to_have_attribute("data-rank", "unavailable")
         expect(details).not_to_contain_text("113,25")
 
+    if mobile and width==360:
+        extended_games = [
+            {**player["games"][i%3],
+             "date": (date(2026,11,1)+timedelta(days=i)).isoformat(),
+             "venue": "HOME" if i%2 else "AWAY",
+             "matchup": "BOS vs CHA" if i%2 else "BOS @ CHA"}
+            for i in range(20)
+        ]
+        push("premium", {**player, "games": extended_games}, 4)
+        page.locator('[data-period="Season"]').click()
+        expect(chart.locator(".bb-plot-date")).to_have_count(20)
+        expect(chart.locator(".bb-venue-label")).to_have_count(20)
+        scroller=page.locator("#props-chart-scroll")
+        assert scroller.evaluate("e=>e.scrollWidth>e.clientWidth+300")
+        chart.locator(".bb-plot-date").last.scroll_into_view_if_needed()
+        assert scroller.evaluate("e=>e.scrollLeft>0")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.locator('[data-period="L10"]').click()
     push("premium", {**player, "next_fixture": None}, 4)
     expect(details).to_contain_text("Rywal do potwierdzenia")
     expect(action).to_be_hidden()
