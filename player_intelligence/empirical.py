@@ -66,6 +66,14 @@ def _scenario_games(history, active, inactive):
     return comparable,matched
 
 
+def rotation_history_digest(history):
+    return snapshot_digest([
+        {"game_id": g["game_id"], "tip": g["tip"].isoformat(), "observed_at": g["observed_at"].isoformat(),
+         "players": {pid: [mins, *stats.tolist()] for pid, (mins, stats) in g["players"].items()}}
+        for g in history
+    ])
+
+
 def simulate_players(*, game, team, asof, roster, logs, availability,
                      assume_active_ids=(), assume_out_ids=(), n=MAX_DRAWS,
                      include_overtime_evidence=False):
@@ -156,11 +164,7 @@ def simulate_players(*, game, team, asof, roster, logs, availability,
             "empirical_weight":shrink,"team_minutes":float(minutes.sum(axis=1).mean()),
             "limitations":"Conditional, not calibrated play probabilities; historical DNP is not injury causality; no joint team-score or pace adjustment."}
     if overtime is not None:
-        result["complete_history_sha256"] = snapshot_digest([
-            {"game_id": g["game_id"], "tip": g["tip"].isoformat(), "observed_at": g["observed_at"].isoformat(),
-             "players": {pid: [mins, *stats.tolist()] for pid, (mins, stats) in g["players"].items()}}
-            for g in history
-        ])
+        result["complete_history_sha256"] = rotation_history_digest(history)
     return result
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from player_intelligence.empirical import simulate_players
+from player_intelligence.empirical import complete_history, rotation_history_digest, simulate_players
 from player_intelligence.nba_boxscore import _player_id, utc
 from player_intelligence.pregame_snapshot import _match, _ref, _source_times, snapshot_digest
 from player_intelligence.rotation import (
@@ -103,7 +103,7 @@ def build_rotation_plan(*, snapshot, logs, lineups=(), assume_active_ids=(), ass
         return {**base, "status": "unverified_injury_report"}
 
     logs = tuple(logs)
-    teams, blockers, history = {}, {}, {}
+    teams, blockers, history, comparison_history = {}, {}, {}, {}
     for team, roster in rosters.items():
         ids = {p["player_id"] for p in roster["players"]}
         args = dict(game=game, team=team, asof=cutoff, roster=roster, logs=logs,
@@ -141,6 +141,15 @@ def build_rotation_plan(*, snapshot, logs, lineups=(), assume_active_ids=(), ass
                 "same_absence_games": empirical["same_absence_games"],
                 "same_absence_used": empirical["same_absence_used"],
             }
+            complete_digest = empirical["complete_history_sha256"]
+        else:
+            try:
+                complete_digest = rotation_history_digest(complete_history(logs, team=team, asof=cutoff,
+                                                                           exclude_game_id=game["game_id"]))
+            except (KeyError, TypeError, ValueError):
+                # This additional history is required for pairing, not for the point plan.
+                complete_digest = None
+        comparison_history[team] = {**history[team], "complete_rotation_history": complete_digest}
         teams[team] = {
             "lineup": team_lineup, "regulation_team_minutes": rotation["team_minutes"],
             "overtime_team_minutes_per_period": ON_COURT * OVERTIME_MINUTES,
@@ -158,7 +167,9 @@ def build_rotation_plan(*, snapshot, logs, lineups=(), assume_active_ids=(), ass
                 "history_sha256_by_team": history}
     manifest["evidence_sha256"] = snapshot_digest(evidence)
     scenario = {key: manifest[key] for key in SCENARIO_FIELDS}
-    plan = {**base, **manifest, "scenario_sha256": snapshot_digest(scenario),
+    comparison = (snapshot_digest({**evidence, "history_sha256_by_team": comparison_history})
+                  if all(row["complete_rotation_history"] is not None for row in comparison_history.values()) else None)
+    plan = {**base, **manifest, "scenario_sha256": snapshot_digest(scenario), "comparison_sha256": comparison,
             "status": "shadow_conditional", "teams": teams}
     return {**plan, "plan_sha256": snapshot_digest(plan)}
 
