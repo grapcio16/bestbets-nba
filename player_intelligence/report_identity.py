@@ -6,9 +6,12 @@ Names are resolved only within that team's captured roster, with exact
 Unicode-normalized name or explicit verified alias and unique identity.
 """
 from collections import defaultdict
+import re
 import unicodedata
 from player_intelligence.nba_boxscore import TEAMS, _player_id, utc
-from player_intelligence.rotation import STATUSES
+from player_intelligence.nba_roster_page import confirm_pregame_fixture
+from player_intelligence.rotation import MAX_STATUS_AGE, STATUSES
+from simulation_official_nba_injuries import US_EAST, latest_report_url
 
 
 def _name(value):
@@ -88,3 +91,81 @@ def resolve_report(*, report, roster):
     return {**{k:report[k] for k in ("game_id","home","away","start_utc","team",
              "published_at","captured_at","evidence_ref","submission")},
             "verified":True,"players":result}
+
+
+def audit_status_observations(*, first, second, report, asof):
+    """Join explicit parsed NBA report rows to prior observed team listings.
+
+    The caller supplies the archived official PDF receipt, SHA-256 and its
+    parsed rows. An observation cannot certify an eligible roster or a
+    complete report. Players omitted by either source remain unresolved.
+    """
+    fixture = confirm_pregame_fixture(first, second, asof=asof)
+    cutoff = utc(asof)
+    published = utc(report["published_at"])
+    captured = utc(report["captured_at"])
+    url = report["url"]
+    digest = report["sha256"]
+    if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or latest_report_url(url, now=published) != (published, url)):
+        raise ValueError("invalid official NBA report reference or publication")
+    if not cutoff - MAX_STATUS_AGE <= published <= captured <= cutoff:
+        raise ValueError("NBA injury report is stale or after cutoff")
+    if any(utc(obs.observed_at) > published for obs in (first, second)):
+        raise ValueError("NBA roster listing was observed after report publication")
+    rows = report["rows"]
+    if not isinstance(rows, (list, tuple)):
+        raise ValueError("parsed NBA report rows required")
+
+    by_team = {obs.team: obs for obs in (first, second)}
+    names = {}
+    for team, obs in by_team.items():
+        names[team] = defaultdict(set)
+        for pid, name in obs.players:
+            names[team][_name(name)].add(pid)
+    matchup = f'{fixture["away"]}@{fixture["home"]}'
+    day = utc(fixture["start_utc"]).tz_convert(US_EAST).strftime("%m/%d/%Y")
+
+    matches = defaultdict(list)
+    unresolved = []
+    for number, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            raise ValueError("invalid parsed NBA report row")
+        if row.get("matchup") != matchup or row.get("game_date") != day:
+            continue
+        team = row.get("team")
+        status = row.get("status")
+        if team not in by_team or not isinstance(status, str) or status.strip().lower() not in STATUSES - {"unknown"}:
+            unresolved.append({"row": number, "reason": "invalid_team_or_status"})
+            continue
+        try:
+            candidates = names[team].get(_name(row.get("player")), set())
+        except ValueError:
+            candidates = set()
+        if len(candidates) != 1:
+            reason = "ambiguous_name" if candidates else "name_not_matched"
+            unresolved.append({"row": number, "team": team, "reason": reason})
+            continue
+        pid = next(iter(candidates))
+        matches[pid].append((number, team, status.strip().lower()))
+
+    statuses = []
+    for pid, candidates in sorted(matches.items()):
+        if len(candidates) != 1:
+            unresolved.extend({"row": number, "team": team, "reason": "duplicate_player"}
+                              for number, team, _ in candidates)
+            continue
+        _, team, status = candidates[0]
+        statuses.append({"player_id": pid, "team": team, "status": status})
+    matched = {row["player_id"] for row in statuses}
+    return {
+        "fixture": fixture,
+        "asof": cutoff.isoformat(),
+        "report": {"published_at": published.isoformat(), "captured_at": captured.isoformat(),
+                   "evidence_ref": f"{url}#sha256={digest}"},
+        "status_observations": statuses,
+        "unresolved_report_rows": sorted(unresolved, key=lambda row: row["row"]),
+        "unobserved_player_ids": {team: [pid for pid, _ in obs.players if pid not in matched]
+                                  for team, obs in by_team.items()},
+        "ready_for_snapshot": False,
+    }
