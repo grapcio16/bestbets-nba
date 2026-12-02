@@ -21,14 +21,17 @@ def norm_name(name):
 
 
 def minute_value(value):
-    if value is None: return np.nan
-    if isinstance(value, str) and ":" in value:
-        try:
-            m, sec = value.split(":",1)
-            return float(m) + float(sec) / 60
-        except (ValueError, TypeError): return np.nan
-    try: return float(value)
-    except (ValueError, TypeError): return np.nan
+    try:
+        if isinstance(value, str) and ":" in value:
+            minutes, seconds = map(float, value.split(":", 1))
+            if not 0 <= seconds < 60 or minutes < 0:
+                return np.nan
+            parsed = minutes + seconds / 60
+        else:
+            parsed = float(value)
+        return parsed if np.isfinite(parsed) and parsed >= 0 else np.nan
+    except (ValueError, TypeError):
+        return np.nan
 
 
 def normalize_logs(raw):
