@@ -55,11 +55,13 @@ def verify(browser, size, output):
     preview = dialog.locator("#hza-display-zone-preview")
     status = dialog.locator("#hza-display-status")
 
-    def push(role, epoch, settings=None):
+    def push(role, epoch, settings=None, storage=None, event_id=None):
         page.evaluate("""packet=>document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render',args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "display_preferences": settings,
+            "display_preferences_storage": storage,
+            "display_preferences_event": event_id,
             "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [GAME],
                      "games": [GAME], "ticker": [GAME], "source": "Synthetic fixture"},
         })
@@ -120,15 +122,39 @@ def verify(browser, size, output):
     assert saved["settings"] == {"language": "pl", "timeZone": "Europe/Warsaw", "hourCycle": "h23"}
     push("free", 3, saved["settings"])
     expect(status).to_have_text("Obowiązują w bieżącej sesji konta.")
-    push("free", 4)
+    push("free", 4, storage="accountStorage")
     expect(dialog).to_be_hidden()
     open_preferences()
     expect(zone).to_have_value("")
-    push("guest", 5)
+    choose("pl", "Europe/Warsaw", "h23")
+    page.wait_for_function("events.filter(e=>e.type==='display_preferences').length===2")
+    failed = page.evaluate("events.filter(e=>e.type==='display_preferences').at(-1)")
+    push("free", 4, storage="saveFailed", event_id=failed["id"])
+    expect(status).to_have_text("Nie udało się zapisać na koncie. Spróbuj ponownie.")
+    expect(zone).to_have_value("Europe/Warsaw")
+    dialog.locator("#hza-display-save").click()
+    expect(status).to_have_text("Zapisywanie ustawień…")
+    page.wait_for_function("events.filter(e=>e.type==='display_preferences').length===3")
+    retry = page.evaluate("events.filter(e=>e.type==='display_preferences').at(-1)")
+    assert retry["session_epoch"] == 4 and retry["settings"] == failed["settings"]
+    push("free", 4, retry["settings"], "accountStorage", retry["id"])
+    expect(status).to_have_text("Zapisano na koncie.")
+    if output and width in (1672, 390):
+        page.screenshot(path=output / f"account-preferences-{width}.jpg", quality=80)
+    page.reload()
+    push("free", 5, retry["settings"], "accountStorage")
+    open_preferences()
+    expect(zone).to_have_value("Europe/Warsaw")
+    expect(status).to_have_text("Zapisano na koncie.")
+    push("free", 6)
+    expect(dialog).to_be_hidden()
+    open_preferences()
+    expect(zone).to_have_value("")
+    push("guest", 7)
     expect(dialog).to_be_hidden()
     open_preferences()
     expect(zone).to_have_value("America/Los_Angeles")
-    assert page.evaluate("events.filter(e=>e.type==='display_preferences').length===1")
+    assert page.evaluate("events.filter(e=>e.type==='display_preferences').length===0")
     assert not page.evaluate("events.some(e=>e.type==='search')")
     assert not errors, errors
     page.close()

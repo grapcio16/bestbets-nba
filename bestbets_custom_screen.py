@@ -17,6 +17,7 @@ import time
 import pandas as pd
 import streamlit as st
 
+import account_display_preferences
 import account_registry
 from teams import TEAM_FULL
 from bestbets_free_analyses import SCHEMA, photo_policy, select_leader
@@ -510,6 +511,8 @@ def main() -> None:
         st.session_state.pop("bb10_admin_report", None)
         st.session_state.pop("bb10_admin_report_at", None)
         st.session_state.pop("bb10_display_preferences", None)
+        st.session_state.pop("bb10_display_preferences_storage", None)
+        st.session_state.pop("bb10_display_preferences_event", None)
         st.session_state.pop("bb10_free_props_day", None)
         st.session_state["bb10_premium_principal"] = principal
         # A session-local counter lets the iframe discard an old search when
@@ -558,6 +561,19 @@ def main() -> None:
     if not (has_premium or free_result):
         st.session_state["bb10_payload"]["player"] = None
         st.session_state.pop("bb10_free_props_day", None)
+    has_account = bool(principal and principal != "guest" and role in ("free", "premium", "admin"))
+    durable_preferences = has_account and account_display_preferences.enabled()
+    if durable_preferences and "bb10_display_preferences_storage" not in st.session_state:
+        available, stored = account_display_preferences.load()
+        if stored is not None:
+            st.session_state["bb10_display_preferences"] = stored
+        # A session-only selection made before this store was enabled is
+        # still usable but needs explicit confirmation to be saved.
+        st.session_state["bb10_display_preferences_storage"] = (
+            "storageUnavailable" if not available else
+            "sessionStorage" if stored is None and "bb10_display_preferences" in st.session_state else
+            "accountStorage"
+        )
     payload = {
         "brand": _cached_brand(),
         "usage_enabled": pilot_enabled(),
@@ -567,7 +583,10 @@ def main() -> None:
         "usage_notice_url": notice_url() if audience_available() else "",
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
-        "display_preferences": st.session_state.get("bb10_display_preferences") if principal and principal != "guest" else None,
+        "display_preferences": st.session_state.get("bb10_display_preferences") if has_account else None,
+        "display_preferences_storage": st.session_state.get("bb10_display_preferences_storage")
+        if durable_preferences else None,
+        "display_preferences_event": st.session_state.get("bb10_display_preferences_event") if has_account else None,
         "premium_checkout_url": premium_checkout_url(),
         "player": st.session_state["bb10_payload"].get("player") if (has_premium or free_result) else None,
         "free_props_enabled": free_enabled,
@@ -612,13 +631,22 @@ def main() -> None:
     if event.get("type") == "display_preferences":
         # Presentation only. Bind saves to the verified identity and epoch
         # before using the event, including after a same-role account switch.
-        if not principal or principal == "guest":
+        if not has_account:
             return
         from viewer_time import read_display_preferences
         settings = read_display_preferences(event, st.session_state.get("bb10_identity_epoch", 0))
-        if settings is not None:
+        if settings is None:
+            return
+        if durable_preferences:
+            saved = account_display_preferences.save(settings)
+            st.session_state["bb10_display_preferences_storage"] = "accountStorage" if saved else "saveFailed"
+        else:
+            saved = True
+            st.session_state.pop("bb10_display_preferences_storage", None)
+        if saved:
             st.session_state["bb10_display_preferences"] = settings
-            st.rerun()
+        st.session_state["bb10_display_preferences_event"] = event_id
+        st.rerun()
         return
     if event.get("type") == "usage_consent":
         accepted=event.get("accepted")
@@ -648,6 +676,8 @@ def main() -> None:
             if not is_admin:
                 end_consent(st.session_state,"logout")
             st.session_state.pop("bb10_display_preferences", None)
+            st.session_state.pop("bb10_display_preferences_storage", None)
+            st.session_state.pop("bb10_display_preferences_event", None)
             st.session_state.pop("bb10_free_props_day", None)
             st.session_state["bb10_payload"] = {"player": None, "error": ""}
             st.logout()

@@ -14,3 +14,22 @@ Preferencje wyświetlania w istniejących Ustawieniach pozwalają wybrać język
 Gość zapisuje wybór w tej przeglądarce. Konto korzysta z bieżącej, zweryfikowanej sesji Streamlit. Zmiana tożsamości i wylogowanie czyszczą stan konta. Zapis między urządzeniami, pełne PL/EN, przypisywanie spotkań do lokalnego dnia i limit Free pozostają oddzielnymi zakresami. Klucze terminarza i znaczniki źródłowe nadal zachowują znaczenie serwerowe.
 
 Przed zatwierdzeniem wydania zapisać aktualny poprzedni SHA `main`, sprawdzić możliwość weryfikacji live i uzgodnić procedurę revertu wyłącznie własnych commitów, z zachowaniem cudzych zmian. Obecny stan nie wymaga rollbacku.
+
+### Trwałe preferencje konta
+
+W izolowanym środowisku użyj migracji rejestru kont, a następnie
+`migrations/002_account_display_preferences.sql`. Zapis trwały wymaga
+`HOOPZARO_ACCOUNT_DISPLAY_PREFERENCES_ENABLED=true` i włączonego rejestru kont.
+Flaga jest domyślnie wyłączona. Przy wyłączonej fladze zalogowane konto zachowuje
+preferencje w sesji, a gość w swojej przeglądarce. Włączenie trwałego zapisu
+w produkcji oraz migracja produkcyjna wymagają odrębnej zgody.
+
+Zapis obejmuje język prezentacji dat, ręczną lub automatyczną strefę IANA
+i format zegara. Konto odczytuje ustawienia przy rozpoczęciu nowej sesji.
+Ekran potwierdza zapis po transakcji bazy. Awaria pozostawia ostatnią aktywną
+wartość i pozwala ponowić zapis. Aktualizacja nie rezerwuje analizy Props
+ani nie zmienia dnia UTC. Rekord znika przy usunięciu nadrzędnego konta.
+
+Wyłączenie flagi przywraca zapis sesyjny. W razie potrzeby wycofaj commit
+integracyjny na tej gałęzi. Pozostaw tabelę z zapisanymi preferencjami na
+czas wycofania, aby umożliwić ich odczyt po ponownym włączeniu.

@@ -1432,7 +1432,6 @@ function saveDisplaySettings(settings){
   if(state.payload.auth?.logged_in===true){
     const epoch=state.payload.auth.session_epoch;
     if(!Number.isInteger(epoch))return;
-    if(JSON.stringify(settings)===JSON.stringify(activeDisplaySettings()))return "accountStorage";
     notify("streamlit:setComponentValue",{dataType:"json",value:{
       type:"display_preferences",settings,session_epoch:epoch,
       id:String(Date.now())+"-display-"+Math.random().toString(36).slice(2)

@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const titles={profile:"Profil konta",plan:"Plan i dostęp",preferences:"Preferencje aplikacji",notifications:"Powiadomienia",privacy:"Prywatność i zgody",security:"Bezpieczeństwo",support:"Pomoc i wsparcie"};
 let current="",identity="",returnFocus=null,callbacks={};
 const displayFields={language:"hza-display-language",timeZone:"hza-display-zone",hourCycle:"hza-display-clock"};
-let savedDisplaySignature="";
+let savedDisplaySignature="", displayStatusSignature="";
 const i18n=()=>window.HoopzaroI18n;
 function selectedDisplay(){
  return Object.fromEntries(Object.entries(displayFields).map(([key,id])=>[key,$(id).value]));
@@ -23,20 +23,30 @@ function refreshDisplayLabels(){
  txt("hza-display-save",t("save"));
  return prefs;
 }
-function renderDisplaySettings(role, identityChanged){
+function renderDisplaySettings(role, identityChanged, payload){
  const settings=callbacks.getDisplaySettings?.();
  const signature=JSON.stringify(settings);
- if(!identityChanged&&signature===savedDisplaySignature)return;
- savedDisplaySignature=signature;
- for(const [key,id] of Object.entries(displayFields)){
-  const value=settings?.[key]||"";
-  const select=$(id);
-  if(key==="timeZone"&&value&&!Array.from(select.options).some(option=>option.value===value))
-   select.add(new Option(value,value));
-  select.value=value;
+ const settingsChanged=identityChanged||signature!==savedDisplaySignature;
+ if(settingsChanged){
+  savedDisplaySignature=signature;
+  for(const [key,id] of Object.entries(displayFields)){
+   const value=settings?.[key]||"";
+   const select=$(id);
+   if(key==="timeZone"&&value&&!Array.from(select.options).some(option=>option.value===value))
+    select.add(new Option(value,value));
+   select.value=value;
+  }
  }
- const prefs=refreshDisplayLabels();
- txt("hza-display-status",settings?i18n().translate(role==="guest"?callbacks.displayStorageStatus():"accountStorage",prefs):"");
+ const storage=payload?.display_preferences_storage;
+ const warning=role!=="guest"&&["storageUnavailable","saveFailed"].includes(storage);
+ const message=warning?storage:!settings?"":role==="guest"?callbacks.displayStorageStatus():
+  storage==="accountStorage"?storage:"sessionStorage";
+ const statusSignature=JSON.stringify([message,payload?.display_preferences_event]);
+ if(settingsChanged||statusSignature!==displayStatusSignature){
+  displayStatusSignature=statusSignature;
+  const prefs=refreshDisplayLabels();
+  txt("hza-display-status",message?i18n().translate(message,prefs):"");
+ }
 }
 function txt(id,value){$(id).textContent=value;}
 function close(){if($("hza-dialog").open)$("hza-dialog").close();}
@@ -72,7 +82,7 @@ function render(visible,payload){
  const identityChanged=identity!==next;
  if(!visible||identityChanged)close();
  identity=next;
- renderDisplaySettings(role,identityChanged);
+ renderDisplaySettings(role,identityChanged,payload);
  const prefs=callbacks.getPreferences?.()||{period:"L10",venue:"ALL"};
  $("hza-pref-period").value=prefs.period;$("hza-pref-venue").value=prefs.venue;
  const name=logged?String(auth.name||"Użytkownik"):"Gość";

@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'account_registry.py'
+      - 'account_display_preferences.py'
+      - 'test_v12_display_preferences.py'
+      - 'migrations/002_account_display_preferences.sql'
       - 'test_account_registry.py'
       - 'bestbets_custom_screen.py'
       - 'test_v12_free_props.py'
@@ -44,4 +47,5 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: psql "$HOOPZARO_TEST_ACCOUNT_DB" -v ON_ERROR_STOP=1 -f migrations/001_accounts_props_quota.sql
-      - run: python -m unittest -v test_account_registry test_v12_free_props test_centre_bootstrap
+      - run: psql "$HOOPZARO_TEST_ACCOUNT_DB" -v ON_ERROR_STOP=1 -f migrations/002_account_display_preferences.sql
+      - run: python -m unittest -v test_account_registry test_v12_free_props test_centre_bootstrap test_v12_display_preferences
