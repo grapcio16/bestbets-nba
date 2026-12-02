@@ -209,10 +209,28 @@ remain release blockers.
   i raporty. `scenario_sha256` dodatkowo wiąże założenia i wersję obliczeń.
   Wszystkie skróty sprawdzają zgodność danych, a wiarygodność źródła musi
   potwierdzać dowód przechwycenia. Obecne archiwum SQLite przechowuje pierwszy
-  wariant danego modelu i drużyny dla meczu. Przed zapisem wielu cutoffów lub
-  wyników GTD trzeba uzgodnić osobny klucz z QA.
+  wariant wcześniejszego modelu i drużyny dla meczu.
 - Zastępstwa według roli, usage, korekty tempa i rozkładu wyniku oraz
   adaptery modeli V7, V8 i kwart to następne etapy. Ten pakiet daje interfejs
   badawczy dla Player Intelligence oraz testy syntetyczne z pełną rotacją.
   Ocena skuteczności wymaga faktycznych snapshotów archiwizowanych przed
   tipoff i wspólnej rozliczonej próby.
+
+### Lokalny zapis kilku cutoffów
+
+`lineup_forecast_envelope` przyjmuje kompletny plan obu drużyn i jawny moment
+issuance. `ResearchArchive.append_lineup_batch` zapisuje wyłącznie prospektywne
+rekordy w odrębnej tabeli lokalnego SQLite. Wariant identyfikuje model, NBA ID,
+UTC tipoff, UTC cutoff i jawne założenia dla graczy. Zmiana dowodu przy tym
+samym kluczu powoduje wycofanie całej transakcji. Ponowienie identycznej koperty
+pomija istniejący wpis. Zmieniony tipoff zachowuje oba rekordy do późniejszej
+kontroli kwalifikacji kohorty. Dla starszych wyników działa dotychczasowy klucz.
+
+Zapis sprawdza skróty planu i koperty oraz zegar przed zapisem i przed commit.
+Używa dotychczasowego okna co najmniej 15 minut przed tipoff i 2 minut od
+issuance. `lineup_records()` nadaje się do odczytu zweryfikowanych kopert, a
+rozliczenie pozostaje odrębnym etapem. W manifeście próby przechowuj też
+zadeklarowane przypadki, dla których nie udało się uzyskać kompletnej prognozy.
+Żaden rekord replay nie wchodzi do archiwum prospektywnego. Testy zapisują
+wyłącznie do pamięci lub tymczasowego pliku. Do uruchomienia na danych NBA
+potrzebna jest zweryfikowana przedmeczowa para rosterów i jawne pokrycie źródeł.
