@@ -445,18 +445,8 @@ function renderPlayers(data){
   '<span class="bc-watch-name">'+escapeHtml(p.name)+'</span>'+positionBadge(p,'bc-watch-position')+teamBadge(p.team)+
   '<span class="bc-watch-chevron">›</span></button>').join("");
 }
-let pendingFreeLeaderKey=null, freeRenderSignature="",freeInfoOpen=false,injuryInfoOpen=false,pendingFreeReferral=null;
+let pendingFreeLeaderKey=null, freeRenderSignature="",freeInfoOpen=false,injuryInfoOpen=false;
 const freeLabels={PTS:"Lider punktów",REB:"Lider zbiórek",AST:"Lider asyst"};
-const FREE_REFERRAL_KEY="hoopzaro.freePropsReferral.v1";
-function localDay(){
- const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-}
-function usedFreeReferral(){
- try{
-  const stored=JSON.parse(localStorage.getItem(FREE_REFERRAL_KEY)||"null");
-  return stored&&stored.day===localDay()&&typeof stored.leaderKey==="string"?stored:null;
- }catch(_){return null;}
-}
 function freeReferralQuery(p){
  const markets={PTS:"points",REB:"rebounds",AST:"assists"};
  const value=Number(p.value);
@@ -464,23 +454,9 @@ function freeReferralQuery(p){
  return p.name+" over "+Math.max(.5,Math.floor(value)-.5).toFixed(1)+" "+markets[p.market];
 }
 function referralButton(p,verified){
- if(!verified)return "";
- const query=freeReferralQuery(p),used=usedFreeReferral();
- if(!query)return "";
- if(used&&used.leaderKey!==p.detail_key){
-  return '<div class="bc-free-referral used">Dzisiejsze darmowe przejście do Player Props zostało wykorzystane. Kolejne analizy będą dostępne w Premium.</div>';
- }
- return '<div class="bc-free-referral"><span>'+(used?"Otwórz ponownie dzisiejszą analizę":"1 darmowe przejście do Player Props dziennie")+
-  ' · próg przykładowy, nie rekomendacja zakładu</span><button type="button" data-centre-free-props="'+
-  escapeHtml(p.detail_key)+'">'+(used?"Otwórz ponownie ›":"Przejdź do Player Props ›")+'</button></div>';
-}
-function recordFreePropsResult(player,error,currentQuery){
- if(!pendingFreeReferral)return;
- if(error||!player){if(error)pendingFreeReferral=null;return;}
- if(currentQuery!==pendingFreeReferral.query)return;
- if(!Array.isArray(player.games)||!player.games.length){pendingFreeReferral=null;return;}
- try{localStorage.setItem(FREE_REFERRAL_KEY,JSON.stringify({day:pendingFreeReferral.day,leaderKey:pendingFreeReferral.leaderKey}));}catch(_){}
- pendingFreeReferral=null;
+ if(!verified||!freeReferralQuery(p))return "";
+ return '<div class="bc-free-referral"><span>Przykładowy próg do edycji przed analizą</span>'+
+  '<button type="button" data-centre-free-props="'+escapeHtml(p.detail_key)+'">Przejdź do Player Props ›</button></div>';
 }
 const initials=p=>String(p.name||"").trim().split(/\s+/).slice(0,2).map(v=>v[0]||"").join("").toUpperCase();
 const knownPositions=new Set(["PG","SG","SF","PF","C","G","F","G-F","F-G","F-C","C-F"]);
@@ -766,13 +742,10 @@ function init(context){
   const freeProps=button.getAttribute("data-centre-free-props");
   if(freeProps!==null){
    const row=(homeData?.free_leaders||[]).find(p=>p.detail_key===freeProps);
-   if(!row||!api.search)return;
-   const used=usedFreeReferral();
-   if(used&&used.leaderKey!==freeProps){premium();return;}
+   if(!row||!api.prepareProps)return;
    const query=freeReferralQuery(row);
    if(!query)return;
-   pendingFreeReferral={day:localDay(),leaderKey:freeProps,query:query};
-   close();api.search(query);return;
+   close();api.prepareProps(query);return;
   }
   const nav=button.getAttribute("data-centre-nav");
   const query=button.getAttribute("data-centre-query");
@@ -830,7 +803,7 @@ function init(context){
   }else if(!$("bc-dialog").hidden)close();
  });
 }
-window.BestBetsCentre={init:init,render:renderHome,openPremium:premium,recordFreePropsResult:recordFreePropsResult};
+window.BestBetsCentre={init:init,render:renderHome,openPremium:premium};
 window.addEventListener("hoopzaro:favorites-changed",()=>{
  restoreTeamFavorites();if(homeData)renderForm(homeData);
 });

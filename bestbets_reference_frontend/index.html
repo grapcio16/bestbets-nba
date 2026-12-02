@@ -1497,6 +1497,7 @@ function premiumRequired(){
   const role=state.payload.auth?.role||"guest";
   return role!=="admin"&&role!=="premium";
 }
+function freePropsEnabled(){return state.payload.auth?.role==="free"&&state.payload.free_props_enabled===true;}
 function showPremiumPaywall(){
   if(!premiumRequired())return;
   state.paywallOpen=true;
@@ -1841,7 +1842,7 @@ function render(){
   const propsHelp=$("props-heading")?.querySelector("p");
   if(propsHelp)propsHelp.textContent=role==="admin"||role==="premium"
     ?"Player prop analysis, stats & context"
-    :"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
+    :freePropsEnabled()?"Free · jedna analiza dziennie · reset 00:00 UTC":"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
   root.classList.toggle("bb-home-active",home);
   $("props-pane").style.display=active?"block":"none";
   const schedule=state.page==="games";
@@ -1944,18 +1945,26 @@ function requestAdminReport(){
     type:"admin_report",id:String(now)+"-admin-report"
   }});
 }
+function prepareProps(query){
+  state.page="props";state.propsBridgeNote="";
+  state.query=query;$("query").value=query;
+  render();$("query").focus({preventScroll:true});
+}
 function search(query){
   query=String(query||"").trim();
   if(!query){state.payload.error="Wpisz imię i nazwisko, linię oraz rynek.";render();return}
   // Top search from the free homepage opens the existing Props analysis.
   if(state.page==="home")state.page="props";
   state.query=query;$("query").value=query;
-  if(premiumRequired()){
+  const free=freePropsEnabled();
+  if(premiumRequired()&&!free){
     state.payload.error="";state.loading=false;
     render();showPremiumPaywall();return;
   }
   state.payload.error="";state.loading=true;render();
-  notify("streamlit:setComponentValue",{dataType:"json",value:{type:"search",query:query,id:String(Date.now())+"-"+String(Math.random()).slice(2)}});
+  const request={type:"search",query,id:String(Date.now())+"-"+String(Math.random()).slice(2)};
+  if(free)request.session_epoch=state.payload.auth.session_epoch;
+  notify("streamlit:setComponentValue",{dataType:"json",value:request});
 }
 // Player Props ↔ Simulation Lab share player identity, never share cached
 // model predictions across routes, models or Premium login sessions.
@@ -2098,7 +2107,11 @@ if(window.BestBetsCentre){
         type:"player_catalog",force:true,id:String(Date.now())+"-roster-refresh-"+Math.random().toString(36).slice(2)
       }});
     },
-    search:function(query){state.page="props";search(query)},
+    prepareProps,
+    search:function(query){
+      if(freePropsEnabled()){prepareProps(query);return}
+      state.page="props";search(query);
+    },
     refresh:function(){
       if(state.page!=="home")return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
@@ -2262,7 +2275,10 @@ document.addEventListener("pointerdown",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape" && !$("props-help-panel").hidden){e.preventDefault();setPropsHelpOpen(false,true)}
 });
-document.querySelectorAll("[data-query]").forEach(function(b){b.addEventListener("click",function(){state.page="props";search(b.dataset.query)})});
+document.querySelectorAll("[data-query]").forEach(function(b){b.addEventListener("click",function(){
+  if(freePropsEnabled()){prepareProps(b.dataset.query);return}
+  state.page="props";search(b.dataset.query);
+})});
 document.querySelectorAll("[data-page]").forEach(function(el){el.addEventListener("click",function(){
   if(state.page==="games"&&el.dataset.page!=="games")window.HoopzaroSchedule?.dismissOnNavigation?.();
   state.page=el.dataset.page;state.payload.error="";render();
@@ -2419,7 +2435,6 @@ window.addEventListener("message",function(event){
   render();
   if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
-  window.BestBetsCentre?.recordFreePropsResult?.(p,state.payload.error,state.query);
 });
 render();
 notify("streamlit:componentReady",{apiVersion:1});

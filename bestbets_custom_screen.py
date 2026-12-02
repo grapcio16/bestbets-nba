@@ -17,6 +17,7 @@ import time
 import pandas as pd
 import streamlit as st
 
+import account_registry
 from teams import TEAM_FULL
 from bestbets_free_analyses import SCHEMA, photo_policy, select_leader
 from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitled_user,
@@ -509,6 +510,7 @@ def main() -> None:
         st.session_state.pop("bb10_admin_report", None)
         st.session_state.pop("bb10_admin_report_at", None)
         st.session_state.pop("bb10_display_preferences", None)
+        st.session_state.pop("bb10_free_props_day", None)
         st.session_state["bb10_premium_principal"] = principal
         # A session-local counter lets the iframe discard an old search when
         # identity changes, without exposing the OIDC subject to JavaScript.
@@ -539,14 +541,23 @@ def main() -> None:
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
         }
     has_premium = premium_entitled()
-    is_admin = current_role() == "admin"
+    role = current_role()
+    is_admin = role == "admin"
+    free_enabled = role == "free" and account_registry.free_props_enabled()
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
             observe(st.session_state,"home")
         observe_account(st.session_state,principal)
-    if not has_premium and st.session_state["bb10_payload"].get("player") is not None:
-        # Also discard paid output if an unchanged account loses entitlement.
+    if role != st.session_state.get("bb10_props_role"):
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
+        st.session_state.pop("bb10_free_props_day", None)
+        st.session_state["bb10_props_role"] = role
+    free_result = account_registry.can_show_free_result(
+        role, free_enabled, st.session_state.get("bb10_free_props_day"), account_registry.utc_quota_day(),
+    )
+    if not (has_premium or free_result):
+        st.session_state["bb10_payload"]["player"] = None
+        st.session_state.pop("bb10_free_props_day", None)
     payload = {
         "brand": _cached_brand(),
         "usage_enabled": pilot_enabled(),
@@ -558,7 +569,8 @@ def main() -> None:
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
         "display_preferences": st.session_state.get("bb10_display_preferences") if principal and principal != "guest" else None,
         "premium_checkout_url": premium_checkout_url(),
-        "player": st.session_state["bb10_payload"].get("player") if has_premium else None,
+        "player": st.session_state["bb10_payload"].get("player") if (has_premium or free_result) else None,
+        "free_props_enabled": free_enabled,
         "error": st.session_state["bb10_payload"].get("error", ""),
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
@@ -636,6 +648,8 @@ def main() -> None:
             if not is_admin:
                 end_consent(st.session_state,"logout")
             st.session_state.pop("bb10_display_preferences", None)
+            st.session_state.pop("bb10_free_props_day", None)
+            st.session_state["bb10_payload"] = {"player": None, "error": ""}
             st.logout()
         return
     if event.get("type") == "admin_report":
@@ -1126,24 +1140,63 @@ def main() -> None:
         return
     if event.get("type") != "search":
         return
-    # Player Props is a paid research tool. Keep the protection on the server;
-    # browser-only hiding can be bypassed by sending a component event.
-    if not premium_entitled():
+    # Only the verified session role can start analysis or reserve a Free day.
+    if not has_premium and not free_enabled:
         st.session_state["bb10_payload"] = {
             "player": None,
             "error": "Player Props wymaga konta Premium. Zaloguj się w Ustawieniach.",
         }
         st.rerun()
         return
+    if not has_premium:
+        epoch = event.get("session_epoch")
+        if type(epoch) is not int or epoch != st.session_state.get("bb10_identity_epoch"):
+            return
+
     query = _plain(event.get("query"))
-    if len(query) > 280:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Zapytanie jest za długie."}
-    elif not query:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Wpisz zdarzenie do wyszukania."}
-    else:
-        try:
-            athlete = measured("props", _research, query)
-            st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
-        except (ValueError, KeyError, RuntimeError, TypeError, IndexError) as exc:
-            st.session_state["bb10_payload"] = {"player": None, "error": str(exc)[:280]}
+    if not query or len(query) > 280:
+        message = "Zapytanie jest za długie." if query else "Wpisz zdarzenie do wyszukania."
+        st.session_state["bb10_payload"] = {"player": None, "error": message}
+        st.rerun()
+        return
+
+    reservation = None
+    quota_url = ""
+    if not has_premium:
+        quota_url = account_registry.account_database_url()
+        reservation = account_registry.reserve_free_props(quota_url)
+        if reservation["status"] != "reserved":
+            message = (
+                "Dzienny limit Free wykorzystany. Kolejna analiza od 00:00 UTC."
+                if reservation["status"] == "limit_reached"
+                else "Darmowa analiza chwilowo niedostępna. Spróbuj ponownie."
+            )
+            st.session_state["bb10_payload"]["error"] = message
+            st.rerun()
+            return
+
+    try:
+        athlete = measured("props", _research, query)
+        if reservation is not None:
+            if not isinstance(athlete, dict) or not athlete.get("games"):
+                raise ValueError("Brak potwierdzonych występów do analizy.")
+            reserved_day = reservation["day"].isoformat()
+            if reserved_day != account_registry.utc_quota_day():
+                raise ValueError("Rozpoczął się nowy dzień UTC. Uruchom analizę ponownie.")
+            st.session_state["bb10_free_props_day"] = reserved_day
+        st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
+    except Exception as exc:
+        expected = isinstance(exc, (ValueError, KeyError, RuntimeError, TypeError, IndexError))
+        if reservation is None and not expected:
+            raise
+        if reservation is not None:
+            account_registry.refund_failed_props(quota_url, reservation)
+            st.session_state.pop("bb10_free_props_day", None)
+        if expected:
+            message = str(exc)[:280]
+        else:
+            import logging
+            logging.getLogger(__name__).warning("Free Props analysis unavailable: %s", type(exc).__name__)
+            message = "Nie udało się przeprowadzić analizy. Spróbuj ponownie."
+        st.session_state["bb10_payload"] = {"player": None, "error": message}
     st.rerun()

@@ -11,6 +11,7 @@ on:
       - 'test_mobile_centrum_static.py'
       - 'test_v12_display_preferences*.py'
       - 'test_v12_i18n.js'
+      - 'test_v12_free_props_browser.py'
       - 'viewer_time.py'
       - '.github/workflows/v12-mobile-shell-qa.yml'
 permissions:
@@ -57,6 +58,10 @@ jobs:
         if: github.head_ref == 'release/v12-web-global'
         working-directory: candidate
         run: python test_v12_display_preferences_browser.py --browser ${{ matrix.browser }} --output ../evidence/display-preferences
+      - name: Test that opening Free Props never spends the daily analysis
+        if: github.head_ref == 'release/v12-web-global'
+        working-directory: candidate
+        run: python test_v12_free_props_browser.py --browser ${{ matrix.browser }} --output ../evidence/free-props
       - name: Install app requirements
         working-directory: candidate
         run: pip install -r requirements.txt

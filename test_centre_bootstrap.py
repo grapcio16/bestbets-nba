@@ -97,6 +97,7 @@ class InitialHomePayloadTest(unittest.TestCase):
         player={"name":"Current premium result"}
         session={
             "bb10_premium_principal":"account-A", "bb10_identity_epoch":3,
+            "bb10_props_role":"premium",
             "bb10_payload":{"player":player,"error":""},
         }
         sent=[]
