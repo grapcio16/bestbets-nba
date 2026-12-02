@@ -234,3 +234,26 @@ zadeklarowane przypadki, dla których nie udało się uzyskać kompletnej progno
 Żaden rekord replay nie wchodzi do archiwum prospektywnego. Testy zapisują
 wyłącznie do pamięci lub tymczasowego pliku. Do uruchomienia na danych NBA
 potrzebna jest zweryfikowana przedmeczowa para rosterów i jawne pokrycie źródeł.
+
+### Prospektywna próba i rozliczenie
+
+`declare_lineup_case` zapisuje deklarację przed cutoffem dla dokładnego NBA ID,
+terminu UTC i jawnych założeń GTD. `evaluate_lineup_cohort` czyta te deklaracje,
+koperty `lineup_records()` i osobno zweryfikowane wyniki regulacji. Wynik
+zachowuje brakujące i oczekujące przypadki, raportuje prognozy spoza manifestu
+i odrzuca zmienione koperty, replay oraz rozbieżne dane wejściowe. Rozpoznaje
+wyłącznie finał tej samej pary, terminu oraz stabilnego identyfikatora z czasem
+obserwacji dostępnym do daty raportu. Brakujący wiersz boxscore pozostaje brakiem.
+
+`evidence_sha256` nadal opisuje wejście konkretnej wersji. Nowy
+`comparison_sha256` potwierdza, że oba warianty otrzymały te same składy,
+lineup i historię, w tym kompletne wcześniejsze rotacje. Starsze koperty
+bez tego pola pozostają dostępne do odczytu. Bez odpowiedniego skrótu para
+ma stan `evidence_mismatch`, a wpisy nie są uzupełniane po meczu.
+
+Wyniki są oddzielne dla każdego cutoffu i wariantu GTD. Wspólne minuty,
+błędy i przedziały liczy istniejący evaluator. Raport zlicza mecz tylko raz
+dla pokrycia, a pełna para potrzebuje obu drużyn, wyników porównywanych graczy
+i pokrycia rzeczywiście grających. Te metryki nie rozliczają dogrywek ani nie
+wyłaniają zwycięzcy spośród alternatywnych założeń. Pochodzenie deklaracji
+i źródeł nadal wymaga osobnej weryfikacji przed oceną rzeczywistych meczów.
