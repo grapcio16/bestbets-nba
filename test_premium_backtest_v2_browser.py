@@ -1,17 +1,42 @@
-"""Premium Model & Backtest V2 Chromium regression.
-All input data are synthetic fixtures solely for testing browser UI; never
-stand-ins for actual NBA evidence or model effectiveness.
-"""
+"""Exercise the shipped Model Performance iframe with synthetic reports only."""
+import argparse
+import mimetypes
+import re
 from pathlib import Path
-from shutil import which
-from playwright.sync_api import sync_playwright
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
 
 from test_results_distributions_premium_browser import fixture
 
-ROOT = Path(__file__).parent
-URL = (ROOT / "bestbets_reference_frontend" / "index.html").as_uri()
+ROOT = Path(__file__).parent.resolve()
+FRONTEND = ROOT / "bestbets_reference_frontend"
+ORIGIN = "http://hoopzaro-admin.test"
 OUTPUT = ROOT / "test-results" / "backtest-premium-v2"
-OUTPUT.mkdir(parents=True, exist_ok=True)
+SIZES = ((1672, 941), (390, 844), (844, 390))
+HOST = """<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}</style>
+<iframe title="Hoopzaro" src="/index.html"></iframe><script>
+window.events=[];
+window.addEventListener("message", event=>{
+  if(event.source===document.querySelector("iframe").contentWindow &&
+      event.data?.type==="streamlit:setComponentValue")window.events.push(event.data.value);
+});
+</script>"""
+
+
+def serve(route):
+    url = urlsplit(route.request.url)
+    path = (FRONTEND / url.path.lstrip("/")).resolve()
+    if url.netloc != "hoopzaro-admin.test":
+        route.abort()
+    elif url.path == "/":
+        route.fulfill(content_type="text/html", body=HOST)
+    elif path.is_relative_to(FRONTEND) and path.is_file():
+        route.fulfill(content_type=mimetypes.guess_type(path)[0] or "application/octet-stream",
+                      body=path.read_bytes())
+    else:
+        route.fulfill(status=404)
 
 
 def fake_report():
@@ -39,196 +64,138 @@ def fake_report():
     }
 
 
-def main():
-    with sync_playwright() as p:
-        binary = which("chromium") or which("google-chrome")
-        browser = p.chromium.launch(
-            headless=True, args=["--no-sandbox"],
-            **({"executable_path": binary} if binary else {}),
-        )
-        for width, height, label in ((1672, 941, "desktop"), (390, 844, "iphone")):
-            page = browser.new_page(
-                viewport={"width": width, "height": height},
-                device_scale_factor=1,
-                is_mobile=(width == 390), has_touch=(width == 390),
-            )
-            errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
-            page.clock.set_fixed_time("2026-11-23T12:00:00Z")
-            page.goto(URL, wait_until="load")
-            assert page.evaluate("""() => [...document.styleSheets].some(s =>
-                (s.href || '').endsWith('/backtest_premium_v2.css'))""")
-            nav = page.locator('#hz-mobile-nav [data-page="simulations"]')
-            if nav.is_visible():
-                nav.click()
-            else:
-                page.locator('.nav-btn[data-page="simulations"]').click()
+def verify(browser, width, height, output, extension):
+    mobile = width <= 768 or height <= 500
+    page = browser.new_page(viewport={"width": width, "height": height},
+                            is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
+    page.route("**/*", serve)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.clock.set_fixed_time("2026-11-23T12:00:00Z")
+    page.goto(ORIGIN)
+    frame = page.frame_locator("iframe")
+    pane = frame.locator("#hz-admin-pane")
+    run = pane.locator("#hzm-backtest-run")
+    report = fake_report()
+    tracker = {"season": "2026-27", "models": [{
+        "id": "qa-model", "label": "Tracker fixture", "snapshots": 22, "settled": 20,
+        "metrics": {"games": 20, "winner_accuracy": .65, "total_mae": 10.1},
+    }]}
+    data = fixture()
 
-            data = fixture()
-            data["premium_simulation"]["backtest"] = None
-            def push():
-                page.evaluate(
-                    "d => window.postMessage({type:'streamlit:render',args:{payload:d}}, '*')",
-                    data,
-                )
+    def push(role, epoch, backtest=None, prospective=None):
+        data["auth"] = {"role": role, "logged_in": role != "guest", "session_epoch": epoch}
+        data["premium_simulation"]["entitled"] = role in ("premium", "admin")
+        data["premium_simulation"]["backtest"] = backtest
+        data["admin_backtest"] = backtest
+        data["admin_report"] = prospective
+        page.evaluate("""payload=>document.querySelector('iframe').contentWindow.postMessage(
+            {type:'streamlit:render',args:{payload}},location.origin)""", data)
 
-            push()
-            page.wait_for_function(
-                "() => document.querySelector('#hzm-score')?.textContent.includes('115 : 116')"
-            )
-            page.evaluate("""() => {
-                window.__backtestRequests=[];
-                window.addEventListener('message', e => {
-                    if (e.data?.type === 'streamlit:setComponentValue' &&
-                        e.data?.value?.type === 'premium_sim_backtest')
-                        window.__backtestRequests.push(e.data.value);
-                });
-            }""")
-            page.locator("#hzm-lab-tab-backtest").click()
-            assert page.locator("#hzm-lab-tab-backtest").get_attribute(
-                "aria-selected"
-            ) == "true"
-            assert page.locator("#hzm-backtest-panel").is_visible()
-            assert page.locator("#hzm-detail-grid").is_hidden()
-            assert page.locator("#hzm-backtest-games").inner_text() == "—"
-            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
-            assert page.locator("#hzm-backtest-run").is_enabled()
-            assert page.evaluate("window.__backtestRequests.length") == 0, (
-                "No offline research request should run on page load or tab change."
-            )
-            # The Flow screen is excluded from public navigation until validated.
-            assert page.locator("#hzm-lab-tab-flow").is_hidden()
-            assert page.locator("#hzm-lab-tab-flow").is_disabled()
+    def events(action):
+        return page.evaluate("(action)=>window.events.filter(e=>e.type===action)", action)
 
-            if width == 390:
-                m = page.evaluate("""() => {
-                    const bounds = s => {
-                        const b = document.querySelector(s).getBoundingClientRect();
-                        return {left:b.left,right:b.right,width:b.width,height:b.height};
-                    };
-                    return {
-                        native:document.querySelector('#app-shell').classList.contains('hz-mobile-intelligence'),
-                        stage:bounds('#stage'),
-                        panel:bounds('#hzm-backtest-panel'),
-                        row:bounds('.hzm-backtest-model'),
-                        heading:bounds('.hzm-backtest-metrics-head'),
-                        viewport:document.documentElement.clientWidth,
-                        scroll:document.documentElement.scrollWidth
-                    };
-                }""")
-                assert m["native"] and m["stage"]["width"] >= 385, m
-                assert m["panel"]["width"] >= 325, m
-                assert m["row"]["width"] >= 310, m
-                assert m["scroll"] <= m["viewport"] + 2, m
-                assert page.locator(".hzm-backtest-metrics-head").is_hidden(), m
-                assert page.locator(".hzm-simulation-count").is_hidden()
-                assert page.locator("#hzm-insights").is_hidden()
+    nav = frame.locator('#hz-mobile-nav [data-page="simulations"]')
+    if nav.is_visible():
+        nav.click()
+    else:
+        frame.locator('aside [data-page="simulations"]').click()
+    attrs = ("results", "players", "scenario", "intelligence", "comparison")
+    for epoch, role in enumerate(("guest", "free", "premium"), start=1):
+        push(role, epoch, report, tracker)
+        for view in attrs:
+            tab = frame.locator(f"#hzm-lab-tab-{view}")
+            tab.click()
+            expect(tab).to_have_attribute("aria-selected", "true")
+        expect(frame.locator("#hzm-lab-nav button:visible")).to_have_count(len(attrs))
+        expect(frame.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy")).to_have_count(0)
+        expect(pane).to_be_hidden()
+        expect(run).to_have_count(0)
+        expect(pane.locator(".hz-admin-model")).to_have_count(0)
+    assert not events("admin_report") and not events("admin_model_backtest")
 
-                metric = page.locator(".hzm-backtest-model b").first
-                assert metric.evaluate(
-                    "el => getComputedStyle(el,'::before').content"
-                ).strip('"') == "MAE SUMY PTS"
-            else:
-                assert page.locator(".hzm-backtest-metrics-head").is_visible()
+    # The iframe accepts data from its host window only.
+    frame.locator("body").evaluate("""(body,payload)=>body.ownerDocument.defaultView.postMessage(
+      {type:'streamlit:render',args:{payload}},'*')""", {
+        **data, "auth": {"role": "admin", "session_epoch": 101},
+    })
+    expect(frame.locator("#hz-admin-nav")).to_be_hidden()
+    expect(frame.locator("#hz-mobile-admin")).to_be_hidden()
 
-            page.screenshot(path=str(OUTPUT / f"{label}-empty.png"), full_page=True)
-            page.locator("#hzm-backtest-run").click()
-            page.wait_for_function("() => window.__backtestRequests.length===1")
-            assert page.locator("#hzm-backtest-run").is_disabled()
-            assert "Analizowanie" in page.locator("#hzm-backtest-status").inner_text()
+    push("admin", 4)
+    more = frame.locator("#hz-mobile-more-trigger")
+    if more.is_visible():
+        more.click()
+        frame.locator("#hz-mobile-admin").click()
+    else:
+        frame.locator("#hz-admin-nav").click()
+    expect(pane).to_be_visible()
+    expect(pane.locator("#hzm-backtest-games")).to_have_text("—")
+    expect(run).to_be_enabled()
+    assert not events("admin_model_backtest")
+    page.wait_for_function("window.events.some(e=>e.type==='admin_report'&&e.session_epoch===4)")
+    run.click()
+    page.wait_for_function("window.events.some(e=>e.type==='admin_model_backtest'&&e.session_epoch===4)")
+    expect(run).to_be_disabled()
+    expect(pane.locator("#hzm-backtest-status")).to_contain_text("Analizowanie")
 
-            # An incomplete/invalid report cannot produce numbers.
-            data["premium_simulation"]["backtest"] = {
-                "season": "2026-27", "games": 99, "models": fake_report()["models"]
-            }
-            push()
-            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
-            assert "Niekompletny" in page.locator("#hzm-backtest-status").inner_text()
+    push("admin", 4, {**report, "models": []})
+    expect(pane.locator("#hzm-backtest-status")).to_contain_text("brakujące metryki")
+    expect(pane.locator("#hzm-backtest-v75-total")).to_have_text("—")
+    push("admin", 4, report, tracker)
+    expect(pane.locator("#hzm-backtest-games")).to_have_text("20 / 40")
+    expect(pane.locator("#hzm-backtest-season")).to_have_text("2026-27")
+    expect(pane.locator("#hzm-backtest-range")).to_contain_text("2026-10-25")
+    expect(pane.locator("#hzm-backtest-v75-total")).to_have_text("10,1")
+    expect(pane.locator("#hzm-backtest-v75-accuracy")).to_have_text("65,0%")
+    expect(pane.locator("#hzm-backtest-v75-brier")).to_have_text("0,2022")
+    expect(pane.locator("#hzm-backtest-status")).to_contain_text("Walk-forward gotowy")
+    expect(pane.locator(".hzm-backtest-roi")).to_contain_text("wynik niedostępny")
+    expect(pane.locator("#hzm-backtest-caveat")).to_contain_text("Nie odtworzono")
+    expect(pane.locator(".hz-admin-model")).to_contain_text("Tracker fixture")
+    expect(pane.locator(".hz-admin-meta")).to_contain_text("ROI niedostępne")
+    assert pane.locator("#hzm-backtest-panel").evaluate("""e=>{
+      const bounds=e.getBoundingClientRect();
+      return bounds.left>=-1&&bounds.right<=innerWidth+1&&e.scrollWidth<=e.clientWidth+1;
+    }"""), (width, height)
+    caveat = pane.locator("#hzm-backtest-caveat")
+    caveat.scroll_into_view_if_needed()
+    expect(caveat).to_be_in_viewport()
+    pane.locator("h1").scroll_into_view_if_needed()
+    if output:
+        options = {"quality": 78} if extension == "jpg" else {}
+        page.screenshot(path=output / f"admin-model-performance-{width}.{extension}", **options)
 
-            data["premium_simulation"]["backtest"] = fake_report()
-            push()
-            page.wait_for_function(
-                "() => document.querySelector('#hzm-backtest-v75-total')?.textContent==='10,1'"
-            )
-            assert page.locator("#hzm-backtest-games").inner_text() == "20 / 40"
-            assert page.locator("#hzm-backtest-season").inner_text() == "2026-27"
-            assert page.locator("#hzm-backtest-v75-accuracy").inner_text() == "65,0%"
-            assert page.locator("#hzm-backtest-v75-brier").inner_text() == "0,2022"
-            assert "Walk-forward gotowy" in page.locator("#hzm-backtest-status").inner_text()
-            assert "niedostępny" in page.locator(".hzm-backtest-roi").inner_text().lower()
-            assert "nie odtworzono" in page.locator("#hzm-backtest-caveat").inner_text().lower()
-            page.screenshot(path=str(OUTPUT / f"{label}-verified-fixture.png"), full_page=True)
-            if width == 390:
-                diagnostic = page.evaluate("""() => {
-                    const sels=['#app-shell','#stage','#work','#simulations-pane',
-                        '.hzm-content','.hzm-analysis','#hzm-backtest-panel',
-                        '.hzm-backtest-results','#hzm-backtest-caveat'];
-                    return {
-                        viewport:innerHeight, scroll:document.documentElement.scrollHeight,
-                        bodyScroll:document.body.scrollHeight,
-                        boxes:sels.map(sel=>{
-                            const el=document.querySelector(sel);
-                            const r=el.getBoundingClientRect(),css=getComputedStyle(el);
-                            return {sel,top:Math.round(r.top),bottom:Math.round(r.bottom),
-                                height:Math.round(r.height),scrollHeight:el.scrollHeight,
-                                overflow:css.overflow,overflowY:css.overflowY,
-                                maxHeight:css.maxHeight,position:css.position}
-                        })
-                    };
-                }""")
-                print("Mobile Backtest geometry:", diagnostic)
-                page.evaluate("window.scrollTo(0, 1300)")
-                assert page.evaluate("window.scrollY") > 500, diagnostic
-                page.locator("#hzm-backtest-caveat").scroll_into_view_if_needed()
-                box = page.locator("#hzm-backtest-caveat").bounding_box()
-                assert box and box["y"] < height - 75, (box, diagnostic)
-                page.screenshot(path=str(OUTPUT / "iphone-scrolled-bottom.png"), full_page=False)
+    push("admin", 5)
+    expect(pane.locator("#hzm-backtest-games")).to_have_text("—")
+    expect(pane.locator(".hz-admin-model")).to_have_count(0)
+    push("premium", 5, report, tracker)
+    expect(pane).to_be_hidden()
+    expect(run).to_have_count(0)
+    expect(pane.locator(".hz-admin-model")).to_have_count(0)
+    assert len(events("admin_model_backtest")) == 1
+    assert not errors, errors
+    page.close()
 
 
-            # Traverse all released Premium panes; a tab switch must not hide
-            # the other pages' content or leak stale selected state.
-            selectors = {
-                "intelligence": "#hzm-intel-panel",
-                "comparison": "#hzm-compare-panel",
-                "scenario": "#hzm-scenario-panel",
-                "players": "#hzv3",
-                "results": "#hzm-detail-grid",
-                "backtest": "#hzm-backtest-panel",
-            }
-            for view, sel in selectors.items():
-                page.locator(f"#hzm-lab-tab-{view}").click()
-                assert page.locator(f"#hzm-lab-tab-{view}").get_attribute(
-                    "aria-selected"
-                ) == "true", view
-                assert page.locator(sel).is_visible(), view
-                assert page.locator("#simulations-pane").get_attribute(
-                    "data-hzm-view"
-                ) == view
-                if width == 390:
-                    assert page.evaluate(
-                        "document.querySelector('#app-shell').classList.contains('hz-mobile-intelligence')"
-                    ), view
-
-            # Entitlement revocation must clear all backtest metrics.
-            data["premium_simulation"] = {
-                "entitled": False, "game": None, "players": None,
-                "backtest": fake_report(),  # malformed payload must not display it
-            }
-            data["auth"] = {"role": "free", "configured": True}
-            push()
-            page.locator("#hzm-lab-tab-backtest").click()
-            assert page.locator("#hzm-backtest-games").inner_text() == "—"
-            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
-            assert page.locator("#hzm-backtest-v75-brier").inner_text() == "—"
-            assert page.locator("#hzm-backtest-run").is_disabled()
-            assert "Premium" in page.locator("#hzm-backtest-status").inner_text()
-            assert page.evaluate("window.__backtestRequests.length") == 1
-            page.screenshot(path=str(OUTPUT / f"{label}-locked.png"), full_page=True)
-            assert not errors, errors
-            page.close()
+def run(engine="chromium", output=OUTPUT, extension="png", sizes=SIZES):
+    if output:
+        output.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = getattr(playwright, engine).launch()
+        for width, height in sizes:
+            verify(browser, width, height, output, extension)
         browser.close()
-        print("Backtest V2: no automatic report, validated metrics, ROI disclaimer, "
-              "Premium revocation, 6-tab navigation and native mobile layout OK")
+    print(f"{engine}: four roles, five simulation views, private Model Performance x {len(sizes)} sizes")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", choices=("chromium", "webkit"), default="chromium")
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--extension", choices=("png", "jpg"), default="png")
+    args = parser.parse_args()
+    run(args.browser, args.output, args.extension)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from math import isfinite
 import numpy as np
 import pandas as pd
 import streamlit as st
-from access_control import premium_entitled as _verified_entitlement
+from access_control import current_role, premium_entitled as _verified_entitlement
 
 SIMULATION_MODELS = {"legacy_v72", "research_form_v74", "research_context_v75"}
 
@@ -1002,15 +1002,15 @@ def _cached_walkforward_report(season: str) -> dict:
     }
 
 
-def backtest_for_entitled_user() -> dict:
-    """On-demand report, never requested by free users or on page startup."""
-    if not premium_entitled():
-        return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
+def backtest_for_admin() -> dict:
+    """Read the walk-forward cache only after checking the current admin role."""
+    if current_role() != "admin":
+        return {"error": "Wymagana jest rola administratora."}
     try:
         season = _season_at(pd.Timestamp.now(tz="UTC"))
         return _cached_walkforward_report(season)
     except (OSError, RuntimeError, ValueError, TypeError, KeyError, OverflowError) as exc:
         import logging
         logging.getLogger(__name__).warning(
-            "Premium walk-forward report unavailable (%s)", type(exc).__name__)
+            "Admin walk-forward report unavailable (%s)", type(exc).__name__)
         return {"error": "Nie udało się obliczyć raportu historycznego."}

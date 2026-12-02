@@ -41,7 +41,7 @@ def main():
                                         ("away", 80, 150, 115), ("home", 80, 150, 116))
         }
         payload = {
-            "brand": "",
+            "brand": "", "auth": {"role": "premium"},
             "home": {"calendar_today": day, "calendar_loaded_days": [day],
                      "calendar_games": fixtures, "calendar_extras": {}},
             "premium_simulation": {
@@ -52,7 +52,7 @@ def main():
                          "total_points": 231, "distributions": distributions,
                          "n_sims": 5000},
                 "players": {"date": day, "game_id": "40100000", "home": "IND", "model_id":"research_form_v74",
-                            "players": players},
+                            "players": players, "injury_watch": {"fresh": False, "rows": []}},
             },
         }
         page.evaluate(
@@ -61,10 +61,10 @@ def main():
         )
         page.wait_for_function("document.querySelectorAll('#hzm-matches button').length===4")
         assert page.locator("#hzm-score").inner_text() == "115 : 116"
-        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 4
+        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 5
         assert page.locator(".hzm-lab-subtitle").inner_text() == "Simulation Lab 2.0"
-        assert page.locator("#hzm-lab-nav button:disabled").count()==0
-        assert page.locator("#hzm-lab-tab-backtest").is_enabled()
+        assert page.locator("#hzm-lab-nav button:visible:disabled").count() == 0
+        assert page.locator("#hzm-lab-tab-backtest").count() == 0
         assert page.locator("#hzm-lab-tab-comparison").is_enabled()
         assert page.locator("#hzm-lab-tab-intelligence").is_enabled()
         assert page.locator("#hzm-lab-tab-scenario").is_enabled()
@@ -90,7 +90,7 @@ def main():
         assert "V7.4" in page.locator("#hzv3-inspector").inner_text()
         page.locator('[data-hzv3-team="away"]').click()
         assert page.locator("#hzv3-roster .hzv3-player").count() == 7
-        assert page.locator("#hzv3-count").inner_text() == "7 z 14 projekcji"
+        assert page.locator("#hzv3-count").inner_text() == "7 projekcji · ⚠ warunkowe"
         page.locator("#hzv3-query").fill("Test Player 13")
         assert page.locator("#hzv3-roster .hzv3-player").count() == 1
         assert "Test Player 13" in page.locator("#hzv3-inspector").inner_text()
@@ -113,6 +113,7 @@ def main():
         page.screenshot(path=str(SCREENSHOT), full_page=True)
         assert not errors, errors
 
+        payload["auth"] = {"role": "free"}
         payload["premium_simulation"] = {"entitled": False, "game": None, "players": None}
         page.evaluate(
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
