@@ -56,6 +56,59 @@ def geometry(page):
     }""")
 
 
+def verify_schedule_return(page, day):
+    sample = payload(day)
+    games = sample["home"]["calendar_games"]
+    games[0]["start"] = day+"T20:00:00Z"
+    games.extend({
+        "id": str(401999200+i), "day": day, "start": day+f"T01:{i:02d}:00Z",
+        "away": "CHA", "home": "BOS", "away_score": 103, "home_score": 104,
+        "state": "final",
+    } for i in range(18))
+    sample["home"]["form_options"] = [
+        {"team": name, "name": name, "wins": 10, "losses": 5, "record_verified": True}
+        for name in ("CHA", "ATL", "BOS")
+    ]
+
+    def send():
+        page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')", sample)
+
+    def scroll_positions():
+        return page.evaluate("""() => [
+            document.getElementById('hzs-board').scrollTop,
+            document.getElementById('work').scrollTop,
+            document.scrollingElement.scrollTop,
+            document.body.scrollTop
+        ]""")
+
+    send()
+    search = page.locator("#hzv-search")
+    final = page.locator('#schedule-pane [data-hzs-filter="final"]')
+    card = page.locator('#hzs-board [data-hzs-game="401999001"]')
+    selected_date = page.locator("#hzs-date-strip [aria-pressed=true]")
+    final.click()
+    search.fill("CHA")
+    card.scroll_into_view_if_needed()
+    old_scroll = scroll_positions()
+    assert max(old_scroll) > 0, old_scroll
+    card.press("Enter")
+    expect(page.locator("#hzv-game-back")).to_be_focused()
+
+    # The live Streamlit frontend may remount its iframe on a server response.
+    # A fresh document on the same origin must keep the public list context.
+    page.reload(wait_until="load")
+    send()
+    expect(page.locator("#hzv-game-page")).to_be_visible()
+    page.locator("#hzv-game-back").click()
+    expect(page.locator("#hzv-game-page")).to_be_hidden()
+    expect(search).to_have_value("CHA")
+    expect(final).to_have_attribute("aria-pressed", "true")
+    expect(selected_date).to_have_attribute("data-hzs-day", day)
+    expect(card).to_be_focused()
+    new_scroll = scroll_positions()
+    assert all(abs(before-after) <= 2 for before,after in zip(old_scroll,new_scroll)), (old_scroll, new_scroll)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=ROOT/"work/game-center-premium")
@@ -113,6 +166,8 @@ def main():
             assert page.locator('.hzv-winner-badge').count()==0
             assert 'NaN' not in page.locator('#hzv-game-content').inner_text()
             page.locator('#hzv-game-back').click();expect(page.locator('#hzv-game-page')).to_be_hidden()
+            if w in (1710, 390, 844):
+                verify_schedule_return(page,day)
             assert not errors,errors
             report.append({'viewport':[w,h],'winner_home_and_away':True,'club_colors':True,
                 'overtime':True,'safe_fallbacks':True,'geometry':dims,'js_errors':errors})

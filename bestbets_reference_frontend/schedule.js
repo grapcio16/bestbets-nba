@@ -12,7 +12,7 @@ const MONTHS=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","s
 const MONTH_CAP=["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
 let callback=null,selectedDay="",selectedGameId="",selectedFilter="all",requestedDay="";
 let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h";
-let renderedGameId="";
+let renderedGameId="",listReturn=null;
 const expandedTables=new Set();
 const readFavorites=()=>{try{const obj=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(obj)?obj.filter(x=>VALID.has(x)):[];}catch(_){return [];}};
 const favorites=new Set(readFavorites());
@@ -26,8 +26,8 @@ function localDay(value){const d=new Date(value);if(!Number.isFinite(d.getTime()
 function today(){return localDay(new Date().toISOString())}
 function withinRange(day){return safeDay(day)&&Math.abs((noon(day)-noon(today()))/86400000)<=366}
 /* Streamlit can remount a custom component after a server rerun (for example
-   while loading ESPN box scores). Preserve ONLY the public selected game ID,
-   never player data, and guard browsers that disallow iframe sessionStorage. */
+   while loading ESPN box scores). Keep the public fixture selection and
+   the list position for Back, including browsers that disallow storage. */
 function readOpenGame(){
  try{
   const item=JSON.parse(sessionStorage.getItem(OPEN_GAME_KEY)||"null");
@@ -39,7 +39,13 @@ function saveOpenGame(game){
      else sessionStorage.removeItem(OPEN_GAME_KEY);}catch(_){}
 }
 const previousGame=readOpenGame();
-if(previousGame){selectedGameId=String(previousGame.id);selectedDay=previousGame.day;}
+if(previousGame){
+ selectedGameId=String(previousGame.id);selectedDay=previousGame.day;
+ if(["all","live","scheduled","final","favorites"].includes(previousGame.filter))
+  selectedFilter=previousGame.filter;
+ if(typeof previousGame.query==="string")searchText=previousGame.query.slice(0,100);
+ listReturn=previousGame.listReturn;
+}
 
 function shortDate(day){const d=noon(day);return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]}
 function fullHistoryDate(start){
@@ -243,7 +249,7 @@ function selectDay(day){
  if(!withinRange(day))return;
  toggleCalendar(false);
  if(day===selectedDay)return;
- selectedDay=day;selectedFilter="all";selectedGameId="";renderedGameId="";requestedDetailsId="";requestedDay="";searchText="";
+ selectedDay=day;selectedFilter="all";selectedGameId="";renderedGameId="";requestedDetailsId="";requestedDay="";searchText="";listReturn=null;
  saveOpenGame(null);
  if($("hzv-search"))$("hzv-search").value="";
  $("hzv-game-page").hidden=true;$("schedule-pane").classList.remove("hzv-show-game");
@@ -509,19 +515,41 @@ function render(data,packet){
  }
  renderBoard(data);
 }
-function openGame(id){
+function openGame(id, fromHero){
  if(!lastData)return;const game=selectedGames(lastData).games.find(g=>String(g.id||"")===id);if(!game)return;
+ listReturn={
+  fromHero,board:$("hzs-board")?.scrollTop||0,work:$("work")?.scrollTop||0,
+  page:document.scrollingElement?.scrollTop||0,body:document.body.scrollTop
+ };
  selectedGameId=id;historyTab="h2h";toggleCalendar(false);
- saveOpenGame({id,day:selectedDay});
+ saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
  }
- renderGamePage();const page=$("hzv-game-page");if(page)page.scrollTop=0;
+ renderGamePage();
+ $("hzv-game-page").scrollTop=0;
+ $("hzv-game-back")?.focus({preventScroll:true});
 }
-function closeGame(){selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);$("schedule-pane")?.classList.remove("hzv-show-game");
- $("hzv-game-page").hidden=true;renderBoard(lastData);$("hzv-featured-button")?.focus({preventScroll:true});}
+function closeGame(){
+ const id=selectedGameId,position=listReturn;
+ selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;
+ saveOpenGame(null);
+ $("schedule-pane")?.classList.remove("hzv-show-game");
+ $("hzv-game-page").hidden=true;
+ renderBoard(lastData);
+ const board=$("hzs-board"),hero=$("hzv-featured-button");
+ const card=[...board.querySelectorAll("[data-hzs-game]")].find(item=>item.dataset.hzsGame===id);
+ const opener=position?.fromHero?(hero?.dataset.hzsGame===id?hero:card):card;
+ if(Number.isFinite(position?.board))board.scrollTop=position.board;
+ if(Number.isFinite(position?.work))$("work").scrollTop=position.work;
+ if(Number.isFinite(position?.page))document.scrollingElement.scrollTop=position.page;
+ if(Number.isFinite(position?.body))document.body.scrollTop=position.body;
+ if(opener)opener.focus({preventScroll:true});
+ else (hero||$("hzv-search"))?.focus();
+}
 function init(api){
  callback=api;
+ if($("hzv-search"))$("hzv-search").value=searchText;
  $("hzs-board")?.addEventListener("click",event=>{
   const starBtn=event.target.closest("[data-hzs-star]");
   if(starBtn){const code=starBtn.dataset.hzsStar;if(!VALID.has(code))return;
@@ -531,9 +559,9 @@ function init(api){
     el.dataset.hzsStar===code&&el.dataset.hzsStarGame===starBtn.dataset.hzsStarGame);
    replacement?.focus({preventScroll:true});return;
   }
-  const button=event.target.closest("[data-hzs-game]");if(button)openGame(button.dataset.hzsGame);
+  const button=event.target.closest("[data-hzs-game]");if(button)openGame(button.dataset.hzsGame,false);
  });
- $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame)});
+ $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame,true)});
  $("hzv-game-back")?.addEventListener("click",closeGame);
  $("hzv-game-content")?.addEventListener("click",event=>{
   const retry=event.target.closest("[data-hzv-retry-game]");
@@ -586,6 +614,6 @@ function init(api){
 window.HoopzaroSchedule={
  init,render,
  hasRestorableGame:()=>Boolean(readOpenGame()),
- dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);}
+ dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;saveOpenGame(null);}
 };
 })();
