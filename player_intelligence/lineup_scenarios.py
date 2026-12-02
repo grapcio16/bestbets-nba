@@ -12,6 +12,8 @@ from player_intelligence.rotation import (
 
 MODEL_ID = "player_intelligence_lineup_shadow_v01"
 EMPIRICAL_MODEL_ID = "player_intelligence_lineup_empirical_shadow_v01"
+SCENARIO_FIELDS = ("game", "asof", "snapshot_sha256", "lineup_evidence_sha256", "draws",
+                   "model_id", "assumptions", "evidence_sha256")
 ON_COURT = 5
 
 
@@ -155,8 +157,10 @@ def build_rotation_plan(*, snapshot, logs, lineups=(), assume_active_ids=(), ass
     evidence = {"snapshot_sha256": snapshot["snapshot_sha256"], "lineup_sha256": manifest["lineup_evidence_sha256"],
                 "history_sha256_by_team": history}
     manifest["evidence_sha256"] = snapshot_digest(evidence)
-    return {**base, **manifest, "scenario_sha256": snapshot_digest(manifest),
+    scenario = {key: manifest[key] for key in SCENARIO_FIELDS}
+    plan = {**base, **manifest, "scenario_sha256": snapshot_digest(scenario),
             "status": "shadow_conditional", "teams": teams}
+    return {**plan, "plan_sha256": snapshot_digest(plan)}
 
 
 def compare_gtd(*, snapshot, logs, player_id, lineups=(), assume_active_ids=(), assume_out_ids=(), n=None):
