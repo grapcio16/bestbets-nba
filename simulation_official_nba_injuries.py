@@ -31,6 +31,7 @@ GAME_PATTERN = re.compile(r"\b[A-Z]{2,3}@[A-Z]{2,3}\b")
 DATE_PATTERN = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
 VALID_STATUSES = frozenset({"Out", "Doubtful", "Questionable",
                             "Probable", "Available"})
+TEAM_BY_COMPACT_NAME = {"".join(name.split()).casefold(): code for name, code in TEAM_MAP.items()}
 US_EAST = ZoneInfo("America/New_York")
 
 
@@ -103,19 +104,20 @@ def parse_official_word_pages(pages):
             continue
         for row in _line_groups(words):
             text = " ".join(w for _, w in row)
-            if "Game Date" in text or "Injury Report:" in text:
+            if "".join(text.split()).casefold().startswith(("gamedate", "injuryreport:")):
                 continue
             day = DATE_PATTERN.search(_column(row, width, 0, .14))
             match = GAME_PATTERN.search(_column(row, width, .225, .315))
             named_team = _column(row, width, .31, .502)
-            if day:
+            if day and day.group(0) != current_date:
                 current_date = day.group(0)
+                matchup, team = "", ""
             if match:
                 matchup = match.group(0)
                 team = ""  # Never carry old team across fixture boundaries.
-            code = TEAM_MAP.get(named_team)
-            if code:
-                team = code
+            if named_team:
+                code = TEAM_BY_COMPACT_NAME.get("".join(named_team.split()).casefold())
+                team = code if code in matchup.split("@") else ""
             player_name = _column(row, width, .5, .69)
             status_field = _column(row, width, .69, .79)
             status = next((s for s in VALID_STATUSES
