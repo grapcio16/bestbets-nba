@@ -2,7 +2,7 @@
 from copy import deepcopy
 from unittest import TestCase
 
-from player_intelligence.report_identity import audit_status_observations
+from player_intelligence.report_identity import audit_status_observations, latest_status_observations
 from test_player_intelligence_nba_roster_page import AWAY, HOME, CUTOFF, observe, team_page
 
 
@@ -79,3 +79,48 @@ class StatusObservationTests(TestCase):
         self.assertEqual({team: len(ids) for team, ids in result["unobserved_player_ids"].items()},
                          {"DEN": 5, "PHI": 5})
         self.assertFalse(result["ready_for_snapshot"])
+
+
+def latest(reports, *, asof=CUTOFF):
+    first, second = listings()
+    return latest_status_observations(first=first, second=second, reports=reports, asof=asof)
+
+
+class LatestStatusObservationTests(TestCase):
+    def test_late_receipt_cannot_change_earlier_cutoff(self):
+        old = report()
+        newer = {**old, "url": old["url"].replace("12_15PM", "12_45PM"),
+                 "published_at": "2026-12-02T17:45Z", "captured_at": "2026-12-02T18:01Z",
+                 "sha256": "b" * 64, "rows": [{**old["rows"][0], "status": "Available"}]}
+        before = latest([newer, old])
+        self.assertEqual(before, latest([old]))
+        after = latest([old, newer], asof="2026-12-02T18:03Z")
+        self.assertEqual(after["audit"]["status_observations"],
+                         [{**before["audit"]["status_observations"][0], "status": "available"}])
+        self.assertEqual(len(after["audit"]["unobserved_player_ids"]["PHI"]), 5)
+
+    def test_reports_unavailable_at_cutoff_do_not_affirm_availability(self):
+        result = latest([report()], asof="2026-12-02T17:15:59Z")
+        self.assertEqual(result["state"], "no_report_at_cutoff")
+        self.assertIsNone(result["audit"])
+        self.assertEqual(result["fixture"]["home"], "PHI")
+
+    def test_earliest_matching_capture_preserves_provenance(self):
+        original = report()
+        repeat = {**original, "captured_at": "2026-12-02T17:57Z"}
+        self.assertEqual(latest([repeat, original]), latest([original]))
+
+    def test_conflicting_captures_never_override_each_other(self):
+        original = report()
+        conflict = {**original, "captured_at": "2026-12-02T17:57Z", "sha256": "b" * 64}
+        with self.assertRaisesRegex(ValueError, "conflicting captures"):
+            latest([conflict, original])
+        self.assertEqual(latest([conflict, original], asof="2026-12-02T17:56Z"),
+                         latest([original], asof="2026-12-02T17:56Z"))
+
+    def test_recent_captures_do_not_refresh_an_old_publication(self):
+        original = report()
+        repeat = {**original, "captured_at": "2026-12-02T23:20Z"}
+        result = latest([original, repeat], asof="2026-12-02T23:22Z")
+        self.assertEqual(result["state"], "stale_report")
+        self.assertIsNone(result["audit"])

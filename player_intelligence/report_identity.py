@@ -169,3 +169,38 @@ def audit_status_observations(*, first, second, report, asof):
                                   for team, obs in by_team.items()},
         "ready_for_snapshot": False,
     }
+
+
+def latest_status_observations(*, first, second, reports, asof):
+    """Audit the latest publication actually captured by a single cutoff.
+
+    A newer report supersedes older reports in full, even when a named row
+    is omitted. Re-capturing identical bytes does not refresh their age or
+    change when those facts were first observed.
+    """
+    cutoff = utc(asof)
+    known = []
+    for report in reports:
+        captured = utc(report["captured_at"])
+        if captured > cutoff:
+            continue
+        published = utc(report["published_at"])
+        if published > captured:
+            raise ValueError("NBA report publication after capture")
+        known.append((published, captured, report))
+
+    if not known:
+        fixture = confirm_pregame_fixture(first, second, asof=cutoff)
+        return {"state": "no_report_at_cutoff", "asof": cutoff.isoformat(), "fixture": fixture, "audit": None}
+
+    newest = max(row[0] for row in known)
+    current = [row for row in known if row[0] == newest]
+    _, _, selected = min(current, key=lambda row: row[1])
+    if any(any(report[key] != selected[key] for key in ("url", "sha256", "rows")) for _, _, report in current):
+        raise ValueError("conflicting captures for the same NBA report publication")
+    if newest < cutoff - MAX_STATUS_AGE:
+        fixture = confirm_pregame_fixture(first, second, asof=cutoff)
+        return {"state": "stale_report", "asof": cutoff.isoformat(), "fixture": fixture, "audit": None}
+
+    audit = audit_status_observations(first=first, second=second, report=selected, asof=cutoff)
+    return {"state": "observed", "asof": cutoff.isoformat(), "fixture": audit["fixture"], "audit": audit}
