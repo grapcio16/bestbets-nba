@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -102,6 +103,7 @@ def verify_schedule_return(page, day):
     def scroll_positions():
         return page.evaluate("""() => [
             document.getElementById('hzs-board').scrollTop,
+            document.getElementById('hzv-list-view').scrollTop,
             document.getElementById('work').scrollTop,
             document.scrollingElement.scrollTop,
             document.body.scrollTop
@@ -133,6 +135,80 @@ def verify_schedule_return(page, day):
     expect(card).to_be_focused()
     new_scroll = scroll_positions()
     assert all(abs(before-after) <= 2 for before,after in zip(old_scroll,new_scroll)), (old_scroll, new_scroll)
+
+
+
+def verify_schedule_layout(page, day, out, w, h, mobile):
+    sample = payload(day)
+    home = sample["home"]
+    game = home["calendar_games"][0]
+    future_day = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+
+    def fixture(suffix, away, opponent, state, status="", game_day=day):
+        return {**game, "id": f"401999{suffix}", "start": game_day+"T17:00:00Z", "day": game_day,
+                "away": away, "home": opponent, "state": state, "status": status}
+
+    upcoming = fixture("002", "LAL", "HOU", "scheduled")
+    following = {**upcoming, "id": "401999006", "day": future_day, "start": future_day+"T17:00:00Z"}
+    matches = [
+        upcoming, fixture("003", "BOS", "DAL", "live", "Q3 06:24"), game,
+        fixture("004", "GSW", "OKC", "scheduled", "Postponed"),
+        fixture("005", "MIN", "DEN", "scheduled", "Canceled"),
+    ]
+    home.update(calendar_loaded_days=[day,future_day], calendar_games=matches+[following],
+                form_options=[{"team":code,"name":name,"wins":wins,"losses":losses,"record_verified":True}
+                    for code,name,wins,losses in [
+                        ("LAL","Los Angeles Lakers",15,5),("HOU","Houston Rockets",15,5),
+                        ("SAS","San Antonio Spurs",16,4),("MIN","Minnesota Timberwolves",12,8),
+                        ("DEN","Denver Nuggets",13,7),("DAL","Dallas Mavericks",9,11),
+                        ("CHA","Charlotte Hornets",8,12),("ATL","Atlanta Hawks",9,11),
+                        ("BOS","Boston Celtics",10,10),("DET","Detroit Pistons",12,8),
+                        ("MIL","Milwaukee Bucks",13,7),
+                    ]])
+
+    def send():
+        page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')",sample)
+
+    board = page.locator("#hzs-board")
+    cards = board.locator(".hzs-game")
+    page.locator('#schedule-pane [data-hzs-filter="all"]').click()
+    page.locator("#hzv-search").fill("")
+    send()
+    expect(cards).to_have_count(5)
+    expect(board.locator(".hzs-live .hzs-status")).to_have_text("NA ŻYWO · Q3 06:24")
+    expect(board.locator(".hzs-postponed .hzs-mini-score")).to_have_text("—")
+    expect(board.locator(".hzs-canceled .hzs-status")).to_have_text("ODWOŁANY")
+    expect(board.locator(".hzs-final .hzv-schedule-winner")).to_have_text("111")
+    expect(board.locator(".hzs-scheduled .hzs-mini-score")).not_to_contain_text("97")
+    assert board.locator(".hzs-rows").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")== (2 if mobile else 1)
+    expect(page.locator("#hzv-visible-month")).to_be_visible()
+    assert page.locator("#schedule-pane .hzs-team-mark img").count()==0
+    if not mobile:
+        expect(page.locator("#hzv-east .hzv-stand-row")).to_have_count(6)
+        expect(page.locator("#hzv-west .hzv-stand-row")).to_have_count(6)
+        ranks = page.locator("#hzv-west .hzv-stand-row:not(.hzv-stand-head) > :first-child")
+        assert ranks.all_text_contents()==["1","2","2","4","5"]
+    else:
+        filters = page.locator(".hzv-filterbar")
+        assert filters.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    page.locator("#hzv-search").scroll_into_view_if_needed()
+    page.screenshot(path=str(out/f"fixture-schedule-{w}x{h}.png"),animations="disabled")
+    cards.last.scroll_into_view_if_needed()
+    expect(cards.last).to_be_in_viewport()
+    cards.last.click()
+    expect(page.get_by_role("heading",name="Mecz odwołany")).to_be_visible()
+    expect(page.locator(".hzv-game-leaders")).to_have_count(0)
+    page.locator("#hzv-game-back").click()
+    home["calendar_games"]=[following]
+    send()
+    next_game=page.locator("#hzv-featured-button")
+    expect(next_game).to_contain_text("NAJBLIŻSZY MECZ")
+    expect(next_game).to_have_attribute("data-hzs-hero-day",future_day)
+    next_game.click()
+    expect(page.get_by_role("heading",name="Mecz jeszcze się nie rozpoczął")).to_be_visible()
+    page.locator("#hzv-game-back").click()
+    expect(page.locator("#hzs-date-strip .selected")).to_have_attribute("data-hzs-day",day)
+    expect(next_game).to_be_focused()
 
 
 def main():
@@ -242,22 +318,27 @@ def main():
             render(page,payload(day,away_score=100,quarters=tied_quarter))
             expect(quarter_rows.locator(".hzv-quarter-value.is-leading")).to_have_count(3)
             render(page,payload(day,state='live'))
-            assert page.locator('.hzv-winner-badge').count()==0
             expect(leaders).to_contain_text("po potwierdzonym finale")
+            expect(page.locator('.hzv-winner-badge')).to_have_count(0)
+            expect(lead_button).to_have_count(0)
+            expect(chart).to_contain_text("Aktualny wynik")
             expect(leaders.locator("[data-hzv-leader-id]")).to_have_count(0)
             render(page,payload(day,away_score=None,quarters=[]))
-            assert page.locator('.hzv-winner-badge').count()==0
+            expect(chart).to_contain_text("Brak potwierdzonego wykresu")
+            expect(page.locator('.hzv-winner-badge')).to_have_count(0)
             assert 'NaN' not in page.locator('#hzv-game-content').inner_text()
             page.locator('#hzv-game-back').click();expect(page.locator('#hzv-game-page')).to_be_hidden()
             if w in (1672, 390, 844):
                 verify_schedule_return(page,day)
+            if w in (1672, 390):
+                verify_schedule_layout(page,day,args.out,w,h,mobile)
             assert not errors,errors
             report.append({'viewport':[w,h],'winner_home_and_away':True,'club_colors':True,
                 'overtime':True,'safe_fallbacks':True,'geometry':dims,'js_errors':errors})
             context.close()
         browser.close()
     (args.out/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-    print(f"PASS: Game Center Premium, {args.browser}, {len(report)} viewports, winners, OT, chart modes, ties and history")
+    print(f"PASS: Game Center Premium, {args.browser}, {len(report)} viewports, winners, OT, chart modes, ties, history and schedule")
 
 
 if __name__=='__main__':

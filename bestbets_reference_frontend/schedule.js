@@ -74,12 +74,12 @@ function star(code,id,side){if(!VALID.has(code))return "";
   '" data-hzs-star="'+esc(code)+'" data-hzs-star-game="'+esc(id)+'" aria-label="'+esc(title)+
   '" aria-pressed="'+String(is)+'" title="'+esc(title)+'">'+(is?'★':'☆')+'</button>';
 }
-function selectedGames(data){
- const extra=data?.calendar_extras?.[selectedDay];
+function selectedGames(data,day=selectedDay){
+ const extra=data?.calendar_extras?.[day];
  if(extra&&typeof extra==="object")return {games:Array.isArray(extra.games)?extra.games:[],known:true,error:String(extra.error||"")};
  const all=Array.isArray(data?.calendar_games)?data.calendar_games:Array.isArray(data?.games)?data.games:[];
- const games=all.filter(g=>(g.day||localDay(g.start))===selectedDay);
- return {games,known:(data?.calendar_loaded_days||[]).includes(selectedDay)||games.length>0,error:String(data?.error||"")};
+ const games=all.filter(g=>(g.day||localDay(g.start))===day);
+ return {games,known:(data?.calendar_loaded_days||[]).includes(day)||games.length>0,error:String(data?.error||"")};
 }
 function allKnownGames(data){
  const list=[...(data?.calendar_games||[])];
@@ -103,52 +103,77 @@ function gameOfDay(games,data){let winner=null,high=-Infinity;
  }
  return winner;
 }
-function logo(code,value){const url=window.hzResolveTeamLogo?.(value)||"";
- const safe=typeof url==="string"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(url);
- return '<span class="hzs-team-mark">'+(safe?'<img src="'+url+'" alt="" loading="lazy">':'<b>'+esc(code)+'</b>')+'</span>';
-}
-function teamLogo(data,code,game,side){
- const value=game?.[side+"_logo"]||seasonRow(data,code)?.logo||
-  (typeof data?.team_logos?.[code]==="string"&&data.team_logos[code]?"team-logo:"+code:"");
- return logo(code,value);
+function teamMark(code){
+ return '<span class="hzs-team-mark" aria-hidden="true"><b>'+esc(code)+'</b></span>';
 }
 function codeLabel(data,code){const name=seasonRow(data,code)?.name||code;return String(name||code)}
-function score(g){if(g.state==="scheduled")return localTime(g.start);
- return Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)?g.away_score+" – "+g.home_score:"—"}
-function badge(g){return g.state==="live"?"NA ŻYWO":g.state==="final"?"KONIEC":"WKRÓTCE"}
+function recordMarkup(data,code){
+ const row=verified(data,code);
+ return row?'<small class="hzv-schedule-record">'+row.wins+'–'+row.losses+'</small>':"";
+}
+function scheduleState(game){
+ const status=String(game.status||"").trim();
+ if(game.state==="postponed"||/^(game )?postponed$/i.test(status))return "postponed";
+ if(game.state==="canceled"||/^(game )?cancell?ed$/i.test(status))return "canceled";
+ if(game.state==="live"||game.state==="final")return game.state;
+ return "scheduled";
+}
+function score(g){
+ const state=scheduleState(g);
+ if(state==="scheduled")return esc(localTime(g.start));
+ if((state!=="live"&&state!=="final")||!Number.isInteger(g.away_score)||!Number.isInteger(g.home_score))return "—";
+ const value=side=>'<span'+(winner(g,side)?' class="hzv-schedule-winner"':'')+'>'+g[side+"_score"]+'</span>';
+ return value("away")+' – '+value("home");
+}
+function badge(g){
+ const state=scheduleState(g);
+ if(state==="live"){
+  const status=String(g.status||"").trim();
+  const clock=/^(?:Q[1-4]|OT\d*)\s+(?:[0-5]?\d):[0-5]\d$|^(?:[0-5]?\d):[0-5]\d\s*[-–·]\s*(?:[1-4](?:st|nd|rd|th)|OT\d*)$|^halftime$/i;
+  return "NA ŻYWO"+(clock.test(status)?" · "+(status.toLowerCase()==="halftime"?"Przerwa":status):"");
+ }
+ return {final:"KONIEC",postponed:"PRZEŁOŻONY",canceled:"ODWOŁANY",scheduled:"WKRÓTCE"}[state];
+}
 function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
 function winner(g,side){return isFinal(g)&&g.away_score!==g.home_score&&g[side+"_score"]>g[(side==="home"?"away":"home")+"_score"]}
 function heroMarkup(game,data){
  if(!game)return '<div class="hzv-skeleton">Brak zweryfikowanego meczu dnia dla wybranej daty</div>';
  const away=String(game.away||""),home=String(game.home||"");
- return '<button type="button" id="hzv-featured-button" class="hzv-featured-button" data-hzs-game="'+esc(game.id)+'" aria-label="Szczegóły meczu '+esc(away)+' – '+esc(home)+'">'+
- '<span class="hzv-featured-team">'+teamLogo(data,away,game,"away")+'<strong>'+esc(away)+'</strong></span>'+
- '<span class="hzv-featured-center"><span class="hzv-featured-label">♛ MECZ DNIA</span>'+
- '<strong class="hzv-featured-score">'+esc(score(game))+'</strong><span class="hzv-featured-status">'+esc(badge(game))+'</span></span>'+
- '<span class="hzv-featured-team">'+teamLogo(data,home,game,"home")+'<strong>'+esc(home)+'</strong></span>'+
- '</button><div class="hzv-hero-foot" aria-hidden="true"><span></span><span></span><span></span><span></span></div>';
+ const team=code=>'<span class="hzv-featured-team">'+teamMark(code)+'<strong>'+esc(code)+'</strong>'+
+  '<small class="hzv-schedule-name">'+esc(codeLabel(data,code))+'</small>'+recordMarkup(data,code)+'</span>';
+ const state=scheduleState(game);
+ const when=safeDay(game.day)?game.day:localDay(game.start);
+ const detail=state==="scheduled"&&safeDay(when)?shortDate(when):badge(game);
+ return '<button type="button" id="hzv-featured-button" class="hzv-featured-button" data-hzs-game="'+esc(game.id)+'" data-hzs-hero-day="'+
+  esc(when)+'" aria-label="Szczegóły meczu '+esc(away)+' – '+esc(home)+'">'+
+  team(away)+'<span class="hzv-featured-center"><span class="hzv-featured-label">'+(when===selectedDay?'♛ MECZ DNIA':'NAJBLIŻSZY MECZ')+
+  '</span><strong class="hzv-featured-score">'+score(game)+'</strong><span class="hzv-featured-status">'+esc(detail)+'</span></span>'+
+  team(home)+'</button>';
 }
 function card(game,data){
  const a=String(game.away||"NBA"),h=String(game.home||"NBA"),id=String(game.id||"");
+ const state=scheduleState(game);
+ const team=code=>'<span class="hzs-mini-team">'+teamMark(code)+'<span class="hzv-schedule-team-copy">'+
+  '<strong>'+esc(code)+'</strong><small class="hzv-schedule-name">'+esc(codeLabel(data,code))+'</small>'+
+  recordMarkup(data,code)+'</span></span>';
+ const day=safeDay(game.day)?game.day:localDay(game.start);
  return '<div class="hzs-game-shell'+(favGame(game)?' hzs-favorite-game':'')+'" data-hzs-shell-id="'+esc(id)+'">'+
- '<button type="button" class="hzs-game hzs-'+esc(game.state||"scheduled")+'" data-hzs-game="'+esc(id)+
- '" aria-label="'+esc("Otwórz Game Center: "+codeLabel(data,a)+" – "+codeLabel(data,h))+'">'+
- '<span class="hzs-mini-top"><span>🏀 NBA</span><span class="hzs-status">'+esc(badge(game))+'</span></span>'+
- '<span class="hzs-mini-middle"><span class="hzs-mini-team">'+teamLogo(data,a,game,"away")+
- '<strong'+(winner(game,"away")?' style="color:#70ffd5"':'')+'>'+esc(a)+'</strong></span>'+
- '<strong class="hzs-mini-score">'+esc(score(game))+'</strong>'+
- '<span class="hzs-mini-team">'+teamLogo(data,h,game,"home")+
- '<strong'+(winner(game,"home")?' style="color:#70ffd5"':'')+'>'+esc(h)+'</strong></span></span>'+
- '<span class="hzs-mini-bottom">'+(game.state==="scheduled"?"Planowany początek: ":"Wynik meczu · ")+
- esc(game.state==="scheduled"?localTime(game.start):shortDate(game.day||selectedDay))+'</span></button>'+
- star(a,id,"away")+star(h,id,"home")+'</div>';
+  '<button type="button" class="hzs-game hzs-'+state+'" data-hzs-game="'+esc(id)+
+  '" aria-label="'+esc("Otwórz Game Center: "+codeLabel(data,a)+" – "+codeLabel(data,h))+'">'+
+  '<span class="hzs-mini-top"><span>NBA</span><span class="hzs-status">'+esc(badge(game))+'</span></span>'+
+  '<span class="hzs-mini-middle">'+team(a)+'<strong class="hzs-mini-score">'+
+  score(game)+'</strong>'+team(h)+'<span class="hzv-game-chevron" aria-hidden="true">›</span></span>'+
+  '<span class="hzs-mini-bottom">'+esc(safeDay(day)?shortDate(day):"—")+'</span></button>'+
+  star(a,id,"away")+star(h,id,"home")+'</div>';
 }
 function dateNavigation(){
  const date=$("hzv-day-title");if(date)date.textContent=displayDate(selectedDay);
+ const month=$("hzv-visible-month");
+ if(month){const selected=noon(selectedDay);month.textContent=MONTH_CAP[selected.getUTCMonth()]+" "+selected.getUTCFullYear();}
  const strip=$("hzs-date-strip");if(strip){
   const names=["Nd","Pn","Wt","Śr","Cz","Pt","Sb"];
   strip.innerHTML=Array.from({length:7},(_,i)=>{
-   const day=shiftDay(selectedDay,i-3),d=noon(day);
+   const day=shiftDay(selectedDay,i-(noon(selectedDay).getUTCDay()+6)%7),d=noon(day);
    const selected=day===selectedDay;
    return '<button type="button" class="hzs-date'+(selected?' selected':'')+'" data-hzs-day="'+day+
      '" aria-label="Pokaż mecze '+esc(day)+'" aria-pressed="'+String(selected)+'"'+(!withinRange(day)?' disabled':'')+
@@ -200,11 +225,14 @@ function standings(data,conference){
  all.sort((a,b)=>b.wins/(b.wins+b.losses)-a.wins/(a.wins+a.losses)||b.wins-a.wins||a.team.localeCompare(b.team));
  const shown=expandedTables.has(conference)?all:all.slice(0,5);
  const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>P</span><span>%</span></div>';
- host.innerHTML=head+shown.map((row,i)=>{
-  const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0/,"");
+ host.innerHTML=head+shown.map(row=>{
+  const pct=(row.wins/(row.wins+row.losses)).toLocaleString("pl-PL",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
+  const rank=all.findIndex(club=>club.wins*(row.wins+row.losses)===row.wins*(club.wins+club.losses))+1;
   const name=String(row.name||row.team).replace(/^(?:Los Angeles|New York|Golden State|Oklahoma City|Portland|San Antonio|New Orleans|Minnesota|Philadelphia|Sacramento)\s+/,"");
-  return '<div class="hzv-stand-row"><span>'+(i+1)+'</span><span class="hzv-stand-team">'+logo(row.team,row.logo)+
-   '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b></span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span></div>';
+  const favorite=favorites.has(row.team);
+  return '<div class="hzv-stand-row'+(favorite?' is-favorite':'')+'"><span>'+rank+'</span><span class="hzv-stand-team">'+teamMark(row.team)+
+   '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b>'+
+   (favorite?'<span class="hzv-standing-favorite" aria-label="Ulubiona drużyna">★</span>':"")+'</span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span></div>';
  }).join("")+'<p class="hzv-standing-foot">Kolejność wg % zwycięstw · ESPN'+(data?.form_stale?' · dane opóźnione':'')+'</p>';
  document.querySelector('[data-hzv-table="'+conference+'"]')?.setAttribute("aria-expanded",String(expandedTables.has(conference)));
  const control=document.querySelector('[data-hzv-table="'+conference+'"]');
@@ -227,10 +255,13 @@ function renderBoard(data){
  const unique=new Map();for(const game of selected.games)if(game){const key=game.id||[game.start,game.away,game.home].join("|");unique.set(String(key),game);}
  const games=[...unique.values()].sort((a,b)=>String(a.start||"").localeCompare(String(b.start||"")));
  if(counter)counter.textContent=games.length+" "+(games.length===1?"mecz":games.length<5&&games.length>1?"mecze":"meczów");
- const hero=gameOfDay(games,data);
+ const eligible=games.filter(game=>["scheduled","live","final"].includes(scheduleState(game)));
+ const hero=gameOfDay(eligible,data)||(!games.length&&!selected.error?
+  allKnownGames(data).filter(game=>scheduleState(game)==="scheduled"&&localDay(game.start)>selectedDay&&
+   Date.parse(game.start)>=Date.now()).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0]:null);
  $("hzv-hero").innerHTML=heroMarkup(hero,data);
  const alert=selected.error?'<div class="hzs-alert">'+esc(selected.error.slice(0,150))+'</div>':"";
- let filtered=selectedFilter==="all"?games:selectedFilter==="favorites"?games.filter(favGame):games.filter(g=>g.state===selectedFilter);
+ let filtered=selectedFilter==="all"?games:selectedFilter==="favorites"?games.filter(favGame):games.filter(g=>scheduleState(g)===selectedFilter);
  const query=searchText.trim().toLocaleLowerCase("pl");
  if(query)filtered=filtered.filter(g=>[g.away,g.home,codeLabel(data,g.away),codeLabel(data,g.home)].some(v=>String(v).toLocaleLowerCase("pl").includes(query)));
  if(!filtered.length){
@@ -238,7 +269,7 @@ function renderBoard(data){
   host.innerHTML=alert+'<div class="hzs-empty">'+(games.length?empty:'Brak potwierdzonych spotkań NBA '+esc(selectedDay)+'.')+'</div>';return;
  }
  const favs=filtered.filter(favGame),others=filtered.filter(g=>!favGame(g));
- const group=(label,items)=>items.length?'<div class="hzs-section-title"><span class="hzs-section-dot"></span>'+esc(label)+' · '+items.length+'</div><div class="hzs-rows">'+items.map(g=>card(g,data)).join("")+'</div>':"";
+ const group=(label,items)=>items.length?'<div class="hzs-section-title"><span class="hzs-section-dot"></span>'+esc(label)+' · '+items.length+(label==="MECZE"?'<small>'+esc(fullHistoryDate(noon(selectedDay)))+'</small>':"")+'</div><div class="hzs-rows">'+items.map(g=>card(g,data)).join("")+'</div>':"";
  const showGroups=favs.length>0&&selectedFilter!=="favorites";
  host.innerHTML=alert+'<section class="hzs-section" aria-label="Mecze NBA">'+
   (showGroups?group("★ ULUBIONE",favs):"")+group(showGroups?"POZOSTAŁE MECZE":"MECZE",showGroups?others:filtered)+'</section>';
@@ -358,10 +389,17 @@ function recentMeetings(data,game){return lastGamesForTeams(data,game).filter(g=
  (g.away===game.away&&g.home===game.home)||(g.away===game.home&&g.home===game.away));}
 /* The short Centrum fixture window is not a season-long H2H.
    Use separately verified ESPN team schedules once a game is selected. */
+function matchingPacket(packet,game){
+ return packet?.id===String(game.id)&&packet?.day===selectedDay?packet:null;
+}
+function verifiedDetails(packet,game){
+ const details=matchingPacket(packet,game)?.data;
+ return details?.source==="ESPN"&&details.id===String(game.id)&&
+  details.away===game.away&&details.home===game.home?details:null;
+}
 function historyMarkup(data,game,view=historyTab){
- const active=lastDetails?.id===String(game.id)&&lastDetails?.day===selectedDay
-   &&lastDetails?.data?.away===game.away&&lastDetails?.data?.home===game.home;
- const history=active?lastDetails.data.history:null;
+ const details=verifiedDetails(lastDetails,game);
+ const history=details?.history;
  const official=history&&Array.isArray(history.h2h)&&history.recent;
  const before=Date.parse(game.start);
  const verifiedGames=(games,includesTeams,limit)=>{
@@ -380,7 +418,7 @@ function historyMarkup(data,game,view=historyTab){
   const outcome=team&&won?g[won]===team?"Z":"P":"";
   const participant=side=>'<span data-hzv-team="'+esc(g[side])+'" class="hzv-history-participant '+
    gameCenterTone(g[side],game)+(won?(won===side?' is-winner':' is-loser'):'')+'"'+
-   (won===side?' aria-label="'+esc(g[side])+' — zwycięzca"':'')+'>'+teamLogo(data,g[side],g,side)+'<b>'+esc(g[side])+'</b></span>';
+   (won===side?' aria-label="'+esc(g[side])+' — zwycięzca"':'')+'>'+teamMark(g[side])+'<b>'+esc(g[side])+'</b></span>';
   return '<div class="hzv-history-row" data-hzv-winner="'+esc(won?g[won]:"")+'">'+
    '<time class="hzv-history-date" datetime="'+esc(localDay(g.start))+'">'+
     '<svg class="hzv-calendar-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 7h12M5 10h1m3 0h1m-5 2h1"/></svg>'+
@@ -419,7 +457,7 @@ function historyMarkup(data,game,view=historyTab){
   const teams=[game.away,game.home];
   const panels=teams.map(team=>{
    const games=verifiedGames(Array.isArray(recent[team])?recent[team]:[],g=>g.away===team||g.home===team,5);
-   return '<div class="hzv-history-team"><h3>'+teamLogo(data,team,null,"home")+esc(team)+' · ostatnie mecze'+
+   return '<div class="hzv-history-team"><h3>'+teamMark(team)+esc(team)+' · ostatnie mecze'+
     (game.state!=="scheduled"?' <small>n='+games.length+'</small>':'')+'</h3>'+
     (games.length?renderRows(games,game.state==="scheduled"?null:team):'<p class="hzv-history-empty">Brak potwierdzonych spotkań.</p>')+'</div>';
   });
@@ -428,8 +466,7 @@ function historyMarkup(data,game,view=historyTab){
  }
  // Before the on-demand history arrives, never present a short cached
  // scoreboard selection as though it were complete historical coverage.
- if(active)return '<p class="hzv-history-empty">Pobieranie potwierdzonej historii ESPN…</p>';
- if(lastDetails?.id===String(game.id)&&lastDetails?.day===selectedDay&&lastDetails?.error){
+ if(matchingPacket(lastDetails,game)){
   return '<p class="hzv-history-empty">Historia ESPN jest chwilowo niedostępna.'+
    (game.state==="scheduled"?' <button type="button" class="hzv-retry-button" data-hzv-retry-game="'+esc(game.id)+'">Ponów pobieranie historii</button>':"")+'</p>';
  }
@@ -440,7 +477,7 @@ function historyMarkup(data,game,view=historyTab){
 /* Verified ESPN data only. For turnovers and fouls fewer is favorable. */
 function teamComparisonMarkup(metrics,data,away,home,game){
  const team=(code,side)=>'<div class="hzv-compare-team hzv-compare-'+side+'">'+
-  teamLogo(data,code,game,side)+'<span><strong>'+esc(code)+'</strong><small>'+esc(codeLabel(data,code))+'</small></span></div>';
+  teamMark(code)+'<span><strong>'+esc(code)+'</strong><small>'+esc(codeLabel(data,code))+'</small></span></div>';
  const rows=metrics.map(item=>{
   const label=String(item?.label??"").trim(),rawA=String(item?.away??"").trim(),rawH=String(item?.home??"").trim();
   if(!label||!rawA||!rawH)return "";
@@ -482,16 +519,19 @@ function scoreFallbackGraph(game){
 }
 function pregameMarkup(data,game){
  const away=String(game.away||""),home=String(game.home||"");
+ const state=scheduleState(game);
+ const upcoming=state==="scheduled";
  const status='<section class="hzv-game-card hzv-game-summary hzv-pregame-summary">'+
-  '<div class="hzv-game-ribbon">✦ NADCHODZĄCY MECZ NBA ✦</div>'+
+  '<div class="hzv-game-ribbon">✦ '+(upcoming?'NADCHODZĄCY MECZ NBA':esc(badge(game)))+' ✦</div>'+
   '<div class="hzv-pregame-teams">'+
-   '<div>'+teamLogo(data,away,game,"away")+'<strong>'+esc(away)+'</strong></div>'+
+   '<div>'+teamMark(away)+'<strong>'+esc(away)+'</strong></div>'+
    '<span>VS</span>'+
-   '<div>'+teamLogo(data,home,game,"home")+'<strong>'+esc(home)+'</strong></div></div>'+
+   '<div>'+teamMark(home)+'<strong>'+esc(home)+'</strong></div></div>'+
   '<p class="hzv-pregame-time">◷ '+esc(fullHistoryDate(game.start))+' · '+esc(localTime(game.start))+'</p>'+
   '<div class="hzv-pregame-notice"><span aria-hidden="true">◷</span>'+
-   '<h2>Mecz jeszcze się nie rozpoczął</h2>'+
-   '<p>Statystyki drużyn, X-Factor i przebieg punktacji będą dostępne po meczu.</p></div></section>';
+   (upcoming?'<h2>Mecz jeszcze się nie rozpoczął</h2>'+
+    '<p>Statystyki drużyn, X-Factor i przebieg punktacji będą dostępne po meczu.</p>':
+    '<h2>'+esc(state==="postponed"?"Mecz przełożony":"Mecz odwołany")+'</h2><p>Termin podany przed zmianą statusu.</p>')+'</div></section>';
  const right='<section class="hzv-game-card hzv-gc-history hzv-pregame-history">'+
   '<h2 class="hzv-pregame-history-title">Historia drużyn</h2>'+
   '<div class="hzv-history-tabs" role="group" aria-label="Historia spotkań">'+
@@ -533,17 +573,18 @@ function gameLeadersMarkup(game,details){
   '</div><p class="hzv-game-leaders-source">'+status+'</p></section>';
 }
 function detailsMarkup(data,game,packet){
- if(game.state==="scheduled")return pregameMarkup(data,game);
+ if(!["live","final"].includes(scheduleState(game)))return pregameMarkup(data,game);
  const away=String(game.away||""),home=String(game.home||"");
  const statsAway=verified(data,away),statsHome=verified(data,home);
- const packetForGame=packet?.id===String(game.id)&&packet?.day===selectedDay?packet:null;
- const details=packetForGame?.data?.away===away&&packetForGame?.data?.home===home?packetForGame.data:null;
- const loading=game.state!=="scheduled"&&!details&&!packetForGame?.error;
- const reportedQuarters=Array.isArray(details?.quarters)?details.quarters.filter(q=>Number.isInteger(q.away)&&q.away>=0&&Number.isInteger(q.home)&&q.home>=0):[];
+ const packetForGame=matchingPacket(packet,game);
+ const details=verifiedDetails(packetForGame,game);
+ const loading=!packetForGame;
+ const reportedQuarters=Array.isArray(details?.quarters)?details.quarters.filter(q=>Number.isInteger(q?.away)&&q.away>=0&&Number.isInteger(q.home)&&q.home>=0):[];
  // Never label a partial/corrected final-game series as its official total.
  // The established final-score fallback remains available without inventing Q3/Q4.
- const quarters=isFinal(game)&&(reportedQuarters.length<4||["away","home"].some(side=>
-  reportedQuarters.reduce((sum,q)=>sum+q[side],0)!==game[side+"_score"]))?[]:reportedQuarters;
+ const quarters=isFinal(game)&&reportedQuarters.length>=4&&reportedQuarters.every((q,index)=>
+  q.period===(index<4?"Q"+(index+1):"OT"+(index-3)))&&["away","home"].every(side=>
+  reportedQuarters.reduce((sum,q)=>sum+q[side],0)===game[side+"_score"])?reportedQuarters:[];
  const metrics=Array.isArray(details?.team_stats)?details.team_stats:[];
  const leaderRows=["away","home"].flatMap(side=>
   (Array.isArray(details?.leaders?.[side])?details.leaders[side]:[])
@@ -563,10 +604,10 @@ function detailsMarkup(data,game,packet){
  }
  const summary='<section class="hzv-game-card hzv-game-summary">'+
  '<div class="hzv-gc-score-area"><div class="hzv-game-ribbon">✦ MECZ NBA ✦</div>'+
- '<div class="hzv-game-scoreboard"><div data-hzv-team="'+esc(away)+'" class="'+teamClass("away")+'">'+winnerBadge("away")+teamLogo(data,away,game,"away")+
+ '<div class="hzv-game-scoreboard"><div data-hzv-team="'+esc(away)+'" class="'+teamClass("away")+'">'+winnerBadge("away")+teamMark(away)+
  '<strong>'+esc(away)+'</strong><small>'+esc(codeLabel(data,away))+'</small><span>'+esc(statsAway?statsAway.wins+"–"+statsAway.losses:"—")+' W–L</span></div>'+
  '<div class="hzv-gc-score"><strong>'+gameCenterScore(game,game," – ")+'</strong><em>'+esc(badge(game))+'</em></div>'+
- '<div data-hzv-team="'+esc(home)+'" class="'+teamClass("home")+'">'+winnerBadge("home")+teamLogo(data,home,game,"home")+
+ '<div data-hzv-team="'+esc(home)+'" class="'+teamClass("home")+'">'+winnerBadge("home")+teamMark(home)+
  '<strong>'+esc(home)+'</strong><small>'+esc(codeLabel(data,home))+'</small><span>'+esc(statsHome?statsHome.wins+"–"+statsHome.losses:"—")+' W–L</span></div></div></div>'+
  quarterTable(quarters,game,won)+
  '<div class="hzv-game-meta"><span>◷ '+esc("Czas "+localTime(game.start))+'</span>'+
@@ -608,7 +649,7 @@ function renderGamePage(){
  const game=selectedGameId&&lastData?gameFromSelected(lastData):null;
  const active=Boolean(game);
  pane.classList.toggle("hzv-show-game",active);page.hidden=!active;
- content.classList.toggle("hzv-game-content-v12",active&&game.state!=="scheduled");
+ content.classList.toggle("hzv-game-content-v12",active&&["live","final"].includes(scheduleState(game)));
  if(active){
   try{
    content.innerHTML=detailsMarkup(lastData,game,lastDetails);
@@ -633,13 +674,15 @@ function render(data,packet){
  }
  renderBoard(data);
 }
-function openGame(id, fromHero){
- if(!lastData)return;const game=selectedGames(lastData).games.find(g=>String(g.id||"")===id);if(!game)return;
+function openGame(id, fromHero, day=selectedDay){
+ if(!lastData||!withinRange(day))return;
+ const game=selectedGames(lastData,day).games.find(g=>String(g.id||"")===id);
+ if(!game)return;
  listReturn={
-  fromHero,board:$("hzs-board")?.scrollTop||0,work:$("work")?.scrollTop||0,
+  fromHero,day:selectedDay,board:$("hzs-board")?.scrollTop||0,list:$("hzv-list-view")?.scrollTop||0,work:$("work")?.scrollTop||0,
   page:document.scrollingElement?.scrollTop||0,body:document.body.scrollTop
  };
- selectedGameId=id;historyTab="h2h";chartMode="score";toggleCalendar(false);
+ selectedDay=day;selectedGameId=id;historyTab="h2h";chartMode="score";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
@@ -654,11 +697,14 @@ function closeGame(){
  saveOpenGame(null);
  $("schedule-pane")?.classList.remove("hzv-show-game");
  $("hzv-game-page").hidden=true;
+ if(position?.day&&withinRange(position.day))selectedDay=position.day;
+ dateNavigation();
  renderBoard(lastData);
  const board=$("hzs-board"),hero=$("hzv-featured-button");
  const card=[...board.querySelectorAll("[data-hzs-game]")].find(item=>item.dataset.hzsGame===id);
  const opener=position?.fromHero?(hero?.dataset.hzsGame===id?hero:card):card;
  if(Number.isFinite(position?.board))board.scrollTop=position.board;
+ if(Number.isFinite(position?.list))$("hzv-list-view").scrollTop=position.list;
  if(Number.isFinite(position?.work))$("work").scrollTop=position.work;
  if(Number.isFinite(position?.page))document.scrollingElement.scrollTop=position.page;
  if(Number.isFinite(position?.body))document.body.scrollTop=position.body;
@@ -672,14 +718,18 @@ function init(api){
   const starBtn=event.target.closest("[data-hzs-star]");
   if(starBtn){const code=starBtn.dataset.hzsStar;if(!VALID.has(code))return;
    if(favorites.has(code))favorites.delete(code);else favorites.add(code);
-   persistFavorites();renderBoard(lastData);
+   persistFavorites();renderBoard(lastData);standings(lastData,"east");standings(lastData,"west");
    const replacement=[...document.querySelectorAll("#hzs-board [data-hzs-star]")].find(el=>
     el.dataset.hzsStar===code&&el.dataset.hzsStarGame===starBtn.dataset.hzsStarGame);
    replacement?.focus({preventScroll:true});return;
   }
   const button=event.target.closest("[data-hzs-game]");if(button)openGame(button.dataset.hzsGame,false);
  });
- $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame,true)});
+ $("hzv-hero")?.addEventListener("click",event=>{
+  const btn=event.target.closest("[data-hzs-game]");
+  if(!btn)return;
+  openGame(btn.dataset.hzsGame,true,btn.dataset.hzsHeroDay||selectedDay);
+ });
  $("hzv-game-back")?.addEventListener("click",closeGame);
  $("hzv-game-content")?.addEventListener("click",event=>{
   const retry=event.target.closest("[data-hzv-retry-game]");
