@@ -1145,3 +1145,29 @@
  flex-wrap:wrap;overflow:visible;gap:4px
 }
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-filterbar button{min-height:36px}
+
+/* The desktop box score shares one line per statistic, as in the reference. */
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-card{
+ padding:9px 12px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-ribbon{
+ margin-bottom:8px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-teams{
+ padding:4px 6px;margin-bottom:3px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-row{
+ position:relative;min-height:17px;padding:2px 0
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-values{
+ grid-template-columns:minmax(35px,1fr) minmax(86px,1.2fr) minmax(35px,1fr);
+ line-height:1.15;font-size:9px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-values>strong{
+ font-size:10px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-bars{
+ position:absolute;inset:50% 39px auto;transform:translateY(-50%);
+ height:4px;margin:0;gap:max(90px,38%);pointer-events:none
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-track{height:4px}
