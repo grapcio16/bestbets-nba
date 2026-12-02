@@ -9,6 +9,8 @@ Okno publikacji wygasło 1 grudnia 2026 o 06:00 CET. Wyjściowa wersja `main` to
 - Z #245 `65974a2` włączono parser sklejonych nazw zespołów w oficjalnym PDF NBA i jego testy. Parser wymaga zgodnej pary i daty. Ta poprawka korzysta z istniejącego pobierania raportów. Adaptery MAP-01 i reszta #225 pozostają w odrębnych draftach.
 - #219 pozostaje osobnym stagingiem. Stripe Live, migracje i nowy hosting są poza zakresem przygotowywanego wydania.
 
-Moduł V12 i18n standaryzuje wybór PL/EN, IANA i 12/24 h. Pozostaje jeszcze podłączenie ustawień do sesji i konta, pełne tłumaczenia oraz testy wszystkich ekranów. Dotychczasowy interfejs nie ładuje modułu.
+Preferencje wyświetlania w istniejących Ustawieniach pozwalają wybrać język dat PL/EN, strefę IANA i format 12/24 h. Tryb automatyczny odczytuje język i strefę przeglądarki. Po zapisaniu ustawienia dotyczą godzin w Centrum, w terminarzu i Game Center, w Symulacjach oraz oznaczeń pobrania Injury Watch. Gdy godzina przypada na inny dzień niż dzień źródłowy terminarza, etykieta czasu pokazuje także lokalną datę. Pierwszy widok bez zapisu zachowuje dotychczasowy format.
+
+Gość zapisuje wybór w tej przeglądarce. Konto korzysta z bieżącej, zweryfikowanej sesji Streamlit. Zmiana tożsamości i wylogowanie czyszczą stan konta. Zapis między urządzeniami, pełne PL/EN, przypisywanie spotkań do lokalnego dnia i limit Free pozostają oddzielnymi zakresami. Klucze terminarza i znaczniki źródłowe nadal zachowują znaczenie serwerowe.
 
 Przed zatwierdzeniem wydania zapisać aktualny poprzedni SHA `main`, sprawdzić możliwość weryfikacji live i uzgodnić procedurę revertu wyłącznie własnych commitów, z zachowaniem cudzych zmian. Obecny stan nie wymaga rollbacku.

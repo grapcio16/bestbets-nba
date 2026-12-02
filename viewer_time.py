@@ -1,5 +1,6 @@
 """Browser-local NBA schedule helpers; all source instants are UTC."""
 from datetime import datetime, time, timedelta, timezone
+import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 import pandas as pd
@@ -49,3 +50,25 @@ def games_on_day(games, day, zone):
 def format_local_date(ts, zone, pattern="%d.%m.%Y %H:%M"):
     t = localize(ts, zone)
     return t.strftime(pattern) if not pd.isna(t) else "—"
+
+
+def read_display_preferences(event, session_epoch):
+    """Accept allowlisted display settings only for the current session epoch."""
+    epoch = event.get("session_epoch")
+    settings = event.get("settings")
+    if type(epoch) is not int or epoch != session_epoch or not isinstance(settings, dict):
+        return None
+
+    language, zone, clock = (settings.get(key) for key in ("language", "timeZone", "hourCycle"))
+    if (language not in ("", "pl", "en") or clock not in ("", "h12", "h23")
+            or not isinstance(zone, str) or len(zone) > 100):
+        return None
+    if zone:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_+/-]*", zone):
+            return None
+        try:
+            ZoneInfo(zone)
+        except (ZoneInfoNotFoundError, ValueError):
+            return None
+
+    return {"language": language, "timeZone": zone, "hourCycle": clock}

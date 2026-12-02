@@ -4,23 +4,35 @@
 
   const messages = {
     en: {
-      language: "Language",
+      language: "Date and time language",
       timeZone: "Time zone",
       automatic: "Automatic",
       clock: "Time format",
       twelveHours: "12-hour",
       twentyFourHours: "24-hour",
+      save: "Save display preferences",
+      guestStorage: "Saved in this browser.",
+      accountStorage: "Applies to the current account session.",
+      temporaryStorage: "Applies until this page is closed.",
+      pending: "Saving preferences…",
     },
     pl: {
-      language: "Język",
+      language: "Język dat i godzin",
       timeZone: "Strefa czasowa",
-      automatic: "Automatyczna",
+      automatic: "Automatycznie",
       clock: "Format czasu",
       twelveHours: "12-godzinny",
       twentyFourHours: "24-godzinny",
+      save: "Zapisz preferencje wyświetlania",
+      guestStorage: "Zapisano w tej przeglądarce.",
+      accountStorage: "Obowiązują w bieżącej sesji konta.",
+      temporaryStorage: "Obowiązują do zamknięcia strony.",
+      pending: "Zapisywanie ustawień…",
     },
   };
   const locales = {en: "en-US", pl: "pl-PL"};
+  const guestKey = "hoopzaro.guest.display.v1";
+  let displayPreferences = null;
   const dayKey = /^\d{4}-\d{2}-\d{2}$/;
   const zonedTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -59,14 +71,77 @@
     if (typeof value !== "string" || dayKey.test(value)) return value;
     const date = zonedTimestamp.test(value) ? new Date(value) : null;
     if (!date || !Number.isFinite(date.getTime())) return value;
+    return format(date, preferences, {year: "numeric", month: "2-digit", day: "2-digit"});
+  }
+
+  function format(date, preferences, options) {
     return new Intl.DateTimeFormat(preferences.locale, {
-      timeZone: preferences.timeZone,
-      hourCycle: preferences.hourCycle,
-      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+      hour: "2-digit", minute: "2-digit", ...options,
+      timeZone: preferences.timeZone, hourCycle: preferences.hourCycle,
     }).format(date);
   }
 
-  const api = {resolvePreferences, translate, formatTimestamp};
+  function normalizeSettings(settings) {
+    if (!settings || typeof settings !== "object" || Array.isArray(settings)) return null;
+    return {
+      language: supportedLanguage(settings.language) || "",
+      timeZone: validTimeZone(settings.timeZone) || "",
+      hourCycle: ["h12", "h23"].includes(settings.hourCycle) ? settings.hourCycle : "",
+    };
+  }
+
+  function browserPreferences(settings) {
+    const normalized = normalizeSettings(settings) || {};
+    return resolvePreferences({
+      ...normalized, timeZoneMode: normalized.timeZone ? "manual" : "auto",
+    }, scope.navigator?.languages || []);
+  }
+
+  function useDisplaySettings(settings) {
+    displayPreferences = settings ? browserPreferences(settings) : null;
+  }
+
+  const dayFormatters = new Map();
+  function dayInZone(date, zone) {
+    if (!dayFormatters.has(zone)) {
+      if (dayFormatters.size >= 8) dayFormatters.clear();
+      dayFormatters.set(zone, new Intl.DateTimeFormat("en", {
+        timeZone: zone, year: "numeric", month: "numeric", day: "numeric",
+      }));
+    }
+    return dayFormatters.get(zone).format(date);
+  }
+
+  function displayTime(value, {calendarZone, ...options} = {}) {
+    if (!displayPreferences || typeof value !== "string" || !zonedTimestamp.test(value)) return null;
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return null;
+    if (calendarZone && calendarZone !== displayPreferences.timeZone &&
+        dayInZone(date, calendarZone) !== dayInZone(date, displayPreferences.timeZone)) {
+      options = {day: "numeric", month: "short", ...options};
+    }
+    return format(date, displayPreferences, options);
+  }
+
+  function readGuestSettings() {
+    try {
+      return normalizeSettings(JSON.parse(scope.localStorage.getItem(guestKey)));
+    } catch {
+      return null;
+    }
+  }
+
+  function saveGuestSettings(settings) {
+    try {
+      scope.localStorage.setItem(guestKey, JSON.stringify(settings));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const api = {resolvePreferences, translate, formatTimestamp, browserPreferences,
+    useDisplaySettings, displayTime, normalizeSettings, readGuestSettings, saveGuestSettings};
   if (typeof module === "object" && module.exports) module.exports = api;
   else scope.HoopzaroI18n = api;
 })(globalThis);

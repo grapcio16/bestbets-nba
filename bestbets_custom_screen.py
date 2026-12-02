@@ -508,6 +508,7 @@ def main() -> None:
         st.session_state.pop("bb10_player_averages_attempt_at", None)
         st.session_state.pop("bb10_admin_report", None)
         st.session_state.pop("bb10_admin_report_at", None)
+        st.session_state.pop("bb10_display_preferences", None)
         st.session_state["bb10_premium_principal"] = principal
         # A session-local counter lets the iframe discard an old search when
         # identity changes, without exposing the OIDC subject to JavaScript.
@@ -555,6 +556,7 @@ def main() -> None:
         "usage_notice_url": notice_url() if audience_available() else "",
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
+        "display_preferences": st.session_state.get("bb10_display_preferences") if principal and principal != "guest" else None,
         "premium_checkout_url": premium_checkout_url(),
         "player": st.session_state["bb10_payload"].get("player") if has_premium else None,
         "error": st.session_state["bb10_payload"].get("error", ""),
@@ -595,6 +597,17 @@ def main() -> None:
     if not event_id or event_id == st.session_state.get("bb10_last_event"):
         return
     st.session_state["bb10_last_event"] = event_id
+    if event.get("type") == "display_preferences":
+        # Presentation only. Bind saves to the verified identity and epoch
+        # before using the event, including after a same-role account switch.
+        if not principal or principal == "guest":
+            return
+        from viewer_time import read_display_preferences
+        settings = read_display_preferences(event, st.session_state.get("bb10_identity_epoch", 0))
+        if settings is not None:
+            st.session_state["bb10_display_preferences"] = settings
+            st.rerun()
+        return
     if event.get("type") == "usage_consent":
         accepted=event.get("accepted")
         if accepted is True and (event.get("notice_version")!=CONSENT_VERSION or
@@ -622,6 +635,7 @@ def main() -> None:
         if auth_configured() and bool(getattr(st.user, "is_logged_in", False)):
             if not is_admin:
                 end_consent(st.session_state,"logout")
+            st.session_state.pop("bb10_display_preferences", None)
             st.logout()
         return
     if event.get("type") == "admin_report":

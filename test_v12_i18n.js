@@ -5,7 +5,7 @@ const {resolvePreferences, translate, formatTimestamp} = require("./bestbets_ref
 test("explicit supported language wins over browser preferences", () => {
   const prefs = resolvePreferences({language: "en-GB"}, ["pl-PL"], "Europe/Warsaw");
   assert.equal(prefs.language, "en");
-  assert.equal(translate("language", prefs), "Language");
+  assert.equal(translate("language", prefs), "Date and time language");
   assert.equal(resolvePreferences({}, ["es-MX", "pl-PL"], "UTC").language, "pl");
   assert.equal(resolvePreferences({}, ["es", "de"], "UTC").language, "en");
   assert.throws(() => translate("toString", prefs), RangeError);
@@ -36,4 +36,17 @@ test("display converts DST and calendar days without changing source day keys", 
   const warsaw = resolvePreferences({language: "pl"}, [], "Europe/Warsaw");
   assert.match(formatTimestamp("2026-03-29T00:59:00Z", warsaw), /01:59$/);
   assert.match(formatTimestamp("2026-03-29T01:00:00Z", warsaw), /03:00$/);
+});
+
+test("applied preferences mark date rollover and ignore grouping keys", () => {
+  const {useDisplaySettings, displayTime} = require("./bestbets_reference_frontend/v12-i18n.js");
+  const timestamp = "2026-11-30T23:30:00Z";
+  useDisplaySettings(null);
+  assert.equal(displayTime(timestamp), null);
+  useDisplaySettings({language:"en", timeZone:"America/Los_Angeles", hourCycle:"h12"});
+  assert.match(displayTime(timestamp, {calendarZone:"Europe/Warsaw"}), /Nov 30.*03:30\s*PM/);
+  assert.match(displayTime(timestamp), /^03:30\s*PM$/);
+  assert.equal(displayTime("2026-12-01"), null);
+  assert.equal(displayTime("2026-12-01T11:00:00"), null);
+  useDisplaySettings(null);
 });

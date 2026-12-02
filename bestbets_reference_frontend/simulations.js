@@ -18,11 +18,11 @@ function localDay(iso){
   const get=type=>parts.find(part=>part.type===type)?.value||"";
   return get("year")+"-"+get("month")+"-"+get("day");
 }
-function clock(start){
+function clock(start,options={calendarZone:WARSAW}){
   if(!start)return "—";
   const d=new Date(start);
   if(!Number.isFinite(d.getTime()))return "—";
-  return new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
+  return window.HoopzaroI18n?.displayTime(start,options)??new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
 }
 function labelDay(day){
   if(!safeDate(day))return "Wybierz dzień";
@@ -1965,7 +1965,7 @@ function showAvailability(game,players,sim,premium){
  const official=source.includes("NBA");
  freshness.textContent=source.toUpperCase()+" · POBRANO";
  message.textContent="Wpisy "+source+" · odczyt"+
-   (Number.isFinite(checked)?" "+new Date(checked).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"}):"")+
+   (Number.isFinite(checked)?" "+clock(watch.checked_at,{}):"")+
    ". Status 'Available' nie gwarantuje minut ani miejsca w piątce. Brak wpisu nie potwierdza występu. "+
    "Statusy są niezależne od modelu symulacyjnego."+
    (watch.partial===true?" Raport częściowy — pozostałe dane są warunkowe.":"");

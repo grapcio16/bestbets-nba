@@ -9,6 +9,9 @@ on:
       - 'scripts/v12_streamlit_mobile_smoke.py'
       - 'scripts/v12_streamlit_mobile_fixture.py'
       - 'test_mobile_centrum_static.py'
+      - 'test_v12_display_preferences*.py'
+      - 'test_v12_i18n.js'
+      - 'viewer_time.py'
       - '.github/workflows/v12-mobile-shell-qa.yml'
 permissions:
   contents: read
@@ -50,10 +53,20 @@ jobs:
         run: |
           python -m unittest test_mobile_centrum_static
           python scripts/v12_mobile_qa.py --browser ${{ matrix.browser }} --baseline ../baseline --output ../evidence
+      - name: Test display preferences inside the reference iframe
+        if: github.head_ref == 'release/v12-web-global'
+        working-directory: candidate
+        run: python test_v12_display_preferences_browser.py --browser ${{ matrix.browser }} --output ../evidence/display-preferences
+      - name: Install app requirements
+        working-directory: candidate
+        run: pip install -r requirements.txt
+      - name: Test display preference validation and session isolation
+        if: github.head_ref == 'release/v12-web-global' && matrix.browser == 'chromium'
+        working-directory: candidate
+        run: python -m unittest test_v12_display_preferences test_centre_bootstrap test_access_control
       - name: Test fixed bottom navigation inside the Streamlit iframe
         working-directory: candidate
         run: |
-          pip install -r requirements.txt
           HOOPZARO_V12_MOBILE_FIXTURE=1 python -m streamlit run scripts/v12_streamlit_mobile_fixture.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
           curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
           python scripts/v12_streamlit_mobile_smoke.py --browser ${{ matrix.browser }} --url http://127.0.0.1:8764 --output ../evidence

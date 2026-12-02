@@ -103,7 +103,7 @@ function localTime(iso){
  if(!iso)return "—";
  const d=new Date(iso);
  if(!Number.isFinite(d.getTime()))return "—";
- return new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(d);
+ return window.HoopzaroI18n?.displayTime(iso,{calendarZone:"Europe/Warsaw"})??new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(d);
 }
 function status(g){
  if(g.state==="live")return '<b class="bc-gstatus live">NA ŻYWO</b>';
@@ -292,7 +292,8 @@ function openInjuryReport(){
  setText('bc-dialog-title','NBA Injury Watch — pełny raport');
  const age=report?.as_of?new Date(report.as_of):null;
  const asOf=age&&Number.isFinite(age.getTime())
-  ?'Ostatnie pobranie: '+new Intl.DateTimeFormat('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(age)+'. '
+  ?'Ostatnie pobranie: '+(window.HoopzaroI18n?.displayTime(report.as_of,{day:"2-digit",month:"2-digit"})??
+    new Intl.DateTimeFormat('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(age))+'. '
   :'';
  const message=report?.available===true
   ?'Statusy zgłoszone przez ESPN. '+asOf+(report.stale?'Źródło jest opóźnione. ':'')+'Dostępność zawodników może się zmienić przed spotkaniem.'

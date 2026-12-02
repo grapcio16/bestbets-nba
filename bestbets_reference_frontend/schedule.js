@@ -48,8 +48,8 @@ function fullHistoryDate(start){
  const d=noon(day);
  return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]+" "+d.getUTCFullYear();
 }
-function localTime(value){const d=new Date(value);return Number.isFinite(d.getTime())?
- new Intl.DateTimeFormat("pl-PL",{timeZone:WARSAW,hour:"2-digit",minute:"2-digit",hour12:false}).format(d):"—"}
+function localTime(value,calendarZone=WARSAW){const d=new Date(value);return Number.isFinite(d.getTime())?
+ (window.HoopzaroI18n?.displayTime(value,{calendarZone})??new Intl.DateTimeFormat("pl-PL",{timeZone:WARSAW,hour:"2-digit",minute:"2-digit",hour12:false}).format(d)):"—"}
 function displayDate(day){return day===today()?"Dzisiaj, "+shortDate(day):shortDate(day)+(noon(day).getUTCFullYear()===noon(today()).getUTCFullYear()?"":" "+noon(day).getUTCFullYear())}
 /* The middle selector shows the selected Warsaw-local day.
    It still acts as a quick return-to-today control on other dates. */
@@ -107,7 +107,7 @@ function teamLogo(data,code,game,side){
  return logo(code,value);
 }
 function codeLabel(data,code){const name=seasonRow(data,code)?.name||code;return String(name||code)}
-function score(g){if(g.state==="scheduled")return localTime(g.start);
+function score(g){if(g.state==="scheduled")return localTime(g.start,null);
  return Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)?g.away_score+" – "+g.home_score:"—"}
 function badge(g){return g.state==="live"?"NA ŻYWO":g.state==="final"?"KONIEC":"WKRÓTCE"}
 function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
@@ -406,7 +406,8 @@ function pregameMarkup(data,game){
    '<div>'+teamLogo(data,away,game,"away")+'<strong>'+esc(away)+'</strong></div>'+
    '<span>VS</span>'+
    '<div>'+teamLogo(data,home,game,"home")+'<strong>'+esc(home)+'</strong></div></div>'+
-  '<p class="hzv-pregame-time">◷ '+esc(fullHistoryDate(game.start))+' · '+esc(localTime(game.start))+'</p>'+
+  '<p class="hzv-pregame-time">◷ '+esc(window.HoopzaroI18n?.displayTime(game.start,{year:"numeric",month:"short",day:"numeric"})??
+   fullHistoryDate(game.start)+" · "+localTime(game.start))+'</p>'+
   '<div class="hzv-pregame-notice"><span aria-hidden="true">◷</span>'+
    '<h2>Mecz jeszcze się nie rozpoczął</h2>'+
    '<p>Statystyki drużyn, X-Factor i przebieg punktacji będą dostępne po meczu.</p></div></section>';
