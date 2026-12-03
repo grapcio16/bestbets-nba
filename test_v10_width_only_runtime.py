@@ -28,7 +28,7 @@ def source_safety():
 
 def smoke(browser, url, width, height, out):
     context=browser.new_context(viewport={"width":width,"height":height},
-                                device_scale_factor=1, reduced_motion="reduce")
+                                device_scale_factor=1, reduced_motion="reduce", locale="pl-PL")
     page=context.new_page()
     errors=[]
     page.on("pageerror", lambda exc:errors.append(str(exc)))

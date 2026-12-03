@@ -139,6 +139,11 @@ def compare_desktop(pages, size, output):
         for label, page in pages.items():
             expect(page.locator("#hz-mobile-nav")).to_be_hidden()
             navigate(page, route, mobile=False)
+            # Visibility can precede composition on a cold Chromium runner.
+            page.evaluate("""async () => {
+                await document.fonts.ready;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            }""")
             captures[label] = screenshot(page, output, f"{label}-{route}-{size}")
         baseline, candidate = (
             Image.open(BytesIO(captures[label])).convert("RGB")

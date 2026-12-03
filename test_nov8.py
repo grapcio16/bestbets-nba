@@ -32,17 +32,18 @@ class Timezones(unittest.TestCase):
         self.assertEqual((last-first).total_seconds()/3600, 25)
 
     def test_midnight_gap_and_fold_keep_exact_utc_day_bounds(self):
+        # Historical rules make this exact test independent of tzdata updates.
         havana = ZoneInfo("America/Havana")
-        spring = local_day_start_end(date(2026, 3, 8), havana)
-        self.assertEqual(spring, (pd.Timestamp("2026-03-08T05:00:00Z"),
-                                  pd.Timestamp("2026-03-09T04:00:00Z")))
-        fall = local_day_start_end(date(2026, 11, 1), havana)
-        self.assertEqual(fall, (pd.Timestamp("2026-11-01T04:00:00Z"),
-                                pd.Timestamp("2026-11-02T05:00:00Z")))
+        spring = local_day_start_end(date(2024, 3, 10), havana)
+        self.assertEqual(spring, (pd.Timestamp("2024-03-10T05:00:00Z"),
+                                  pd.Timestamp("2024-03-11T04:00:00Z")))
+        fall = local_day_start_end(date(2024, 11, 3), havana)
+        self.assertEqual(fall, (pd.Timestamp("2024-11-03T04:00:00Z"),
+                                pd.Timestamp("2024-11-04T05:00:00Z")))
         games = pd.DataFrame({"game_id": ["prior", "first", "second", "next"],
-                              "start_utc": ["2026-11-01T03:59:59Z", "2026-11-01T04:00:00Z",
-                                            "2026-11-01T05:00:00Z", "2026-11-02T05:00:00Z"]})
-        self.assertEqual(games_on_day(games, date(2026, 11, 1), havana)["game_id"].tolist(),
+                              "start_utc": ["2024-11-03T03:59:59Z", "2024-11-03T04:00:00Z",
+                                            "2024-11-03T05:00:00Z", "2024-11-04T05:00:00Z"]})
+        self.assertEqual(games_on_day(games, date(2024, 11, 3), havana)["game_id"].tolist(),
                          ["first", "second"])
 
     def test_subhour_gap_starts_at_first_valid_local_time(self):
