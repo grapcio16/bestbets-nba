@@ -4,8 +4,10 @@ import numpy as np
 import pandas as pd
 
 from simulation_quarter_shadow import (
-    MODEL_IDS, build_quarter_forecasts, complete_quarter_history, forecast_game_quarters,
-    generate_quarter_draws, quarter_performance_metrics)
+    MODEL_IDS, REGULATION_MODEL_IDS, build_quarter_forecasts, complete_quarter_history,
+    forecast_game_quarters, generate_quarter_draws, quarter_performance_metrics,
+    replay_regulation_quarters)
+from simulation_engine import simulate_game
 from tracker_automation import run_quarter_cycle
 
 
@@ -83,6 +85,62 @@ class QuarterShadowTest(unittest.TestCase):
         after = forecast_game_quarters(
             changed, GAME, self.home, self.away, base)
         self.assertEqual(before, after)
+
+    def test_regulation_and_overtime_partition_actual_parent_draws(self):
+        past = self.past.assign(collected_utc=self.past["start_utc"] + pd.Timedelta(hours=4))
+        for offset, parent in enumerate(MODEL_IDS):
+            with self.subTest(parent=parent):
+                mean = {"home": 111 + offset, "away": 109, "source": "fixture"}
+                regulation = []
+                summary, _, final_home, final_away = simulate_game(GAME, mean, regulation_sink=regulation)
+                old_summary, _, old_home, old_away = simulate_game(GAME, mean)
+                self.assertEqual(summary, old_summary)
+                np.testing.assert_array_equal(final_home, old_home)
+                np.testing.assert_array_equal(final_away, old_away)
+                final = np.column_stack((final_home, final_away))
+                result = replay_regulation_quarters(
+                    past, GAME, cutoff_utc=GAME["start_utc"] - pd.Timedelta(hours=1),
+                    base_model_id=parent, regulation_draws=regulation[0], final_draws=final)
+                self.assertEqual(result["model_id"], REGULATION_MODEL_IDS[parent])
+                self.assertNotEqual(result["model_id"], MODEL_IDS[parent])
+                regulation_points = np.column_stack((result["home_quarters"].sum(axis=1),
+                                                     result["away_quarters"].sum(axis=1)))
+                np.testing.assert_array_equal(regulation_points, regulation[0])
+                self.assertTrue((result["overtime_points"] > 0).any())
+                np.testing.assert_array_equal(regulation_points + result["overtime_points"], final)
+
+    def test_regulation_replay_limits_profiles_to_observed_fixture_evidence(self):
+        cutoff = GAME["start_utc"] - pd.Timedelta(hours=6)
+        draws = np.column_stack((np.full(5000, 110), np.full(5000, 101)))
+        options = {"cutoff_utc": cutoff, "base_model_id": "auto_context_full_v75",
+                   "regulation_draws": draws, "final_draws": draws}
+        past = self.past.assign(collected_utc=cutoff)
+        baseline = replay_regulation_quarters(past, GAME, **options)
+        late = past.iloc[0].copy()
+        late["home_q1"] += 6
+        late["home_q2"] -= 6
+        late["collected_utc"] = cutoff + pd.Timedelta(seconds=1)
+        repeated_fixture = late.copy()
+        repeated_fixture["game_id"] = GAME["game_id"]
+        repeated_fixture["collected_utc"] = cutoff
+        unverified = late.copy()
+        unverified["game_id"] = "402912345"
+        unverified["collected_utc"] = cutoff.tz_localize(None)
+        changed = pd.concat([past, pd.DataFrame([late, repeated_fixture, unverified])], ignore_index=True)
+        checked = replay_regulation_quarters(changed, GAME, **options)
+        self.assertEqual(baseline["evidence"], checked["evidence"])
+        np.testing.assert_array_equal(baseline["home_quarters"], checked["home_quarters"])
+        self.assertIsNone(replay_regulation_quarters(self.past, GAME, **options))
+        invalid_final = draws.copy()
+        invalid_final[0, 1] += 1
+        with self.assertRaisesRegex(ValueError, "overtime"):
+            replay_regulation_quarters(past, GAME, **{**options, "final_draws": invalid_final})
+        with self.assertRaisesRegex(ValueError, "pregame cutoff"):
+            replay_regulation_quarters(past, GAME, **{**options, "cutoff_utc": GAME["start_utc"]})
+        conflict = late.copy()
+        conflict["collected_utc"] = cutoff
+        with self.assertRaisesRegex(ValueError, "conflicting quarter evidence"):
+            replay_regulation_quarters(pd.concat([past, pd.DataFrame([conflict])]), GAME, **options)
 
     def test_insufficient_history_does_not_invent_quarters(self):
         no_quarters = self.past.drop(columns=["home_q4"])
