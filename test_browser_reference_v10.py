@@ -27,7 +27,7 @@ def assert_box(page, selector, x, y, w=None, h=None, tolerance=3):
 def main():
     with sync_playwright() as tool:
         browser = tool.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1, locale="pl-PL")
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(DOC, wait_until="load")
@@ -482,7 +482,7 @@ def main():
         assert page.locator("#rate10").inner_text() == "100%"
         assert page.locator("#home-avg").inner_text() == "27.0"
         assert page.locator("#away-avg").inner_text() == "24.5"
-        assert "(Home)" in page.locator("#chart-heading").inner_text()
+        assert "(dom)" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/1)"
         assert "meczów domowych" in page.locator("#take-text").inner_text()
         assert page.locator('[data-venue="HOME"]').get_attribute("aria-pressed") == "true"
@@ -494,20 +494,20 @@ def main():
         assert page.locator("#rate10").inner_text() == "50%"
         assert page.locator("#home-avg").inner_text() == "27.0"
         assert page.locator("#away-avg").inner_text() == "24.5"
-        assert "(Away)" in page.locator("#chart-heading").inner_text()
+        assert "(wyjazd)" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/2)"
         assert "meczów wyjazdowych" in page.locator("#take-text").inner_text()
         page.locator('[data-period="L5"]').click()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 2
         page.locator('[data-venue="ALL"]').click()
         page.locator('[data-period="L10"]').click()
-        assert "(Home)" not in page.locator("#chart-heading").inner_text()
-        assert "(Away)" not in page.locator("#chart-heading").inner_text()
+        assert "(dom)" not in page.locator("#chart-heading").inner_text()
+        assert "(wyjazd)" not in page.locator("#chart-heading").inner_text()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 3
         assert page.locator("#hero-avg").inner_text() == "25.3"
         assert page.locator("#rate10").inner_text() == "67%"
         page.locator('[data-market="REB"]').click()
-        assert "Rebounds" in page.locator("#chart-heading").inner_text()
+        assert "Zbiórki" in page.locator("#chart-heading").inner_text()
         assert page.locator("#query").input_value() == "Test Athlete over 25.5 rebounds"
         page.locator("#line-plus").click()
         assert page.locator("#line").input_value() == "26"

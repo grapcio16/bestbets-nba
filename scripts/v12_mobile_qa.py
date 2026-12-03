@@ -128,7 +128,7 @@ def check_mobile(page, size, width, height, output):
     page.locator("#props-help-close").tap()
     page.locator("#market-trigger").tap()
     page.locator('[data-market-choice="REB"]').tap()
-    expect(page.locator("#market-selected-label")).to_have_text("Rebounds")
+    expect(page.locator("#market-selected-label")).to_have_text("Zbiórki")
     assert page.locator("#chart-svg").bounding_box()["width"] <= width
     return metrics
 

@@ -293,34 +293,34 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <button class="sidebar-premium hz-premium-cta" id="hz-premium" type="button" data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
 </aside>
 <div id="work">
-  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden>◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
-  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" placeholder="Jayson Tatum over 25.5 points" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" aria-label="Wyszukaj">⌕</button></form>
+  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden data-i18n-text="propsOpenSimulation">◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
+  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" placeholder="Jayson Tatum over 25.5 points" data-i18n-label="propsSearchLabel" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" data-i18n-label="propsHelpLabel" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="propsHelpTitle" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" data-i18n-label="propsSearch" aria-label="Wyszukaj">⌕</button></form>
   <section id="props-help-panel" class="props-help-panel" role="dialog" aria-labelledby="props-help-title" aria-modal="false" hidden>
     <div class="props-help-heading">
       <span class="props-help-symbol" aria-hidden="true">ⓘ</span>
-      <div><span class="props-help-eyebrow">HOOPZARO GUIDE</span><h2 id="props-help-title">Jak wyszukiwać?</h2></div>
-      <button id="props-help-close" class="props-help-close" type="button" aria-label="Zamknij instrukcję">×</button>
+      <div><span class="props-help-eyebrow" data-i18n="propsHelpBrand">HOOPZARO GUIDE</span><h2 id="props-help-title" data-i18n="propsHelpTitle">Jak wyszukiwać?</h2></div>
+      <button id="props-help-close" class="props-help-close" type="button" data-i18n-label="propsHelpClose" aria-label="Zamknij instrukcję">×</button>
     </div>
-    <p class="props-help-intro">Wpisz <strong>zawodnika + over/under + linię + rynek</strong>. Nazwiska i nazwy rynków wpisuj po angielsku.</p>
+    <p class="props-help-intro" data-i18n-text="propsHelpInstructionStart propsHelpInstructionEnd">Wpisz <strong data-i18n="propsHelpSyntax">zawodnika + over/under + linię + rynek</strong>. Nazwiska i nazwy rynków wpisuj po angielsku.</p>
     <div class="props-help-example">
-      <span class="props-help-caption">PRZYKŁADOWE WYSZUKIWANIE</span>
+      <span class="props-help-caption" data-i18n="propsHelpExample">PRZYKŁADOWE WYSZUKIWANIE</span>
       <code>Jayson Tatum over 25.5 points</code>
-      <button type="button" data-help-query="Jayson Tatum over 25.5 points">Wstaw do wyszukiwarki <span aria-hidden="true">›</span></button>
+      <button type="button" data-help-query="Jayson Tatum over 25.5 points" data-i18n-text="propsInsertExample">Wstaw do wyszukiwarki <span aria-hidden="true">›</span></button>
     </div>
-    <div class="props-help-market-heading">Dostępne rynki</div>
+    <div class="props-help-market-heading" data-i18n="propsHelpMarkets">Dostępne rynki</div>
     <div class="props-help-markets">
-      <span><b>PTS</b> Points · punkty</span><span><b>REB</b> Rebounds · zbiórki</span>
-      <span><b>AST</b> Assists · asysty</span><span><b>3PM</b> Three-pointers · trójki</span>
-      <span class="props-help-market-wide"><b>PRA</b> Points + Rebounds + Assists</span>
+      <span data-i18n-text="propsHelpPoints"><b>PTS</b> Points · punkty</span><span data-i18n-text="propsHelpRebounds"><b>REB</b> Rebounds · zbiórki</span>
+      <span data-i18n-text="propsHelpAssists"><b>AST</b> Assists · asysty</span><span data-i18n-text="propsHelpThrees"><b>3PM</b> Three-pointers · trójki</span>
+      <span class="props-help-market-wide" data-i18n-text="propsHelpPra"><b>PRA</b> Points + Rebounds + Assists</span>
     </div>
     <div class="props-help-more-examples">
-      <span class="props-help-caption">SPRÓBUJ RÓWNIEŻ</span>
+      <span class="props-help-caption" data-i18n="propsHelpMore">SPRÓBUJ RÓWNIEŻ</span>
       <button type="button" data-help-query="Jayson Tatum under 3.5 assists">Jayson Tatum under 3.5 assists <span aria-hidden="true">›</span></button>
       <button type="button" data-help-query="Jayson Tatum over 35.5 PRA">Jayson Tatum over 35.5 PRA <span aria-hidden="true">›</span></button>
     </div>
-    <p class="props-help-note"><span aria-hidden="true">✦</span> Możesz też wybrać rynek, linię i Over/Under ręcznie poniżej wyszukiwarki.</p>
+    <p class="props-help-note" data-i18n-text="propsHelpControls"><span aria-hidden="true">✦</span> Możesz też wybrać rynek, linię i Over/Under ręcznie poniżej wyszukiwarki.</p>
   </section>
-  <div class="utility"><span title="Powiadomienia">♧<i class="dot"></i></span><span title="Profil">♙</span></div>
+  <div class="utility"><span data-i18n-title="propsNotifications" title="Powiadomienia">♧<i class="dot"></i></span><span data-i18n-title="propsProfile" title="Profil">♙</span></div>
   <div class="suggestions">
     <button data-query="Jayson Tatum under 3.5 assists"><span class="searchsymbol">⌕</span>Jayson Tatum under 3.5 assists</button>
     <button data-query="Jayson Tatum over 2.5 three-pointers"><span class="searchsymbol">⌕</span>Jayson Tatum over 2.5 three-pointers</button>
@@ -332,40 +332,40 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
-    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
+    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em data-i18n="propsKpiSeason">sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em data-i18n="propsKpiLine">Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em data-i18n="propsKpiDefense">pkt tracone</em></div></div>
+    <div class="grade"><small data-i18n="propsKpiGrade">MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
   <section class="controls">
-    <div class="control-group" id="market-group"><label>Rynek</label>
+    <div class="control-group" id="market-group"><label data-i18n="propsMarket">Rynek</label>
       <div class="control-box market-control">
-        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="PRA">PTS + REB + AST</option></select>
-        <button id="market-trigger" type="button" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
+        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS" data-i18n="propsPoints">Points</option><option value="REB" data-i18n="propsRebounds">Rebounds</option><option value="AST" data-i18n="propsAssists">Assists</option><option value="FG3M" data-i18n="propsThrees">3-Point Made</option><option value="PRA" data-i18n="propsPra">PTS + REB + AST</option></select>
+        <button id="market-trigger" type="button" data-i18n-label="propsSelectMarket" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
           <span id="market-selected-label">Points</span><span class="market-chevron" aria-hidden="true"></span>
         </button>
       </div>
-      <div id="market-options" class="market-options" role="listbox" aria-label="Rynek statystyczny" hidden>
-        <div role="option" tabindex="-1" data-market-choice="PTS" aria-selected="true"><span class="market-short">PTS</span><span class="market-option-name">Points</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name">Rebounds</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name">Assists</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name">3-Point Made</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
+      <div id="market-options" class="market-options" role="listbox" data-i18n-label="propsMarketList" aria-label="Rynek statystyczny" hidden>
+        <div role="option" tabindex="-1" data-market-choice="PTS" aria-selected="true"><span class="market-short">PTS</span><span class="market-option-name" data-i18n="propsPoints">Points</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name" data-i18n="propsRebounds">Rebounds</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name" data-i18n="propsAssists">Assists</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name" data-i18n="propsThrees">3-Point Made</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name" data-i18n="propsPra">PTS + REB + AST</span><span class="market-check">✓</span></div>
       </div>
     </div>
-    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
-    <div class="control-group" id="side-group"><label>Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
+    <div class="control-group" id="line-group"><label data-i18n="propsLine">Linia</label><div class="control-box line-control"><button id="line-minus" type="button" data-i18n-label="propsLineDecrease" aria-label="Zmniejsz linię">−</button><input id="line" data-i18n-label="propsLine" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" data-i18n-label="propsLineIncrease" aria-label="Zwiększ linię">+</button></div></div>
+    <div class="control-group" id="side-group"><label data-i18n="propsSide">Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
     <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="PRA">PRA</button></div></div>
-    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
+    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season" data-i18n="propsSeason">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
-    <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
+    <svg id="chart-svg" viewBox="0 0 581 185" role="img" data-i18n-label="propsChartLabel" aria-label="Wykres statystyk zawodnika"></svg>
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
-    <div class="rates"><div class="rate"><div class="rate-title">L5<br>Hit Rate</div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br>Hit Rate</div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br>Hit Rate</div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div>
+    <div class="rates"><div class="rate"><div class="rate-title">L5<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title" data-i18n-text="propsSeason propsHitRate">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div>
     <div class="averages">
-      <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" aria-label="Pokaż wszystkie mecze na wykresie"><small>Season AVG</small><strong id="season-avg">—</strong></button>
-      <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" aria-label="Pokaż tylko mecze domowe na wykresie"><small>⌂ Home</small><strong id="home-avg">—</strong></button>
-      <button type="button" class="avg-box" data-venue="AWAY" aria-pressed="false" aria-label="Pokaż tylko mecze wyjazdowe na wykresie"><small>➤ Away</small><strong id="away-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" data-i18n-label="propsVenueAllLabel" aria-label="Pokaż wszystkie mecze na wykresie"><small data-i18n="propsSeasonAvg">Season AVG</small><strong id="season-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" data-i18n-label="propsVenueHomeLabel" aria-label="Pokaż tylko mecze domowe na wykresie"><small data-i18n="propsHomeAvg">⌂ Home</small><strong id="home-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="AWAY" aria-pressed="false" data-i18n-label="propsVenueAwayLabel" aria-label="Pokaż tylko mecze wyjazdowe na wykresie"><small data-i18n="propsAwayAvg">➤ Away</small><strong id="away-avg">—</strong></button>
     </div>
     <div class="defense-box"><div class="defense-heading"><span class="shield">⬡</span> <span id="defense-title">Matchup Defense</span></div><div class="defense-badge"><span id="defense-logo">◈</span></div><div class="defense-details" id="defense-details"><div>Weryfikacja danych obrony rywala</div><div>Bez niepotwierdzonych rankingów</div><div>Statystyki tylko z rzeczywistych meczów</div></div></div>
   </section>
@@ -1418,7 +1418,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 "use strict";
 const $=function(id){return document.getElementById(id)};
 const root=$("stage"),shell=$("app-shell");
-const marketNames={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
 const pageLabels={home:"navHome",props:"navProps",games:"navSchedule",simulations:"navSimulations",
   players:"navPlayers",teams:"navTeams",settings:"navSettings",shortcuts:"navShortcuts",admin:"navAdmin"};
 const i18n=window.HoopzaroI18n;
@@ -1446,7 +1445,12 @@ function saveDisplaySettings(settings){
   render();
   return guestDisplayStored?"guestStorage":"temporaryStorage";
 }
-const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+const propsMarketKeys={PTS:"propsPoints",REB:"propsRebounds",AST:"propsAssists",FG3M:"propsThrees",PRA:"propsPra"};
+const propsText=(key,values)=>i18n.translate(key,shellPreferences,values);
+function propsMarketLabel(market,compact=false){
+  if(compact&&market==="PRA")return "PRA";
+  return propsText(propsMarketKeys[market]||propsMarketKeys.PTS);
+}
 // The server sends each logo once rather than repeating base64 in every game.
 // Keep the original badge markup and image sizing: only resolve references.
 window.hzResolveTeamLogo=function(value){
@@ -1465,8 +1469,9 @@ window.hzResolveTeamLogo=function(value){
 };
 function syncMarketPicker(){
   $("market").value=state.market;
-  text("market-selected-label",marketLabels[state.market]||"Points");
-  $("market-trigger").setAttribute("aria-label","Rynek: "+(marketLabels[state.market]||"Points"));
+  const market=propsMarketLabel(state.market);
+  text("market-selected-label",market);
+  $("market-trigger").setAttribute("aria-label",propsText("propsCurrentMarket",{market}));
   document.querySelectorAll("[data-market-choice]").forEach(function(option){
     const active=option.dataset.marketChoice===state.market;
     option.classList.toggle("selected",active);
@@ -1489,7 +1494,7 @@ function setPropsHelpOpen(open,restoreFocus){
   else if(restoreFocus)$("props-help-trigger").focus({preventScroll:true});
 }
 function chooseMarket(value){
-  if(!Object.prototype.hasOwnProperty.call(marketLabels,value))return;
+  if(!Object.hasOwn(propsMarketKeys,value))return;
   setMarketMenuOpen(false);
   $("market").value=value;
   $("market").dispatchEvent(new Event("change",{bubbles:true}));
@@ -1702,7 +1707,12 @@ function chartMarkup(games){
 }
 function renderChart(p){
   const svg=$("chart-svg"),placeholder=$("chart-placeholder");
-  if(!p||!Array.isArray(p.games)){svg.innerHTML="";placeholder.style.display="block";return}
+  if(!p||!Array.isArray(p.games)){
+    svg.innerHTML="";
+    placeholder.textContent=propsText("propsChartEmpty");
+    placeholder.style.display="block";
+    return;
+  }
   let rows=p.games.filter(function(g){return finite(g[state.market])&&venueMatches(g)});
   if(state.period==="L5")rows=rows.slice(-5);
   else if(state.period==="L10")rows=rows.slice(-10);
@@ -1712,11 +1722,7 @@ function renderChart(p){
   placeholder.style.display=rows.length?"none":"block";
   if(!rows.length){
     svg.innerHTML="";
-    placeholder.textContent=state.venue==="HOME"
-      ?"Brak potwierdzonych występów domowych w wybranym okresie."
-      :state.venue==="AWAY"
-      ?"Brak potwierdzonych występów wyjazdowych w wybranym okresie."
-      :"Brak występów w wybranym okresie.";
+    placeholder.textContent=propsText(state.venue==="HOME"?"propsNoHomeChart":state.venue==="AWAY"?"propsNoAwayChart":"propsNoChartData");
     return;
   }
   svg.innerHTML=chartMarkup(rows);
@@ -1732,27 +1738,75 @@ function syncSearchWithAnalysis(p){
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
 }
-let lastPlayerRenderSignature=null;
+// Translate known messages from the existing server and query parser. Keep
+// the original payload and its Premium routing semantics intact.
+const propsErrorKeys=new Map([
+  ["Wpisz imię i nazwisko, linię oraz rynek.","propsQueryRequired"],
+  ["Wpisz jedno zdarzenie: imię i nazwisko, OVER/UNDER, linia oraz rynek.","propsOneEvent"],
+  ["Nie udało się pobrać aktualnego katalogu zawodników NBA.","propsCatalogUnavailable"],
+  ["Nie znaleziono zawodnika.","propsPlayerMissing"],
+  ["Wpisz pełne imię i nazwisko zawodnika zgodne z katalogiem NBA. Nie analizujemy niepotwierdzonych dopasowań.","propsPlayerExact"],
+  ["Źródło NBA nie zwróciło potwierdzonej analizy.","propsUnverifiedAnalysis"],
+  ["Brak pełnej zweryfikowanej historii sezonu dla tego zawodnika.","propsNoSeasonHistory"],
+  ["Brak potwierdzonych występów do wyświetlenia.","propsNoVerifiedGames"],
+  ["Brak potwierdzonych występów do analizy.","propsNoVerifiedAnalysisGames"],
+  ["Źródło nie zwróciło użytecznych wyników meczów.","propsNoResults"],
+  ["Niepoprawna linia w analizowanym zdarzeniu.","propsInvalidLine"],
+  ["Zapytanie jest za długie.","propsQueryTooLong"],
+  ["Wpisz zdarzenie do wyszukania.","propsQueryEmpty"],
+  ["Dzienny limit Free wykorzystany. Kolejna analiza od 00:00 UTC.","propsFreeExhausted"],
+  ["Darmowa analiza chwilowo niedostępna. Spróbuj ponownie.","propsFreeUnavailable"],
+  ["Rozpoczął się nowy dzień UTC. Uruchom analizę ponownie.","propsNewUtcDay"],
+  ["Nie udało się przeprowadzić analizy. Spróbuj ponownie.","propsAnalysisUnavailable"],
+  ["Wpis jest zbyt długi (maksymalnie 170 znaków).","propsParserLength"],
+  ["Podaj OVER/UNDER lub powyżej/poniżej.","propsParserSide"],
+  ["Brak linii, np. 25,5.","propsParserLine"],
+  ["Błędna linia.","propsParserBadLine"],
+  ["Linia musi być między 0,5 a 150.","propsParserLineRange"],
+  ["Wpisz imię i nazwisko zawodnika przed OVER/UNDER.","propsParserPlayer"],
+  ["Podaj rynek: PTS, REB, AST, 3PM lub PRA (punkty + zbiórki + asysty).","propsParserMarket"],
+  ["Maksymalnie 1 zdarzeń jednocześnie.","propsParserOne"],
+]);
+function localizedPropsError(error){
+  const raw=String(error||"");
+  if(!raw)return "";
+  const parserRow=/^Wiersz (\d+): (.+)$/.exec(raw);
+  const key=propsErrorKeys.get(parserRow?parserRow[2]:raw);
+  if(!key)return shellPreferences.language==="pl"?raw:propsText("propsAnalysisUnavailable");
+  const message=propsText(key);
+  return parserRow?propsText("propsParserRow",{row:parserRow[1],message}):message;
+}
+let lastPlayerRenderSignature=null,lastPlayerLanguage="";
 function renderPlayer(){
   // An unrelated Streamlit refresh (scores, account panel, team data) must
   // not rebuild the Props SVG or restart its visual transitions.
   const signature=JSON.stringify([
     state.payload.player||null,state.payload.error||"",state.market,
-    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest"
+    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest",state.propsBridgeNote
   ]);
-  if(signature===lastPlayerRenderSignature)return;
+  const analysisChanged=signature!==lastPlayerRenderSignature;
+  const languageChanged=shellPreferences.language!==lastPlayerLanguage;
+  if(!analysisChanged&&!languageChanged)return;
   lastPlayerRenderSignature=signature;
+  lastPlayerLanguage=shellPreferences.language;
   const p=state.payload.player,m=p?measures(p):null;
   const simLink=$("hz-props-open-simulation");
   if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||"")));
   const bridgeNote=$("hz-props-bridge-note");
-  if(bridgeNote){bridgeNote.hidden=!state.propsBridgeNote;bridgeNote.textContent=state.propsBridgeNote}
-  syncSearchWithAnalysis(p);
-  text("player-name",p?p.name:"Wyszukaj zawodnika");
+  if(bridgeNote){
+    const note=state.propsBridgeNote;
+    bridgeNote.hidden=!note;
+    const values=note?.values;
+    bridgeNote.textContent=note?propsText(note.key,values?.line&&shellPreferences.language==="pl"
+      ?{...values,line:values.line.replace(".",",")}:values):"";
+  }
+  if(analysisChanged)syncSearchWithAnalysis(p);
+  text("player-name",p?p.name:propsText("propsPlayerPrompt"));
   text("team",p?p.team:"NBA");
   text("position",p?p.position:"");
-  text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | Rywal do potwierdzenia"):"Wpisz zdarzenie w wyszukiwarce");
-  text("hero-sub",p?("NBA "+p.season+" · "+p.games.length+" zweryfikowanych występów"+(p.next_game?" · "+p.next_game:"")):"Prawdziwe dane NBA / ESPN · bez przykładowych statystyk");
+  text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | "+propsText("propsOpponentUnknown")):propsText("propsSearchPrompt"));
+  const history=p?(p.games.length===1?propsText("propsHistoryOne",{season:p.season}):propsText("propsHistoryCount",{season:p.season,count:p.games.length})):"";
+  text("hero-sub",p?history+(p.next_game?" · "+p.next_game:""):propsText("propsHistorySource"));
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");
@@ -1768,9 +1822,10 @@ function renderPlayer(){
   text("hero-rate-sample",m?("L10 "+(state.venue==="ALL"?"":state.venue==="HOME"?"H ":"A ")+"("+m.l10.wins+"/"+m.l10.n+")"):"L10");
   text("hero-defense",p&&finite(p.defense)?fmt(p.defense):"—");
   text("hero-grade","—");
-  const labels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PRA"};
-  const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
-  text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+labels[state.market]);
+  const sample=state.period.match(/^L(5|10|15)$/);
+  const caption=sample?propsText("propsRecentGames",{count:sample[1]}):state.period==="2026"?propsText("propsCalendarGames"):propsText("propsSeasonGames");
+  const venue=state.venue==="HOME"?propsText("propsVenueHome"):state.venue==="AWAY"?propsText("propsVenueAway"):"";
+  text("chart-heading",caption+venue+" — "+propsMarketLabel(state.market,true));
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
   windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+")":"—")});
@@ -1780,35 +1835,36 @@ function renderPlayer(){
     box.classList.toggle("selected",i===(state.venue==="HOME"?1:state.venue==="AWAY"?2:0));
     box.disabled=!p;
   });
-  text("defense-title",p&&p.opponent?"vs "+p.opponent+" Defense":"Matchup Defense");
+  text("defense-title",p&&p.opponent?propsText("propsOpponentDefense",{team:p.opponent}):propsText("propsMatchupDefense"));
   const defense=$("defense-details");
-  if(p && finite(p.defense)){
-    defense.innerHTML="<div>Rywal traci "+fmt(p.defense)+" pkt/mecz</div>"+
-      "<div>Ostatnie 10: "+fmt(p.defense_recent)+" pkt/mecz</div>"+
-      "<div>Obrona całej drużyny · bez rankingu pozycji</div>";
-  }else{
-    defense.innerHTML="<div>Brak potwierdzonych danych rywala</div><div>Nie przypisujemy fikcyjnego rankingu</div><div>Historia i hit rate bazują na meczach</div>";
-  }
+  const defenseRows=p&&finite(p.defense)?[
+    propsText("propsDefenseValue",{value:fmt(p.defense)}),
+    propsText("propsDefenseRecent",{value:fmt(p.defense_recent)}),
+    propsText("propsDefenseTeam")
+  ]:[
+    propsText("propsDefenseMissing"),
+    propsText("propsDefenseNoRank"),
+    propsText("propsDefenseHistorical")
+  ];
+  defense.innerHTML=defenseRows.map(row=>"<div>"+escapeHtml(row)+"</div>").join("");
   text("defense-logo",p&&p.opponent?p.opponent:"◈");
   const take=$("take-text");
-  if(!p) take.textContent="Wyszukaj zawodnika i linię, aby zobaczyć analizę.";
-  else if(m && m.season.n){
-    const context=state.venue==="HOME"?" meczów domowych":state.venue==="AWAY"?" meczów wyjazdowych":" występów";
-    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(labels[state.market])+"</span> — "+escapeHtml(p.name)+
-      " osiągnął wskazaną stronę w "+m.season.wins+" z "+m.season.n+context+" ("+m.season.label+
-      "). To częstotliwość historyczna, nie skalibrowana prognoza.";
-  }else take.textContent=state.venue==="HOME"?"Brak potwierdzonych występów domowych dla wybranego rynku."
-    :state.venue==="AWAY"?"Brak potwierdzonych występów wyjazdowych dla wybranego rynku."
-    :"Brak występów dla tego rynku i linii.";
+  if(!p)take.textContent=propsText("propsInsightPrompt");
+  else if(m&&m.season.n){
+    const context=propsText(state.venue==="HOME"?"propsSampleHome":state.venue==="AWAY"?"propsSampleAway":"propsSampleAll");
+    const result=propsText("propsInsightResult",{player:p.name,wins:m.season.wins,count:m.season.n,context,rate:m.season.label});
+    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(propsMarketLabel(state.market,true))+"</span> — "+escapeHtml(result);
+  }else take.textContent=propsText(state.venue==="HOME"?"propsNoHomeInsight":state.venue==="AWAY"?"propsNoAwayInsight":"propsNoInsight");
   const premiumError=String(state.payload.error||"").startsWith("Player Props wymaga konta Premium");
-  text("notice",premiumError?"":state.payload.error||"");
+  text("notice",premiumError?"":localizedPropsError(state.payload.error));
   $("notice").style.display=state.payload.error&&!premiumError?"block":"none";
   if(premiumError&&premiumRequired()&&state.paywallServerErrorSeen!==state.payload.error){
     state.paywallServerErrorSeen=state.payload.error;
     showPremiumPaywall();
   }
   $("loader").style.display=state.loading?"block":"none";
-  syncMarketPicker();$("line").value=String(state.line);
+  syncMarketPicker();
+  if(analysisChanged)$("line").value=String(state.line);
   document.querySelectorAll("[data-market]").forEach(function(el){el.classList.toggle("on",el.dataset.market===state.market)});
   document.querySelectorAll("[data-side]").forEach(function(el){el.classList.toggle("on",el.dataset.side===state.side)});
   document.querySelectorAll("[data-period]").forEach(function(el){el.classList.toggle("on",el.dataset.period===state.period)});
@@ -1847,9 +1903,7 @@ function render(){
   if(sidebarRole)sidebarRole.textContent=role==="admin"?"ADMIN":"PREMIUM";
   text("hz-mobile-premium-text",role==="admin"?"ADMIN":"PREMIUM");
   const propsHelp=$("props-heading")?.querySelector("p");
-  if(propsHelp)propsHelp.textContent=role==="admin"||role==="premium"
-    ?"Player prop analysis, stats & context"
-    :freePropsEnabled()?"Free · jedna analiza dziennie · reset 00:00 UTC":"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
+  if(propsHelp)propsHelp.textContent=propsText(role==="admin"||role==="premium"?"propsPaidIntro":freePropsEnabled()?"propsFreeIntro":"propsLockedIntro");
   root.classList.toggle("bb-home-active",home);
   $("props-pane").style.display=active?"block":"none";
   const schedule=state.page==="games";
@@ -1885,7 +1939,7 @@ function render(){
   $("search-form").style.display=active?"flex":"none";
   document.querySelector(".suggestions").style.display=active?"flex":"none";
   document.querySelector(".utility").style.display=active?"flex":"none";
-  $("query").placeholder=home?"Szukaj zawodnika, linii i rynku NBA...":"Jayson Tatum over 25.5 points";
+  $("query").placeholder="Jayson Tatum over 25.5 points";
   // The official brand icon is shipped with this frontend. Do not overwrite
   // it with a legacy PNG cached by an already-running Streamlit backend.
   if(home && window.BestBetsCentre){
@@ -1986,9 +2040,9 @@ function openSimulationForProp(){
     name:String(p.name),team:String(p.team),market:state.market
   },state.payload.home||null);
   if(!result?.ok){
-    state.propsBridgeNote=result?.message||
-      "Brak potwierdzonego najbliższego meczu tego zawodnika w pobranym terminarzu.";
-    lastPlayerRenderSignature=null;renderPlayer();return;
+    const invalid=result?.message==="Nieprawidłowy zawodnik lub rynek Player Props.";
+    state.propsBridgeNote={key:invalid?"propsBridgeInvalid":"propsBridgeNoGame",values:{team:p.team}};
+    renderPlayer();return;
   }
   state.propsReturn={
     name:String(p.name),team:String(p.team),
@@ -2038,9 +2092,7 @@ function openHistoryForSimulatedPlayer(selection){
   const line=Math.min(149.5,Math.max(.5,Math.floor(sum)+.5));
   const token={PTS:"points",REB:"rebounds",AST:"assists",PRA:"PRA"}[market];
   const query=name+" over "+line.toFixed(1)+" "+token;
-  state.propsBridgeNote="Linia "+line.toFixed(1).replace(".",",")+
-    " to edytowalny punkt wyjścia z prognozy "+model+
-    " · nie jest kursem ani linią bukmachera.";
+  state.propsBridgeNote={key:"propsBridgeLine",values:{model,line:line.toFixed(1)}};
   state.page="props";state.propsReturn=null;
   // Existing validated search() enforces Premium and session limits server-side.
   search(query);

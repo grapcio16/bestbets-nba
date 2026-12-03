@@ -1,4 +1,4 @@
-"""Verify that navigation and editing never submit Free Props analysis."""
+"""Verify Props localization, role gates and explicit search submission."""
 import argparse
 from pathlib import Path
 
@@ -14,6 +14,14 @@ DETAIL = {"key": LEADER["detail_key"], "data": {
     "verified": True, "athlete_id": LEADER["athlete_id"], "date": DAY,
     "PTS": 26, "REB": 7, "AST": 5, "3PM": 3,
 }}
+PLAYER = {
+    "name": LEADER["name"], "team": "BOS", "position": "G", "opponent": "NYK",
+    "season": "2026-27", "market": "PTS", "line": 14.5, "side": "OVER",
+    "games": [
+        {"date": "2026-11-27", "matchup": "BOS vs. NYK", "venue": "H", "PTS": 18, "REB": 6},
+        {"date": "2026-11-29", "matchup": "BOS @ NYK", "venue": "A", "PTS": 14, "REB": 4},
+    ],
+}
 SIZES = [(1672, 941), (360, 800), (390, 844), (430, 932), (768, 900), (769, 900), (844, 390)]
 
 
@@ -32,13 +40,13 @@ def verify(browser, size, output):
     heading = frame.locator("#props-heading")
     paywall = frame.locator("#hz-paywall-dialog")
 
-    def push(role, epoch, enabled=False, details=None, error=""):
+    def push(role, epoch, enabled=False, details=None, error="", language="en", player=None):
         page.evaluate("""packet => document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render', args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "free_props_enabled": enabled,
-            "display_preferences": {"language": "en", "timeZone": "Asia/Tokyo", "hourCycle": "h12"},
-            "free_details": details, "error": error,
+            "display_preferences": {"language": language, "timeZone": "Asia/Tokyo", "hourCycle": "h12"},
+            "free_details": details, "error": error, "player": player,
             "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [GAME],
                      "games": [GAME], "ticker": [GAME], "source": "Synthetic fixture",
                      "free_leader_day": DAY, "free_leaders": [LEADER]},
@@ -79,12 +87,12 @@ def verify(browser, size, output):
     first, = search_requests()
     assert first["query"] == "Testowy Lider over 14.5 points" and first["session_epoch"] == 2
     push("free", 2, enabled=True, error="Dzienny limit Free wykorzystany. Kolejna analiza od 00:00 UTC.")
-    expect(frame.locator("#notice")).to_contain_text("Dzienny limit Free wykorzystany.")
+    expect(frame.locator("#notice")).to_have_text("Daily Free limit reached. Your next analysis is available at 00:00 UTC.")
     if output and width in (1672, 390):
         page.screenshot(path=output / f"free-props-{width}.jpg", quality=70)
 
     push("free", 3, enabled=False)
-    expect(heading).to_contain_text("Analizy wymagają Premium")
+    expect(heading).to_contain_text("Analysis requires Premium")
     query.fill("Testowy Lider over 14.5 points")
     query.press("Enter")
     expect(paywall).to_be_visible()
@@ -97,6 +105,61 @@ def verify(browser, size, output):
         query.press("Enter")
         page.wait_for_function("count => events.filter(e=>e.type==='search').length===count", arg=index)
         assert "session_epoch" not in search_requests()[-1]
+    push("admin", 5, language="pl", player=PLAYER)
+    expect(heading).to_contain_text("Analiza zawodników")
+    expect(query).to_have_value("Testowy Lider over 14.5 points")
+    expect(frame.locator("#chart-svg .bb-plot-bar")).to_have_count(2)
+    expect(frame.locator("#rate10")).to_have_text("50%")
+    expect(frame.locator("#hero-grade")).to_have_text("—")
+    expect(frame.locator("#defense-details")).to_contain_text("Brak potwierdzonych danych rywala")
+    home_games = frame.locator('[data-venue="HOME"]')
+    (home_games.tap if touch else home_games.click)()
+    expect(frame.locator("#chart-heading")).to_have_text("Ostatnie 10 meczów (dom) — Punkty")
+    expect(frame.locator("#chart-svg .bb-venue-label")).to_have_text(["H"])
+    expect(frame.locator("#rate10")).to_have_text("100%")
+
+    market = frame.locator("#market-trigger")
+    expect(market).to_have_accessible_name("Rynek: Punkty")
+    (market.tap if touch else market.click)()
+    expect(frame.locator("#market-options [role=option]")).to_have_count(5)
+    expect(frame.get_by_role("option", name="Zbiórki")).to_be_visible()
+    market.press("Escape")
+
+    if output and width in (1672, 390):
+        heading.scroll_into_view_if_needed()
+        page.screenshot(path=output / f"props-pl-{width}.jpg", quality=70, animations="disabled")
+
+    query.fill("Robocze zapytanie")
+    push("admin", 5, player=PLAYER)
+    expect(heading).to_contain_text("Player prop analysis")
+    expect(query).to_have_value("Robocze zapytanie")
+    expect(query).to_be_focused()
+    expect(market).to_have_accessible_name("Market: Points")
+    expect(frame.locator("#chart-heading")).to_have_text("Last 10 Games (Home) — Points")
+    expect(frame.locator("#chart-svg .bb-venue-label")).to_have_text(["H"])
+    expect(frame.locator("#rate10")).to_have_text("100%")
+    expect(frame.locator("#defense-details")).to_contain_text("No verified opponent data")
+    if output and width in (1672, 390):
+        heading.scroll_into_view_if_needed()
+        page.screenshot(path=output / f"props-en-{width}.jpg", quality=70, animations="disabled")
+        if touch:
+            frame.locator("#side-stats").scroll_into_view_if_needed()
+            page.screenshot(path=output / f"props-en-results-{width}.jpg", quality=70, animations="disabled")
+
+    help_button = frame.locator("#props-help-trigger")
+    help_button.click()
+    expect(frame.get_by_role("dialog", name="How to search")).to_be_visible()
+    expect(frame.locator("#props-help-panel [data-help-query]").first).to_have_attribute(
+        "data-help-query", "Jayson Tatum over 25.5 points"
+    )
+    page.keyboard.press("Escape")
+    expect(help_button).to_be_focused()
+    assert frame.locator("html").evaluate("el => el.scrollWidth <= window.innerWidth + 1")
+    assert len(search_requests()) == 3
+
+    push("admin", 5, player=PLAYER, error="Wiersz 1: Brak linii, np. 25,5.")
+    expect(frame.locator("#notice")).to_have_text("Row 1: Enter a line, for example 25.5.")
+    assert len(search_requests()) == 3
     assert not errors, errors
     page.close()
 
