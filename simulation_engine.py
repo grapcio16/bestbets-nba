@@ -284,8 +284,8 @@ def _player_draws(rng,team_scores,roster):
     return pd.DataFrame(out)
 
 def simulate_game(game:dict,mean:dict,home_roster=None,away_roster=None,n:int=5000,
-                  score_noise:dict|None=None):
-    """Exactly n independent match draws, reproducible for each matchup and inputs."""
+                  score_noise:dict|None=None, *, regulation_sink=None):
+    """Simulate one game, optionally capturing paired regulation scores for replay."""
     if n!=5000:raise ValueError('BestBets v6 symuluje dokładnie 5000 przebiegów meczu.')
     mu_h=_num(mean.get('home'));mu_a=_num(mean.get('away'))
     if any(x is None or not 60<x<170 for x in (mu_h,mu_a)):
@@ -304,6 +304,8 @@ def simulate_game(game:dict,mean:dict,home_roster=None,away_roster=None,n:int=50
     shared=rng.normal(0,shared_sd,n)
     home=np.rint(np.clip(mu_h+shared+rng.normal(0,home_sd,n),60,175)).astype(int)
     away=np.rint(np.clip(mu_a+shared+rng.normal(0,away_sd,n),60,175)).astype(int)
+    if regulation_sink is not None:
+        regulation = np.column_stack((home, away))
     # NBA games don't finish tied. Equal regulation scores -> simplified overtime.
     tied=home==away
     if tied.any():
@@ -329,6 +331,8 @@ def simulate_game(game:dict,mean:dict,home_roster=None,away_roster=None,n:int=50
        'source':mean['source'],'warning':mean.get('warning',''),'sample':mean.get('samples'),
        'score_noise':{'shared_sd':shared_sd,'home_sd':home_sd,'away_sd':away_sd},
        'winner':game['home'] if home_win>=.5 else game['away']}
+    if regulation_sink is not None:
+        regulation_sink.append(regulation)
     return summary,pd.concat(players,ignore_index=True) if players else pd.DataFrame(),home,away
 
 def match_real_odds(featured:pd.DataFrame|None,game:dict,sim:dict,home_draws,away_draws):
