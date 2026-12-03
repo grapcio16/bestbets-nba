@@ -5,11 +5,12 @@ import numpy as np
 import pandas as pd
 
 from test_v8_shadow_engine import history
-from v8_shadow.engine import FINAL_RESULT_DELAY, _ridge_fit, _time
+from v8_shadow.engine import FINAL_RESULT_DELAY, _feature_row, _ridge_fit, _time
 from v8_shadow.engine_v803 import (
-    VERSION, LEAD, _examples, _fit, _observed_history, _targets, _points,
-    predict_v803, prepare_v803_predictor,
+    VERSION, OPPONENT_VERSION, LEAD, _examples, _fit, _observed_history, _targets, _points,
+    predict_v803, prepare_v803_predictor, prepare_v803_opponent_predictor,
 )
+from v8_shadow.opponent_context import opponent_feature_row
 
 
 class V803Tests(unittest.TestCase):
@@ -39,6 +40,29 @@ class V803Tests(unittest.TestCase):
             low, middle, high = result[side + "_p10_p50_p90"]
             self.assertLess(low, middle)
             self.assertLess(middle, high)
+
+    def test_opponent_block_keeps_baseline_vector_and_shared_pace(self):
+        past = [game for game, _ in _observed_history(self.games, self.asof)]
+        row = opponent_feature_row(self.match, past)["x"]
+        np.testing.assert_array_equal(row[:-5], _feature_row(self.match, past)["x"])
+        other_side = dict(self.match, home=self.match["away"], away=self.match["home"])
+        mirrored = opponent_feature_row(other_side, past)["x"][-5:]
+        np.testing.assert_allclose(mirrored, row[[-3, -2, -5, -4, -1]])
+        self.assertGreater(np.linalg.norm(row[-5:]), 0)
+        self.assertIsNone(opponent_feature_row(self.match, past[:1]))
+
+    def test_opponent_forecast_preserves_cutoff_and_excludes_late_labels(self):
+        baseline = predict_v803(self.games, self.match, self.asof, n=500)
+        candidate = prepare_v803_opponent_predictor(self.games, self.asof)(self.match, n=500)
+        self.assertEqual(candidate["status"], "shadow_only")
+        self.assertEqual(candidate["model_id"], OPPONENT_VERSION)
+        for key in ("training_examples", "forecast_time_utc", "holdout_fit_n", "history_matches"):
+            self.assertEqual(candidate[key], baseline[key])
+        self.assertNotEqual(candidate["expected_possessions"], baseline["expected_possessions"])
+        late = dict(self.games[-1], game_id="401999998", home_score=180, away_score=65,
+                    collected_utc=self.asof + pd.Timedelta(seconds=1))
+        self.assertEqual(prepare_v803_opponent_predictor(self.games + [late], self.asof)(self.match, n=500),
+                         candidate)
 
     def test_frozen_clock_and_no_future_or_ongoing_result_leakage(self):
         baseline = predict_v803(self.games, self.match, self.asof, n=1000)

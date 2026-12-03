@@ -13,8 +13,10 @@ from v8_shadow.engine import (
     _observed_training_cases, _holdout_fit_indices, _time, _ridge_fit,
     _predict, _scenario, _resolve_overtime_draws,
 )
+from v8_shadow.opponent_context import opponent_feature_row
 
 VERSION = "v8_possessions_shadow_v03"
+OPPONENT_VERSION = "v8_possessions_v803_opponent_v01"
 ALPHA = 24.0
 
 
@@ -33,10 +35,11 @@ def _points(targets):
     return targets[..., 0, None] * targets[..., 1:] / 100
 
 
-def _examples(history):
+def _examples(history, feature_row=None):
+    features_for = feature_row or _feature_row
     features, targets, times = [], [], []
     for game, known, clocks in _observed_training_cases(history):
-        row = _feature_row(game, known)
+        row = features_for(game, known)
         if row is not None:
             features.append(_vector(row))
             targets.append(_targets(game))
@@ -72,6 +75,15 @@ def _fit(x, y, times):
 
 def prepare_v803_predictor(games, asof):
     """Reuse a fit across fixtures sharing one verified history and cutoff."""
+    return _prepare_predictor(games, asof, VERSION, _feature_row)
+
+
+def prepare_v803_opponent_predictor(games, asof):
+    """Isolated MAP-01B ablation on the same V8.03 evidence and outcomes."""
+    return _prepare_predictor(games, asof, OPPONENT_VERSION, opponent_feature_row)
+
+
+def _prepare_predictor(games, asof, version, feature_row):
     cutoff = _time(asof)
     history = _observed_history(games, cutoff)
     historical_ids = {str(game["game_id"]) for game, _ in history}
@@ -81,11 +93,11 @@ def prepare_v803_predictor(games, asof):
         evidence = (tuple(row for row in history if str(row[0]["game_id"]) != excluded_game_id)
                     if excluded_game_id is not None else history)
         past = [game for game, _ in evidence]
-        x, y, times = _examples(evidence)
+        x, y, times = _examples(evidence, feature_row)
         return past, len(x), _fit(x, y, times)
 
     def predict(scheduled_game, n=5000):
-        return _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history)
+        return _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row)
 
     return predict
 
@@ -94,7 +106,7 @@ def predict_v803(games, scheduled_game, asof, n=5000):
     return prepare_v803_predictor(games, asof)(scheduled_game, n=n)
 
 
-def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
+def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row):
     if type(n) is not int or not 500 <= n <= 20000:
         raise ValueError("n outside research simulation bounds")
     tip = _time(scheduled_game["start_utc"])
@@ -105,17 +117,18 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
     game_id = str(scheduled_game["game_id"])
     past, training_examples, fit = fitted_history(game_id if game_id in historical_ids else None)
     if fit is None:
-        return {"status": "insufficient_evidence", "model_id": VERSION,
+        return {"status": "insufficient_evidence", "model_id": version,
                 "training_examples": training_examples}
-    fresh = _feature_row(scheduled_game, past)
+    fresh = feature_row(scheduled_game, past)
     if fresh is None:
-        return {"status": "insufficient_team_history", "model_id": VERSION,
+        return {"status": "insufficient_team_history", "model_id": version,
                 "training_examples": training_examples}
     model, residuals, diagnostics = fit
     center = _predict(model, _vector(fresh))[0]
     mean = _points(center)
     if not np.isfinite(center).all() or not 75 <= center[0] <= 125 or np.any((mean < 70) | (mean > 165)):
-        return {"status": "unreliable_extrapolation", "model_id": VERSION}
+        return {"status": "unreliable_extrapolation", "model_id": version}
+    # Preserve the V8.03 seed in both variants to limit sampling noise in the ablation.
     seed = int.from_bytes(sha256(f"{VERSION}|{scheduled_game['game_id']}|{cutoff.isoformat()}".encode()).digest()[:8], "big")
     rng = np.random.default_rng(seed)
     # Bootstrap pace and two efficiencies together; preserve their dependence.
@@ -131,7 +144,7 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
     win = float(np.mean(home > away))
     quantiles = lambda v: [round(float(z), 1) for z in np.quantile(v, [.1, .5, .9])]
     return {
-        "status": "shadow_only", "model_id": VERSION,
+        "status": "shadow_only", "model_id": version,
         "evidence_policy": "observed_boxscore_cutoff",
         "game_id": str(scheduled_game["game_id"]),
         "start_utc": tip.isoformat(), "forecast_time_utc": cutoff.isoformat(),
@@ -154,7 +167,9 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history):
         "final_scores_include_simulated_overtime": True,
         "training_examples": training_examples, "history_matches": len(past),
         "home_sample": fresh["home_sample"], "away_sample": fresh["away_sample"],
-        "source": "Observed regulation team boxscores; joint pace and efficiency model",
+        "source": ("Observed regulation team boxscores; joint pace and efficiency model"
+                   if version == VERSION else
+                   "Observed regulation team boxscores; joint pace and efficiency with pooled opponents"),
         "uncertainty": "Research only; no verified lineups/injuries; overtime approximation.",
         "n": n, **diagnostics,
     }
