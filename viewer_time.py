@@ -32,11 +32,32 @@ def localize(values, zone):
     return result.tz_convert(zone) if not pd.isna(result) else result
 
 
+def _local_midnight_utc(day, zone):
+    midnight = pd.Timestamp(datetime.combine(day, time.min))
+    unambiguous = midnight.tz_localize(zone, ambiguous="NaT", nonexistent="NaT")
+    if not pd.isna(unambiguous):
+        return unambiguous.tz_convert("UTC")
+    first = midnight.tz_localize(zone, ambiguous=True, nonexistent="NaT")
+    if pd.isna(first):
+        # A gap at midnight can be shorter than an hour or span a whole day.
+        # IANA transitions have second precision. Find the first valid clock time.
+        missing, valid = 0, 24 * 60 * 60
+        while valid - missing > 1:
+            offset = (missing + valid) // 2
+            candidate = midnight + pd.Timedelta(seconds=offset)
+            if pd.isna(candidate.tz_localize(zone, ambiguous=True, nonexistent="NaT")):
+                missing = offset
+            else:
+                valid = offset
+        midnight += pd.Timedelta(seconds=valid)
+        first = midnight.tz_localize(zone, ambiguous=True)
+    other = midnight.tz_localize(zone, ambiguous=False)
+    return min(first, other).tz_convert("UTC")
+
+
 def local_day_start_end(day, zone):
-    """Use each *local midnight*; a DST day may have 23 or 25 hours."""
-    start = pd.Timestamp(datetime.combine(day, time.min)).tz_localize(zone)
-    end = pd.Timestamp(datetime.combine(day + timedelta(days=1), time.min)).tz_localize(zone)
-    return start.tz_convert("UTC"), end.tz_convert("UTC")
+    """Return the UTC boundaries of a civil day, including midnight transitions."""
+    return _local_midnight_utc(day, zone), _local_midnight_utc(day + timedelta(days=1), zone)
 
 
 def games_on_day(games, day, zone):
