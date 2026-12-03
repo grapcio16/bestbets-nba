@@ -5,7 +5,7 @@ import pandas as pd
 
 from v8_shadow.captured_backtest import replay_pair
 from v8_shadow.engine import VERSION as BASELINE
-from v8_shadow.engine_v803 import VERSION as CANDIDATE
+from v8_shadow.engine_v803 import OPPONENT_VERSION, VERSION as CANDIDATE
 
 
 TIP = pd.Timestamp("2026-11-27T23:00Z")
@@ -49,6 +49,20 @@ class CapturedBacktestTests(unittest.TestCase):
         self.candidate.assert_called_once_with(FIXTURE, n=5000)
         self.assertEqual(result["mode"], "captured_replay")
         self.assertEqual(result["coverage"][0]["settlement"], "paired_final")
+        self.assertEqual(result["comparison"]["same_game_n"], 1)
+
+    def test_opponent_ablation_compares_v803_predictions_with_shared_inputs(self):
+        older = dict(FIXTURE, game_id="401000002", start_utc=TIP - pd.Timedelta(days=3))
+        timely = box(older, ASOF)
+        late = box(dict(older, game_id="401000003"), ASOF + pd.Timedelta(seconds=1))
+        opponent = Mock(return_value=prediction(OPPONENT_VERSION))
+        with patch("v8_shadow.captured_backtest.prepare_v803_opponent_predictor", return_value=opponent) as prepare:
+            result = replay_pair(cases=[CASE], boxscores=[timely, late, box(FIXTURE, EVALUATION)],
+                                 evaluation_asof=EVALUATION, opponent_ablation=True)
+        prepare.assert_called_once_with((timely,), ASOF)
+        self.prepare.assert_called_once_with((timely,), ASOF)
+        self.baseline.assert_not_called()
+        self.assertEqual(result["mode"], "captured_opponent_ablation")
         self.assertEqual(result["comparison"]["same_game_n"], 1)
 
     def test_only_matched_available_final_can_score_a_pair(self):
