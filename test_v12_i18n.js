@@ -52,10 +52,15 @@ test("applied preferences mark date rollover and ignore grouping keys", () => {
 });
 
 
-test("every annotated shell and schedule key has both translations", () => {
+test("every annotated template and Centrum key has both translations", () => {
   const {readFileSync} = require("node:fs");
   const html = readFileSync(__dirname + "/bestbets_reference_frontend/index.html", "utf8");
-  const keys = [...html.matchAll(/data-i18n(?:-label|-placeholder|-text)?="([^"]+)"/g)].map(match => match[1]);
+  const keys = [...html.matchAll(/data-i18n(?:-label|-placeholder|-text|-title)?="([^"]+)"/g)]
+    .flatMap(match => match[1].split(/\s+/));
+  for (const module of ["centrum", "player_picker"]) {
+    const source = readFileSync(__dirname + "/bestbets_reference_frontend/" + module + ".js", "utf8");
+    keys.push(...[...source.matchAll(/"(centre[A-Z]\w*)"/g)].map(match => match[1]));
+  }
   assert.ok(keys.includes("navMore") && keys.includes("paywallClose") && keys.includes("scheduleSearch"));
   for (const key of new Set(keys)) {
     for (const language of ["pl", "en"]) assert.ok(translate(key, {language}).trim());

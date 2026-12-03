@@ -37,6 +37,122 @@ def serve(route):
         route.fulfill(status=404)
 
 
+def verify_centre(page, frame, nav, push, size, output):
+    width, _ = size
+    centre = frame.locator("#bestbets-centre")
+    heading = centre.locator(".bc-hero-title h1")
+    window = centre.locator("#bc-dialog")
+    dismiss = window.locator(".bc-dialog-close")
+    live = {**GAME, "state": "live", "away_score": 55, "home_score": 50, "status": "Q3 09:20"}
+    leader = {"detail_key": "a" * 64, "athlete_id": "99010", "name": "Fixture Athlete",
+              "date": DAY, "market": "PTS", "value": 26, "team": "BOS", "opponent": "NYK"}
+    row = {"team": "BOS", "name": "Fixture Boston", "record_verified": True, "wins": 10, "losses": 4}
+    home = {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [live],
+            "games": [live], "ticker": [live], "source": "Synthetic fixture",
+            "coverage": f"Zweryfikowane dni {DAY}–{DAY}", "fetched_at": GAME["start"],
+            "free_leader_day": DAY, "free_leaders": [leader], "form": [row], "form_options": [row],
+            "injury_watch": {"available": True, "stale": True, "rows": [], "as_of": GAME["start"]}}
+    en = {"language": "en", "timeZone": "America/Los_Angeles", "hourCycle": "h12"}
+    pl = {"language": "pl", "timeZone": "Europe/Warsaw", "hourCycle": "h23"}
+
+    push("free", 1, en, home=home)
+    expect(centre).to_have_accessible_name("NBA Home")
+    expect(heading).to_have_text("Home NBA")
+    expect(centre.locator(".bc-panel-title").first).to_contain_text("Games of the day")
+    expect(centre.locator(".bc-calendar-arrow").first).to_have_attribute("title", "Previous day")
+    expect(centre.locator(".bc-pick-list")).to_contain_text("Scoring leader")
+    expect(centre.locator("#bc-data-meta")).to_contain_text(f"Verified dates {DAY}–{DAY}")
+    expect(centre.locator("#bc-injury-watch")).to_contain_text("has no entries")
+    ticker = centre.locator(".bc-ticker-card")
+    expect(ticker).to_contain_text("55–50")
+    expect(ticker).to_contain_text("Q3 · 09:20")
+    assert centre.evaluate("e=>document.documentElement.scrollWidth <= innerWidth+1")
+    if output and width in (1672, 390):
+        page.screenshot(path=output / f"centrum-en-{width}.jpg", quality=80, animations="disabled")
+
+    if width in (1672, 390, 844):
+        # A duplicate snapshot keeps the same card and keyboard focus.
+        ticker.focus()
+        ticker.evaluate("el => { window.focusedTicker = el; }")
+        push("free", 1, en, home=home)
+        ticker.evaluate("async () => { await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); }")
+        assert ticker.evaluate("el => el === window.focusedTicker && el === document.activeElement")
+
+        ticker.click()
+        expect(window.locator("#bc-dialog-title")).to_have_text("NBA game")
+        expect(window.locator("#bc-dialog-body")).to_contain_text("Score: BOS 55 – NYK 50")
+        push("free", 1, pl, home=home)
+        expect(window).to_have_attribute("lang", "pl")
+        expect(window.locator("#bc-dialog-title")).to_have_text("Mecz NBA")
+        expect(window.locator("#bc-dialog-body")).to_contain_text("Wynik: BOS 55 – NYK 50")
+        expect(window.locator("#bc-dialog-body")).to_contain_text(DAY)
+        expect(dismiss).to_have_accessible_name("Zamknij")
+        dismiss.click()
+
+        centre.locator("[data-centre-injury-report]").click()
+        expect(window.locator("#bc-dialog-body")).to_contain_text("Źródło jest opóźnione")
+        push("free", 1, en, home=home)
+        expect(window.get_by_role("link", name="Official NBA injury report ↗")).to_be_visible()
+        expect(window.locator("#bc-dialog-body")).to_contain_text("The source is delayed")
+        dismiss.click()
+
+        centre.locator("#bc-free-info-toggle").click()
+        glossary = frame.locator("#bc-free-info-popup")
+        expect(glossary).to_contain_text("What do the stats mean?")
+        glossary.get_by_role("button", name="Close glossary").click()
+        expect(glossary).to_be_hidden()
+
+        centre.locator("[data-centre-free-key]").click()
+        expect(window.locator("#bc-dialog-body")).to_contain_text("Loading game stats from ESPN")
+        push("free", 1, en, home=home, free_details={"key": leader["detail_key"], "data": {
+            "verified": True, "athlete_id": leader["athlete_id"], "date": DAY,
+            "PTS": 26, "REB": 7, "AST": 5, "3PM": 3}})
+        values = window.locator(".bc-free-stat strong")
+        expect(values).to_have_text(["26", "7", "5", "3"])
+        expect(window.locator("#bc-dialog-body")).to_contain_text("historical stats")
+        push("free", 1, pl, home=home)
+        expect(window.locator("#bc-dialog-title")).to_have_text("Fixture Athlete — występ NBA")
+        expect(values).to_have_text(["26", "7", "5", "3"])
+        expect(window.locator("#bc-dialog-body")).to_contain_text("Potwierdzony wynik")
+        bounds = window.locator(".bc-dialog").bounding_box()
+        assert bounds and bounds["x"] >= -1 and bounds["x"] + bounds["width"] <= width + 1, bounds
+        assert bounds["y"] >= -1 and bounds["y"] + bounds["height"] <= size[1] + 1, bounds
+        if output and width in (1672, 390, 844):
+            page.screenshot(path=output / f"centrum-pl-details-{width}.jpg", quality=80, animations="disabled")
+        if width == 1672:
+            window.locator("[data-centre-free-props]").click()
+            expect(frame.locator("#query")).to_have_value("Fixture Athlete over 25.5 points")
+            assert not page.evaluate("events.some(event => event.type === 'search')")
+            nav.locator('[data-page="home"]').click()
+        else:
+            dismiss.click()
+        if output and width in (1672, 390):
+            nav.locator('[data-page="home"]').click()
+            page.screenshot(path=output / f"centrum-pl-{width}.jpg", quality=80, animations="disabled")
+
+        catalogue = {"players": [{"id": leader["athlete_id"], "name": leader["name"],
+                                  "team": leader["team"], "position": "PG"}],
+                     "coverage": {"teams_loaded": 1, "fetched_at": GAME["start"]}}
+        centre.locator("#bc-players-toggle").click()
+        picker = centre.locator("#bc-players-picker")
+        search = picker.locator("#bc-players-search")
+        expect(picker).to_contain_text("Pobieranie pełnej listy NBA")
+        search.fill("Fixture")
+        push("free", 1, en, home=home, player_catalog=catalogue)
+        expect(picker).to_contain_text("Current NBA rosters")
+        expect(search).to_have_accessible_name("Find a player")
+        expect(search).to_have_value("Fixture")
+        expect(search).to_be_focused()
+        result = picker.locator(".bc-catalog-athlete")
+        expect(result).to_contain_text(leader["name"])
+        result.get_by_role("button").click()
+        expect(centre.locator(".bc-watch-row")).to_contain_text(leader["name"])
+        page.keyboard.press("Escape")
+        expect(picker).to_be_hidden()
+
+    push("guest", 1)
+
+
 def verify(browser, size, output):
     width, height = size
     touch = width <= 768 or height <= 500
@@ -56,7 +172,7 @@ def verify(browser, size, output):
     status = dialog.locator("#hza-display-status")
 
     def push(role, epoch, settings=None, storage=None, event_id=None, checkout_url="",
-             game=GAME, details=None):
+             game=GAME, details=None, home=None, free_details=None, player_catalog=None):
         page.evaluate("""packet=>document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render',args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
@@ -65,7 +181,9 @@ def verify(browser, size, output):
             "display_preferences_storage": storage,
             "display_preferences_event": event_id,
             "schedule_game_details": details,
-            "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [game],
+            "free_details": free_details,
+            "player_catalog": player_catalog,
+            "home": home if home is not None else {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [game],
                      "games": [game], "ticker": [game], "source": "Synthetic fixture"},
         })
 
@@ -91,7 +209,7 @@ def verify(browser, size, output):
     settings = {"language": "pl", "timeZone": "", "hourCycle": ""}
     test_checkout_url = "https://checkout.stripe.com/c/pay/cs_test_fixture_123"
 
-    push("guest", 1)
+    verify_centre(page, frame, nav, push, size, output)
     expect(nav.locator('[data-page="home"]')).to_have_text("Home")
     if touch:
         expect(nav).to_have_attribute("aria-label", "Mobile navigation")

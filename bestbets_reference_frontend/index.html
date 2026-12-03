@@ -371,94 +371,94 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   </section>
   <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div></section>
   </div>
-  <section id="bestbets-centre" class="bc" aria-label="Centrum NBA" hidden>
+  <section id="bestbets-centre" class="bc" data-i18n-label="centreRegion" aria-label="Centrum NBA" hidden>
   <div class="hz-mobile-topbar">
     <div class="hz-mobile-brand"><img src="hoopzaro.svg" alt=""><span>HOOP<em>ZARO</em><small>NBA ANALYTICS</small></span></div>
     <button class="hz-mobile-premium" type="button" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span id="hz-mobile-premium-text">PREMIUM</span><span aria-hidden="true">›</span></button>
   </div>
   <div class="bc-hero">
     <div class="bc-hero-logo"><span class="bc-ball">◉</span><small>NBA</small></div>
-    <div class="bc-hero-title"><h1>Centrum <em>NBA</em></h1><p>Wszystko, co ważne dzisiaj</p></div>
+    <div class="bc-hero-title"><h1 data-i18n-text="centreHeading">Centrum <em>NBA</em></h1><p data-i18n="centreHeroSummary">Wszystko, co ważne dzisiaj</p></div>
     <button class="bc-premium-top hz-premium-cta" type="button" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
-    <div class="bc-hero-benefits"><span>✓ &nbsp;Pełne symulacje i projekcje</span><span>✓ &nbsp;Więcej analiz i kontekstu</span><span>✓ &nbsp;Zaawansowane trendy</span></div>
+    <div class="bc-hero-benefits"><span data-i18n="centreBenefitSimulations">✓ &nbsp;Pełne symulacje i projekcje</span><span data-i18n="centreBenefitAnalyses">✓ &nbsp;Więcej analiz i kontekstu</span><span data-i18n="centreBenefitTrends">✓ &nbsp;Zaawansowane trendy</span></div>
     <div class="bc-hero-art" aria-hidden="true"><div class="bc-art-ball"></div><div class="bc-art-glow"></div></div>
   </div>
-  <div class="hz-mobile-date" role="group" aria-label="Wybierz dzień meczów NBA">
-    <button type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień">‹</button>
-    <span aria-hidden="true">▣</span><strong id="hz-mobile-day-label">Dzisiaj</strong>
-    <button type="button" data-centre-day-dir="1" aria-label="Następny dzień">›</button>
+  <div class="hz-mobile-date" role="group" data-i18n-label="centrePickMobileDay" aria-label="Wybierz dzień meczów NBA">
+    <button type="button" data-centre-day-dir="-1" data-i18n-label="centrePreviousDay" aria-label="Poprzedni dzień">‹</button>
+    <span aria-hidden="true">▣</span><strong id="hz-mobile-day-label" data-i18n="centreToday">Dzisiaj</strong>
+    <button type="button" data-centre-day-dir="1" data-i18n-label="centreNextDay" aria-label="Następny dzień">›</button>
   </div>
   <div class="bc-ticker">
     <div class="bc-ticker-head">
       <svg class="bc-ticker-ball" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M11 9c10 10 10 20 0 30M37 9c-10 10-10 20 0 30"/></svg>
-      <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small>Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator">ŁADOWANIE</span></span>
+      <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small data-i18n="centreTickerSummary">Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator" data-i18n="centreTickerLoading">ŁADOWANIE</span></span>
     </div>
-    <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading">Wczytywanie terminarza NBA…</div></div>
+    <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading" data-i18n="centreInitialTicker">Wczytywanie terminarza NBA…</div></div>
   </div>
   <div class="bc-main-row">
     <section class="bc-panel bc-schedule">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">▦</span> Mecze dnia <span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" aria-label="Następny dzień" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games>Terminarz ›</button></div></div>
-      <div id="bc-games-list" class="bc-game-list"><div class="bc-muted">Pobieranie potwierdzonego terminarza…</div></div>
+      <div class="bc-panel-head"><div class="bc-panel-title" data-i18n-text="centreDayGames"><span class="bc-orange-icon">▦</span> Mecze dnia <span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" data-i18n-label="centrePickDay" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" data-i18n-label="centrePreviousDay" aria-label="Poprzedni dzień" data-i18n-title="centrePreviousDay" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite" data-i18n="centreToday">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" data-i18n-label="centreNextDay" aria-label="Następny dzień" data-i18n-title="centreNextDay" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games data-i18n="centreScheduleLink">Terminarz ›</button></div></div>
+      <div id="bc-games-list" class="bc-game-list"><div class="bc-muted" data-i18n="centreInitialSchedule">Pobieranie potwierdzonego terminarza…</div></div>
     </section>
     <section class="bc-panel bc-free-panel">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">◎</span> Najlepsze występy <span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle">Historyczne statystyki, nie prognozy</span></div>
+      <div class="bc-panel-head"><div class="bc-panel-title" data-i18n-text="centreTopPerformances"><span class="bc-orange-icon">◎</span> Najlepsze występy <span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" data-i18n-label="centreExplainStats" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" data-i18n-title="centreGlossaryTitle" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle" data-i18n="centreHistoricalStats">Historyczne statystyki, nie prognozy</span></div>
       <div id="bc-free-info-popup" class="bc-free-info-popup" role="dialog" aria-modal="true" aria-labelledby="bc-free-info-title" hidden>
-        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · SŁOWNIK NBA</span><strong id="bc-free-info-title">Co oznaczają skróty?</strong><p>Trzy podstawowe statystyki, które zobaczysz w darmowych analizach.</p></div><button type="button" data-centre-free-info aria-label="Zamknij objaśnienia">×</button></div>
+        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker" data-i18n="centreGlossaryKicker">HOOPZARO · SŁOWNIK NBA</span><strong id="bc-free-info-title" data-i18n="centreGlossaryTitle">Co oznaczają skróty?</strong><p data-i18n="centreGlossaryIntro">Trzy podstawowe statystyki, które zobaczysz w darmowych analizach.</p></div><button type="button" data-centre-free-info data-i18n-label="centreCloseGlossary" aria-label="Zamknij objaśnienia">×</button></div>
         <div class="bc-free-info-metrics">
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><rect x="27" y="9" width="41" height="29" rx="3"/><path d="M38 20h18v13H38M26 42h43M31 46l6 22h21l6-22M36 56h23M40 46l5 22M55 46l-5 22"/><circle cx="15" cy="24" r="11"/><path d="M4 24h22M15 13v22M8 16c7 3 9 12 14 16M22 16c-7 3-9 12-14 16" stroke-width="2.1"/><path d="M28 24c8-1 14 3 18 10m-8-3 8 3 1-9"/></svg></span><b>PTS</b><strong>Punkty</strong><span>Wszystkie punkty zdobyte przez zawodnika w meczu.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><path d="M40 8h31v21H40zM52 20h10v9M43 33h29M47 37l5 12h12l5-12"/><circle cx="20" cy="25" r="11"/><path d="M9 25h22M20 14v22M13 17c6 3 8 11 14 16" stroke-width="2.1"/><path d="M31 31c7 2 10 8 7 15m-4-5 4 5 5-4"/><path d="M14 73V57c0-4 6-4 6 0V47c0-4 6-4 6 0v9-14c0-4 6-4 6 0v14-11c0-4 6-4 6 0v12-6c0-4 6-4 6 0v10c0 7-6 12-13 12H22c-4 0-8-2-8-7" stroke-width="3"/></svg></span><b>REB</b><strong>Zbiórki</strong><span>Piłki zebrane po niecelnych rzutach w ataku i obronie.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><circle cx="17" cy="33" r="8"/><path d="M4 69v-12c0-9 6-15 13-15s13 6 13 15v12M8 69h18"/><circle cx="62" cy="33" r="8"/><path d="M49 69V57c0-9 6-15 13-15s13 6 13 15v12M53 69h18"/><circle cx="39" cy="28" r="6"/><path d="M33 28h12M39 22v12" stroke-width="1.9"/><path d="M26 17c10-10 22-10 33 0m-7-1 7 1-2-7"/><path d="M28 51c7 5 16 5 23 0" stroke-dasharray="3 5"/></svg></span><b>AST</b><strong>Asysty</strong><span>Podania do kolegi z drużyny, po których pada kosz.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><rect x="27" y="9" width="41" height="29" rx="3"/><path d="M38 20h18v13H38M26 42h43M31 46l6 22h21l6-22M36 56h23M40 46l5 22M55 46l-5 22"/><circle cx="15" cy="24" r="11"/><path d="M4 24h22M15 13v22M8 16c7 3 9 12 14 16M22 16c-7 3-9 12-14 16" stroke-width="2.1"/><path d="M28 24c8-1 14 3 18 10m-8-3 8 3 1-9"/></svg></span><b>PTS</b><strong data-i18n="centrePoints">Punkty</strong><span data-i18n="centrePointsMeaning">Wszystkie punkty zdobyte przez zawodnika w meczu.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><path d="M40 8h31v21H40zM52 20h10v9M43 33h29M47 37l5 12h12l5-12"/><circle cx="20" cy="25" r="11"/><path d="M9 25h22M20 14v22M13 17c6 3 8 11 14 16" stroke-width="2.1"/><path d="M31 31c7 2 10 8 7 15m-4-5 4 5 5-4"/><path d="M14 73V57c0-4 6-4 6 0V47c0-4 6-4 6 0v9-14c0-4 6-4 6 0v14-11c0-4 6-4 6 0v12-6c0-4 6-4 6 0v10c0 7-6 12-13 12H22c-4 0-8-2-8-7" stroke-width="3"/></svg></span><b>REB</b><strong data-i18n="centreRebounds">Zbiórki</strong><span data-i18n="centreReboundsMeaning">Piłki zebrane po niecelnych rzutach w ataku i obronie.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><circle cx="17" cy="33" r="8"/><path d="M4 69v-12c0-9 6-15 13-15s13 6 13 15v12M8 69h18"/><circle cx="62" cy="33" r="8"/><path d="M49 69V57c0-9 6-15 13-15s13 6 13 15v12M53 69h18"/><circle cx="39" cy="28" r="6"/><path d="M33 28h12M39 22v12" stroke-width="1.9"/><path d="M26 17c10-10 22-10 33 0m-7-1 7 1-2-7"/><path d="M28 51c7 5 16 5 23 0" stroke-dasharray="3 5"/></svg></span><b>AST</b><strong data-i18n="centreAssists">Asysty</strong><span data-i18n="centreAssistsMeaning">Podania do kolegi z drużyny, po których pada kosz.</span></div>
         </div>
-        <div class="bc-free-info-foot"><span>Pokazujemy potwierdzone wyniki spotkań NBA — nie typy ani prognozy.</span><span class="bc-free-info-foot-badge">✓ Zweryfikowane dane</span></div>
+        <div class="bc-free-info-foot"><span data-i18n="centreGlossaryNote">Pokazujemy potwierdzone wyniki spotkań NBA — nie typy ani prognozy.</span><span class="bc-free-info-foot-badge" data-i18n="centreVerified">✓ Zweryfikowane dane</span></div>
       </div>
       <div id="bc-injury-info-popup" class="bc-free-info-popup" role="dialog" aria-modal="true" aria-labelledby="bc-injury-info-title" hidden>
-        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · INJURY WATCH</span><strong id="bc-injury-info-title">Co oznaczają statusy kontuzji?</strong><p>Raport mówi o dostępności zawodników — status może się zmienić przed meczem.</p></div><button type="button" data-centre-injury-info aria-label="Zamknij objaśnienia kontuzji">×</button></div>
+        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · INJURY WATCH</span><strong id="bc-injury-info-title" data-i18n="centreInjuryGlossary">Co oznaczają statusy kontuzji?</strong><p data-i18n="centreInjuryIntro">Raport mówi o dostępności zawodników — status może się zmienić przed meczem.</p></div><button type="button" data-centre-injury-info data-i18n-label="centreCloseInjuryGlossary" aria-label="Zamknij objaśnienia kontuzji">×</button></div>
         <div class="bc-free-info-metrics">
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">✖</span><b>OUT</b><strong>Nie zagra</strong><span>Według aktualnego raportu zawodnik jest wykluczony z gry. Przed kolejnym meczem status może zostać zmieniony.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">◷</span><b>GTD</b><strong>Decyzja przed meczem</strong><span><i>Game-Time Decision</i> — udział zawodnika nie jest jeszcze potwierdzony. Decyzja zazwyczaj zapada blisko rozpoczęcia spotkania.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">✖</span><b>OUT</b><strong data-i18n="centreInjuryOut">Nie zagra</strong><span data-i18n="centreInjuryOutMeaning">Według aktualnego raportu zawodnik jest wykluczony z gry. Przed kolejnym meczem status może zostać zmieniony.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">◷</span><b>GTD</b><strong data-i18n="centreInjuryGtd">Decyzja przed meczem</strong><span data-i18n-text="centreInjuryGtdMeaning"><i>Game-Time Decision</i> — udział zawodnika nie jest jeszcze potwierdzony. Decyzja zazwyczaj zapada blisko rozpoczęcia spotkania.</span></div>
         </div>
-        <div class="bc-free-info-foot"><span>Inne oznaczenia: QST — questionable (występ niepewny), DTD — day-to-day (ocena z dnia na dzień), DBT — doubtful (mało prawdopodobny występ).</span><span class="bc-free-info-foot-badge">✓ ESPN / NBA</span></div>
+        <div class="bc-free-info-foot"><span data-i18n="centreInjuryOther">Inne oznaczenia: QST — questionable (występ niepewny), DTD — day-to-day (ocena z dnia na dzień), DBT — doubtful (mało prawdopodobny występ).</span><span class="bc-free-info-foot-badge">✓ ESPN / NBA</span></div>
       </div>
-      <div class="bc-pick-list"><div class="bc-muted">Ładowanie liderów zakończonych meczów NBA…</div></div>
+      <div class="bc-pick-list"><div class="bc-muted" data-i18n="centreInitialLeaders">Ładowanie liderów zakończonych meczów NBA…</div></div>
     </section>
   </div>
   <div class="bc-four-grid">
-    <section class="bc-panel bc-small bc-injury-panel" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
-      <div class="bc-small-head"><span class="bc-injury-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3h8v9h9v8h-9v9H3v-8h9z"/><path d="M5 16h5l3-5 4 10 3-5h7" stroke-width="1.5"/></svg></span> Injury Watch <span class="bc-free-tag">FREE</span><button id="bc-injury-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij statusy OUT i GTD" aria-expanded="false" aria-controls="bc-injury-info-popup" title="Co oznaczają OUT i GTD?" data-centre-injury-info>i</button></div>
-      <div id="bc-injury-watch" class="bc-injury-list" aria-live="polite"><div class="bc-muted">Sprawdzanie raportu kontuzji…</div></div>
-      <div class="bc-injury-foot"><button type="button" data-centre-injury-report>Pełny raport <span aria-hidden="true">›</span></button><span id="bc-injury-source">ESPN · NBA</span></div>
+    <section class="bc-panel bc-small bc-injury-panel" data-i18n-label="centreInjuryRegion" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
+      <div class="bc-small-head"><span class="bc-injury-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3h8v9h9v8h-9v9H3v-8h9z"/><path d="M5 16h5l3-5 4 10 3-5h7" stroke-width="1.5"/></svg></span> Injury Watch <span class="bc-free-tag">FREE</span><button id="bc-injury-info-toggle" type="button" class="bc-info-toggle" data-i18n-label="centreExplainInjury" aria-label="Wyjaśnij statusy OUT i GTD" aria-expanded="false" aria-controls="bc-injury-info-popup" data-i18n-title="centreInjuryGlossaryHint" title="Co oznaczają OUT i GTD?" data-centre-injury-info>i</button></div>
+      <div id="bc-injury-watch" class="bc-injury-list" aria-live="polite"><div class="bc-muted" data-i18n="centreInitialInjuries">Sprawdzanie raportu kontuzji…</div></div>
+      <div class="bc-injury-foot"><button type="button" data-centre-injury-report data-i18n-text="centreFullInjuryReport">Pełny raport <span aria-hidden="true">›</span></button><span id="bc-injury-source">ESPN · NBA</span></div>
     </section>
     <section class="bc-panel bc-small bc-team-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">▦</span> Forma drużyn <span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" aria-label="Rozwiń listę wszystkich drużyn NBA">Wybierz ▾</button></div>
-      <div id="bc-forms" class="bc-small-list"><div class="bc-muted">Ostatnie potwierdzone rezultaty</div></div>
-      <div class="bc-panel-note">☆ Maksymalnie 2 ulubione drużyny</div>
+      <div class="bc-small-head" data-i18n-text="centreTeamForm"><span class="bc-orange-icon">▦</span> Forma drużyn <span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" data-i18n-label="centreExpandTeams" aria-label="Rozwiń listę wszystkich drużyn NBA" data-i18n="centreChooseTeams">Wybierz ▾</button></div>
+      <div id="bc-forms" class="bc-small-list"><div class="bc-muted" data-i18n="centreInitialForm">Ostatnie potwierdzone rezultaty</div></div>
+      <div class="bc-panel-note" data-i18n="centreFavoritesLimit">☆ Maksymalnie 2 ulubione drużyny</div>
       <div id="bc-form-picker" class="bc-form-picker" hidden></div>
     </section>
     <section class="bc-panel bc-small bc-player-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Obserwuj zawodników <span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" title="Wyszukaj gracza w składach NBA">⌕</button></div>
+      <div class="bc-small-head" data-i18n-text="centreWatchPlayers"><span class="bc-orange-icon">♙</span> Obserwuj zawodników <span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle data-i18n-label="centreBrowsePlayers" aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" data-i18n-title="centreSearchRosters" title="Wyszukaj gracza w składach NBA">⌕</button></div>
       <div class="bc-watch"><button type="button" data-centre-query="Jayson Tatum over 25.5 points"><b>JT</b> Jayson Tatum <span>›</span></button><button type="button" data-centre-query="Luka Doncic over 7.5 assists"><b>LD</b> Luka Dončić <span>›</span></button><button type="button" data-centre-query="Nikola Jokic over 35.5 PRA"><b>NJ</b> Nikola Jokić <span>›</span></button></div>      <div id="bc-players-picker" class="bc-players-picker" hidden></div>
 
     </section>
     <section class="bc-panel bc-small bc-lock-preview">
-      <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Symulacje — podgląd <span class="bc-soon-tag">WKRÓTCE</span></div>
-      <div class="bc-lock-teams"><span>NBA</span><strong>VS</strong><span>NBA</span><div class="bc-lock-box">♜ &nbsp; Projekcje w Premium<br><small>Bez fikcyjnych wyników</small></div></div>
-      <button type="button" class="bc-lock-link" data-centre-premium>Odkryj przyszłe funkcje ›</button>
+      <div class="bc-small-head" data-i18n-text="centreSimulationPreview"><span class="bc-orange-icon">♙</span> Symulacje — podgląd <span class="bc-soon-tag" data-i18n="centreComingSoon">WKRÓTCE</span></div>
+      <div class="bc-lock-teams"><span>NBA</span><strong>VS</strong><span>NBA</span><div class="bc-lock-box" data-i18n-text="centrePremiumProjections">♜ &nbsp; Projekcje w Premium<br><small data-i18n="centreSimulationsNote">Bez fikcyjnych wyników</small></div></div>
+      <button type="button" class="bc-lock-link" data-centre-premium data-i18n="centreDiscoverFeatures">Odkryj przyszłe funkcje ›</button>
     </section>
   </div>
   <div class="bc-bottom">
-    <button type="button" class="bc-bottom-item bc-current" data-centre-nav="home"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg><span class="hz-bottom-label">HOOP<em>ZARO</em></span></strong><small>Najważniejsze dziś<br>Mecze • Statystyki • Analizy</small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="simulations"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg><span class="hz-bottom-label">Symulacje</span></strong><small>Podgląd (FREE)<br><em>Modele w Premium</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="games"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg><span class="hz-bottom-label">Terminarz</span></strong><small>Wyniki i mecze<br><em>Pełny widok wkrótce</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="players"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><span class="hz-bottom-label">Zawodnicy</span></strong><small>Profile zawodników<br><em>Średnie w Premium</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="teams"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg><span class="hz-bottom-label">Drużyny</span></strong><small>Forma i terminarz<br><em>Analiza matchup wkrótce</em></small></button>
-    <button type="button" class="bc-bottom-item bc-premium-item hz-premium-cta" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><strong><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></strong><small>Przyszłe funkcje analityczne</small></button>
+    <button type="button" class="bc-bottom-item bc-current" data-centre-nav="home"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg><span class="hz-bottom-label">HOOP<em>ZARO</em></span></strong><small data-i18n-text="centreTodayHighlights centreTodaySections">Najważniejsze dziś<br>Mecze • Statystyki • Analizy</small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="simulations"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg><span class="hz-bottom-label" data-i18n="centreSimulationsLabel">Symulacje</span></strong><small data-i18n-text="centreFreePreview">Podgląd (FREE)<br><em data-i18n="centrePremiumModels">Modele w Premium</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="games"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg><span class="hz-bottom-label" data-i18n="centreScheduleLabel">Terminarz</span></strong><small data-i18n-text="centreScoresAndGames">Wyniki i mecze<br><em data-i18n="centreFullScheduleSoon">Pełny widok wkrótce</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="players"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><span class="hz-bottom-label" data-i18n="centrePlayersLabel">Zawodnicy</span></strong><small data-i18n-text="centrePlayerProfiles">Profile zawodników<br><em data-i18n="centrePremiumAverages">Średnie w Premium</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="teams"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg><span class="hz-bottom-label" data-i18n="centreTeamsLabel">Drużyny</span></strong><small data-i18n-text="centreFormAndSchedule">Forma i terminarz<br><em data-i18n="centreMatchupSoon">Analiza matchup wkrótce</em></small></button>
+    <button type="button" class="bc-bottom-item bc-premium-item hz-premium-cta" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><strong><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></strong><small data-i18n="centreUpcomingAnalytics">Przyszłe funkcje analityczne</small></button>
   </div>
-  <div class="bc-disclaimer"><span id="bc-data-meta">Dane terminarza NBA / ESPN. Brak fikcyjnych typów i prognoz.</span><button type="button" class="bc-photo-credits-trigger" data-centre-photo-credits title="Autorzy, źródła i licencje fotografii zawodników" hidden>© Zdjęcia</button></div>
+  <div class="bc-disclaimer"><span id="bc-data-meta" data-i18n="centreDataDisclaimer">Dane terminarza NBA / ESPN. Brak fikcyjnych typów i prognoz.</span><button type="button" class="bc-photo-credits-trigger" data-centre-photo-credits data-i18n-title="centrePhotosTitle" title="Autorzy, źródła i licencje fotografii zawodników" hidden data-i18n="centrePhotos">© Zdjęcia</button></div>
   <div class="bc-dialog-backdrop" id="bc-dialog" hidden>
     <div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bc-dialog-title">
-      <button type="button" class="bc-dialog-close" data-centre-close aria-label="Zamknij">×</button>
+      <button type="button" class="bc-dialog-close" data-centre-close data-i18n-label="centreDialogClose" aria-label="Zamknij">×</button>
       <h2 id="bc-dialog-title">HOOPZARO</h2><div id="bc-dialog-body"></div>
-      <button class="bc-dialog-ok" type="button" data-centre-close>Rozumiem</button>
+      <button class="bc-dialog-ok" type="button" data-centre-close data-i18n="centreDialogConfirm">Rozumiem</button>
     </div>
   </div>
 </section>
@@ -1830,11 +1830,10 @@ function requestHomeData(){
   }});
 }
 function render(){
-  const prefs=i18n.useDisplaySettings(activeDisplaySettings());
-  if(shellPreferences?.language!==prefs.language){
-    shellPreferences=prefs;
-    i18n.applyTranslations(document,prefs);
-  }
+  const displaySettings=activeDisplaySettings();
+  const prefs={...i18n.useDisplaySettings(displaySettings),formatGameTimes:Boolean(displaySettings)};
+  if(shellPreferences?.language!==prefs.language)i18n.applyTranslations(document,prefs);
+  shellPreferences=prefs;
   if(state.paywallOpen)renderPaywall();
   const active=state.page==="props",home=state.page==="home";
   if(!active)setMarketMenuOpen(false);
@@ -1890,7 +1889,8 @@ function render(){
   // The official brand icon is shipped with this frontend. Do not overwrite
   // it with a legacy PNG cached by an already-running Streamlit backend.
   if(home && window.BestBetsCentre){
-    window.BestBetsCentre.render(state.payload.home||null,state.payload.player_catalog||null,state.payload.free_details||null);
+    window.BestBetsCentre.render(state.payload.home||null,state.payload.player_catalog||null,
+      state.payload.free_details||null,shellPreferences);
     // The backend now embeds the Centrum snapshot in the FIRST render.
     // Do not send an unnecessary extra home_data request on initial load:
     // it can cause a needless Streamlit rerun while the iframe is sizing.
@@ -2099,7 +2099,6 @@ if(window.HoopzaroPlayers){
 }
 if(window.BestBetsCentre){
   window.BestBetsCentre.init({
-    shellLanguage:()=>shellPreferences?.language,
     go:function(page){state.page=page;render();if(page==="players")requestPlayersData();if(page==="teams")requestTeamsData()},
     leaderDetails:function(key){
       if(state.page!=="home"||!(/^[0-9a-f]{64}$/).test(key))return;
@@ -2386,10 +2385,10 @@ setInterval(function(){
     state.homeTimedOut=true;
     if(window.BestBetsCentre){
       window.BestBetsCentre.render({
-        error:"Źródło lub połączenie ze Streamlit nie odpowiedziało. Ponawiam pobieranie.",
+        error:true,handshakeTimeout:true,
         source:"NBA / ESPN",games:[],ticker:[],finals:[],form:[],players:[],
         as_of:"",coverage:"",fetched_at:""
-      });
+      },null,null,shellPreferences);
     }
   }
   requestHomeData();

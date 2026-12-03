@@ -321,8 +321,19 @@
   .hz-mobile-more-panel .hz-more-copy{display:inline-flex;align-items:center;gap:11px;min-width:0}
   .hz-mobile-more-panel .hz-ui-icon{width:22px;height:22px;color:#78e9ff}
   .hz-mobile-more-panel button[hidden]{display:none!important}
-  #bestbets-centre .bc-dialog-backdrop{z-index:210}
-  #bestbets-centre .bc-dialog{width:calc(100vw - 28px);max-width:100%;padding:17px}
+  #app-shell.hz-mobile-centre #bc-dialog{
+    z-index:210;padding:10px 14px;box-sizing:border-box;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+  }
+  #app-shell.hz-mobile-centre #bc-dialog .bc-dialog{
+    display:flex;flex-direction:column;box-sizing:border-box;
+    max-width:100%;max-height:100%;padding:17px
+  }
+  #app-shell.hz-mobile-centre #bc-dialog h2{padding-inline:20px;overflow-wrap:anywhere}
+  #app-shell.hz-mobile-centre #bc-dialog-body{
+    min-height:0;overflow-y:auto;overscroll-behavior-y:contain
+  }
+  #app-shell.hz-mobile-centre #bc-dialog .bc-dialog-ok{flex-shrink:0;align-self:center}
 }
 
 /* Phone rotated to landscape: use the extra width for a balanced two-column
