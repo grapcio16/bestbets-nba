@@ -51,6 +51,13 @@ class V803Tests(unittest.TestCase):
         self.assertGreater(np.linalg.norm(row[-5:]), 0)
         self.assertIsNone(opponent_feature_row(self.match, past[:1]))
 
+    def test_individual_blocks_reproduce_the_joint_feature_values(self):
+        past = [game for game, _ in _observed_history(self.games, self.asof)]
+        combined = opponent_feature_row(self.match, past)["x"]
+        np.testing.assert_array_equal(opponent_feature_row(self.match, past, pace=False)["x"], combined[:-1])
+        np.testing.assert_array_equal(opponent_feature_row(self.match, past, strength=False)["x"],
+                                      np.r_[combined[:-5], combined[-1]])
+
     def test_opponent_forecast_preserves_cutoff_and_excludes_late_labels(self):
         baseline = predict_v803(self.games, self.match, self.asof, n=500)
         candidate = prepare_v803_opponent_predictor(self.games, self.asof)(self.match, n=500)
