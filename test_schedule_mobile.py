@@ -10,7 +10,7 @@ DOC = (Path(__file__).resolve().parent / "bestbets_reference_frontend" / "index.
 def main():
     with sync_playwright() as engine:
         browser = engine.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,has_touch=True,is_mobile=True)
+        page = browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,has_touch=True,is_mobile=True,locale="pl-PL")
         errors=[]
         page.on("pageerror",lambda exc: errors.append(str(exc)))
         page.goto(DOC,wait_until="load")

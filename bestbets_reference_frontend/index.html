@@ -477,68 +477,68 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <div class="hza-support"><button type="button" class="hza-tile hza-tile-support" data-hza-open="support" aria-haspopup="dialog"><span class="hza-support-title"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4M5 19l4-4m6-6 4-4"/></svg><span><strong>Pomoc i wsparcie</strong><small>Masz pytania lub potrzebujesz pomocy?</small></span></span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-2-1-6-2-10 1Zm0 0v16"/></svg><span>Centrum pomocy<small>FAQ i odpowiedzi</small></span>›</span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13V10a9 9 0 0 1 18 0v3M3 13v5h4v-7H3Zm18 0v5h-4v-7h4ZM17 18l-2 4h-4"/></svg><span>Kontakt z zespołem<small>support@hoopzaro.com</small></span>›</span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-1l-6 2 2-5a9 9 0 1 1 17-5Z M7 11h1m3 0h1m3 0h1"/></svg><span>Zgłoś problem<small>Pomoc techniczna</small></span>›</span><span id="hza-summary-support" hidden></span></button></div>
     </div>
   </section>
-  <section id="schedule-pane" class="hzv4" hidden aria-label="Terminarz NBA">
+  <section id="schedule-pane" class="hzv4" hidden data-i18n-label="navScheduleLabel" aria-label="Terminarz NBA">
     <header class="hzv-head">
       <div class="hzv-head-title"><span class="hzv-head-bar" aria-hidden="true"></span><div>
-        <h1>Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
-        <p>Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
+        <h1 data-i18n-text="scheduleTitle">Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
+        <p data-i18n="scheduleIntro">Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
       </div></div>
-      <span class="hzv-season" aria-label="Obecny sezon NBA">🏀 NBA 2026/27 <span aria-hidden="true">⌄</span></span>
+      <span class="hzv-season" data-i18n-label="scheduleSeason" aria-label="Obecny sezon NBA">🏀 NBA 2026/27 <span aria-hidden="true">⌄</span></span>
     </header>
     <div class="hzv-content" id="hzv-list-view">
       <main class="hzv-main">
-        <div class="hzv-controls" aria-label="Wybór meczów NBA">
+        <div class="hzv-controls" data-i18n-label="scheduleChooseGames" aria-label="Wybór meczów NBA">
           <div class="hzv-search-row">
             <label class="hzv-search"><span aria-hidden="true">⌕</span>
-              <input id="hzv-search" type="search" autocomplete="off" placeholder="Wyszukaj drużynę lub mecz…" aria-label="Wyszukaj mecz NBA"></label>
-            <div class="hzv-day-actions" aria-label="Nawigacja po dniach">
-              <button type="button" class="hzv-day-nav" data-hzs-direction="-1" aria-label="Poprzedni dzień">‹</button>
+              <input id="hzv-search" type="search" autocomplete="off" data-i18n-placeholder="scheduleSearch" placeholder="Wyszukaj drużynę lub mecz…" data-i18n-label="scheduleSearchLabel" aria-label="Wyszukaj mecz NBA"></label>
+            <div class="hzv-day-actions" data-i18n-label="scheduleDayNavigation" aria-label="Nawigacja po dniach">
+              <button type="button" class="hzv-day-nav" data-hzs-direction="-1" data-i18n-label="schedulePreviousDay" aria-label="Poprzedni dzień">‹</button>
               <button type="button" id="hzs-today" class="hzv-day-today" title="Wybrana data. Kliknij, aby wrócić do dzisiaj">—</button>
-              <button type="button" class="hzv-day-nav" data-hzs-direction="1" aria-label="Następny dzień">›</button>
+              <button type="button" class="hzv-day-nav" data-hzs-direction="1" data-i18n-label="scheduleNextDay" aria-label="Następny dzień">›</button>
             </div>
           </div>
-          <div class="hzs-filters hzv-filterbar" role="group" aria-label="Filtruj mecze">
-            <button type="button" class="hzs-filter selected" data-hzs-filter="all" aria-pressed="true">Wszystkie</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="live" aria-pressed="false"><span class="hzs-live-dot" aria-hidden="true"></span> Na żywo</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="scheduled" aria-pressed="false">Nadchodzące</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="final" aria-pressed="false">Zakończone</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="favorites" aria-pressed="false">★ Ulubione</button>
-            <span class="hzv-results-count" id="hzs-match-count" aria-live="polite">— meczów</span>
+          <div class="hzs-filters hzv-filterbar" role="group" data-i18n-label="scheduleFilters" aria-label="Filtruj mecze">
+            <button type="button" class="hzs-filter selected" data-hzs-filter="all" aria-pressed="true" data-i18n="scheduleAll">Wszystkie</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="live" aria-pressed="false" data-i18n-text="scheduleLiveFilter"><span class="hzs-live-dot" aria-hidden="true"></span> Na żywo</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="scheduled" aria-pressed="false" data-i18n="scheduleUpcomingFilter">Nadchodzące</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="final" aria-pressed="false" data-i18n="scheduleFinalFilter">Zakończone</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="favorites" aria-pressed="false" data-i18n="scheduleFavoritesFilter">★ Ulubione</button>
+            <span class="hzv-results-count" id="hzs-match-count" aria-live="polite" data-i18n="scheduleUnknownCount">— meczów</span>
           </div>
         </div>
-        <div id="hzv-hero" class="hzv-hero" aria-label="Mecz dnia"><p class="hzv-skeleton">Wczytywanie meczu dnia…</p></div>
-        <div class="hzs-board" id="hzs-board" aria-live="polite"><div class="hzs-empty">Wczytywanie rzeczywistych spotkań NBA…</div></div>
+        <div id="hzv-hero" class="hzv-hero" data-i18n-label="scheduleHeroLabel" aria-label="Mecz dnia"><p class="hzv-skeleton" data-i18n="scheduleHeroLoading">Wczytywanie meczu dnia…</p></div>
+        <div class="hzs-board" id="hzs-board" aria-live="polite"><div class="hzs-empty" data-i18n="scheduleInitialLoading">Wczytywanie rzeczywistych spotkań NBA…</div></div>
       </main>
       <div class="hzv-rail">
-        <section class="hzv-rail-card hzv-week-panel" aria-label="Wybór dnia">
+        <section class="hzv-rail-card hzv-week-panel" data-i18n-label="scheduleChooseDay" aria-label="Wybór dnia">
           <button type="button" class="hzv-week-header" id="hzv-calendar-toggle" aria-expanded="false" aria-controls="hzv-calendar-popup">
-            <span aria-hidden="true">▦</span> Przeglądaj daty <span class="hzv-week-caret" aria-hidden="true">⌄</span>
+            <span aria-hidden="true">▦</span> <span data-i18n="scheduleBrowseDates">Przeglądaj daty</span> <span class="hzv-week-caret" aria-hidden="true">⌄</span>
           </button>
-          <div id="hzs-date-strip" class="hzs-date-strip" role="group" aria-label="Daty spotkań NBA"></div>
+          <div id="hzs-date-strip" class="hzs-date-strip" role="group" data-i18n-label="scheduleGameDates" aria-label="Daty spotkań NBA"></div>
           <div id="hzv-calendar-popup" class="hzv-calendar-popup" hidden>
             <div class="hzv-month-header">
-              <button type="button" data-hzv-month="-1" aria-label="Poprzedni miesiąc">‹</button>
+              <button type="button" data-hzv-month="-1" data-i18n-label="schedulePreviousMonth" aria-label="Poprzedni miesiąc">‹</button>
               <strong id="hzv-month-title">Listopad 2026</strong>
-              <button type="button" data-hzv-month="1" aria-label="Następny miesiąc">›</button>
+              <button type="button" data-hzv-month="1" data-i18n-label="scheduleNextMonth" aria-label="Następny miesiąc">›</button>
             </div>
             <div class="hzv-month-weekdays" aria-hidden="true"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>Sb</span><span>Nd</span></div>
-            <div id="hzv-calendar-grid" class="hzv-calendar-grid" role="group" aria-label="Wybierz dzień miesiąca"></div>
-            <p class="hzv-calendar-footer">Wybierz datę, aby pokazać mecze</p>
+            <div id="hzv-calendar-grid" class="hzv-calendar-grid" role="group" data-i18n-label="scheduleChooseDayOfMonth" aria-label="Wybierz dzień miesiąca"></div>
+            <p class="hzv-calendar-footer" data-i18n="scheduleCalendarHelp">Wybierz datę, aby pokazać mecze</p>
           </div>
         </section>
-        <section class="hzv-rail-card hzv-standing-card" aria-label="Konferencja Wschodnia">
-          <header><strong>Konferencja Wschodnia</strong><button type="button" data-hzv-table="east" aria-expanded="false">Zobacz całość ›</button></header>
-          <div class="hzv-standing-list" id="hzv-east"><p>Ładowanie potwierdzonych bilansów…</p></div>
+        <section class="hzv-rail-card hzv-standing-card" data-i18n-label="scheduleEast" aria-label="Konferencja Wschodnia">
+          <header><strong data-i18n="scheduleEast">Konferencja Wschodnia</strong><button type="button" data-hzv-table="east" aria-expanded="false" data-i18n="scheduleExpand">Zobacz całość ›</button></header>
+          <div class="hzv-standing-list" id="hzv-east"><p data-i18n="scheduleStandingsLoading">Ładowanie potwierdzonych bilansów…</p></div>
         </section>
-        <section class="hzv-rail-card hzv-standing-card" aria-label="Konferencja Zachodnia">
-          <header><strong>Konferencja Zachodnia</strong><button type="button" data-hzv-table="west" aria-expanded="false">Zobacz całość ›</button></header>
-          <div class="hzv-standing-list" id="hzv-west"><p>Ładowanie potwierdzonych bilansów…</p></div>
+        <section class="hzv-rail-card hzv-standing-card" data-i18n-label="scheduleWest" aria-label="Konferencja Zachodnia">
+          <header><strong data-i18n="scheduleWest">Konferencja Zachodnia</strong><button type="button" data-hzv-table="west" aria-expanded="false" data-i18n="scheduleExpand">Zobacz całość ›</button></header>
+          <div class="hzv-standing-list" id="hzv-west"><p data-i18n="scheduleStandingsLoading">Ładowanie potwierdzonych bilansów…</p></div>
         </section>
       </div>
     </div>
-    <section id="hzv-game-page" class="hzv-game-page" hidden aria-label="Szczegóły wybranego meczu NBA">
-      <div class="hzv-breadcrumb"><button id="hzv-game-back" type="button" aria-label="Wróć do Terminarza">‹</button>
-        <span>Terminarz</span><span aria-hidden="true">›</span><strong>Szczegóły meczu</strong></div>
+    <section id="hzv-game-page" class="hzv-game-page" hidden data-i18n-label="scheduleDetailsLabel" aria-label="Szczegóły wybranego meczu NBA">
+      <div class="hzv-breadcrumb"><button id="hzv-game-back" type="button" data-i18n-label="scheduleBack" aria-label="Wróć do Terminarza">‹</button>
+        <span data-i18n="scheduleTitle">Terminarz</span><span aria-hidden="true">›</span><strong data-i18n="scheduleDetails">Szczegóły meczu</strong></div>
       <div id="hzv-game-content" class="hzv-game-content" aria-live="polite"></div>
     </section>
   </section>
@@ -1896,7 +1896,7 @@ function render(){
     // it can cause a needless Streamlit rerun while the iframe is sizing.
     // The existing watchdog retries after 6.5s if the host never responds.
   }
-  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null);
+  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,shellPreferences);
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);

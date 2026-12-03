@@ -52,12 +52,18 @@ test("applied preferences mark date rollover and ignore grouping keys", () => {
 });
 
 
-test("every shell and paywall template key has both translations", () => {
+test("every annotated shell and schedule key has both translations", () => {
   const {readFileSync} = require("node:fs");
   const html = readFileSync(__dirname + "/bestbets_reference_frontend/index.html", "utf8");
-  const keys = [...html.matchAll(/data-i18n(?:-label)?="([^"]+)"/g)].map(match => match[1]);
-  assert.ok(keys.includes("navMore") && keys.includes("paywallClose"));
+  const keys = [...html.matchAll(/data-i18n(?:-label|-placeholder|-text)?="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(keys.includes("navMore") && keys.includes("paywallClose") && keys.includes("scheduleSearch"));
   for (const key of new Set(keys)) {
     for (const language of ["pl", "en"]) assert.ok(translate(key, {language}).trim());
   }
+});
+
+test("translations interpolate labels without interpreting substituted values", () => {
+  const values = {team: "NYK {team}"};
+  assert.equal(translate("scheduleAddFavorite", {language: "en"}, values), "Add to favorites: NYK {team}");
+  assert.equal(translate("scheduleAddFavorite", {language: "pl"}, values), "Dodaj z ulubionych: NYK {team}");
 });

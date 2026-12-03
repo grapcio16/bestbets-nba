@@ -9,7 +9,7 @@ for(const id of ["hzs-board","hzs-date-strip","hzs-source-note","hzv-hero","hzs-
   elements[id]={innerHTML:"",textContent:"",addEventListener(){}};
 }
 const arrows=[-1,1].map(direction=>({dataset:{hzsDirection:String(direction)},disabled:false,addEventListener(){}}));
-const context={window:{},document:{
+const context={window:{HoopzaroI18n:require("./bestbets_reference_frontend/v12-i18n.js")},document:{
   getElementById(id){return elements[id]||null},
   querySelector(){return null},
   querySelectorAll(selector){return selector==="#schedule-pane [data-hzs-direction]"?arrows:[]}

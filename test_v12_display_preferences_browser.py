@@ -55,7 +55,8 @@ def verify(browser, size, output):
     preview = dialog.locator("#hza-display-zone-preview")
     status = dialog.locator("#hza-display-status")
 
-    def push(role, epoch, settings=None, storage=None, event_id=None, checkout_url=""):
+    def push(role, epoch, settings=None, storage=None, event_id=None, checkout_url="",
+             game=GAME, details=None):
         page.evaluate("""packet=>document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render',args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
@@ -63,8 +64,9 @@ def verify(browser, size, output):
             "premium_checkout_url": checkout_url,
             "display_preferences_storage": storage,
             "display_preferences_event": event_id,
-            "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [GAME],
-                     "games": [GAME], "ticker": [GAME], "source": "Synthetic fixture"},
+            "schedule_game_details": details,
+            "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [game],
+                     "games": [game], "ticker": [game], "source": "Synthetic fixture"},
         })
 
     def open_preferences():
@@ -165,6 +167,80 @@ def verify(browser, size, output):
     assert score.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
     if output and width in (1672, 390):
         page.screenshot(path=output / f"rollover-{width}.jpg", quality=80)
+
+    schedule = frame.locator("#schedule-pane")
+    game_page = schedule.locator("#hzv-game-page")
+    back = game_page.locator("#hzv-game-back")
+    search = schedule.locator("#hzv-search")
+    upcoming = schedule.locator('[data-hzs-filter="scheduled"]')
+    card = schedule.locator(f'#hzs-board [data-hzs-game="{GAME["id"]}"]')
+    expect(schedule).to_have_attribute("lang", "en")
+    expect(schedule.locator("h1")).to_contain_text("Schedule")
+    expect(search).to_have_accessible_name("Search NBA games")
+    expect(search).to_have_attribute("placeholder", "Search teams or games…")
+    expect(upcoming).to_have_text("Upcoming")
+    live_filter = schedule.locator('[data-hzs-filter="live"]')
+    expect(live_filter).to_have_text("Live")
+    expect(live_filter.locator(".hzs-live-dot")).to_be_visible()
+    upcoming.click()
+    search.fill("BOS")
+    expect(card).to_contain_text("UPCOMING")
+    card.click()
+    expect(back).to_have_accessible_name("Back to Schedule")
+    expect(game_page.get_by_role("heading", name="The game has not started")).to_be_visible()
+    expect(game_page).to_contain_text("will be available after the game")
+    expect(game_page.locator(".hzv-quarter-table, .hzv-compare-stats")).to_have_count(0)
+    page.wait_for_function("events.some(e=>e.type==='schedule_game_details')")
+    request = page.evaluate("events.find(e=>e.type==='schedule_game_details')")
+    assert (request["game_id"], request["date"]) == (GAME["id"], DAY)
+
+    # Keep the game open while the same account changes language. Fixture scores and
+    # comparison metrics must remain intact, and missing history must read neutrally.
+    final = {**GAME, "state": "final", "away_score": 97, "home_score": 111}
+    details = {"id": GAME["id"], "day": DAY, "data": {
+        "away": GAME["away"], "home": GAME["home"],
+        "quarters": [{"period": f"Q{n}", "away": a, "home": h}
+                     for n, (a, h) in enumerate([(31, 23), (26, 33), (19, 31), (21, 24)], 1)],
+        "team_stats": [{"label": "Celne z gry %", "away": "40.0%", "home": "51.0%"}],
+        "history": {"h2h": [], "recent": {"BOS": [], "NYK": []}},
+    }}
+    english = {"language": "en", "timeZone": "America/Los_Angeles", "hourCycle": "h12"}
+    polish = {"language": "pl", "timeZone": "Europe/Warsaw", "hourCycle": "h23"}
+    for preferences, winner, metric, history, back_label in (
+        (english, "WINNER", "Field goal %", "No verified previous meetings", "Back to Schedule"),
+        (polish, "ZWYCIĘZCA", "Celne z gry %", "Brak potwierdzonych wcześniejszych spotkań", "Wróć do Terminarza"),
+    ):
+        code = preferences["language"]
+        push("free", 2, preferences, game=final, details=details)
+        expect(game_page).to_be_visible()
+        expect(schedule).to_have_attribute("lang", code)
+        expect(back).to_have_accessible_name(back_label)
+        expect(game_page.locator(".hzv-winner-badge")).to_have_text(winner)
+        expect(game_page.locator(".hzv-quarter-total.is-winner")).to_have_text("111")
+        expect(game_page.locator('.hzv-compare-row[data-hzv-metric="Celne z gry %"]')).to_contain_text(metric)
+        expect(game_page.locator("#hzv-history-results")).to_contain_text(history)
+        expect(schedule.locator(".hzs-date.selected")).to_have_attribute("data-hzs-day", DAY)
+        geometry = game_page.evaluate("""page => {
+            const documentWidth = document.documentElement.scrollWidth;
+            const clipped = [...page.querySelectorAll(".hzv-winner-badge, .hzv-gc-callout span, .hzv-compare-row span")]
+                .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+                .map(el => el.textContent.trim());
+            return {documentWidth, width: innerWidth, clipped};
+        }""")
+        assert not geometry["clipped"] and geometry["documentWidth"] <= geometry["width"] + 1, geometry
+        if output and width in (1672, 390):
+            page.screenshot(path=output / f"game-center-{code}-{width}.jpg", quality=80, animations="disabled")
+    assert page.evaluate("events.filter(e=>e.type==='schedule_game_details').length===1")
+    back.click()
+    expect(game_page).to_be_hidden()
+    expect(upcoming).to_have_attribute("aria-pressed", "true")
+    expect(live_filter).to_have_text("Na żywo")
+    expect(search).to_have_value("BOS")
+    expect(card).to_have_count(0)
+    schedule.locator('[data-hzs-filter="all"]').click()
+    expect(card).to_contain_text("97 – 111")
+    if output and width in (1672, 390):
+        page.screenshot(path=output / f"schedule-pl-{width}.jpg", quality=80, animations="disabled")
 
     page.reload()
     push("guest", 2)

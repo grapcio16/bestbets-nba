@@ -65,10 +65,10 @@ def main():
         browser=pw.chromium.launch()
         for w,h in [(1920,1080),(1710,998),(1600,900),(1366,768),(768,1024),
                     (430,932),(390,844),(360,800),(320,720),(844,390)]:
-            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce")
+            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce",locale="pl-PL")
             page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(DOC,wait_until="load")
-            mobile=w<768 or (w<=1200 and h<=500)
+            mobile=w<=768 or (w<=1200 and h<=500)
             page.locator('#hz-mobile-nav [data-page="games"]' if mobile else '.nav-btn[data-page="games"]').click()
             day=page.locator(".hzs-date.selected").get_attribute("data-hzs-day")
             data=payload(day)

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "bestbets_reference_frontend/schedule.js"), "utf8");
-const context = {window:{}, document:{getElementById(){return null}},
+const context = {window:{HoopzaroI18n:require("./bestbets_reference_frontend/v12-i18n.js")}, document:{getElementById(){return null}},
   localStorage:{getItem(){return null}}, Date, Intl, Number, String, Array, Map, Set, Math};
 const hooks = `window.__gcTest={winner:gameCenterWinner,tone:gameCenterTone,score:gameCenterScore,graph:quarterGraph,
   render:(data,game,packet)=>{selectedDay=game.day;lastDetails=packet;historyTab="h2h";return detailsMarkup(data,game,packet)},
