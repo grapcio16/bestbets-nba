@@ -48,18 +48,20 @@ jobs:
         working-directory: candidate
         run: node --test test_v12_i18n.js
       - run: pip install playwright==1.65.2 Pillow
-      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Install the Playwright browser
+        id: browser
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Test the mobile shell and compare desktop pixels
         working-directory: candidate
         run: |
           python -m unittest test_mobile_centrum_static
           python scripts/v12_mobile_qa.py --browser ${{ matrix.browser }} --baseline ../baseline --output ../evidence
       - name: Test display preferences inside the reference iframe
-        if: github.head_ref == 'release/v12-web-global'
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' && github.head_ref == 'release/v12-web-global' }}
         working-directory: candidate
         run: python test_v12_display_preferences_browser.py --browser ${{ matrix.browser }} --output ../evidence/display-preferences
       - name: Test that opening Free Props never spends the daily analysis
-        if: github.head_ref == 'release/v12-web-global'
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' && github.head_ref == 'release/v12-web-global' }}
         working-directory: candidate
         run: python test_v12_free_props_browser.py --browser ${{ matrix.browser }} --output ../evidence/free-props
       - name: Install app requirements
