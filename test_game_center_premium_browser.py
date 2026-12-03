@@ -255,6 +255,14 @@ def main():
             expect(page.locator(".hzv-compare-row")).to_have_count(10)
             expect(page.locator('[data-hzv-metric="Straty"]')).to_have_attribute("data-hzv-advantage","home")
             chart=page.locator(".hzv-gc-chart")
+            if (w,h)==(1672,941):
+                stats_box=page.locator(".hzv-gc-stats").bounding_box()
+                chart_box=chart.bounding_box()
+                leader_box=leaders.bounding_box()
+                assert 370<=stats_box["y"]<=398 and 325<=stats_box["height"]<=360,stats_box
+                assert 286<=chart_box["height"]<=320,chart_box
+                assert abs(stats_box["y"]-chart_box["y"])<1,chart_box
+                assert abs(stats_box["y"]-leader_box["y"])<1,leader_box
             point_button=chart.get_by_role("button",name="Punktacja")
             lead_button=chart.get_by_role("button",name="Przewaga")
             lead_button.click()

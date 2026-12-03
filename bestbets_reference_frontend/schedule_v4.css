@@ -1146,18 +1146,70 @@
 }
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-filterbar button{min-height:36px}
 
-/* The desktop box score shares one line per statistic, as in the reference. */
+/* Desktop Game Center keeps the verified rows visible in a denser grid. */
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4.hzv-show-game:has(.hzv-game-content-v12){
+ left:8px;width:1040px;height:max(430px,calc(var(--hz-split-height,691px) - 22px));
+ padding-inline:10px;gap:5px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4.hzv-show-game:has(.hzv-game-content-v12) .hzv-head{
+ flex:0 0 auto;height:auto;min-height:44px;align-items:center
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4.hzv-show-game:has(.hzv-game-content-v12) .hzv-head h1{
+ font-size:24px;line-height:1.12
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4.hzv-show-game:has(.hzv-game-content-v12) .hzv-head p{
+ margin-top:3px;font-size:10px;line-height:1.2
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4.hzv-show-game:has(.hzv-game-content-v12) .hzv-head-icon{
+ flex-basis:36px;height:36px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-game-page:has(.hzv-game-content-v12) .hzv-breadcrumb{
+ height:33px
+}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-card{
- padding:9px 12px
+ padding:8px 12px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-summary{
+ gap:6px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-ribbon{
- margin-bottom:8px
+ margin-bottom:7px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-gc-team{
+ gap:4px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-gc-team .hzs-team-mark{
+ width:49px;height:49px;flex-basis:49px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-gc-team .hzs-team-mark img{
+ width:45px;height:45px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-top .hzv-game-meta{
+ min-height:21px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-chart:has(svg){
+ display:flex;flex-direction:column;min-height:218px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-chart:has(svg) .hzv-xfactor-chart{
+ flex:1;justify-content:center
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats{
+ padding:9px 10px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-title{
+ margin-bottom:5px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-teams{
- padding:4px 6px;margin-bottom:3px
+ padding:2px 5px;margin-bottom:2px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-team .hzs-team-mark{
+ width:26px;height:26px;flex-basis:26px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-team .hzs-team-mark img{
+ width:22px;height:22px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-row{
- position:relative;min-height:17px;padding:2px 0
+ position:relative;min-height:15px;padding:1px 0
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-values{
  grid-template-columns:minmax(35px,1fr) minmax(86px,1.2fr) minmax(35px,1fr);
@@ -1171,3 +1223,28 @@
  height:4px;margin:0;gap:max(90px,38%);pointer-events:none
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-track{height:4px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-compare-legend{
+ padding-top:4px;margin-top:3px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-stats .hzv-game-source{margin-top:4px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-game-leaders{
+ padding:9px 10px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-game-leaders h2{
+ margin-bottom:6px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-side{
+ padding:5px 7px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-side h3{
+ padding-bottom:4px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-market{padding-block:3px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-market h4{margin-bottom:2px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-market li{
+ grid-template-columns:21px minmax(0,1fr) auto;gap:4px;min-height:24px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-leader-initials{
+ width:21px;height:21px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-gc-middle .hzv-game-leaders-source{margin-top:5px}
