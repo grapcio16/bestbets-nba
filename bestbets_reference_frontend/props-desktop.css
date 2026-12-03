@@ -1,0 +1,219 @@
+/* The existing shell selects the desktop Props layout. Scale stays with the shell. */
+.hero-kpis > .props-next-game {
+  display: none;
+}
+.props-desktop-control-label {
+  visibility: hidden;
+}
+#stage.hz-props-desktop {
+  --props-inset: 12px;
+  --props-width: 1036px;
+  --props-hero-top: 164px;
+  --props-controls-top: 284px;
+  --props-results-top: 346px;
+  --props-results-height: 261px;
+  --props-cyan: #1ce9f8;
+}
+.hz-props-desktop .props-heading {
+  left: 20px;
+  width: 1026px;
+}
+.hz-props-desktop .props-heading h1 {
+  font-size: 40px;
+}
+.hz-props-desktop .props-heading p {
+  font-size: 14px;
+}
+.hz-props-desktop .props-orbit {
+  right: 5px;
+  width: 161px;
+  height: 141px;
+  opacity: .92;
+}
+#stage.hz-props-desktop .topsearch {
+  width: 840px;
+  background: linear-gradient(100deg, #06142e, #0a1b40 72%, #20164b);
+}
+.hz-props-desktop #search-btn {
+  border-color: #bcefff;
+  background: linear-gradient(120deg, #6425c3, #4227af 60%, #143a89);
+  box-shadow: inset 0 0 8px #a456ee, 0 0 12px #7836c4;
+}
+#stage.hz-props-desktop .suggestions {
+  left: var(--props-inset);
+  width: var(--props-width);
+  gap: 10px;
+}
+.hz-props-desktop .suggestions button {
+  height: 29px;
+  border-color: #2465a0;
+  border-radius: 13px;
+  background: linear-gradient(150deg, #0a2042, #09152f 70%, #0d2d50);
+  font-size: 11px;
+}
+.hz-props-desktop #hero {
+  left: var(--props-inset);
+  top: var(--props-hero-top);
+  width: var(--props-width);
+  height: 112px;
+  border-color: var(--props-cyan);
+}
+.hz-props-desktop #hero .hero-photo {
+  flex-basis: 144px;
+}
+.hz-props-desktop #hero .hz-hero-avatar {
+  left: 24px;
+  width: 82px;
+  height: 82px;
+}
+.hz-props-desktop .hero-name {
+  min-width: 0;
+  padding-inline: 8px 14px;
+}
+.hz-props-desktop .hero-name h1 {
+  margin-bottom: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 30px;
+}
+.hz-props-desktop .hero-meta,
+.hz-props-desktop .hero-sub {
+  max-width: none;
+  white-space: normal;
+}
+.hz-props-desktop .hero-kpis {
+  flex-shrink: 0;
+  height: 66px;
+}
+.hz-props-desktop .hero-kpis > div {
+  width: 85px;
+}
+.hz-props-desktop .hero-kpis > .props-next-game {
+  display: flex;
+  width: 133px;
+  padding-inline: 7px;
+  border: 1px solid #1676a8;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #0b2140, #0a1736);
+}
+.hz-props-desktop .props-next-game small {
+  margin-bottom: 3px;
+  color: #6bf3ff;
+}
+.hz-props-desktop .props-next-game strong {
+  font-size: 18px;
+}
+.hz-props-desktop .props-next-game em {
+  margin-top: 4px;
+}
+.hz-props-desktop .grade {
+  height: 92px;
+  border-color: #197fb2;
+}
+.hz-props-desktop .grade-arc[data-rank="unavailable"] {
+  border-color: #6a8097;
+  color: #bdcad8;
+  text-shadow: none;
+}
+.hz-props-desktop .controls {
+  left: var(--props-inset);
+  top: var(--props-controls-top);
+  width: var(--props-width);
+  height: 53px;
+  display: grid;
+  grid-template-columns: 148px 145px minmax(0, 1fr) 231px;
+  gap: 9px;
+  padding: 4px 8px;
+  border: 1px solid #244165;
+  border-radius: 14px;
+  background: linear-gradient(130deg, #081631, #080e2a);
+}
+#stage.hz-props-desktop .control-group,
+#stage.hz-props-desktop .control-box {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+.hz-props-desktop #market-group {
+  display: none;
+}
+.hz-props-desktop .props-desktop-control-label {
+  visibility: visible;
+}
+.hz-props-desktop .control-box {
+  height: 31px;
+  border-color: #2c70ac;
+}
+.hz-props-desktop .tab-control button,
+.hz-props-desktop .period-control button {
+  min-width: 0;
+  height: 25px;
+}
+.hz-props-desktop #chart-panel,
+.hz-props-desktop #side-stats {
+  top: var(--props-results-top);
+  height: var(--props-results-height);
+}
+.hz-props-desktop #chart-panel {
+  left: var(--props-inset);
+  width: 585px;
+  border-color: #ca54ee;
+  border-radius: 15px;
+}
+.hz-props-desktop #chart-svg {
+  left: 9px;
+  width: 565px;
+  height: 215px;
+}
+.hz-props-desktop #side-stats {
+  left: 611px;
+  width: 437px;
+}
+.hz-props-desktop .rates,
+.hz-props-desktop .rate {
+  height: 77px;
+}
+.hz-props-desktop .rate {
+  border-color: #1688b6;
+  padding-top: 7px;
+}
+.hz-props-desktop .rate .rate-title,
+.hz-props-desktop .rate small,
+.hz-props-desktop .avg-box small {
+  font-size: 11px;
+}
+.hz-props-desktop .rate strong {
+  font-size: 25px;
+}
+.hz-props-desktop .averages {
+  height: 46px;
+}
+.hz-props-desktop .defense-box {
+  position: relative;
+  height: 123px;
+  border-color: #d771a7;
+}
+.hz-props-desktop .defense-heading {
+  top: 9px;
+}
+.hz-props-desktop .defense-badge span {
+  display: grid;
+  place-items: center;
+  width: 57px;
+  height: 57px;
+  margin: 14px auto 0;
+  border: 1px solid #5686b8;
+  border-radius: 50%;
+  background: radial-gradient(circle at 28% 15%, #244d72, #0c2440 70%);
+  font-size: 17px;
+}
+.hz-props-desktop #take {
+  left: var(--props-inset);
+  top: 619px;
+  width: var(--props-width);
+  height: 62px;
+  border-radius: 14px;
+}
+#stage.hz-props-desktop #attribution {
+  top: 684px;
+}

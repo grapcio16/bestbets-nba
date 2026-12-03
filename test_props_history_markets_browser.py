@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).parent.resolve()
 ORIGIN = "http://fixture.hoopzaro.invalid"
 FRONTEND = ROOT / "bestbets_reference_frontend"
-SIZES = ((1703, 923), (360, 800), (390, 844), (430, 932), (768, 900), (769, 900), (844, 390))
+SIZES = ((1671, 941), (1703, 923), (360, 800), (390, 844), (430, 932), (768, 900), (769, 900), (844, 390))
 MARKETS = ("PTS", "REB", "AST", "FG3M", "FG3A", "PRA", "MIN")
 
 
@@ -59,7 +59,7 @@ def verify(browser, size, output):
                       {"auth": {"role": role, "session_epoch": epoch,
                                 "logged_in": role != "guest"}, "player": player})
 
-    player = fixture()
+    player = {**fixture(), "next_game": "04.12 01:00"}
     heading = page.locator("#chart-heading")
     bars = page.locator("#chart-svg .bb-plot-bar")
     defense = page.locator("#hero-defense")
@@ -74,9 +74,20 @@ def verify(browser, size, output):
     expect(heading).to_contain_text("Minutes")
     expect(defense).to_have_text("—")
 
-    page.locator("#market-trigger").click()
-    expect(page.locator("#market-options [role=option]")).to_have_count(7)
-    page.locator('[data-market-choice="FG3A"]').click()
+    if width > 768 and not touch:
+        expect(page.locator("#props-next-matchup")).to_have_text("vs ATL")
+        expect(page.locator("#props-next-tip")).to_have_text("04.12 01:00")
+        expect(page.locator("#market-trigger")).to_be_hidden()
+        page.locator('[data-market="FG3A"]').click()
+        expect(page.locator("#chart-svg")).to_have_attribute("viewBox", "0 0 581 224")
+        for control in (".tab-control", ".period-control", ".line-control", ".side-control"):
+            assert page.locator(control).evaluate("el => el.scrollWidth <= el.clientWidth + 1"), control
+    else:
+        expect(page.locator(".props-next-game")).to_be_hidden()
+        page.locator("#market-trigger").click()
+        expect(page.locator("#market-options [role=option]")).to_have_count(7)
+        page.locator('[data-market-choice="FG3A"]').click()
+        expect(page.locator("#chart-svg")).to_have_attribute("viewBox", "0 0 581 185")
     expect(heading).to_contain_text("3-Point Attempts")
     expect(bars).to_have_count(2)
     expect(bars.nth(0)).to_have_attribute("fill", "#ff514b")

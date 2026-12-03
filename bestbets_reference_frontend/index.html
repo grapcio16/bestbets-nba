@@ -245,6 +245,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="backtest_premium_v2.css">
 <link rel="stylesheet" href="simulations_release_mobile_scroll.css">
 <link rel="stylesheet" href="settings_account_v2.css">
+<link rel="stylesheet" href="props-desktop.css">
 </head>
 <body>
 <!-- Original, reusable HOOPZARO icons: one visual language on desktop and mobile. -->
@@ -333,8 +334,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
-    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
+    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div class="props-next-game"><small>Najbliższy mecz</small><strong id="props-next-matchup">—</strong><em id="props-next-tip">Brak potwierdzonego terminu</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
+    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade" data-rank="unavailable">—</div></div>
   </section>
   <section class="controls">
     <div class="control-group" id="market-group"><label>Rynek</label>
@@ -356,8 +357,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </div>
     <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
     <div class="control-group" id="side-group"><label>Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
-    <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
-    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
+    <div class="control-group" id="tabs-group"><label class="props-desktop-control-label">Rynek</label><div class="control-box tab-control" role="group" aria-label="Rynek statystyczny"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
+    <div class="control-group" id="period-group"><label class="props-desktop-control-label">Okres</label><div class="control-box period-control" role="group" aria-label="Okres"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
     <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
@@ -1546,6 +1547,11 @@ function resize(){
   const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
     viewportWidth>window.innerHeight;
   const mobileLayout=viewportWidth<=767 || shortLandscape;
+  const desktopProps=state.page==="props" && viewportWidth>768 && !mobileLayout;
+  if(root.classList.contains("hz-props-desktop")!==desktopProps){
+    root.classList.toggle("hz-props-desktop",desktopProps);
+    if(state.page==="props")renderChart(state.payload.player);
+  }
   const mobileSettings=mobileLayout && state.page==="settings";
   shell.classList.toggle("hza-mobile",mobileSettings);
   const mobileHome=mobileLayout && state.page==="home";
@@ -1655,15 +1661,17 @@ function setImage(id,url,alternate){
 function escapeHtml(raw){
   return String(raw==null?"":raw).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
 }
-function chartMarkup(games){
+function chartMarkup(games,height){
   if(!games.length)return "";
   const padLeft=37,padRight=9,top=11,bottom=44;
-  const w=581-padLeft-padRight,h=185-top-bottom;
+  const w=581-padLeft-padRight,h=height-top-bottom;
+  const gameLabelOffset=height-185;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
   const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
   const Y=function(v){return top+h-h*v/max};
   const n=games.length;
+  const gameLabelSize=n>15?7:height>185?10.2:8.7;
   const gap=n>15?4:n>10?6:8;
   const bar=Math.min(46,(w-gap*(n-1))/n),step=w/n;
   let svg='<g font-family="Arial,Helvetica,sans-serif">';
@@ -1682,13 +1690,13 @@ function chartMarkup(games){
     svg+='<rect class="bb-plot-bar" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:state.market==="MIN"?2:1)+'</text>';
     const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(153+gameLabelOffset)+'" fill="#b5c8e0" font-size="'+gameLabelSize+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(163+gameLabelOffset)+'" fill="#abc6e3" font-size="'+gameLabelSize+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
     if(venue){
       const center=x+bar/2, badgeWidth=14;
-      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
-      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="177.7" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
+      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="'+(168+gameLabelOffset)+'" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
+      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="'+(177.7+gameLabelOffset)+'" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
     }
   });
   return svg+"</g>";
@@ -1712,7 +1720,9 @@ function renderChart(p){
       :"Brak występów w wybranym okresie.";
     return;
   }
-  svg.innerHTML=chartMarkup(rows);
+  const height=root.classList.contains("hz-props-desktop")?224:185;
+  svg.setAttribute("viewBox","0 0 581 "+height);
+  svg.innerHTML=chartMarkup(rows,height);
 }
 const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",FG3A:"3PA",PRA:"PRA",MIN:"MIN"};
 function currentSearchText(p){
@@ -1762,6 +1772,10 @@ function renderPlayer(){
   const hasOpponentDefense=p&&state.market!=="MIN"&&state.market!=="FG3A"&&finite(p.defense);
   text("hero-defense",hasOpponentDefense?fmt(p.defense):"—");
   text("hero-grade","—");
+  const nextGame=typeof p?.next_game==="string"?p.next_game.trim():"";
+  const nextOpponent=nextGame&&/^[A-Z]{3}$/.test(p?.opponent||"")?p.opponent:"";
+  text("props-next-matchup",nextOpponent?"vs "+nextOpponent:"—");
+  text("props-next-tip",nextGame||"Brak potwierdzonego terminu");
   const marketLabel=state.market==="PRA"?"PRA":marketLabels[state.market];
   const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
   text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+marketLabel);
