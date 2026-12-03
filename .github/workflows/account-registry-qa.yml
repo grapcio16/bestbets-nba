@@ -5,6 +5,10 @@ on:
       - 'account_registry.py'
       - 'account_display_preferences.py'
       - 'test_v12_display_preferences.py'
+      - 'viewer_time.py'
+      - 'schedule_data.py'
+      - 'test_nov8.py'
+      - 'test_schedule_v710.py'
       - 'migrations/002_account_display_preferences.sql'
       - 'test_account_registry.py'
       - 'bestbets_custom_screen.py'
@@ -48,4 +52,4 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: psql "$HOOPZARO_TEST_ACCOUNT_DB" -v ON_ERROR_STOP=1 -f migrations/001_accounts_props_quota.sql
       - run: psql "$HOOPZARO_TEST_ACCOUNT_DB" -v ON_ERROR_STOP=1 -f migrations/002_account_display_preferences.sql
-      - run: python -m unittest -v test_account_registry test_v12_free_props test_centre_bootstrap test_v12_display_preferences
+      - run: python -m unittest -v test_account_registry test_v12_free_props test_centre_bootstrap test_v12_display_preferences test_nov8 test_schedule_v710

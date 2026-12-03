@@ -174,10 +174,11 @@ def main():
             mobile = (width, height) in MOBILE
             contexts, pages, errors = [], {}, {}
             try:
+                # Compare the original Polish UI. The locale matrix is checked separately.
                 for label in ("candidate",) if mobile else ("baseline", "candidate"):
                     context = browser.new_context(
                         viewport={"width": width, "height": height},
-                        has_touch=mobile, is_mobile=mobile, reduced_motion="reduce",
+                        has_touch=mobile, is_mobile=mobile, reduced_motion="reduce", locale="pl-PL",
                     )
                     contexts.append(context)
                     pages[label], errors[label] = open_frontend(

@@ -606,7 +606,16 @@ function modal(title,body){
  $("bc-dialog").hidden=false;
  $("bc-dialog").querySelector(".bc-dialog-close").focus();
 }
-function close(){pendingFreeLeaderKey=null;$("bc-dialog").hidden=true}
+function close(){
+ pendingFreeLeaderKey=null;
+ const dialog=$("bc-dialog");
+ dialog.hidden=true;
+ if(dialog.lang){
+  dialog.removeAttribute("lang");
+  dialog.querySelector(".bc-dialog-close").setAttribute("aria-label","Zamknij");
+  dialog.querySelector(".bc-dialog-ok").textContent="Rozumiem";
+ }
+}
 function gameDetails(g){
  if(!g)return;
  const kick=localTime(g.start);
@@ -624,9 +633,13 @@ function showSchedule(){
   :"Nie ma obecnie dostępnego, potwierdzonego terminarza dla tej daty.");
 }
 function premium(){
- modal("HOOPZARO Premium — wkrótce",
-   "Przygotowujemy rozbudowane modele, głębsze analizy zawodników i symulacje NBA.\n\n"+
-   "Subskrypcje i płatności NIE są jeszcze uruchomione. Wszystkie widoczne informacje w Centrum są darmowe.");
+ const language=api?.shellLanguage?.()||"pl";
+ const t=key=>window.HoopzaroI18n.translate(key,{language});
+ const dialog=$("bc-dialog");
+ dialog.lang=language;
+ dialog.querySelector(".bc-dialog-close").setAttribute("aria-label",t("premiumPreviewClose"));
+ dialog.querySelector(".bc-dialog-ok").textContent=t("premiumPreviewConfirm");
+ modal(t("premiumPreviewTitle"),t("premiumPreviewBody"));
 }
 function photoCredits(){
  const photos=window.HoopzaroPortraits?.credits()||[];

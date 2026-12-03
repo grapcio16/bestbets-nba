@@ -55,11 +55,12 @@ def verify(browser, size, output):
     preview = dialog.locator("#hza-display-zone-preview")
     status = dialog.locator("#hza-display-status")
 
-    def push(role, epoch, settings=None, storage=None, event_id=None):
+    def push(role, epoch, settings=None, storage=None, event_id=None, checkout_url=""):
         page.evaluate("""packet=>document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render',args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "display_preferences": settings,
+            "premium_checkout_url": checkout_url,
             "display_preferences_storage": storage,
             "display_preferences_event": event_id,
             "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [GAME],
@@ -82,10 +83,70 @@ def verify(browser, size, output):
         clock.select_option(hour_cycle)
         dialog.locator("#hza-display-save").click()
 
+    nav = frame.locator("#hz-mobile-nav" if touch else "aside")
+    paywall = frame.locator("#hz-paywall-dialog")
+    premium = frame.locator(".hz-mobile-premium" if touch else "#hz-premium")
+    settings = {"language": "pl", "timeZone": "", "hourCycle": ""}
+    test_checkout_url = "https://checkout.stripe.com/c/pay/cs_test_fixture_123"
+
     push("guest", 1)
+    expect(nav.locator('[data-page="home"]')).to_have_text("Home")
+    if touch:
+        expect(nav).to_have_attribute("aria-label", "Mobile navigation")
+        expect(nav.locator("small")).to_have_text(["Home", "Props", "Games", "Simulations", "More"])
+        assert nav.locator("small").evaluate_all(
+            "items=>items.every(item=>item.scrollWidth<=item.clientWidth+1)")
+        nav.locator("#hz-mobile-more-trigger").click()
+        more = frame.locator("#hz-mobile-more-panel")
+        expect(more.locator('[data-page="players"]')).to_contain_text("Players")
+        expect(more.locator('[data-page="teams"]')).to_contain_text("Teams")
+        expect(more.locator('[data-page="settings"]')).to_contain_text("Settings")
+        expect(more.locator('[data-page="admin"]')).to_be_hidden()
+        page.keyboard.press("Escape")
+        expect(more).to_be_hidden()
+    premium.click()
+    if touch:
+        preview_dialog = frame.locator("#bc-dialog")
+        expect(preview_dialog.locator("#bc-dialog-title")).to_have_text("HOOPZARO Premium — coming soon")
+        expect(preview_dialog.locator(".bc-dialog-close")).to_have_accessible_name("Close")
+        expect(preview_dialog.locator("#bc-dialog-body")).to_contain_text("payments haven’t launched")
+        preview_dialog.get_by_role("button", name="Got it").click()
+        expect(preview_dialog).to_be_hidden()
+        nav.locator('[data-page="props"]').click()
+        query = frame.locator("#query")
+        query.fill("Fixture Player over 25.5 pts")
+        query.press("Enter")
+    expect(paywall).to_have_attribute("lang", "en")
+    expect(paywall.locator("#hz-paywall-title")).to_have_text("Upgrade to Premium")
+    expect(paywall.locator("#hz-paywall-close")).to_have_accessible_name("Close Premium dialog")
+    expect(paywall.locator("#hz-paywall-settings")).to_have_text("Go to Settings ›")
+    expect(paywall.locator("#hz-paywall-checkout")).to_be_hidden()
+    assert paywall.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+    if output and width in (1672, 390):
+        page.screenshot(path=output / f"paywall-en-{width}.jpg", quality=80, animations="disabled")
+
+    # Updating account locale while the dialog is open also refreshes its
+    # checkout message. The test URL is never activated.
+    push("free", 2, settings, checkout_url=test_checkout_url)
+    expect(nav.locator('[data-page="home"]')).to_have_text("Centrum")
+    expect(paywall).to_have_attribute("lang", "pl")
+    expect(paywall.locator("#hz-paywall-title")).to_have_text("Przejdź na Premium")
+    expect(paywall.locator("#hz-paywall-checkout")).to_have_text("Przetestuj zakup Premium ↗")
+    expect(paywall.locator("#hz-paywall-checkout")).to_have_attribute("href", test_checkout_url)
+    expect(paywall.locator("#hz-paywall-payment-note")).to_contain_text("Tryb testowy Stripe")
+    expect(paywall.locator("#hz-paywall-settings")).to_be_hidden()
+    assert not page.evaluate("events.some(e=>e.type==='search')")
+    assert paywall.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
+    if output and width in (1672, 390):
+        page.screenshot(path=output / f"paywall-pl-{width}.jpg", quality=80, animations="disabled")
+
+    page.keyboard.press("Escape")
+    push("guest", 1)
+    expect(nav.locator('[data-page="home"]')).to_have_text("Home")
+    expect(paywall).to_be_hidden()
     open_preferences()
     expect(preview).to_have_text("Asia/Tokyo")
-    expect(dialog.locator("#hza-display-language-label")).to_have_text("Date and time language")
+    expect(dialog.locator("#hza-display-language-label")).to_have_text("Navigation and date language")
     assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+2")
     choose("en", "America/Los_Angeles", "h12")
     expect(status).to_have_text("Saved in this browser.")

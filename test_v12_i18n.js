@@ -5,7 +5,7 @@ const {resolvePreferences, translate, formatTimestamp} = require("./bestbets_ref
 test("explicit supported language wins over browser preferences", () => {
   const prefs = resolvePreferences({language: "en-GB"}, ["pl-PL"], "Europe/Warsaw");
   assert.equal(prefs.language, "en");
-  assert.equal(translate("language", prefs), "Date and time language");
+  assert.equal(translate("language", prefs), "Navigation and date language");
   assert.equal(resolvePreferences({}, ["es-MX", "pl-PL"], "UTC").language, "pl");
   assert.equal(resolvePreferences({}, ["es", "de"], "UTC").language, "en");
   assert.throws(() => translate("toString", prefs), RangeError);
@@ -49,4 +49,15 @@ test("applied preferences mark date rollover and ignore grouping keys", () => {
   assert.equal(displayTime("2026-12-01"), null);
   assert.equal(displayTime("2026-12-01T11:00:00"), null);
   useDisplaySettings(null);
+});
+
+
+test("every shell and paywall template key has both translations", () => {
+  const {readFileSync} = require("node:fs");
+  const html = readFileSync(__dirname + "/bestbets_reference_frontend/index.html", "utf8");
+  const keys = [...html.matchAll(/data-i18n(?:-label)?="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(keys.includes("navMore") && keys.includes("paywallClose"));
+  for (const key of new Set(keys)) {
+    for (const language of ["pl", "en"]) assert.ok(translate(key, {language}).trim());
+  }
 });

@@ -4,7 +4,48 @@
 
   const messages = {
     en: {
-      language: "Date and time language",
+      navHome: "Home",
+      navProps: "Player Props",
+      navSchedule: "Schedule",
+      navScheduleLabel: "NBA schedule",
+      navGames: "Games",
+      navSimulations: "Simulations",
+      navPlayers: "Players",
+      navTeams: "Teams",
+      navSettings: "Settings",
+      navShortcuts: "Search shortcuts",
+      navAdmin: "Model Performance",
+      navMore: "More",
+      navMoreLabel: "More tabs",
+      navMoreTitle: "HOOPZARO · MORE",
+      navMobile: "Mobile navigation",
+      navPremium: "Open Premium",
+      navFooterHome: "Home",
+      shellAttribution: "HOOPZARO · Historical NBA / ESPN statistics do not guarantee future results.",
+      premiumPreviewTitle: "HOOPZARO Premium — coming soon",
+      premiumPreviewBody: "We’re preparing advanced models, deeper player analysis and NBA simulations.\n\nSubscriptions and payments haven’t launched. Everything shown in Home is free.",
+      premiumPreviewClose: "Close",
+      premiumPreviewConfirm: "Got it",
+      paywallKicker: "HOOPZARO · UNLOCK FULL ANALYTICS",
+      paywallTitle: "Upgrade to",
+      paywallDescription: "Explore advanced player analysis and NBA simulations.",
+      paywallClose: "Close Premium dialog",
+      paywallPlan: "PREMIUM PLAN",
+      paywallPricePeriod: "USD / month",
+      paywallIntro: "Advanced basketball tools in one place.",
+      paywallCheckout: "Continue to Premium checkout",
+      paywallTestCheckout: "Test Premium checkout",
+      paywallSettings: "Go to Settings",
+      paywallUpcoming: "Payments are in preparation. Sign in from Settings to check access.",
+      paywallTestNote: "Stripe test mode. No real purchase is made. The price and subscription terms are shown before confirmation.",
+      paywallPaymentNote: "You’ll continue to Stripe to confirm the final price and terms before paying.",
+      paywallPropsNote: "Analyze statistics, lines and historical hit rates.",
+      paywallSimulations: "Game simulations",
+      paywallSimulationsNote: "Score projections and game scenarios.",
+      paywallFullAccess: "Full access",
+      paywallFullAccessNote: "More HOOPZARO data and analytics tools.",
+      paywallDisclaimer: "Subscription $9.99 USD per month · sports results are not guaranteed.",
+      language: "Navigation and date language",
       timeZone: "Time zone",
       automatic: "Automatic",
       clock: "Time format",
@@ -20,7 +61,48 @@
       pending: "Saving preferences…",
     },
     pl: {
-      language: "Język dat i godzin",
+      navHome: "Centrum",
+      navProps: "Player Props",
+      navSchedule: "Terminarz",
+      navScheduleLabel: "Terminarz NBA",
+      navGames: "Mecze",
+      navSimulations: "Symulacje",
+      navPlayers: "Zawodnicy",
+      navTeams: "Drużyny",
+      navSettings: "Ustawienia",
+      navShortcuts: "Skrót wpisywania",
+      navAdmin: "Model Performance",
+      navMore: "Więcej",
+      navMoreLabel: "Więcej zakładek",
+      navMoreTitle: "HOOPZARO · WIĘCEJ",
+      navMobile: "Nawigacja mobilna",
+      navPremium: "Otwórz Premium",
+      navFooterHome: "Centrum (Home)",
+      shellAttribution: "HOOPZARO · Statystyki historyczne NBA / ESPN · nie są gwarancją przyszłego wyniku.",
+      premiumPreviewTitle: "HOOPZARO Premium — wkrótce",
+      premiumPreviewBody: "Przygotowujemy rozbudowane modele, głębsze analizy zawodników i symulacje NBA.\n\nSubskrypcje i płatności NIE są jeszcze uruchomione. Wszystkie widoczne informacje w Centrum są darmowe.",
+      premiumPreviewClose: "Zamknij",
+      premiumPreviewConfirm: "Rozumiem",
+      paywallKicker: "HOOPZARO · ODBLOKUJ PEŁNE ANALIZY",
+      paywallTitle: "Przejdź na",
+      paywallDescription: "Odkryj zaawansowaną analizę zawodników i symulacje NBA.",
+      paywallClose: "Zamknij okno Premium",
+      paywallPlan: "PLAN PREMIUM",
+      paywallPricePeriod: "USD / miesiąc",
+      paywallIntro: "Zaawansowane narzędzia koszykarskie w jednym miejscu.",
+      paywallCheckout: "Przejdź do zakupu Premium",
+      paywallTestCheckout: "Przetestuj zakup Premium",
+      paywallSettings: "Przejdź do Ustawień",
+      paywallUpcoming: "Płatności są w przygotowaniu. Zaloguj się w Ustawieniach, aby sprawdzić dostęp.",
+      paywallTestNote: "Tryb testowy Stripe — to nie jest prawdziwy zakup. Cena i warunki subskrypcji są prezentowane przed potwierdzeniem.",
+      paywallPaymentNote: "Bezpieczne przekierowanie do Stripe. Finalną cenę i warunki potwierdzisz przed płatnością.",
+      paywallPropsNote: "Analizy statystyk, linii i historycznej skuteczności.",
+      paywallSimulations: "Symulacje meczów",
+      paywallSimulationsNote: "Projekcje wyników oraz scenariusze meczowe.",
+      paywallFullAccess: "Pełen dostęp",
+      paywallFullAccessNote: "Więcej danych i narzędzi analitycznych HOOPZARO.",
+      paywallDisclaimer: "Subskrypcja $9.99 USD miesięcznie · brak gwarancji wyników sportowych.",
+      language: "Język nawigacji i dat",
       timeZone: "Strefa czasowa",
       automatic: "Automatycznie",
       clock: "Format czasu",
@@ -72,6 +154,15 @@
     return catalog[key];
   }
 
+  function applyTranslations(root, preferences) {
+    for (const node of root.querySelectorAll("[data-i18n], [data-i18n-label]")) {
+      const {i18n, i18nLabel} = node.dataset;
+      if (i18n) node.textContent = translate(i18n, preferences);
+      if (i18nLabel) node.setAttribute("aria-label", translate(i18nLabel, preferences));
+      node.lang = preferences.language;
+    }
+  }
+
   function formatTimestamp(value, preferences) {
     // A schedule day key is not an instant and must never be moved across days.
     if (typeof value !== "string" || dayKey.test(value)) return value;
@@ -104,7 +195,9 @@
   }
 
   function useDisplaySettings(settings) {
-    displayPreferences = settings ? browserPreferences(settings) : null;
+    const preferences = browserPreferences(settings);
+    displayPreferences = settings ? preferences : null;
+    return preferences;
   }
 
   const dayFormatters = new Map();
@@ -146,7 +239,7 @@
     }
   }
 
-  const api = {resolvePreferences, translate, formatTimestamp, browserPreferences,
+  const api = {resolvePreferences, translate, applyTranslations, formatTimestamp, browserPreferences,
     useDisplaySettings, displayTime, normalizeSettings, readGuestSettings, saveGuestSettings};
   if (typeof module === "object" && module.exports) module.exports = api;
   else scope.HoopzaroI18n = api;
