@@ -8,6 +8,9 @@ IMPORTANT: This is an experimental conditioned time-allocation model, NOT
 possession/play-by-play forecasting. The parent's simplified OT points are
 allocated across Q1-Q4; grading therefore excludes actual overtime games.
 It does not alter public outcomes or claim calibrated quarter probabilities.
+
+The separate regulation replay uses captured parent regulation draws and
+keeps that same run's overtime points outside Q1-Q4.
 """
 from __future__ import annotations
 
@@ -24,6 +27,12 @@ MODEL_IDS = {
     "auto_context_full_v75": "auto_q_v75_shadow_v1",
     "auto_shadow_home_v76": "auto_q_v76_shadow_v1",
 }
+REGULATION_MODEL_IDS = {parent: version.replace("_shadow_v1", "_regulation_shadow_v1")
+                        for parent, version in MODEL_IDS.items()}
+REGULATION_MODEL_IDS.update({
+    "v8_possessions_shadow_v02": "auto_q_v802_regulation_shadow_v1",
+    "v8_possessions_shadow_v03": "auto_q_v803_regulation_shadow_v1",
+})
 N_DRAWS = 5000
 
 
@@ -77,6 +86,10 @@ def generate_quarter_draws(history, game, home_draws, away_draws, base_model_id)
             or not np.array_equal(h, np.rint(h))
             or not np.array_equal(a, np.rint(a))):
         return None
+    return _sample_quarter_draws(history, game, h, a, base_model_id)
+
+
+def _sample_quarter_draws(history, game, h, a, seed_model_id):
     observed = pregame_quarter_evidence(history, game)
     if observed.get("available") is not True:
         return None
@@ -88,7 +101,8 @@ def generate_quarter_draws(history, game, home_draws, away_draws, base_model_id)
             or abs(home_share.sum()-1) > .001 or abs(away_share.sum()-1) > .001):
         return None
 
-    seed = int.from_bytes(sha256((gid + "|" + base_model_id + "|Q1").encode()).digest()[:8], "big")
+    seed_key = f"{game['game_id']}|{seed_model_id}|Q1"
+    seed = int.from_bytes(sha256(seed_key.encode()).digest()[:8], "big")
     rng = np.random.default_rng(seed)
     # Matchup-specific observed scoring shares, shrunk through the existing
     # ESPN quarter evidence. Common quarter pace correlates both teams.
@@ -98,6 +112,67 @@ def generate_quarter_draws(history, game, home_draws, away_draws, base_model_id)
     q_h = _allocate_total(h.astype(np.int32), h_weights, rng)
     q_a = _allocate_total(a.astype(np.int32), a_weights, rng)
     return q_h, q_a, observed
+
+
+def _aware_utc(value):
+    try:
+        stamp = pd.Timestamp(value)
+    except (TypeError, ValueError, OverflowError):
+        return pd.NaT
+    return stamp.tz_convert("UTC") if pd.notna(stamp) and stamp.tzinfo else pd.NaT
+
+
+def replay_regulation_quarters(history, game, *, cutoff_utc, base_model_id,
+                               regulation_draws, final_draws):
+    """Allocate regulation only, from the parent's simultaneous [home, away] draws.
+
+    Both matrices must come from one parent run issued at cutoff_utc. The
+    caller supplies recorded receipt times for historical ESPN boxscores.
+    Overtime is the aggregate difference in the same trajectory. This replay
+    does not change the parent's rotation or enable a Tracker mode.
+    """
+    model_id = REGULATION_MODEL_IDS.get(base_model_id)
+    tip, cutoff = _aware_utc(game.get("start_utc")), _aware_utc(cutoff_utc)
+    gid = str(game.get("game_id") or "")
+    if not model_id or not gid.isdecimal() or not cutoff < tip:
+        raise ValueError("a supported parent and timezone-aware pregame cutoff are required")
+    raw = [np.asarray(draws) for draws in (regulation_draws, final_draws)]
+    if any(draws.shape != (N_DRAWS, 2) or draws.dtype.kind not in "iuf"
+           or not np.isfinite(draws).all() or np.any((draws < 0) | (draws > 500))
+           or not np.array_equal(draws, np.rint(draws)) for draws in raw):
+        raise ValueError("parent regulation and final draws must contain paired integer scores")
+    regulation, final = [draws.astype(np.int32) for draws in raw]
+    overtime = final - regulation
+    tied = regulation[:, 0] == regulation[:, 1]
+    if (np.any(overtime < 0) or np.any(overtime[~tied] != 0)
+            or np.any(final[:, 0] == final[:, 1])):
+        raise ValueError("parent overtime must resolve regulation ties without subtracting points")
+
+    required = {"game_id", "start_utc", "collected_utc", "home", "away",
+                "home_score", "away_score", "status_code", *QCOLS}
+    if history is None or not required.issubset(history.columns):
+        return None
+    earlier = history[list(sorted(required))].copy()
+    received = pd.to_datetime(earlier["collected_utc"].map(_aware_utc), utc=True)
+    started = pd.to_datetime(earlier["start_utc"].map(_aware_utc), utc=True)
+    earlier["start_utc"] = started
+    earlier["collected_utc"] = received
+    earlier["game_id"] = earlier["game_id"].astype(str)
+    earlier = earlier.loc[(started < received) & (received <= cutoff)
+                          & (earlier["game_id"] != gid)].drop_duplicates()
+    if earlier.duplicated(["game_id", "collected_utc"]).any():
+        raise ValueError("conflicting quarter evidence at the same receipt time")
+    earlier = complete_quarter_history(earlier.sort_values("collected_utc"), cutoff)
+    result = _sample_quarter_draws(earlier, game, regulation[:, 0], regulation[:, 1], model_id)
+    if result is None:
+        return None
+    home, away, profile = result
+    profile = {**profile, "source": "ESPN regulation quarters received by the forecast cutoff",
+               "description": "Conditional allocation of parent regulation scores with separate overtime."}
+    return {"game_id": gid, "start_utc": tip.isoformat(), "home": game["home"], "away": game["away"],
+            "cutoff_utc": cutoff.isoformat(), "base_model_id": base_model_id,
+            "model_id": model_id, "home_quarters": home, "away_quarters": away,
+            "overtime_points": overtime, "evidence": profile}
 
 
 def forecast_game_quarters(history, game, home_draws, away_draws, base_model_id):
