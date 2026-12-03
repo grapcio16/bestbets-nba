@@ -117,6 +117,9 @@ def verify_centre(page, frame, nav, push, size, output):
         bounds = window.locator(".bc-dialog").bounding_box()
         assert bounds and bounds["x"] >= -1 and bounds["x"] + bounds["width"] <= width + 1, bounds
         assert bounds["y"] >= -1 and bounds["y"] + bounds["height"] <= size[1] + 1, bounds
+        if width == 390 or size[1] <= 500:
+            nav_bounds = nav.bounding_box()
+            assert nav_bounds and bounds["y"] + bounds["height"] <= nav_bounds["y"] + 1, (bounds, nav_bounds)
         if output and width in (1672, 390, 844):
             page.screenshot(path=output / f"centrum-pl-details-{width}.jpg", quality=80, animations="disabled")
         if width == 1672:
@@ -124,6 +127,14 @@ def verify_centre(page, frame, nav, push, size, output):
             expect(frame.locator("#query")).to_have_value("Fixture Athlete over 25.5 points")
             assert not page.evaluate("events.some(event => event.type === 'search')")
             nav.locator('[data-page="home"]').click()
+        elif width == 844:
+            body = window.locator("#bc-dialog-body")
+            assert body.evaluate("el => el.scrollHeight > el.clientHeight")
+            body.evaluate("el => { el.scrollTop = el.scrollHeight; }")
+            assert body.evaluate("el => el.scrollTop > 0")
+            if output:
+                page.screenshot(path=output / "centrum-pl-details-844-scrolled.jpg", quality=80, animations="disabled")
+            window.get_by_role("button", name="Rozumiem").click()
         else:
             dismiss.click()
         if output and width in (1672, 390):

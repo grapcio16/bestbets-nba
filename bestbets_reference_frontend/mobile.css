@@ -322,7 +322,7 @@
   .hz-mobile-more-panel .hz-ui-icon{width:22px;height:22px;color:#78e9ff}
   .hz-mobile-more-panel button[hidden]{display:none!important}
   #app-shell.hz-mobile-centre #bc-dialog{
-    z-index:210;padding:10px 14px;box-sizing:border-box;
+    bottom:var(--hz-nav-height);z-index:210;padding:10px 14px;box-sizing:border-box;
     grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
   }
   #app-shell.hz-mobile-centre #bc-dialog .bc-dialog{
