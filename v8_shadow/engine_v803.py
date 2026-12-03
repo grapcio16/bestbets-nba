@@ -112,8 +112,9 @@ def _prepare_predictor(games, asof, version, feature_row):
         x, y, times = _examples(evidence, feature_row)
         return past, len(x), _fit(x, y, times)
 
-    def predict(scheduled_game, n=5000):
-        return _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row)
+    def predict(scheduled_game, n=5000, *, trajectory_sink=None):
+        return _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row,
+                                trajectory_sink)
 
     return predict
 
@@ -122,7 +123,8 @@ def predict_v803(games, scheduled_game, asof, n=5000):
     return prepare_v803_predictor(games, asof)(scheduled_game, n=n)
 
 
-def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row):
+def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, version, feature_row,
+                     trajectory_sink):
     if type(n) is not int or not 500 <= n <= 20000:
         raise ValueError("n outside research simulation bounds")
     tip = _time(scheduled_game["start_utc"])
@@ -158,6 +160,8 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, 
     selected, mass = _scenario(draws)
     home, away = draws.T
     win = float(np.mean(home > away))
+    if trajectory_sink is not None:
+        trajectory_sink.append((regulation, draws, periods))
     quantiles = lambda v: [round(float(z), 1) for z in np.quantile(v, [.1, .5, .9])]
     return {
         "status": "shadow_only", "model_id": version,

@@ -355,7 +355,8 @@ def _resolve_overtime_draws(regulation, mean_score, rng):
     return final, initial_ties, periods
 
 
-def predict_v8(games, scheduled_game: dict, asof, n=5000, *, respect_collection_time=False):
+def predict_v8(games, scheduled_game: dict, asof, n=5000, *, respect_collection_time=False,
+               trajectory_sink=None):
     """Return frozen pregame V8 forecast or explicit insufficiency diagnostic.
 
     Games must represent actual final team boxscores (no synthetic possession
@@ -418,6 +419,8 @@ def predict_v8(games, scheduled_game: dict, asof, n=5000, *, respect_collection_
         raise ValueError("a final NBA game cannot end in a draw")
     home, away = final_draws[:, 0], final_draws[:, 1]
     home_wins = float(np.mean(home > away))
+    if trajectory_sink is not None:
+        trajectory_sink.append((draws, final_draws, overtime_periods))
     def quantiles(values):
         return [round(float(z), 1) for z in np.quantile(values, [.1, .5, .9])]
     return {

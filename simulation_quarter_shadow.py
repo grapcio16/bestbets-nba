@@ -29,6 +29,10 @@ MODEL_IDS = {
 }
 REGULATION_MODEL_IDS = {parent: version.replace("_shadow_v1", "_regulation_shadow_v1")
                         for parent, version in MODEL_IDS.items()}
+REGULATION_MODEL_IDS.update({
+    "v8_possessions_shadow_v02": "auto_q_v802_regulation_shadow_v1",
+    "v8_possessions_shadow_v03": "auto_q_v803_regulation_shadow_v1",
+})
 N_DRAWS = 5000
 
 
