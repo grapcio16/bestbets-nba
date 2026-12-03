@@ -85,6 +85,21 @@ class OfficialSourceTests(unittest.TestCase):
         self.assertEqual(len(actual), 5)
         self.assertEqual(actual, extract(False))
 
+    def test_report_separates_fused_generational_suffixes(self):
+        words = [
+            {"top": 10, "x0": x, "text": label}
+            for x, label in ((27, "11/23/2026"), (239, "POR@PHI"),
+                             (314, "PortlandTrailBlazers"))
+        ]
+        names = ("SampleJr., Alex", "Sample Sr., Alex", "ExampleSr., Lee", "OtherJunior, Jamie")
+        for row, name in enumerate(names, 1):
+            words.extend([{"top": 10 * row, "x0": 507, "text": name},
+                          {"top": 10 * row, "x0": 695, "text": "Out"}])
+
+        rows = parse_official_word_pages([(1000, words)])
+        self.assertEqual([row["player"] for row in rows],
+                         ["Alex Sample Jr.", "Alex Sample Sr.", "Lee Example Sr.", "Jamie OtherJunior"])
+
     def test_unknown_or_wrong_team_clears_context_and_day_change_clears_matchup(self):
         def line(top, *cells):
             return [{"top": top, "x0": x, "text": text} for x, text in cells]
