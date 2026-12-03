@@ -3,9 +3,9 @@ from unittest.mock import Mock, patch
 
 import pandas as pd
 
-from v8_shadow.captured_backtest import replay_pair
+from v8_shadow.captured_backtest import replay_opponent_components, replay_pair
 from v8_shadow.engine import VERSION as BASELINE
-from v8_shadow.engine_v803 import OPPONENT_VERSION, VERSION as CANDIDATE
+from v8_shadow.engine_v803 import OPPONENT_VERSION, PACE_VERSION, STRENGTH_VERSION, VERSION as CANDIDATE
 
 
 TIP = pd.Timestamp("2026-11-27T23:00Z")
@@ -22,7 +22,9 @@ def box(fixture, collected):
 
 def prediction(model):
     return {"status": "shadow_only", "model_id": model, "mean_home": 116, "mean_away": 111,
-            "home_win_probability_pct": 65, "scenario_home": 118, "scenario_away": 110}
+            "home_win_probability_pct": 65, "scenario_home": 118, "scenario_away": 110,
+            "expected_possessions": 100, "expected_home_points_per_100": 117,
+            "expected_away_points_per_100": 112}
 
 
 class CapturedBacktestTests(unittest.TestCase):
@@ -64,6 +66,34 @@ class CapturedBacktestTests(unittest.TestCase):
         self.baseline.assert_not_called()
         self.assertEqual(result["mode"], "captured_opponent_ablation")
         self.assertEqual(result["comparison"]["same_game_n"], 1)
+
+    def test_component_ablation_keeps_missing_cases_and_one_common_denominator(self):
+        second = dict(FIXTURE, game_id="401000009")
+        other_case = dict(CASE, fixture=second)
+        finals = [box(f, EVALUATION) for f in (FIXTURE, second)]
+        older = dict(FIXTURE, game_id="401000002", start_utc=TIP - pd.Timedelta(days=3))
+        timely = box(older, ASOF)
+        late = box(dict(older, game_id="401000003"), ASOF + pd.Timedelta(seconds=1))
+        pace = Mock(side_effect=[prediction(PACE_VERSION), {"status": "model_rejected_evidence"}])
+        names = "v8_shadow.captured_backtest.prepare_v803_"
+        opponent = Mock(return_value=prediction(OPPONENT_VERSION))
+        strength = Mock(return_value=prediction(STRENGTH_VERSION))
+        with (patch(names + "opponent_predictor", return_value=opponent) as prepare_opponent,
+              patch(names + "strength_predictor", return_value=strength) as prepare_strength,
+              patch(names + "pace_predictor", return_value=pace) as prepare_pace):
+            result = replay_opponent_components(cases=[CASE, other_case], boxscores=[timely, late, *finals],
+                                                evaluation_asof=EVALUATION)
+        for prepare in (self.prepare, prepare_opponent, prepare_strength, prepare_pace):
+            prepare.assert_called_once_with((timely,), ASOF)
+        self.assertEqual(result["cases_n"], 2)
+        self.assertEqual(result["common_n"], 1)
+        self.assertEqual(set(result["model_metrics"]), {CANDIDATE, OPPONENT_VERSION, STRENGTH_VERSION, PACE_VERSION})
+        self.assertEqual(len(result["comparisons"]), 6)
+        self.assertTrue(all(pair["same_game_n"] == 1 for pair in result["comparisons"]))
+        self.assertEqual(result["model_metrics"][PACE_VERSION]["pace_mae"], 0.5)
+        self.assertEqual(result["model_metrics"][PACE_VERSION]["home_efficiency_mae"], 1.593)
+        self.assertEqual(result["coverage"][1]["settlement"], "missing_common_forecast")
+        self.assertEqual(result["coverage"][1]["models"][PACE_VERSION]["status"], "model_rejected_evidence")
 
     def test_only_matched_available_final_can_score_a_pair(self):
         actual = box(FIXTURE, EVALUATION + pd.Timedelta(seconds=1))

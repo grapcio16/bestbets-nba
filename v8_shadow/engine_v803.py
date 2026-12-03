@@ -3,7 +3,7 @@
 Shares validated input and final-score mechanics with V8.02, but fits a
 different target. No historical settled shadow forecast is used for tuning.
 """
-from functools import lru_cache
+from functools import lru_cache, partial
 from hashlib import sha256
 import numpy as np
 import pandas as pd
@@ -17,6 +17,14 @@ from v8_shadow.opponent_context import opponent_feature_row
 
 VERSION = "v8_possessions_shadow_v03"
 OPPONENT_VERSION = "v8_possessions_v803_opponent_v01"
+STRENGTH_VERSION = "v8_possessions_v803_strength_v01"
+PACE_VERSION = "v8_possessions_v803_pace_v01"
+CONTEXT_LABELS = {
+    VERSION: "model",
+    OPPONENT_VERSION: "with pooled opponents",
+    STRENGTH_VERSION: "with pooled strength only",
+    PACE_VERSION: "with pooled pace only",
+}
 ALPHA = 24.0
 
 
@@ -83,6 +91,14 @@ def prepare_v803_opponent_predictor(games, asof):
     return _prepare_predictor(games, asof, OPPONENT_VERSION, opponent_feature_row)
 
 
+def prepare_v803_strength_predictor(games, asof):
+    return _prepare_predictor(games, asof, STRENGTH_VERSION, partial(opponent_feature_row, pace=False))
+
+
+def prepare_v803_pace_predictor(games, asof):
+    return _prepare_predictor(games, asof, PACE_VERSION, partial(opponent_feature_row, strength=False))
+
+
 def _prepare_predictor(games, asof, version, feature_row):
     cutoff = _time(asof)
     history = _observed_history(games, cutoff)
@@ -128,7 +144,7 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, 
     mean = _points(center)
     if not np.isfinite(center).all() or not 75 <= center[0] <= 125 or np.any((mean < 70) | (mean > 165)):
         return {"status": "unreliable_extrapolation", "model_id": version}
-    # Preserve the V8.03 seed in both variants to limit sampling noise in the ablation.
+    # Preserve the V8.03 seed across variants to limit sampling noise in the ablation.
     seed = int.from_bytes(sha256(f"{VERSION}|{scheduled_game['game_id']}|{cutoff.isoformat()}".encode()).digest()[:8], "big")
     rng = np.random.default_rng(seed)
     # Bootstrap pace and two efficiencies together; preserve their dependence.
@@ -167,9 +183,7 @@ def _predict_fixture(scheduled_game, cutoff, n, historical_ids, fitted_history, 
         "final_scores_include_simulated_overtime": True,
         "training_examples": training_examples, "history_matches": len(past),
         "home_sample": fresh["home_sample"], "away_sample": fresh["away_sample"],
-        "source": ("Observed regulation team boxscores; joint pace and efficiency model"
-                   if version == VERSION else
-                   "Observed regulation team boxscores; joint pace and efficiency with pooled opponents"),
+        "source": "Observed regulation team boxscores; joint pace and efficiency " + CONTEXT_LABELS[version],
         "uncertainty": "Research only; no verified lineups/injuries; overtime approximation.",
         "n": n, **diagnostics,
     }
