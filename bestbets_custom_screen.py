@@ -24,7 +24,8 @@ from bestbets_free_analyses import SCHEMA, photo_policy, select_leader
 from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitled_user,
                                          scenario_for_entitled_user,
                                          player_minutes_scenario_for_entitled_user,
-                                         backtest_for_entitled_user)
+                                         backtest_for_entitled_user,
+                                         simulation_models_for_role)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
 from checkout_links import validated_checkout_url, is_test_checkout_url
@@ -549,6 +550,33 @@ def main() -> None:
     has_premium = premium_entitled()
     role = current_role()
     is_admin = role == "admin"
+    simulation_model_ids = simulation_models_for_role(role)
+    simulation_result_keys = {
+        "game": "bb10_premium_game",
+        "players": "bb10_premium_players",
+        "scenario": "bb10_premium_scenario",
+        "minute_scenario": "bb10_premium_minute_scenario",
+        "flow_saved": "bb10_premium_flow_saved",
+        "flow_pdf": "bb10_premium_flow_pdf",
+    }
+    simulation_results = {}
+    for field, key in simulation_result_keys.items():
+        result = st.session_state.get(key)
+        if has_premium and isinstance(result, dict) and result.get("model_id") in simulation_model_ids:
+            simulation_results[field] = result
+        else:
+            st.session_state.pop(key, None)
+            simulation_results[field] = None
+    if not is_admin:
+        st.session_state.pop("bb10_premium_backtest", None)
+        if has_premium:
+            saved_flows = st.session_state.get("bb10_premium_flow_saves", [])
+            saved_flows[:] = [
+                row for row in saved_flows if isinstance(row, dict)
+                and row.get("model_id") in simulation_model_ids
+            ]
+        else:
+            st.session_state.pop("bb10_premium_flow_saves", None)
     free_enabled = role == "free" and account_registry.free_props_enabled()
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
@@ -611,17 +639,13 @@ def main() -> None:
         # Never serialize premium model output into a guest's iframe.
         "premium_simulation": {
             "entitled": has_premium,
+            "model_ids": simulation_model_ids,
             # Snapshot is available only to the verified admin account.
             # No DATABASE_URL, raw forecasts or unpublished model inputs
             # leave Streamlit. The snapshot is cached to avoid frequent reads.
             "tracker_snapshot": _cached_admin_tracker_snapshot(SEASON) if is_admin else None,
-            "game": st.session_state.get("bb10_premium_game") if has_premium else None,
-            "players": st.session_state.get("bb10_premium_players") if has_premium else None,
-            "scenario": st.session_state.get("bb10_premium_scenario") if has_premium else None,
-            "minute_scenario": st.session_state.get("bb10_premium_minute_scenario") if has_premium else None,
-            "backtest": st.session_state.get("bb10_premium_backtest") if has_premium else None,
-            "flow_saved": st.session_state.get("bb10_premium_flow_saved") if has_premium else None,
-            "flow_pdf": st.session_state.get("bb10_premium_flow_pdf") if has_premium else None,
+            **simulation_results,
+            "backtest": st.session_state.get("bb10_premium_backtest") if is_admin else None,
         },
     }
     event = COMPONENT(payload=payload, default=None, key="bb10_reference_canvas")
@@ -837,9 +861,8 @@ def main() -> None:
         st.rerun()
         return
     if event.get("type") == "premium_sim_backtest":
-        # Triggered only by a paid user's click. The season, window, models
-        # and source history are chosen by the server, never by event payload.
-        if not premium_entitled():
+        # The server chooses the season, window, models and source history.
+        if not is_admin:
             return
         st.session_state["bb10_premium_backtest"] = measured("backtest", backtest_for_entitled_user)
         st.rerun()
@@ -856,7 +879,7 @@ def main() -> None:
         variant = _plain(event.get("variant"))
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or variant not in ("base", "scenario")):
             return
         base = st.session_state.get("bb10_premium_game") or {}
@@ -930,7 +953,7 @@ def main() -> None:
         delta = event.get("minute_delta")
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or not name or len(name) > 70
                 or not re.fullmatch(r"[A-Z]{3}", team)
                 or type(delta) is not int or not -5 <= delta <= 5):
@@ -954,7 +977,7 @@ def main() -> None:
         home_pct = event.get("off_home_pct", 0)
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or any(type(v) is not int or not -5 <= v <= 5
                        for v in (pct, away_pct, home_pct))):
             return
@@ -979,7 +1002,7 @@ def main() -> None:
             return
         if not re.fullmatch(r"\d{1,30}", game_id):
             return
-        if model_id not in ("legacy_v72", "research_form_v74", "research_context_v75"):
+        if model_id not in simulation_model_ids:
             return
         try:
             today = pd.Timestamp.now(tz="Europe/Warsaw").tz_localize(None).normalize()

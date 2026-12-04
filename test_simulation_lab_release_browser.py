@@ -68,7 +68,15 @@ def check_visitor_gate(page, data):
     assert page.locator("#hzm-lab-tab-flow").is_hidden()
     assert page.locator("#hzm-lab-tab-flow").is_disabled()
     for view, panel in SCREENS.items():
-        page.locator(f"#hzm-lab-tab-{view}").click()
+        tab = page.locator(f"#hzm-lab-tab-{view}")
+        if view == "backtest":
+            assert tab.is_hidden()
+            assert page.locator(panel).is_hidden()
+            assert page.locator("#hzm-backtest-games").inner_text() == "—"
+            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
+            assert page.locator("#hzm-backtest-run").is_disabled()
+            continue
+        tab.click()
         assert page.locator(panel).is_visible(), view
         if view == "results":
             assert page.locator("#hzm-plot svg").count() == 0
@@ -82,10 +90,6 @@ def check_visitor_gate(page, data):
             assert page.locator("#hzm-intel-away-scored").inner_text() == "—"
         elif view == "comparison":
             assert page.locator("#hzm-compare-away-pace").inner_text() == "—"
-        elif view == "backtest":
-            assert page.locator("#hzm-backtest-games").inner_text() == "—"
-            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
-            assert page.locator("#hzm-backtest-run").is_disabled()
 
 
 def run():
@@ -123,6 +127,8 @@ def run():
             else:
                 page.locator('.nav-btn[data-page="simulations"]').click()
             data = fixture()
+            data["auth"]["role"] = "admin"
+            data["premium_simulation"]["model_ids"] = ["research_form_v74", "research_context_v75", "legacy_v72"]
             data["premium_simulation"]["backtest"] = None
             data["home"]["calendar_games"].append({
                 "id": "401000002", "day": "2026-11-23", "away": "BOS",

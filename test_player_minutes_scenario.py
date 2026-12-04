@@ -17,7 +17,7 @@ def test_minute_sensitivity_permissions_and_data():
         "minutes": 30.0, "minutes_sample": 4,
         "minutes_source": "ESPN · średnia historyczna ostatnich występów",
         "pts": 24.0, "reb": 6.0, "ast": 9.0,
-        "availability": "Questionable",
+        "availability": "Probable",
     }
     calls = []
 
@@ -37,6 +37,7 @@ def test_minute_sensitivity_permissions_and_data():
         assert not calls, "No source/roster fetch for a free account"
 
     with (patch("bestbets_simulations_canvas.premium_entitled", return_value=True),
+          patch("bestbets_simulations_canvas.current_role", return_value="admin"),
           patch("bestbets_simulations_canvas._day_for_simulations",
                 return_value={"games": [fixture]}),
           patch("bestbets_simulations_canvas._game_players", side_effect=fake_roster)):
@@ -64,7 +65,7 @@ def test_minute_sensitivity_permissions_and_data():
         assert result["scenario"]["pra"] == 45.5
         assert result["baseline"]["pra"] == 39
         assert result["minutes_sample"] == 4
-        assert result["availability"] == "Questionable"
+        assert result["availability"] == "Probable"
         assert "historyczna" in result["minutes_source"]
         assert result["hypothetical"] is True
         assert "win_pct" not in result and "n_sims" not in result
@@ -73,6 +74,8 @@ def test_minute_sensitivity_permissions_and_data():
         # An official-looking OUT is never silently treated as an active player.
         player["availability"] = "Out"
         assert "OUT" in scenario()["error"]
+        player["availability"] = "Questionable"
+        assert "niepotwierdzony" in scenario()["error"]
         player["availability"] = "Niezweryfikowany"
         player["minutes_sample"] = 2
         assert "próbki" in scenario()["error"]
@@ -86,6 +89,7 @@ def test_minute_sensitivity_permissions_and_data():
 
     past = {**fixture, "state": "final"}
     with (patch("bestbets_simulations_canvas.premium_entitled", return_value=True),
+          patch("bestbets_simulations_canvas.current_role", return_value="admin"),
           patch("bestbets_simulations_canvas._day_for_simulations",
                 return_value={"games": [past]}),
           patch("bestbets_simulations_canvas._game_players", side_effect=fake_roster)):

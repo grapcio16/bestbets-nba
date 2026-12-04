@@ -549,13 +549,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <div class="hzm-model-choice">
         <span class="hzm-model-caption" id="hzm-model-caption">MODEL</span>
         <div class="hzm-model-dropdown">
-          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false"><span id="hzm-model-current">V7.4 · FORMA + KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true"></span></button>
+          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false" disabled><span id="hzm-model-current">V7.4 · FORMA + KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true" hidden></span></button>
           <div class="hzm-model-options" id="hzm-model-options" role="listbox" aria-label="Wybierz model symulacji" hidden>
-            <button type="button" class="hzm-model-option" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="false"><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Tryb badawczy · pełne czynniki</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Tryb badawczy · pełne czynniki</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
             <button type="button" class="hzm-model-option selected" id="hzm-model-option-research_form_v74" role="option" data-hzm-model="research_form_v74" aria-selected="true"><span class="hzm-model-option-copy"><strong>V7.4 · FORMA + KONTEKST</strong><small>Forma i kontekst meczu</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
-            <button type="button" class="hzm-model-option" id="hzm-model-option-legacy_v72" role="option" data-hzm-model="legacy_v72" aria-selected="false"><span class="hzm-model-option-copy"><strong>V7.2 · PODSTAWOWY</strong><small>Model bazowy</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option" id="hzm-model-option-legacy_v72" role="option" data-hzm-model="legacy_v72" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.2 · PODSTAWOWY</strong><small>Model bazowy</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
           </div>
-          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75">V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74">V7.4 · FORMA + KONTEKST</option><option value="legacy_v72">V7.2 · PODSTAWOWY</option></select>
+          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75" hidden disabled>V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74">V7.4 · FORMA + KONTEKST</option><option value="legacy_v72" hidden disabled>V7.2 · PODSTAWOWY</option></select>
         </div>
       </div>
       <div class="hzm-simulation-count" title="Model wykonuje 5 000 symulacji. Zmiana liczby losowań nie jest obecnie dostępna." aria-label="Liczba symulacji: 5 000, ustawienie stałe"><small>LICZBA SYMULACJI</small><strong id="hzm-simulation-count-value">5 000</strong></div>
@@ -602,7 +602,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
            Keep the research DOM/engine for isolated QA; do not advertise it. -->
       <button type="button" id="hzm-lab-tab-flow" role="tab" data-hzm-view="flow" aria-controls="hzm-lab-main" aria-selected="false" aria-hidden="true" tabindex="-1" hidden disabled><span aria-hidden="true">⌁</span> Flow meczu</button>
       <button type="button" id="hzm-lab-tab-comparison" role="tab" data-hzm-view="comparison" aria-controls="hzm-lab-main" aria-selected="false"><span aria-hidden="true">⇄</span> Porównanie drużyn</button>
-      <button type="button" id="hzm-lab-tab-backtest" role="tab" data-hzm-view="backtest" aria-controls="hzm-lab-main" aria-selected="false"><span aria-hidden="true">▤</span> Model &amp; Backtest</button>
+      <button type="button" id="hzm-lab-tab-backtest" role="tab" data-hzm-view="backtest" aria-controls="hzm-lab-main" aria-selected="false" hidden><span aria-hidden="true">▤</span> Model &amp; Backtest</button>
     </nav>
     <div class="hzm-content">
       <section id="hzm-match-list" class="hzm-match-list" aria-label="Wybierz spotkanie" hidden><h2>Wybierz mecz</h2><div id="hzm-matches" class="hzm-matches"></div></section>
@@ -1221,8 +1221,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div><small>ROI</small><strong id="hzm-recent-roi">N/D</strong></div>
           <div><small>Próba meczów</small><strong id="hzm-recent-sample">—</strong></div>
         </div>
-        <p class="hzm-recent-note" id="hzm-recent-note">Uruchom Model &amp; Backtest, aby zobaczyć zweryfikowaną próbę.</p>
-        <button type="button" id="hzm-mini-backtest" class="hzm-mini-action">Przejdź do Model &amp; Backtest ›</button>
+        <p class="hzm-recent-note" id="hzm-recent-note">Historia wyników modelu jest dostępna administratorowi.</p>
+        <button type="button" id="hzm-mini-backtest" class="hzm-mini-action" hidden>Przejdź do Model &amp; Backtest ›</button>
       </article>
     </section>
     <div id="hzm-insights" class="hzm-insights"><div class="hzm-insight-title">DANE MODELU <span>I OGRANICZENIA</span></div><div><span class="hzm-insight-icon">↗</span><strong>Forma drużyn</strong><small id="hzm-evidence-form">Ostatnie potwierdzone mecze</small></div><div><span class="hzm-insight-icon">◷</span><strong>Tempo i zmienność</strong><small id="hzm-evidence-pace">Heurystyczna zmienność punktów</small></div><div><span class="hzm-insight-icon">▣</span><strong>Odpoczynek i składy</strong><small id="hzm-evidence-rest">Kontuzje wymagają potwierdzenia</small></div></div>
@@ -2077,7 +2077,7 @@ function openHistoryForSimulatedPlayer(selection){
      !["PTS","REB","AST","PRA"].includes(market)||
      !/^\d{6,15}$/.test(String(gameId||""))||
      !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
-     !["legacy_v72","research_form_v74","research_context_v75"].includes(model))return;
+     !window.HoopzaroSimulations?.allowsModel(paid,model))return;
   const data=paid.players,sim=paid.game;
   if(data?.game_id!==String(gameId)||data?.date!==day||data?.model_id!==model||
      sim?.game_id!==String(gameId)||sim?.date!==day||sim?.model_id!==model)return;
@@ -2223,7 +2223,8 @@ if(window.HoopzaroSimulations){
       }});
     },
     loadGame:function(day,id,modelId){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_game",date:day,game_id:id,model_id:modelId,
         id:String(Date.now())+"-premium-game-"+id+"-"+Math.random().toString(36).slice(2)
@@ -2231,6 +2232,7 @@ if(window.HoopzaroSimulations){
     },
     loadScenario:function(day,id,modelId,pacePct,awayPct,homePct){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          [pacePct,awayPct,homePct].some(v=>!Number.isInteger(v)||v< -5||v>5))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_scenario",date:day,game_id:id,model_id:modelId,
@@ -2242,7 +2244,7 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{1,30}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          !["base","scenario"].includes(variant))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_flow_save",date:day,game_id:id,model_id:modelId,variant,
@@ -2253,7 +2255,7 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{1,30}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          !["base","scenario"].includes(variant))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_flow_export",date:day,game_id:id,model_id:modelId,variant,
@@ -2261,7 +2263,8 @@ if(window.HoopzaroSimulations){
       }});
     },
     loadBacktest:function(){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         state.payload.auth?.role!=="admin")return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_backtest",
         id:String(Date.now())+"-walk-forward-"+Math.random().toString(36).slice(2)
@@ -2270,7 +2273,7 @@ if(window.HoopzaroSimulations){
     loadMinuteScenario:function(args){
       const a=args||{};
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(a.modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,a.modelId)||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(a.day||""))||
          !/^\d{6,15}$/.test(String(a.gameId||""))||
          typeof a.playerName!=="string"||!a.playerName.trim()||a.playerName.length>70||
@@ -2286,14 +2289,15 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{6,15}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId))return;
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_players",date:day,game_id:id,model_id:modelId,refresh:true,
         id:String(Date.now())+"-refresh-espn-"+id+"-"+Math.random().toString(36).slice(2)
       }});
     },
     loadPlayers:function(day,id,modelId){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_players",date:day,game_id:id,model_id:modelId,
         id:String(Date.now())+"-premium-players-"+id+"-"+Math.random().toString(36).slice(2)

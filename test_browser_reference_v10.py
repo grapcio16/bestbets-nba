@@ -396,6 +396,15 @@ def main():
         assert premium_gem.evaluate(
             "e => getComputedStyle(e).backgroundImage.includes('conic-gradient')"
         ), "Premium diamond needs its gold/cyan facets"
+        # The research selector is now served only for a verified admin.
+        page.evaluate(
+            """() => window.postMessage({type:'streamlit:render',args:{payload:{
+                home:window.__scheduleHome,auth:{role:'admin'},
+                premium_simulation:{entitled:true,model_ids:[
+                    'research_form_v74','research_context_v75','legacy_v72'
+                ]}
+            }}}, '*')"""
+        )
         model_trigger = page.locator("#hzm-model-trigger")
         model_trigger.click()
         model_options = page.locator("#hzm-model-options")

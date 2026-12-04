@@ -46,7 +46,7 @@ def main():
             "pts": 16.0, "reb": 4.0, "ast": 3.0,
         }
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "admin"},
             "home": {
                 "calendar_today": day,
                 "calendar_requested_day": day,
@@ -54,6 +54,7 @@ def main():
                 "calendar_games": [fixture],
             },
             "premium_simulation": {
+                "model_ids": ["research_form_v74", "research_context_v75", "legacy_v72"],
                 "entitled": True, "game": game,
                 "players": {
                     "date": day, "game_id": game_id,
