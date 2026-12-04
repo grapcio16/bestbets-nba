@@ -77,6 +77,9 @@ def verify(browser, size, output):
     if width > 768 and not touch:
         expect(page.locator("#props-next-matchup")).to_have_text("vs ATL")
         expect(page.locator("#props-next-tip")).to_have_text("04.12 01:00")
+        expect(page.locator(".props-insight")).to_be_visible()
+        expect(page.locator("#props-insight-opponent")).to_have_text("vs ATL")
+        expect(page.locator("#props-insight-opponent-note")).to_have_text("Defensywa nie dotyczy minut")
         expect(page.locator("#market-trigger")).to_be_hidden()
         page.locator('[data-market="FG3A"]').click()
         expect(page.locator("#chart-svg")).to_have_attribute("viewBox", "0 0 581 224")
@@ -84,20 +87,35 @@ def verify(browser, size, output):
             assert page.locator(control).evaluate("el => el.scrollWidth <= el.clientWidth + 1"), control
     else:
         expect(page.locator(".props-next-game")).to_be_hidden()
+        expect(page.locator(".props-insight")).to_be_hidden()
+        expect(page.locator("#take-text")).to_be_visible()
         page.locator("#market-trigger").click()
         expect(page.locator("#market-options [role=option]")).to_have_count(7)
         page.locator('[data-market-choice="FG3A"]').click()
         expect(page.locator("#chart-svg")).to_have_attribute("viewBox", "0 0 581 185")
     expect(heading).to_contain_text("3-Point Attempts")
+    expect(page.locator("#props-insight-opponent-note")).to_have_text("Brak potwierdzonej oceny rynku")
     expect(bars).to_have_count(2)
     expect(bars.nth(0)).to_have_attribute("fill", "#ff514b")
     expect(bars.nth(1)).to_have_attribute("fill", "#ffac41")
+    expect(page.locator("#props-insight-form")).to_have_text("0/2 · OVER 3.0")
+    expect(page.locator("#props-insight-trend")).to_have_text("Śr. 1.5 · n=2")
+    expect(page.locator("#props-insight-trend-note")).to_have_text("-1.5 względem linii · L10")
     page.locator('[data-side="UNDER"]').click()
+    expect(page.locator("#props-insight-form")).to_have_text("1/2 · UNDER 3.0")
     expect(bars.nth(0)).to_have_attribute("fill", "#00ec79")
     expect(bars.nth(1)).to_have_attribute("fill", "#ffac41")
     page.locator('[data-venue="AWAY"]').click()
     expect(bars).to_have_count(0)
+    expect(page.locator("#props-insight-form")).to_have_text("—")
+    expect(page.locator("#props-insight-form-note")).to_have_text("Brak próby L10")
+    expect(page.locator("#props-insight-trend")).to_have_text("—")
     page.locator('[data-venue="ALL"]').click()
+    if width > 768 and not touch:
+        assert page.locator(".props-insight > div").evaluate_all("""panels => panels.every(panel =>
+            panel.scrollWidth <= panel.clientWidth + 1 &&
+            panel.getBoundingClientRect().bottom <= panel.closest('#take').getBoundingClientRect().bottom
+        )""")
     if output:
         page.screenshot(path=output / f"{width}x{height}-3pa.png")
 
@@ -106,6 +124,7 @@ def verify(browser, size, output):
     expect(bars).to_have_count(3)
     expect(bars.nth(1)).to_have_attribute("fill", "#ffac41")
     expect(page.locator("#defense-details")).to_contain_text("nie dotyczy")
+    expect(page.locator("#props-insight-opponent-note")).to_have_text("Defensywa nie dotyczy minut")
     if output:
         page.screenshot(path=output / f"{width}x{height}-min.png")
     assert page.evaluate("searchEvents.length") == 0

@@ -373,7 +373,15 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </div>
     <div class="defense-box"><div class="defense-heading"><span class="shield">⬡</span> <span id="defense-title">Matchup Defense</span></div><div class="defense-badge"><span id="defense-logo">◈</span></div><div class="defense-details" id="defense-details"><div>Weryfikacja danych obrony rywala</div><div>Bez niepotwierdzonych rankingów</div><div>Statystyki tylko z rzeczywistych meczów</div></div></div>
   </section>
-  <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div></section>
+  <section id="take" aria-label="Podsumowanie historyczne">
+    <div class="take-title"><span class="target-icon" aria-hidden="true">▥</span>HOOP<span>ZARO</span> Insight</div>
+    <div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div>
+    <dl class="props-insight">
+      <div><dt>Forma</dt><dd><strong id="props-insight-form">—</strong><span id="props-insight-form-note">Brak próby L10</span></dd></div>
+      <div><dt>Matchup</dt><dd><strong id="props-insight-opponent">—</strong><span id="props-insight-opponent-note">Brak potwierdzonego rywala</span></dd></div>
+      <div><dt>Trend</dt><dd><strong id="props-insight-trend">—</strong><span id="props-insight-trend-note">Brak próby L10</span></dd></div>
+    </dl>
+  </section>
   </div>
   <section id="bestbets-centre" class="bc" aria-label="Centrum NBA" hidden>
   <div class="hz-mobile-topbar">
@@ -1735,6 +1743,22 @@ function syncSearchWithAnalysis(p){
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
 }
+function renderPropsInsight(measurements,opponent){
+  const sample=measurements?.l10;
+  const count=sample?.n||0;
+  const side=state.side+" "+lineLabel();
+  text("props-insight-form",count?sample.wins+"/"+count+" · "+side:"—");
+  text("props-insight-form-note",count?sample.label+" trafień historycznych · L10":"Brak próby L10");
+  text("props-insight-opponent",opponent?"vs "+opponent:"—");
+  const matchupNote=state.market==="MIN"?"Defensywa nie dotyczy minut":
+    opponent?"Brak potwierdzonej oceny rynku":"Brak potwierdzonego rywala";
+  text("props-insight-opponent-note",matchupNote);
+  const average=count?averageGames(measurements.valid.slice(-10)):null;
+  const delta=average===null?null:Math.round((average-state.line)*10)/10;
+  text("props-insight-trend",average===null?"—":"Śr. "+fmt(average)+" · n="+count);
+  text("props-insight-trend-note",delta===null?"Brak próby L10":
+    (delta>0?"+":"")+fmt(delta)+" względem linii · L10");
+}
 let lastPlayerRenderSignature=null;
 function renderPlayer(){
   // An unrelated Streamlit refresh (scores, account panel, team data) must
@@ -1776,6 +1800,7 @@ function renderPlayer(){
   const nextOpponent=nextGame&&/^[A-Z]{3}$/.test(p?.opponent||"")?p.opponent:"";
   text("props-next-matchup",nextOpponent?"vs "+nextOpponent:"—");
   text("props-next-tip",nextGame||"Brak potwierdzonego terminu");
+  renderPropsInsight(m,nextOpponent);
   const marketLabel=state.market==="PRA"?"PRA":marketLabels[state.market];
   const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
   text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+marketLabel);
