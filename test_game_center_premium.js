@@ -39,6 +39,18 @@ assert.match(history,/25 października 2026/); // full Warsaw calendar date
 assert.match(history,/hzv-calendar-icon/);
 const recent = api.history(data,selected,packet(selected),"recent");
 assert.equal((recent.match(/hzv-history-row"/g)||[]).length,2);
+const pregame={...selected,state:"scheduled",away_score:null,home_score:null};
+const pregamePacket=packet(pregame);
+pregamePacket.data.history.recent_stale=["CHA"];
+pregamePacket.data.history.recent.CHA=Array.from({length:6},(_,i)=>({
+  ...previous,id:String(401999110+i),start:`2026-11-1${i}T00:00:00Z`,
+}));
+const pregameRecent=api.history(data,pregame,pregamePacket,"recent");
+assert.equal((pregameRecent.match(/hzv-history-row"/g)||[]).length,6);
+assert.match(pregameRecent,/5\/5 · dane opóźnione/);
+assert.match(pregameRecent,/1\/5/);
+assert.match(pregameRecent,/aria-label="Porażka CHA"/);
+assert.match(pregameRecent,/aria-label="Zwycięstwo ATL"/);
 const home = api.render(data,selected,packet(selected));
 assert.equal((home.match(/ZWYCIĘZCA/g)||[]).length,1);
 assert.match(home,/hzv-quarter-total hzv-tone-violet is-winner/);

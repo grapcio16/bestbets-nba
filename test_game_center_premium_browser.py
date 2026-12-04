@@ -37,6 +37,11 @@ def payload(day, *, away_score=97, home_score=111, state="final", quarters=None)
               {"team":"ATL","name":"Atlanta Hawks"}]}
     other={"id":"401999999","start":"2026-11-10T00:00:00Z","away":"CHA","home":"ORL",
            "away_score":100,"home_score":115,"state":"final"}
+    recent_cha=[other]+[
+        {**other,"id":str(401999120+i),"start":f"2026-11-0{i+1}T00:00:00Z",
+         "home":"MIA","away_score":120}
+        for i in range(4)
+    ]
     details={"id":game["id"],"day":day,"data":{
         "id":game["id"],"source":"ESPN","away":"CHA","home":"ATL",
         "leaders_by_market":{
@@ -60,7 +65,8 @@ def payload(day, *, away_score=97, home_score=111, state="final", quarters=None)
                 ("Przechwyty","7","6"),("Straty","14","10"),("Faule","15","17"),
             ]],
         "leaders":{"away":[],"home":[{"name":"Test Scoring Leader","pts":26,"reb":6,"ast":6}]},
-        "history":{"h2h":HISTORY,"recent":{"CHA":[other],"ATL":[HISTORY[0]]}}}}
+        "history":{"h2h":HISTORY,"recent":{"CHA":recent_cha,"ATL":[HISTORY[0]]},
+                   "recent_stale":["ATL"]}}}
     return {"home":home,"schedule_game_details":details,"auth":{"role":"guest"}}
 
 
@@ -302,6 +308,9 @@ def main():
             expect(history.locator(".hzv-h2h-sample")).to_contain_text("Śr. pkt · CHA 112 · ATL 118,6")
             expect(recent.get_by_label("Porażka CHA")).to_have_text("P")
             expect(recent.get_by_label("Zwycięstwo ATL")).to_have_text("Z")
+            expect(recent.locator(".hzv-history-row")).to_have_count(6)
+            expect(recent.get_by_role("heading",name="CHA · ostatnie mecze 5/5")).to_be_visible()
+            expect(recent.get_by_role("heading",name="ATL · ostatnie mecze 1/5 · dane opóźnione")).to_be_visible()
             rows=history.locator(".hzv-history-row")
             expect(rows).to_have_count(len(HISTORY))
             for row, fixture in zip(rows.all(),HISTORY):

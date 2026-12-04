@@ -229,19 +229,31 @@ class ScheduleDetailsTests(unittest.TestCase):
         future=fixture("4018100002","2026-12-01T01:00:00Z")
         pending=fixture("4018100003","2026-11-10T01:00:00Z",state="pre")
         wrong=fixture("4018100004","2026-11-03T01:00:00Z",away="MIA",home="ATL")
+        local_time=fixture("4018100106","2026-11-19T22:00:00-05:00",home="ORL")
+        utc_time=fixture("4018100105","2026-11-20T00:00:00Z",home="ORL")
+        older=[fixture(f"401810010{i}",f"2026-11-{13+i:02d}T01:00:00Z",home="ORL")
+               for i in range(1,5)]
+        no_zone=fixture("4018100110","2026-11-20T12:00:00",home="ORL")
+        tie=fixture("4018100111","2026-11-20T11:00:00Z",home="ORL")
+        tie["competitions"][0]["competitors"][0]["score"]="111"
         self.assertIsNone(_verified_schedule_event(pending))
+        self.assertIsNone(_verified_schedule_event(tie))
         self.assertIsNone(_verified_schedule_event({"id":"fake"}))
         def response(key,url,params=None,**kwargs):
             season=params["season"]
             if season==2026:
                 return ({"events":[old]},{"stale":False})
             if "/teams/30/" in url:
-                return ({"events":[current,future,pending,wrong]},{"stale":False})
-            return ({"events":[current]},{"stale":False})
+                return ({"events":[current,future,pending,wrong,local_time,utc_time,local_time,
+                                   no_zone,tie,*older]},{"stale":False})
+            return ({"events":[current]},{"stale":True})
         with patch("sources.memoized_json",side_effect=response) as fetch:
             result=fetch_game_history("CHA","ATL","2026-11-21T01:00:00Z","4018100999")
         self.assertEqual([g["id"] for g in result["h2h"]],["4018100001","4018100000"])
-        self.assertEqual(result["recent"]["CHA"][0]["id"],"4018100001")
+        self.assertEqual([g["id"] for g in result["recent"]["CHA"]],
+                         ["4018100106","4018100105","4018100104","4018100103","4018100102"])
+        self.assertEqual([g["id"] for g in result["recent"]["ATL"]],["4018100001"])
+        self.assertEqual(result["recent_stale"],["ATL"])
         self.assertTrue(result["coverage"])
         self.assertFalse(result["error"])
         self.assertEqual(fetch.call_count,3)

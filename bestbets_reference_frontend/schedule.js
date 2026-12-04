@@ -405,7 +405,7 @@ function historyMarkup(data,game,view=historyTab){
  const verifiedGames=(games,includesTeams,limit)=>{
   const seen=new Set();
   return games.filter(g=>g?.state==="final"&&g.id&&String(g.id)!==String(game.id)&&
-   Date.parse(g.start)<before&&includesTeams(g)&&[g.away_score,g.home_score].every(Number.isInteger))
+   Date.parse(g.start)<before&&includesTeams(g)&&gameCenterWinner(g))
    .sort((a,b)=>Date.parse(b.start)-Date.parse(a.start)).filter(g=>{
     const id=String(g.id);
     if(seen.has(id))return false;
@@ -454,12 +454,13 @@ function historyMarkup(data,game,view=historyTab){
     (coverage.length?'<small class="hzv-history-coverage"> Zweryfikowano '+esc([...new Set(coverage.map(x=>x.season-1+"/"+String(x.season).slice(-2)))].join(", "))+'.</small>':'')+'</div>';
   }
   const recent=history.recent||{};
+  const stale=Array.isArray(history.recent_stale)?history.recent_stale:[];
   const teams=[game.away,game.home];
   const panels=teams.map(team=>{
    const games=verifiedGames(Array.isArray(recent[team])?recent[team]:[],g=>g.away===team||g.home===team,5);
    return '<div class="hzv-history-team"><h3>'+teamMark(team)+esc(team)+' · ostatnie mecze'+
-    (game.state!=="scheduled"?' <small>n='+games.length+'</small>':'')+'</h3>'+
-    (games.length?renderRows(games,game.state==="scheduled"?null:team):'<p class="hzv-history-empty">Brak potwierdzonych spotkań.</p>')+'</div>';
+    ' <small>'+games.length+'/5'+(stale.includes(team)?' · dane opóźnione':'')+'</small></h3>'+
+    (games.length?renderRows(games,team):'<p class="hzv-history-empty">Brak potwierdzonych spotkań.</p>')+'</div>';
   });
   if(panels.some(panel=>panel.includes("hzv-history-row")))return panels.join("");
   return '<p class="hzv-history-empty">'+esc(history.error||"Brak potwierdzonych poprzednich meczów w pobranej historii ESPN.")+'</p>';

@@ -188,7 +188,8 @@ def _verified_schedule_event(event):
     if not re.fullmatch(r"\d{6,15}",eid) or str(comp.get("id") or eid)!=eid:
         return None
     status=(event.get("status") or {}).get("type") or (comp.get("status") or {}).get("type") or {}
-    if not (status.get("completed") is True or status.get("state")=="post"):
+    if status.get("completed") is False or not (
+            status.get("completed") is True or status.get("state")=="post"):
         return None
     sides={c.get("homeAway"):c for c in comp.get("competitors") or [] if isinstance(c,dict)}
     if set(sides)!={"away","home"}:
@@ -203,17 +204,17 @@ def _verified_schedule_event(event):
         return _integer(value,300)
     a=score("away");h=score("home")
     start=str(event.get("date") or comp.get("date") or "")
-    if a is None or h is None or not start:
+    if a is None or h is None or a==h or not start:
         return None
     return {"id":eid,"start":start,"away":ac,"home":hc,
             "away_score":a,"home_score":h,"state":"final"}
 
 
 def fetch_game_history(away, home, selected_start, selected_id):
-    """Only on demand: up to two ESPN seasons for H2H, current for both teams.
+    """On demand: two ESPN seasons for H2H and up to five games per team.
 
-    History is not inferred from the short daily Centrum cache. Each returned
-    event is verified as completed with a score, two team identities and date.
+    Recent form uses each team's own current-season request. An incomplete
+    list stays short instead of mixing in head-to-heads from a previous season.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from datetime import datetime
@@ -231,40 +232,51 @@ def fetch_game_history(away, home, selected_start, selected_id):
     requests=[(away,season),(home,season),(away,season-1)]
     def fetch(team,year):
         url=_TEAM_SCHEDULE.format(id=_ESPN_TEAM_IDS[team])
-        response,_=memoized_json(
+        response,meta=memoized_json(
             "bb-free-team-history-v1-"+team+"-"+str(year),url,
             params={"season":year,"limit":150},
             ttl_seconds=7200 if year==season else 86400,
             request_timeout=7)
         if not isinstance(response,dict) or not isinstance(response.get("events"),list):
             raise ValueError("Nieprawidłowa historia ESPN")
-        return response["events"]
+        return response["events"],bool(meta.get("stale"))
     by_id={}
+    recent_by_team={away:{},home:{}}
+    recent_stale=[]
     successful=[]
     with ThreadPoolExecutor(max_workers=3) as pool:
         futures={pool.submit(fetch,*req):req for req in requests}
         for future in as_completed(futures):
             team,year=futures[future]
             try:
-                events=future.result()
+                events,stale=future.result()
                 successful.append({"team":team,"season":year})
+                if year==season and stale:
+                    recent_stale.append(team)
                 for event in events:
                     game=_verified_schedule_event(event)
                     if game is None or game["id"]==selected_id:
                         continue
                     try:
-                        ts=datetime.fromisoformat(game["start"].replace("Z","+00:00")).timestamp()
+                        start=datetime.fromisoformat(game["start"].replace("Z","+00:00"))
                     except (ValueError,TypeError):
                         continue
-                    if ts<cutoff and (team in (game["away"],game["home"])):
-                        by_id[game["id"]]=game
+                    if (start.tzinfo is None or start.timestamp()>=cutoff
+                            or team not in (game["away"],game["home"])):
+                        continue
+                    entry=(start,game)
+                    by_id[game["id"]]=entry
+                    if year==season:
+                        recent_by_team[team][game["id"]]=entry
             except Exception:
                 continue
-    games=list(by_id.values())
-    games.sort(key=lambda g:g["start"],reverse=True)
-    head=[g for g in games if {g["away"],g["home"]}=={away,home}][:6]
-    recent={team:[g for g in games if team in (g["away"],g["home"])][:4] for team in (away,home)}
-    return {"h2h":head,"recent":recent,"coverage":successful,
+    games=sorted(by_id.values(),key=lambda entry:entry[0],reverse=True)
+    head=[g for _,g in games if {g["away"],g["home"]}=={away,home}][:6]
+    recent={
+        team:[game for _,game in sorted(rows.values(),key=lambda entry:entry[0],reverse=True)[:5]]
+        for team,rows in recent_by_team.items()
+    }
+    return {"h2h":head,"recent":recent,"recent_stale":sorted(recent_stale),"coverage":successful,
             "error":"" if successful else "Historia spotkań ESPN jest chwilowo niedostępna"}
 
 def _team_score(competitor):
