@@ -331,6 +331,27 @@ def main():
             assert not geometry(page)['overflow']
             history.locator(".hzv-history-row").last.scroll_into_view_if_needed()
             expect(history.locator(".hzv-history-row").last).to_be_in_viewport()
+            if (w,h)==(1672,941):
+                full = payload(day)
+                full_recent = full["schedule_game_details"]["data"]["history"]
+                full_recent["recent"]["ATL"] = [
+                    {**item, "id": str(401999810+i), "away": "ATL", "home": "BOS"}
+                    for i, item in enumerate(full_recent["recent"]["CHA"])
+                ]
+                full_recent["recent_stale"] = []
+                render(page,full)
+                expect(recent.locator(".hzv-history-row")).to_have_count(10)
+                expect(recent.get_by_role("heading",name="ATL · ostatnie mecze 5/5")).to_be_visible()
+                recent.scroll_into_view_if_needed()
+                bounds = recent.bounding_box()
+                columns = recent.locator(".hzv-history-team").all()
+                first_y, second_y = (column.bounding_box()["y"] for column in columns)
+                assert abs(first_y-second_y)<1 and bounds["height"]<=280,bounds
+                for column in columns:
+                    expect(column.locator(".hzv-history-row").first).to_be_in_viewport(ratio=.995)
+                    expect(column.locator(".hzv-history-row").last).to_be_in_viewport(ratio=.995)
+                assert not geometry(page)["overflow"]
+                page.screenshot(path=str(args.out/f'fixture-history-full-{w}x{h}.png'),animations="disabled")
             # Away winner, and close endpoint values, still use the club's cyan.
             away=payload(day,away_score=117,quarters=PERIODS[:-1]+[{"period":"Q4","away":41,"home":24}])
             render(page,away)
