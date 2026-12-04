@@ -1040,12 +1040,21 @@
 #schedule-pane.hzv4 .hzs-final .hzs-status{border-color:#6a9bd2;color:#c7def7}
 #schedule-pane.hzv4 .hzs-live .hzs-status{border-color:#36e7a3;color:#8bffd4}
 
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4:not(.hzv-show-game){
+ left:8px;width:1040px;height:max(430px,calc(var(--hz-split-height,691px) - 26px));
+ padding:6px 7px 8px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4:not(.hzv-show-game) .hzv-head{
+ flex-basis:52px;height:52px
+}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-content{
- grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:15px;
+ grid-template-columns:minmax(0,65.6fr) minmax(0,34.4fr);gap:16px;
  overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#1b90ad #091a32;
  align-content:start;padding:2px 3px 8px
 }
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-main{min-height:min-content}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-main{min-height:min-content;gap:10px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-controls{gap:10px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-filterbar{height:29px;flex-basis:29px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-board{overflow:visible;flex:0 0 auto}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-hero{
  height:170px;flex-basis:170px;border-color:#d865fd;
@@ -1053,14 +1062,16 @@
   linear-gradient(90deg,rgba(9,4,34,.32),rgba(8,7,29,.16) 45%,rgba(9,4,34,.34)),
   url('arena_hero.svg') center 50%/cover no-repeat,#130d36
 }
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-button{padding:8px 30px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-button{
+ padding:8px 60px;grid-template-columns:repeat(3,minmax(0,1fr))
+}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-label{
  padding:4px 14px;border-radius:14px;border:1px solid #ab43c8;background:#231340;
  box-shadow:0 0 12px rgba(173,51,230,.32)
 }
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-score{font-size:40px;margin:5px 0}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-score{font-size:43px;margin:5px 0}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-team .hzs-team-mark{
- width:59px;height:59px;flex-basis:59px
+ width:63px;height:63px;flex-basis:63px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-team strong{font-size:19px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-schedule-name,
@@ -1070,6 +1081,9 @@
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-schedule-record{color:#83e6f4;font-variant-numeric:tabular-nums}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-rows{
  grid-template-columns:minmax(0,1fr);gap:9px
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-section-title{
+ height:29px;min-height:29px;margin:3px 0 4px;font-size:13px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell{height:94px;min-height:94px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell>.hzs-game{
@@ -1098,9 +1112,9 @@
  width:38px;height:38px;flex-basis:38px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-schedule-team-copy{display:grid;gap:2px;min-width:0}
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-mini-team strong{font-size:13px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-mini-team strong{font-size:14px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-mini-score{
- font-size:22px;padding:2px 0;border-inline:1px solid #375b7d
+ font-size:26px;padding:2px 0;border-inline:1px solid #375b7d
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-mini-bottom{
  border:0;padding:0;min-height:13px
@@ -1115,8 +1129,15 @@
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-rail-card{
  border-color:#2586b7;box-shadow:0 0 9px rgba(22,196,237,.13),inset 0 0 8px rgba(22,196,237,.09)
 }
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-rail{gap:9px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-week-panel{padding:12px 10px 10px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-week-header{height:24px;font-size:13px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-visible-month{font-size:14px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-date{height:43px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-standing-card header strong{font-size:12px}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-standing-card .hzv-standing-foot{padding:3px 0}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-stand-row{
- grid-template-columns:14px minmax(0,1fr) 27px 27px 43px
+ grid-template-columns:14px minmax(0,1fr) 27px 27px 43px;font-size:11px
 }
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-head-icon{
  flex-basis:32px;height:34px
@@ -1129,7 +1150,8 @@
 #schedule-pane.hzv4 .hzv-standing-list .hzs-team-mark{width:22px;height:22px;flex-basis:22px;border:1px solid #315b81}
 #schedule-pane.hzv4 .hzv-standing-list .hzs-team-mark b{font-size:7px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-search-row .hzv-search{
- border-color:#5cbce0;box-shadow:inset 0 0 9px rgba(13,131,178,.22),0 0 8px rgba(23,199,240,.16)
+ height:34px;border-color:#5cbce0;
+ box-shadow:inset 0 0 9px rgba(13,131,178,.22),0 0 8px rgba(23,199,240,.16)
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-head{
  position:relative;isolation:isolate
