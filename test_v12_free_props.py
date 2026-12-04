@@ -6,6 +6,8 @@ from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
+import pandas as pd
+
 import account_registry
 import bestbets_custom_screen as app
 from test_centre_bootstrap import SAMPLE
@@ -60,6 +62,33 @@ def render(state, principal, role="free", event=None, research=None):
         stack.enter_context(patch("usage_analytics_pilot.measured", side_effect=lambda _, fn, arg: fn(arg)))
         app.main()
     return packets[0]
+
+
+class PropsFixtureTimeTest(TestCase):
+    def test_research_serializes_only_a_confirmed_utc_start(self):
+        proposals = pd.DataFrame([{"Dopasowanie": "exact"}])
+        player = pd.DataFrame([{"Zawodnik": "Test Athlete", "Drużyna": "BOS",
+                                "Występy sezon": 1, "Linia": 10.5}])
+        history = pd.DataFrame([{"GAME_DATE": "2026-10-24", "PTS": 16}])
+        fixture = {"start_utc": pd.Timestamp("2026-10-25T01:30:00Z")}
+        with ExitStack() as stack:
+            stack.enter_context(patch("prop_search.parse_prop_batch", return_value=([{}], [])))
+            stack.enter_context(patch("screenshot_ui._safe_catalog", return_value=(proposals, {})))
+            stack.enter_context(patch("mvp_prop_ui._match_proposals", return_value=proposals))
+            research = stack.enter_context(patch("mvp_prop_ui._run_research"))
+            stack.enter_context(patch("season_props.clean_player_season", return_value=history))
+            stack.enter_context(patch("team_logos.logo_data_uri", return_value=""))
+            for event, expected, legacy in (
+                (fixture, {"start_utc": "2026-10-25T01:30:00+00:00"}, "25.10 02:30"),
+                ({**fixture, "ambiguous": True}, None, ""),
+                ({"start_utc": "invalid"}, None, ""),
+                (None, None, ""),
+            ):
+                with self.subTest(event=event):
+                    research.return_value = (player, {}, {"BOS": event}, [])
+                    result = app._research(QUERY)
+                    self.assertEqual(result["next_fixture"], expected)
+                    self.assertEqual(result["next_game"], legacy)
 
 
 class FreePropsComponentTest(TestCase):

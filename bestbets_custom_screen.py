@@ -420,10 +420,12 @@ def _research(query: str) -> dict:
         pass
 
     start_label = ""
+    next_fixture = None
     if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
         time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
         if not pd.isna(time):
             start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
+            next_fixture = {"start_utc": time.isoformat()}
     defense = _number(row.get("Obrona: stracone pkt/mecz"))
     defense_recent = _number(row.get("Obrona: L10 stracone"))
     return {
@@ -433,6 +435,7 @@ def _research(query: str) -> dict:
         "opponent": opponent,
         "opponent_full": TEAM_FULL.get(opponent, opponent),
         "next_game": start_label,
+        "next_fixture": next_fixture,
         "photo": photo,
         "logo": logo,
         "season": SEASON,

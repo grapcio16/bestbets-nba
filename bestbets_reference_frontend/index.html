@@ -1786,10 +1786,14 @@ function renderPlayer(){
   ]);
   const analysisChanged=signature!==lastPlayerRenderSignature;
   const languageChanged=shellPreferences.language!==lastPlayerLanguage;
+  const p=state.payload.player;
+  const history=p?(p.games.length===1?propsText("propsHistoryOne",{season:p.season}):propsText("propsHistoryCount",{season:p.season,count:p.games.length})):"";
+  const nextGame=i18n.displayTime(p?.next_fixture?.start_utc,{day:"numeric",month:"short"})??p?.next_game;
+  text("hero-sub",p?history+(nextGame?" · "+nextGame:""):propsText("propsHistorySource"));
   if(!analysisChanged&&!languageChanged)return;
   lastPlayerRenderSignature=signature;
   lastPlayerLanguage=shellPreferences.language;
-  const p=state.payload.player,m=p?measures(p):null;
+  const m=p?measures(p):null;
   const simLink=$("hz-props-open-simulation");
   if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||"")));
   const bridgeNote=$("hz-props-bridge-note");
@@ -1805,8 +1809,6 @@ function renderPlayer(){
   text("team",p?p.team:"NBA");
   text("position",p?p.position:"");
   text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | "+propsText("propsOpponentUnknown")):propsText("propsSearchPrompt"));
-  const history=p?(p.games.length===1?propsText("propsHistoryOne",{season:p.season}):propsText("propsHistoryCount",{season:p.season,count:p.games.length})):"";
-  text("hero-sub",p?history+(p.next_game?" · "+p.next_game:""):propsText("propsHistorySource"));
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");

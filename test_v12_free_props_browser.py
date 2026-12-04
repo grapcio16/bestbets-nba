@@ -1,5 +1,6 @@
 """Verify Props localization, role gates and explicit search submission."""
 import argparse
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -17,6 +18,7 @@ DETAIL = {"key": LEADER["detail_key"], "data": {
 PLAYER = {
     "name": LEADER["name"], "team": "BOS", "position": "G", "opponent": "NYK",
     "season": "2026-27", "market": "PTS", "line": 14.5, "side": "OVER",
+    "next_game": "03.12 00:30", "next_fixture": {"start_utc": "2026-12-02T23:30:00+00:00"},
     "games": [
         {"date": "2026-11-27", "matchup": "BOS vs. NYK", "venue": "H", "PTS": 18, "REB": 6},
         {"date": "2026-11-29", "matchup": "BOS @ NYK", "venue": "A", "PTS": 14, "REB": 4},
@@ -40,12 +42,13 @@ def verify(browser, size, output):
     heading = frame.locator("#props-heading")
     paywall = frame.locator("#hz-paywall-dialog")
 
-    def push(role, epoch, enabled=False, details=None, error="", language="en", player=None):
+    def push(role, epoch, enabled=False, details=None, error="", language="en", player=None,
+             time_zone="Asia/Tokyo", hour_cycle="h12"):
         page.evaluate("""packet => document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render', args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "free_props_enabled": enabled,
-            "display_preferences": {"language": language, "timeZone": "Asia/Tokyo", "hourCycle": "h12"},
+            "display_preferences": {"language": language, "timeZone": time_zone, "hourCycle": hour_cycle},
             "free_details": details, "error": error, "player": player,
             "home": {"calendar_today": DAY, "calendar_loaded_days": [DAY], "calendar_games": [GAME],
                      "games": [GAME], "ticker": [GAME], "source": "Synthetic fixture",
@@ -139,6 +142,15 @@ def verify(browser, size, output):
     expect(frame.locator("#chart-svg .bb-venue-label")).to_have_text(["H"])
     expect(frame.locator("#rate10")).to_have_text("100%")
     expect(frame.locator("#defense-details")).to_contain_text("No verified opponent data")
+    subline = frame.locator("#hero-sub")
+    expect(subline).to_contain_text(re.compile(r"Dec 3.*08:30\s*AM"))
+    venue_label = frame.locator("#chart-svg .bb-venue-label").first
+    venue_label.evaluate("el => { window.propsOriginalVenueLabel = el; }")
+    push("admin", 5, player=PLAYER, time_zone="America/Los_Angeles", hour_cycle="h23")
+    expect(subline).to_contain_text(re.compile(r"Dec 2.*15:30"))
+    assert venue_label.evaluate("el => el === window.propsOriginalVenueLabel")
+    expect(query).to_have_value("Robocze zapytanie")
+    expect(query).to_be_focused()
     if output and width in (1672, 390):
         heading.scroll_into_view_if_needed()
         page.screenshot(path=output / f"props-en-{width}.jpg", quality=70, animations="disabled")
@@ -157,6 +169,9 @@ def verify(browser, size, output):
     assert frame.locator("html").evaluate("el => el.scrollWidth <= window.innerWidth + 1")
     assert len(search_requests()) == 3
 
+    legacy_player = {key: value for key, value in PLAYER.items() if key != "next_fixture"}
+    push("admin", 5, player=legacy_player)
+    expect(subline).to_contain_text("03.12 00:30")
     push("admin", 5, player=PLAYER, error="Wiersz 1: Brak linii, np. 25,5.")
     expect(frame.locator("#notice")).to_have_text("Row 1: Enter a line, for example 25.5.")
     assert len(search_requests()) == 3
