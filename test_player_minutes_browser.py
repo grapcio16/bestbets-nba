@@ -1,7 +1,7 @@
 """Real-browser historical ESPN Player Minutes across models; synthetic fixtures."""
 from pathlib import Path
 from shutil import which
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
 
@@ -219,7 +219,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert page.locator("#hzm-minute-run").is_enabled()
+        expect(page.locator("#hzm-minute-run")).to_be_enabled()
         assert page.locator("#hzm-minute-base-pts").inner_text() == "24,0"
         assert page.locator("#hzm-minute-base-min").inner_text() == "30,0"
         # Changing the model deliberately resets the user's delta to zero.
