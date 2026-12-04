@@ -29,6 +29,7 @@ URL_PATTERN = re.compile(
     re.I)
 GAME_PATTERN = re.compile(r"\b[A-Z]{2,3}@[A-Z]{2,3}\b")
 DATE_PATTERN = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
+COMPACT_NAME_SUFFIX = re.compile(r"(?<=[a-z])(?=(?:Jr|Sr)\.$)")
 VALID_STATUSES = frozenset({"Out", "Doubtful", "Questionable",
                             "Probable", "Available"})
 TEAM_BY_COMPACT_NAME = {"".join(name.split()).casefold(): code for name, code in TEAM_MAP.items()}
@@ -133,6 +134,7 @@ def parse_official_word_pages(pages):
             given, surname = given.strip(), surname.strip()
             if not given or not surname or len(given)+len(surname) > 75:
                 continue
+            surname = COMPACT_NAME_SUFFIX.sub(" ", surname)
             rows.append({"game_date": current_date, "matchup": matchup,
                          "team": team, "player": given+" "+surname,
                          "status": status, "athlete_id": "", "note": "",
