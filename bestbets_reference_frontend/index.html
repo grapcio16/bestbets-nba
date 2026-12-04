@@ -1806,7 +1806,14 @@ function renderPlayer(){
   text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+marketLabel);
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
-  windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+")":"—")});
+  for(const [valueId,sampleId,result] of windows){
+    text(valueId,result?result.label:"—");
+    text(sampleId,result?"("+result.wins+"/"+result.n+")":"—");
+    const card=$(valueId).closest(".rate");
+    const hasSample=Boolean(result?.n);
+    card.toggleAttribute("data-hit-rate",hasSample);
+    card.style.setProperty("--props-hit-rate",hasSample?`${100*result.wins/result.n}%`:"");
+  }
   text("season-avg",p?fmt(averageGames(p.games.filter(function(g){return finite(g[state.market])}))):"—");
   text("home-avg",m?fmt(m.home):"—");text("away-avg",m?fmt(m.away):"—");
   document.querySelectorAll(".avg-box").forEach(function(box,i){

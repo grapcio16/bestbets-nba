@@ -174,8 +174,21 @@
   height: 77px;
 }
 .hz-props-desktop .rate {
+  position: relative;
   border-color: #1688b6;
-  padding-top: 7px;
+  padding-top: 4px;
+}
+.hz-props-desktop .rate[data-hit-rate]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, #1698b5, #65def1) left / var(--props-hit-rate) 100% no-repeat,
+    #15334b;
+  pointer-events: none;
 }
 .hz-props-desktop .rate .rate-title,
 .hz-props-desktop .rate small,
