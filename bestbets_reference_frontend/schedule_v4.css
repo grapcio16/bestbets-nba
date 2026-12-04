@@ -1057,10 +1057,16 @@
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-filterbar{height:29px;flex-basis:29px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-board{overflow:visible;flex:0 0 auto}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-hero{
- height:170px;flex-basis:170px;border-color:#d865fd;
- background:radial-gradient(ellipse at 50% 100%,rgba(123,35,180,.40),transparent 62%),
-  linear-gradient(90deg,rgba(9,4,34,.32),rgba(8,7,29,.16) 45%,rgba(9,4,34,.34)),
+ height:170px;flex-basis:170px;border-color:#dc80fd;
+ background:radial-gradient(ellipse at 50% 45%,rgba(4,7,30,.88),rgba(4,7,30,.4) 32%,transparent 66%),
+  radial-gradient(ellipse at 13% 11%,rgba(43,164,255,.7),transparent 30%),
+  radial-gradient(ellipse at 88% 12%,rgba(52,138,255,.72),transparent 29%),
+  radial-gradient(ellipse at 50% 110%,rgba(247,89,234,.61),transparent 44%),
   url('arena_hero.svg') center 50%/cover no-repeat,#130d36
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-hero::after{
+ background:linear-gradient(90deg,transparent,#ec63ec 32%,#ffbbf7 50%,#ec63ec 68%,transparent);
+ box-shadow:0 -2px 12px rgba(239,77,229,.75)
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-featured-button{
  padding:8px 60px;grid-template-columns:repeat(3,minmax(0,1fr))
@@ -1087,17 +1093,20 @@
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell{height:94px;min-height:94px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell>.hzs-game{
- height:94px!important;min-height:94px;padding:6px 29px 5px;border-color:#5a9ed0;
- background:radial-gradient(ellipse at 0 0,rgba(29,120,177,.14),transparent 57%),linear-gradient(135deg,#0b203b,#101533);
- box-shadow:0 0 9px rgba(74,146,216,.15),inset 0 0 10px rgba(99,135,255,.09)
+ height:94px!important;min-height:94px;padding:6px 29px 5px;
+ border-color:var(--hzv-list-accent,#5a9ed0);
+ background:radial-gradient(ellipse at 0 0,var(--hzv-list-glow,rgba(55,115,203,.20)),transparent 64%),
+  linear-gradient(115deg,#09172f,#0a1028 62%,#101532);
+ box-shadow:0 0 9px var(--hzv-list-glow,rgba(55,115,203,.20)),inset 0 0 10px rgba(99,135,255,.09)
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-scheduled{
- --hzv-list-accent:#d37cf4
+ --hzv-list-accent:#d37cf4;--hzv-list-glow:rgba(163,72,240,.23)
 }
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-live{--hzv-list-accent:#2ce7ed}
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell>.hzs-game.hzs-scheduled,
-#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell>.hzs-game.hzs-live{
- border-color:var(--hzv-list-accent, #5a9ed0)
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-live{
+ --hzv-list-accent:#2ce7ed;--hzv-list-glow:rgba(20,202,229,.23)
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-game-shell>.hzs-game:hover{
+ box-shadow:0 0 13px var(--hzv-list-glow,rgba(55,115,203,.20)),inset 0 0 12px var(--hzv-list-glow,rgba(55,115,203,.20))
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzs-favorite-game>.hzs-game{
  border-color:#d1a654
@@ -1127,7 +1136,9 @@
  width:22px;height:22px;top:37px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-rail-card{
- border-color:#2586b7;box-shadow:0 0 9px rgba(22,196,237,.13),inset 0 0 8px rgba(22,196,237,.09)
+ border-color:#458ebf;
+ background:radial-gradient(ellipse at 84% 4%,rgba(24,90,164,.21),transparent 61%),linear-gradient(145deg,#07142c,#060d21);
+ box-shadow:0 0 9px rgba(22,196,237,.18),inset 0 0 8px rgba(22,196,237,.12)
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-rail{gap:9px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-week-panel{padding:12px 10px 10px}
@@ -1160,6 +1171,12 @@
  content:"";position:absolute;inset:-13px -15px -4px;z-index:-1;pointer-events:none;
  background:linear-gradient(90deg,#07142b 29%,rgba(8,17,46,.26) 64%,#0b1530 99%),
   radial-gradient(ellipse at 70% 0%,rgba(52,123,241,.30),transparent 55%),
+  url("arena_hero.svg") right 23% / 70% auto no-repeat
+}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4:not(.hzv-show-game) .hzv-head::before{
+ background:linear-gradient(90deg,#07142b 25%,rgba(8,17,46,.25) 65%,#0b1530 99%),
+  radial-gradient(ellipse at 68% 4%,rgba(49,164,255,.64),transparent 38%),
+  radial-gradient(ellipse at 49% 53%,rgba(170,71,244,.55),transparent 37%),
   url("arena_hero.svg") right 23% / 70% auto no-repeat
 }
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-filterbar{
