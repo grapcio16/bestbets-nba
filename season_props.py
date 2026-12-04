@@ -9,7 +9,10 @@ from __future__ import annotations
 import math
 import pandas as pd
 import numpy as np
-from core import norm_name, calc_projection, prop_probability, STAT_NAMES
+from core import norm_name, calc_projection, minute_value, prop_probability, STAT_NAMES
+from prop_search import HISTORY_ONLY_MARKETS
+
+PROPS_MARKETS = {**STAT_NAMES, **HISTORY_ONLY_MARKETS}
 
 
 def season_window(season):
@@ -24,7 +27,7 @@ def season_window(season):
 def clean_player_season(logs, player, season, cutoff_utc, player_id=None):
     """All observed appearances by athlete from Oct 1 to STRICT pregame cutoff."""
     columns=["PLAYER_NAME","TEAM_ABBREVIATION","GAME_DATE","MIN",
-             "PTS","REB","AST","FG3M","PRA","GAME_ID"]
+             "PTS","REB","AST","FG3M","FG3A","PRA","GAME_ID"]
     if not isinstance(logs,pd.DataFrame) or logs.empty:
         return pd.DataFrame(columns=columns)
     df=logs.copy()
@@ -44,9 +47,15 @@ def clean_player_season(logs, player, season, cutoff_utc, player_id=None):
     df=df[(df["GAME_DATE"]>=season_window(season))&
           (df["GAME_DATE"]<cutoff)].copy()
     if df.empty:return df
-    for col in ("PTS","REB","AST","FG3M","MIN"):
-        if col in df:df[col]=pd.to_numeric(df[col],errors="coerce")
-    if "MIN" in df:df=df[df["MIN"]>0]
+    for col in ("PTS", "REB", "AST", "FG3M", "FG3A"):
+        values = pd.to_numeric(df[col], errors="coerce") if col in df else np.nan
+        df[col] = values
+        df[col] = df[col].where(np.isfinite(df[col]) & (df[col] >= 0))
+    if "MIN" in df:
+        df["MIN"] = df["MIN"].map(minute_value)
+        df = df[df["MIN"] > 0].copy()
+    contradictory_threes = df["FG3M"] > df["FG3A"]
+    df.loc[contradictory_threes, ["FG3M", "FG3A"]] = np.nan
     if "GAME_ID" in df:
         df=df.drop_duplicates(["GAME_ID","PLAYER_NAME"],keep="last")
     # PRA must always equal the sum of THREE observed statistics from
@@ -58,7 +67,7 @@ def clean_player_season(logs, player, season, cutoff_utc, player_id=None):
 
 def observed_hit_rates(logs, market, line, recent=10):
     """Over + Under + Push = 100% across all *recorded appearances*."""
-    if market not in STAT_NAMES:
+    if market not in PROPS_MARKETS:
         raise ValueError("Nieobsługiwany rynek")
     if logs is None or logs.empty or market not in logs:
         return None
@@ -68,7 +77,7 @@ def observed_hit_rates(logs, market, line, recent=10):
     except (TypeError,ValueError):
         raise ValueError("Niepoprawna linia")
     vals=pd.to_numeric(logs[market],errors="coerce").dropna()
-    vals=vals[vals>=0]
+    vals=vals[(vals>=0) & np.isfinite(vals)]
     if vals.empty:return None
     def subset(x):
         return {"n":len(x),
@@ -221,7 +230,7 @@ def analyze_season_offers(offers, histories, identities, events, results,
             "Status":"BRAK DANYCH",
             "Uwagi":"","Źródło statystyk":"—",
         })
-        if market not in STAT_NAMES or line is None or not key:
+        if market not in PROPS_MARKETS or line is None or not key:
             out["Uwagi"]="Nieprawidłowe nazwisko, rynek lub linia."
             table.append(out);continue
         if not identity or identity.get("ambiguous"):
@@ -266,7 +275,9 @@ def analyze_season_offers(offers, histories, identities, events, results,
             notes.append("Źródło nie gwarantuje pełnej historii sezonowej — częstości dotyczą tylko pobranych występów.")
         if df["TEAM_ABBREVIATION"].nunique()>1:
             notes.append("Zmiana drużyny: dane sezonowe obejmują różne role zawodnika.")
-        if all_["n"]<min_games:
+        if market in HISTORY_ONLY_MARKETS:
+            notes.append("Rynek historyczny. Pokazujemy częstości i próbę potwierdzonych występów.")
+        elif all_["n"]<min_games:
             notes.append(f"Tylko {all_['n']} występów (do modelu minimum {min_games}).")
         elif abs(line-round(line))<1e-9:
             notes.append("Linia całkowita: możliwy zwrot. Pokazujemy 3 stany, bez dwustanowego modelu v2.")

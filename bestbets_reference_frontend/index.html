@@ -245,6 +245,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="backtest_premium_v2.css">
 <link rel="stylesheet" href="simulations_release_mobile_scroll.css">
 <link rel="stylesheet" href="settings_account_v2.css">
+<link rel="stylesheet" href="props-desktop.css">
 </head>
 <body>
 <!-- Original, reusable HOOPZARO icons: one visual language on desktop and mobile. -->
@@ -311,6 +312,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="props-help-markets">
       <span><b>PTS</b> Points · punkty</span><span><b>REB</b> Rebounds · zbiórki</span>
       <span><b>AST</b> Assists · asysty</span><span><b>3PM</b> Three-pointers · trójki</span>
+      <span><b>3PA</b> Three-point attempts · próby za trzy</span><span><b>MIN</b> Minutes · minuty</span>
       <span class="props-help-market-wide"><b>PRA</b> Points + Rebounds + Assists</span>
     </div>
     <div class="props-help-more-examples">
@@ -332,13 +334,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
-    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
+    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div class="props-next-game"><small>Najbliższy mecz</small><strong id="props-next-matchup">—</strong><em id="props-next-tip">Brak potwierdzonego terminu</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
+    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade" data-rank="unavailable">—</div></div>
   </section>
   <section class="controls">
     <div class="control-group" id="market-group"><label>Rynek</label>
       <div class="control-box market-control">
-        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="PRA">PTS + REB + AST</option></select>
+        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="FG3A">3-Point Attempts</option><option value="PRA">PTS + REB + AST</option><option value="MIN">Minutes</option></select>
         <button id="market-trigger" type="button" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
           <span id="market-selected-label">Points</span><span class="market-chevron" aria-hidden="true"></span>
         </button>
@@ -348,13 +350,15 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name">Rebounds</span><span class="market-check">✓</span></div>
         <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name">Assists</span><span class="market-check">✓</span></div>
         <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name">3-Point Made</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="FG3A" aria-selected="false"><span class="market-short">3PA</span><span class="market-option-name">3-Point Attempts</span><span class="market-check">✓</span></div>
         <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="MIN" aria-selected="false"><span class="market-short">MIN</span><span class="market-option-name">Minutes</span><span class="market-check">✓</span></div>
       </div>
     </div>
     <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
     <div class="control-group" id="side-group"><label>Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
-    <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="PRA">PRA</button></div></div>
-    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
+    <div class="control-group" id="tabs-group"><label class="props-desktop-control-label">Rynek</label><div class="control-box tab-control" role="group" aria-label="Rynek statystyczny"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
+    <div class="control-group" id="period-group"><label class="props-desktop-control-label">Okres</label><div class="control-box period-control" role="group" aria-label="Okres"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
     <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
@@ -369,7 +373,15 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </div>
     <div class="defense-box"><div class="defense-heading"><span class="shield">⬡</span> <span id="defense-title">Matchup Defense</span></div><div class="defense-badge"><span id="defense-logo">◈</span></div><div class="defense-details" id="defense-details"><div>Weryfikacja danych obrony rywala</div><div>Bez niepotwierdzonych rankingów</div><div>Statystyki tylko z rzeczywistych meczów</div></div></div>
   </section>
-  <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div></section>
+  <section id="take" aria-label="Podsumowanie historyczne">
+    <div class="take-title"><span class="target-icon" aria-hidden="true">▥</span>HOOP<span>ZARO</span> Insight</div>
+    <div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div>
+    <dl class="props-insight">
+      <div><dt>Forma</dt><dd><strong id="props-insight-form">—</strong><span id="props-insight-form-note">Brak próby L10</span></dd></div>
+      <div><dt>Matchup</dt><dd><strong id="props-insight-opponent">—</strong><span id="props-insight-opponent-note">Brak potwierdzonego rywala</span></dd></div>
+      <div><dt>Trend</dt><dd><strong id="props-insight-trend">—</strong><span id="props-insight-trend-note">Brak próby L10</span></dd></div>
+    </dl>
+  </section>
   </div>
   <section id="bestbets-centre" class="bc" aria-label="Centrum NBA" hidden>
   <div class="hz-mobile-topbar">
@@ -1417,11 +1429,10 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 "use strict";
 const $=function(id){return document.getElementById(id)};
 const root=$("stage"),shell=$("app-shell");
-const marketNames={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
 const pages={home:"Centrum",props:"Player Props",games:"Terminarz",simulations:"Symulacje",players:"Zawodnicy",teams:"Drużyny",settings:"Ustawienia",shortcuts:"Skrót wpisywania",admin:"Model Performance"};
 const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
-const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",FG3A:"3-Point Attempts",PRA:"PTS + REB + AST",MIN:"Minutes"};
 // The server sends each logo once rather than repeating base64 in every game.
 // Keep the original badge markup and image sizing: only resolve references.
 window.hzResolveTeamLogo=function(value){
@@ -1544,6 +1555,11 @@ function resize(){
   const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
     viewportWidth>window.innerHeight;
   const mobileLayout=viewportWidth<=767 || shortLandscape;
+  const desktopProps=state.page==="props" && viewportWidth>768 && !mobileLayout;
+  if(root.classList.contains("hz-props-desktop")!==desktopProps){
+    root.classList.toggle("hz-props-desktop",desktopProps);
+    if(state.page==="props")renderChart(state.payload.player);
+  }
   const mobileSettings=mobileLayout && state.page==="settings";
   shell.classList.toggle("hza-mobile",mobileSettings);
   const mobileHome=mobileLayout && state.page==="home";
@@ -1612,6 +1628,7 @@ function fmt(v,digits){
   if(typeof v!=="number"||!Number.isFinite(v))return "—";
   return v.toFixed(digits==null?1:digits);
 }
+function lineLabel(){return Number.isInteger(state.line)?fmt(state.line,1):String(state.line)}
 function pct(w,n){return n?Math.round(100*w/n)+"%":"—"}
 function finite(v){return v!==null && v!==undefined && Number.isFinite(Number(v))}
 function rate(items){const nums=items.filter(function(v){return finite(v)});const wins=nums.filter(function(v){return state.side==="UNDER"?Number(v)<state.line:Number(v)>state.line}).length;return {n:nums.length,wins:wins,label:pct(wins,nums.length)}}
@@ -1652,15 +1669,17 @@ function setImage(id,url,alternate){
 function escapeHtml(raw){
   return String(raw==null?"":raw).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
 }
-function chartMarkup(games){
+function chartMarkup(games,height){
   if(!games.length)return "";
   const padLeft=37,padRight=9,top=11,bottom=44;
-  const w=581-padLeft-padRight,h=185-top-bottom;
+  const w=581-padLeft-padRight,h=height-top-bottom;
+  const gameLabelOffset=height-185;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
   const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
   const Y=function(v){return top+h-h*v/max};
   const n=games.length;
+  const gameLabelSize=n>15?7:height>185?10.2:8.7;
   const gap=n>15?4:n>10?6:8;
   const bar=Math.min(46,(w-gap*(n-1))/n),step=w/n;
   let svg='<g font-family="Arial,Helvetica,sans-serif">';
@@ -1671,21 +1690,21 @@ function chartMarkup(games){
   }
   const lineY=Y(state.line);
   svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+lineY+'" y2="'+lineY+'" stroke="#dbf6ff" stroke-width="1.1" stroke-dasharray="5,4"/>';
-  svg+='<rect x="1" y="'+(lineY-10)+'" width="34" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="18" y="'+(lineY+2)+'" text-anchor="middle" font-size="10" font-weight="bold" fill="white">'+fmt(state.line,1)+'</text>';
+  svg+='<rect x="1" y="'+(lineY-10)+'" width="34" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="18" y="'+(lineY+2)+'" text-anchor="middle" font-size="10" font-weight="bold" fill="white">'+lineLabel()+'</text>';
   games.forEach(function(g,i){
     const v=values[i], x=padLeft+step*i+(step-bar)/2,y=Y(v),bh=Math.max(0.8,h*v/max);
-    const over=v>state.line,under=v<state.line;
-    const color=over?"#00ec79":under?"#ff514b":"#ffac41";
+    const hit=state.side==="UNDER"?v<state.line:v>state.line;
+    const color=v===state.line?"#ffac41":hit?"#00ec79":"#ff514b";
     svg+='<rect class="bb-plot-bar" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:1)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:state.market==="MIN"?2:1)+'</text>';
     const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(153+gameLabelOffset)+'" fill="#b5c8e0" font-size="'+gameLabelSize+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(163+gameLabelOffset)+'" fill="#abc6e3" font-size="'+gameLabelSize+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
     if(venue){
       const center=x+bar/2, badgeWidth=14;
-      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
-      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="177.7" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
+      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="'+(168+gameLabelOffset)+'" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
+      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="'+(177.7+gameLabelOffset)+'" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
     }
   });
   return svg+"</g>";
@@ -1709,11 +1728,13 @@ function renderChart(p){
       :"Brak występów w wybranym okresie.";
     return;
   }
-  svg.innerHTML=chartMarkup(rows);
+  const height=root.classList.contains("hz-props-desktop")?224:185;
+  svg.setAttribute("viewBox","0 0 581 "+height);
+  svg.innerHTML=chartMarkup(rows,height);
 }
-const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",PRA:"PRA"};
+const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",FG3A:"3PA",PRA:"PRA",MIN:"MIN"};
 function currentSearchText(p){
-  return [p.name,state.side.toLowerCase(),fmt(state.line,1),searchMarketLabels[state.market]||"points"].join(" ");
+  return [p.name,state.side.toLowerCase(),lineLabel(),searchMarketLabels[state.market]||"points"].join(" ");
 }
 function syncSearchWithAnalysis(p){
   // Keep a draft typed by the user while search is still in flight.
@@ -1721,6 +1742,22 @@ function syncSearchWithAnalysis(p){
   const updated=currentSearchText(p);
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
+}
+function renderPropsInsight(measurements,opponent){
+  const sample=measurements?.l10;
+  const count=sample?.n||0;
+  const side=state.side+" "+lineLabel();
+  text("props-insight-form",count?sample.wins+"/"+count+" · "+side:"—");
+  text("props-insight-form-note",count?sample.label+" trafień historycznych · L10":"Brak próby L10");
+  text("props-insight-opponent",opponent?"vs "+opponent:"—");
+  const matchupNote=state.market==="MIN"?"Defensywa nie dotyczy minut":
+    opponent?"Brak potwierdzonej oceny rynku":"Brak potwierdzonego rywala";
+  text("props-insight-opponent-note",matchupNote);
+  const average=count?averageGames(measurements.valid.slice(-10)):null;
+  const delta=average===null?null:Math.round((average-state.line)*10)/10;
+  text("props-insight-trend",average===null?"—":"Śr. "+fmt(average)+" · n="+count);
+  text("props-insight-trend-note",delta===null?"Brak próby L10":
+    (delta>0?"+":"")+fmt(delta)+" względem linii · L10");
 }
 let lastPlayerRenderSignature=null;
 function renderPlayer(){
@@ -1753,17 +1790,30 @@ function renderPlayer(){
     $("team-halo").appendChild(img);
   }else $("team-halo").textContent="♧";
   text("hero-avg",m?fmt(m.avg):"—");
-  text("hero-line",p?fmt(state.line):"—");
+  text("hero-line",p?lineLabel():"—");
   text("hero-rate",m?m.l10.label:"—");
   text("hero-rate-sample",m?("L10 "+(state.venue==="ALL"?"":state.venue==="HOME"?"H ":"A ")+"("+m.l10.wins+"/"+m.l10.n+")"):"L10");
-  text("hero-defense",p&&finite(p.defense)?fmt(p.defense):"—");
+  const hasOpponentDefense=p&&state.market!=="MIN"&&state.market!=="FG3A"&&finite(p.defense);
+  text("hero-defense",hasOpponentDefense?fmt(p.defense):"—");
   text("hero-grade","—");
-  const labels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PRA"};
+  const nextGame=typeof p?.next_game==="string"?p.next_game.trim():"";
+  const nextOpponent=nextGame&&/^[A-Z]{3}$/.test(p?.opponent||"")?p.opponent:"";
+  text("props-next-matchup",nextOpponent?"vs "+nextOpponent:"—");
+  text("props-next-tip",nextGame||"Brak potwierdzonego terminu");
+  renderPropsInsight(m,nextOpponent);
+  const marketLabel=state.market==="PRA"?"PRA":marketLabels[state.market];
   const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
-  text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+labels[state.market]);
+  text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+marketLabel);
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
-  windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+")":"—")});
+  for(const [valueId,sampleId,result] of windows){
+    text(valueId,result?result.label:"—");
+    text(sampleId,result?"("+result.wins+"/"+result.n+")":"—");
+    const card=$(valueId).closest(".rate");
+    const hasSample=Boolean(result?.n);
+    card.toggleAttribute("data-hit-rate",hasSample);
+    card.style.setProperty("--props-hit-rate",hasSample?`${100*result.wins/result.n}%`:"");
+  }
   text("season-avg",p?fmt(averageGames(p.games.filter(function(g){return finite(g[state.market])}))):"—");
   text("home-avg",m?fmt(m.home):"—");text("away-avg",m?fmt(m.away):"—");
   document.querySelectorAll(".avg-box").forEach(function(box,i){
@@ -1772,7 +1822,11 @@ function renderPlayer(){
   });
   text("defense-title",p&&p.opponent?"vs "+p.opponent+" Defense":"Matchup Defense");
   const defense=$("defense-details");
-  if(p && finite(p.defense)){
+  if(p && state.market==="MIN"){
+    defense.textContent="Defensywa w minutach nie dotyczy tego rynku.";
+  }else if(p && state.market==="FG3A"){
+    defense.textContent="Brak zweryfikowanych prób za trzy oddawanych przez rywala.";
+  }else if(hasOpponentDefense){
     defense.innerHTML="<div>Rywal traci "+fmt(p.defense)+" pkt/mecz</div>"+
       "<div>Ostatnie 10: "+fmt(p.defense_recent)+" pkt/mecz</div>"+
       "<div>Obrona całej drużyny · bez rankingu pozycji</div>";
@@ -1784,7 +1838,7 @@ function renderPlayer(){
   if(!p) take.textContent="Wyszukaj zawodnika i linię, aby zobaczyć analizę.";
   else if(m && m.season.n){
     const context=state.venue==="HOME"?" meczów domowych":state.venue==="AWAY"?" meczów wyjazdowych":" występów";
-    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(labels[state.market])+"</span> — "+escapeHtml(p.name)+
+    take.innerHTML="<span class='green'>"+state.side+" "+lineLabel()+" "+escapeHtml(marketLabel)+"</span> — "+escapeHtml(p.name)+
       " osiągnął wskazaną stronę w "+m.season.wins+" z "+m.season.n+context+" ("+m.season.label+
       "). To częstotliwość historyczna, nie skalibrowana prognoza.";
   }else take.textContent=state.venue==="HOME"?"Brak potwierdzonych występów domowych dla wybranego rynku."
