@@ -171,6 +171,12 @@ def verify_schedule_layout(page, day, out, w, h, mobile):
                         ("BOS","Boston Celtics",10,10),("DET","Detroit Pistons",12,8),
                         ("MIL","Milwaukee Bucks",13,7),
                     ]])
+    sample["team_recent_results"] = {
+        "coverage": "partial", "teams": {
+            "SAS": [{"won": win} for win in (True, False, True, True, False)],
+            "MIL": [{"won": win} for win in (False, True, True)],
+        },
+    }
 
     def send():
         page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')",sample)
@@ -194,6 +200,11 @@ def verify_schedule_layout(page, day, out, w, h, mobile):
         expect(page.locator("#hzv-west .hzv-stand-row")).to_have_count(6)
         ranks = page.locator("#hzv-west .hzv-stand-row:not(.hzv-stand-head) > :first-child")
         assert ranks.all_text_contents()==["1","2","2","4","5"]
+        standings = page.locator("#hzv-west")
+        expect(standings.get_by_text("L5", exact=True)).to_be_visible()
+        expect(standings.get_by_role("img", name="Ostatnie mecze od najstarszego: wygrana, porażka, wygrana, wygrana, porażka")).to_have_text("WPWWP")
+        expect(standings).to_contain_text("L5 niepełne")
+        assert standings.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         calendar = page.locator("#hzv-calendar-toggle")
         calendar.press("Enter")
         popup = page.locator("#hzv-calendar-popup")
@@ -216,6 +227,7 @@ def verify_schedule_layout(page, day, out, w, h, mobile):
     else:
         filters = page.locator(".hzv-filterbar")
         assert filters.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        expect(page.locator("#hzv-west .hzv-stand-form").first).to_be_hidden()
     page.locator("#hzv-search").scroll_into_view_if_needed()
     page.screenshot(path=str(out/f"fixture-schedule-{w}x{h}.png"),animations="disabled")
     cards.last.scroll_into_view_if_needed()

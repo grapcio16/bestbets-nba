@@ -12,7 +12,7 @@ const MONTHS=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","s
 const MONTH_CAP=["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
 let callback=null,selectedDay="",selectedGameId="",selectedFilter="all",requestedDay="";
 let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h",chartMode="score";
-let renderedGameId="",listReturn=null;
+let renderedGameId="",listReturn=null,teamRecentResults=null;
 const expandedTables=new Set();
 const readFavorites=()=>{try{const obj=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(obj)?obj.filter(x=>VALID.has(x)):[];}catch(_){return [];}};
 const favorites=new Set(readFavorites());
@@ -218,13 +218,24 @@ function toggleCalendar(open){
 function syncFilters(){document.querySelectorAll("#schedule-pane [data-hzs-filter]").forEach(b=>{
  const active=b.dataset.hzsFilter===selectedFilter;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));
 });}
+function standingsForm(team){
+ const history=teamRecentResults?.teams?.[team];
+ const recent=(Array.isArray(history)?history.slice(-5):[]).filter(game=>typeof game?.won==="boolean");
+ if(!recent.length)return '<span class="hzv-stand-form" aria-label="Brak potwierdzonej formy L5">—</span>';
+ const label="Ostatnie mecze od najstarszego: "+recent.map(game=>game.won?"wygrana":"porażka").join(", ");
+ return '<span class="hzv-stand-form" role="img" aria-label="'+label+'">'+recent.map(game=>
+  '<span class="hzv-form-result '+(game.won?'is-win':'is-loss')+'" aria-hidden="true">'+(game.won?'W':'P')+'</span>'
+ ).join("")+'</span>';
+}
 function standings(data,conference){
  const host=$(conference==="east"?"hzv-east":"hzv-west");if(!host)return;
  const pool=conference==="east"?EAST:WEST,all=(data?.form_options||[]).filter(row=>pool.has(row.team)&&row.record_verified===true&&Number.isInteger(row.wins)&&Number.isInteger(row.losses)&&row.wins+row.losses>0);
  if(!all.length){host.innerHTML='<p>Brak potwierdzonej tabeli sezonu 2026/27.</p>';return;}
  all.sort((a,b)=>b.wins/(b.wins+b.losses)-a.wins/(a.wins+a.losses)||b.wins-a.wins||a.team.localeCompare(b.team));
  const shown=expandedTables.has(conference)?all:all.slice(0,5);
- const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>P</span><span>%</span></div>';
+ const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>P</span><span>%</span><span class="hzv-stand-form" title="Ostatnie pięć finałów sezonu zasadniczego">L5</span></div>';
+ const formNotice=teamRecentResults?.stale?' · L5 opóźnione':teamRecentResults?.coverage==="partial"?
+  ' · L5 niepełne':teamRecentResults?.coverage==="unavailable"?' · L5 niedostępne':"";
  host.innerHTML=head+shown.map(row=>{
   const pct=(row.wins/(row.wins+row.losses)).toLocaleString("pl-PL",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
   const rank=all.findIndex(club=>club.wins*(row.wins+row.losses)===row.wins*(club.wins+club.losses))+1;
@@ -232,8 +243,9 @@ function standings(data,conference){
   const favorite=favorites.has(row.team);
   return '<div class="hzv-stand-row'+(favorite?' is-favorite':'')+'"><span>'+rank+'</span><span class="hzv-stand-team">'+teamMark(row.team)+
    '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b>'+
-   (favorite?'<span class="hzv-standing-favorite" aria-label="Ulubiona drużyna">★</span>':"")+'</span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span></div>';
- }).join("")+'<p class="hzv-standing-foot">Kolejność wg % zwycięstw · ESPN'+(data?.form_stale?' · dane opóźnione':'')+'</p>';
+   (favorite?'<span class="hzv-standing-favorite" aria-label="Ulubiona drużyna">★</span>':"")+'</span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span>'+standingsForm(row.team)+'</div>';
+ }).join("")+'<p class="hzv-standing-foot">Kolejność wg % zwycięstw · ESPN'+(data?.form_stale?' · dane opóźnione':'')+
+  (formNotice?'<span class="hzv-stand-form">'+formNotice+'</span>':"")+'</p>';
  document.querySelector('[data-hzv-table="'+conference+'"]')?.setAttribute("aria-expanded",String(expandedTables.has(conference)));
  const control=document.querySelector('[data-hzv-table="'+conference+'"]');
  if(control)control.textContent=expandedTables.has(conference)?"Pokaż mniej ↑":"Zobacz całość ›";
@@ -665,8 +677,8 @@ function renderGamePage(){
   }
  }else{renderedGameId="";}
 }
-function render(data,packet){
- lastData=data;lastDetails=packet||null;
+function render(data,packet,recentResults){
+ lastData=data;lastDetails=packet||null;teamRecentResults=recentResults||null;
  if(!selectedDay)selectedDay=safeDay(data?.calendar_today)?data.calendar_today:today();
  dateNavigation();syncFilters();standings(data,"east");standings(data,"west");
  if(selectedGameId)renderGamePage();else{

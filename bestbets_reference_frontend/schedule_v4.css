@@ -246,9 +246,9 @@
 #schedule-pane.hzv4 .hzv-stand-team b{
  font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-#schedule-pane.hzv4 .hzv-stand-row>span:last-child{font-weight:900;text-align:right}
 #schedule-pane.hzv4 .hzv-stand-row>span:not(:nth-child(2)){text-align:center;font-variant-numeric:tabular-nums}
-#schedule-pane.hzv4 .hzv-stand-row>span:last-child{text-align:right}
+#schedule-pane.hzv4 .hzv-stand-row>span:nth-child(5){font-weight:900;text-align:right}
+#schedule-pane.hzv4 .hzv-stand-form{display:none}
 #schedule-pane.hzv4 .hzv-standing-foot{font-size:8px;color:#6e9ab8;margin:6px 0 0}
 #schedule-pane.hzv4 .hzv-game-page{
  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
@@ -1167,8 +1167,18 @@
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-standing-card header strong{font-size:12px}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-standing-card .hzv-standing-foot{padding:3px 0}
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-stand-row{
- grid-template-columns:14px minmax(0,1fr) 27px 27px 43px;font-size:11px
+ grid-template-columns:14px minmax(0,1fr) 23px 23px 40px 57px;font-size:11px
 }
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-stand-form{display:inline}
+#app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-stand-form[role="img"]{
+ display:flex;align-items:center;justify-content:center;gap:2px
+}
+#schedule-pane.hzv4 .hzv-form-result{
+ display:grid;place-items:center;width:9px;height:13px;border-radius:3px;
+ font-size:8px;font-weight:850
+}
+#schedule-pane.hzv4 .hzv-form-result.is-win{background:#164b3a;color:#b2fbd8}
+#schedule-pane.hzv4 .hzv-form-result.is-loss{background:#55253b;color:#ffd6e6}
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-head-icon{
  flex-basis:32px;height:34px
 }

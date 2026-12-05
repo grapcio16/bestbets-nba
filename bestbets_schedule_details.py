@@ -12,7 +12,7 @@ from bestbets_free_analyses import completed
 from teams import TEAM_FULL
 
 _ALIASES = {"GS":"GSW", "NY":"NYK", "SA":"SAS", "NO":"NOP",
-            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN"}
+            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN", "UTAH":"UTA"}
 
 
 _REBOUND_NAMES = ("totalRebounds", "rebounds", "REB")
