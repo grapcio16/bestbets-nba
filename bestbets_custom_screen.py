@@ -562,21 +562,23 @@ def main() -> None:
     simulation_results = {}
     for field, key in simulation_result_keys.items():
         result = st.session_state.get(key)
-        if has_premium and isinstance(result, dict) and result.get("model_id") in simulation_model_ids:
-            simulation_results[field] = result
-        else:
+        if (not has_premium or not isinstance(result, dict)
+                or result.get("model_id") not in simulation_model_ids
+                or (field in ("flow_saved", "flow_pdf") and not is_admin)):
             st.session_state.pop(key, None)
             simulation_results[field] = None
+        elif is_admin:
+            simulation_results[field] = result
+        else:
+            # Keep public score distributions while projecting out the
+            # research-only quarter and Flow data at the component boundary.
+            simulation_results[field] = {
+                name: value for name, value in result.items()
+                if name not in ("flow", "baseline_flow", "scenario_flow")
+            }
     if not is_admin:
         st.session_state.pop("bb10_premium_backtest", None)
-        if has_premium:
-            saved_flows = st.session_state.get("bb10_premium_flow_saves", [])
-            saved_flows[:] = [
-                row for row in saved_flows if isinstance(row, dict)
-                and row.get("model_id") in simulation_model_ids
-            ]
-        else:
-            st.session_state.pop("bb10_premium_flow_saves", None)
+        st.session_state.pop("bb10_premium_flow_saves", None)
     free_enabled = role == "free" and account_registry.free_props_enabled()
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
@@ -868,9 +870,9 @@ def main() -> None:
         st.rerun()
         return
     if event.get("type") in ("premium_sim_flow_save", "premium_sim_flow_export"):
-        # The browser supplies ONLY fixture identity and chosen server-backed
-        # variant. Never serialize a browser-supplied point value or PDF.
-        if not premium_entitled():
+        # Research Flow uses server-verified Admin access and existing results.
+        # The browser supplies only fixture identity and the chosen variant.
+        if not is_admin:
             return
         import re
         day = _plain(event.get("date"))

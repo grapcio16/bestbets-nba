@@ -38,14 +38,18 @@ class InitialHomePayloadTest(unittest.TestCase):
 
     def test_paid_player_props_never_cross_account_boundaries(self):
         for principal, entitled, role in [
-            ("account-B", True, "premium"), ("guest", False, "guest")
+            ("account-B", True, "premium"), ("guest", False, "guest"),
+            ("account-B", True, "admin"),
         ]:
             with self.subTest(next_principal=principal):
                 session={
                     "bb10_premium_principal":"account-A",
                     "bb10_identity_epoch":7,
                     "bb10_payload":{"player":{"name":"Private analysis for A"},"error":""},
-                    "bb10_premium_game":{"private":"A"},
+                    "bb10_premium_game":{"model_id":"research_form_v74","flow":{"private":"A"}},
+                    "bb10_premium_flow_saves":[{"private":"A"}],
+                    "bb10_premium_flow_saved":{"model_id":"research_form_v74","private":"A"},
+                    "bb10_premium_flow_pdf":{"model_id":"research_form_v74","private":"A"},
                     "bb10_premium_players":{"private":"A"},
                     "bb10_premium_player_averages":{"private":"A"},
                     "bb10_premium_team_analytics":{"private":"A"},
@@ -60,6 +64,7 @@ class InitialHomePayloadTest(unittest.TestCase):
                      patch.object(module,"auth_context",return_value={"role":role}),\
                      patch.object(module,"_cached_brand",return_value=""),\
                      patch.object(module,"_safe_centre_live",return_value=SAMPLE),\
+                     patch.object(module,"_cached_admin_tracker_snapshot",return_value={}),\
                      patch.object(module,"COMPONENT",side_effect=lambda **kwargs: sent.append(kwargs)):
                     module.main()
                 self.assertEqual(session["bb10_payload"],{"player":None,"error":""})
@@ -69,6 +74,9 @@ class InitialHomePayloadTest(unittest.TestCase):
                 self.assertIsNone(sent[0]["payload"]["player"])
                 self.assertIsNone(sent[0]["payload"]["premium_simulation"]["game"])
                 self.assertIsNone(sent[0]["payload"]["premium_simulation"]["players"])
+                self.assertIsNone(sent[0]["payload"]["premium_simulation"]["flow_saved"])
+                self.assertIsNone(sent[0]["payload"]["premium_simulation"]["flow_pdf"])
+                self.assertNotIn("bb10_premium_flow_saves",session)
                 self.assertIsNone(sent[0]["payload"]["premium_player_averages"])
                 self.assertIsNone(sent[0]["payload"]["premium_team_analytics"])
                 self.assertIsNone(sent[0]["payload"]["admin_report"])
@@ -163,12 +171,95 @@ class InitialHomePayloadTest(unittest.TestCase):
                     module.main()
                     payload = component.call_args.kwargs["payload"]["premium_simulation"]
                     self.assertEqual(payload["model_ids"], ("research_form_v74",))
-                    self.assertIs(payload["game"], stable)
+                    self.assertEqual(payload["game"], stable)
                     for key in fields.keys() - {"game"} | {"backtest", "tracker_snapshot"}:
                         self.assertIsNone(payload[key], key)
             for handler in (tracker, simulation, scenario, minutes, backtest, rerun):
                 handler.assert_not_called()
-        self.assertEqual(session["bb10_premium_flow_saves"], [stable])
+        self.assertNotIn("bb10_premium_flow_saves", session)
+
+    def test_only_admin_receives_flow_or_can_save_and_export_it(self):
+        model = "research_form_v74"
+        identity = {"date": "2026-12-06", "game_id": "401123456", "model_id": model}
+        flow = {"available": True, "n_sims": 5000}
+        summary = {"away_points": 111, "home_points": 109}
+        distribution = {"score_counts": {"220": 5000}}
+        game = {
+            **identity, **summary, "flow": flow, "away": "BOS", "home": "NYK",
+            "distributions": {"match": distribution},
+        }
+        scenario = {
+            **identity, "scenario": summary, "baseline_flow": flow, "scenario_flow": flow,
+            "scenario_distribution": distribution,
+        }
+        saved = {**identity, "variant": "base"}
+        for role in ("admin", "premium", "free", "guest"):
+            with self.subTest(role=role):
+                admin = role == "admin"
+                entitled = role in ("admin", "premium")
+                session = {
+                    "bb10_premium_principal": "account-A",
+                    "bb10_scenario_evidence_schema": 5,
+                    "bb10_premium_game": game,
+                    "bb10_premium_scenario": scenario,
+                    "bb10_premium_flow_saves": [saved],
+                    "bb10_premium_flow_saved": saved,
+                    "bb10_premium_flow_pdf": {**saved, "content_base64": "sample"},
+                }
+                with (
+                    patch.object(module.st, "session_state", session),
+                    patch.object(module.st, "markdown"),
+                    patch.object(module.st, "rerun") as rerun,
+                    patch.object(module, "current_principal", return_value="account-A"),
+                    patch.object(module, "current_role", return_value=role),
+                    patch.object(module, "auth_context", return_value={"role": role}),
+                    patch.object(module, "premium_entitled", return_value=entitled),
+                    patch.object(module, "_cached_brand", return_value=""),
+                    patch.object(module, "_safe_centre_live", return_value=SAMPLE),
+                    patch.object(module, "_cached_admin_tracker_snapshot", return_value={"fixture": True}),
+                    patch.object(module.account_display_preferences, "enabled", return_value=False),
+                    patch("usage_analytics_pilot.refresh_consent"),
+                    patch("usage_analytics_pilot.enabled", return_value=False),
+                    patch("usage_analytics_pilot.audience_available", return_value=False),
+                    patch("flow_report.build_flow_pdf", return_value=b"fixture-pdf") as export,
+                    patch.object(module, "COMPONENT") as component,
+                ):
+                    for variant in ("base", "scenario"):
+                        for action in ("save", "export"):
+                            component.return_value = {
+                                **identity, "type": "premium_sim_flow_" + action,
+                                "variant": variant, "id": action + "-" + variant,
+                            }
+                            module.main()
+                            packet = component.call_args.kwargs["payload"]["premium_simulation"]
+                            if admin:
+                                self.assertEqual(packet["game"]["flow"], flow)
+                                self.assertEqual(packet["scenario"]["baseline_flow"], flow)
+                                self.assertEqual(packet["scenario"]["scenario_flow"], flow)
+                                self.assertIsNotNone(packet["flow_saved"])
+                                self.assertIsNotNone(packet["flow_pdf"])
+                                self.assertEqual(packet["tracker_snapshot"], {"fixture": True})
+                            elif entitled:
+                                self.assertEqual(packet["game"]["distributions"]["match"], distribution)
+                                self.assertEqual(packet["scenario"]["scenario_distribution"], distribution)
+                                self.assertNotIn("flow", packet["game"])
+                                self.assertNotIn("baseline_flow", packet["scenario"])
+                                self.assertNotIn("scenario_flow", packet["scenario"])
+                            else:
+                                self.assertIsNone(packet["game"])
+                                self.assertIsNone(packet["scenario"])
+                            if not admin:
+                                for key in ("flow_saved", "flow_pdf", "tracker_snapshot"):
+                                    self.assertIsNone(packet[key], key)
+                    self.assertEqual(export.call_count, 2 if admin else 0)
+                    self.assertEqual(rerun.call_count, 4 if admin else 0)
+                    self.assertEqual("bb10_premium_flow_saves" in session, admin)
+                    self.assertEqual("bb10_premium_flow_pdf" in session, admin)
+                    if admin:
+                        self.assertEqual({record["variant"] for record in session["bb10_premium_flow_saves"]},
+                                         {"base", "scenario"})
+                    self.assertIn("flow", game)
+                    self.assertIn("scenario_flow", scenario)
 
     def test_centre_failures_have_visible_nonloading_state(self):
         with patch.object(module,"_cached_centre_live",side_effect=TimeoutError("network simulation")):
