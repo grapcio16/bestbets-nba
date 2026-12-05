@@ -29,7 +29,10 @@ const data={calendar_today:day,calendar_loaded_days:[day],calendar_games:games,
     {team:"NYK",wins:9,losses:3,ppg:116.8,record_verified:true},
     {team:"IND",wins:6,losses:7,ppg:112.3,record_verified:true}
   ]};
-schedule.render(data);
+const recent={coverage:"partial",stale:false,teams:{
+  NYK:[{won:false},{won:true},{won:false},{won:true},{won:true},{won:false}],
+}};
+schedule.render(data,null,recent);
 let html=elements["hzs-board"].innerHTML;
 assert.equal((html.match(/class="hzs-game hzs-/g)||[]).length,17,"All 17 games must render");
 // V4 keeps season records in its standings and uses buttons for Game Center.
@@ -37,6 +40,15 @@ assert.match(elements["hzv-east"].innerHTML,/>NYK</);
 assert.match(elements["hzv-east"].innerHTML,/<span>9<\/span><span>3<\/span>/);
 assert.match(elements["hzv-east"].innerHTML,/>IND</);
 assert.match(elements["hzv-east"].innerHTML,/<span>6<\/span><span>7<\/span>/);
+assert.match(elements["hzv-east"].innerHTML,/Ostatnie mecze od najstarszego: wygrana, porażka, wygrana, wygrana, porażka/);
+assert.equal((elements["hzv-east"].innerHTML.match(/class="hzv-form-result /g)||[]).length,5);
+assert.match(elements["hzv-east"].innerHTML,/Brak potwierdzonej formy L5/);
+assert.match(elements["hzv-east"].innerHTML,/L5 niepełne/);
+schedule.render(data,null,{...recent,stale:true});
+assert.match(elements["hzv-east"].innerHTML,/L5 opóźnione/);
+schedule.render(data,null,{coverage:"unavailable",teams:{}});
+assert.doesNotMatch(elements["hzv-east"].innerHTML,/class="hzv-form-result /);
+assert.match(elements["hzv-east"].innerHTML,/L5 niedostępne/);
 assert.equal(elements["hzs-match-count"].textContent,"17 meczów");
 assert.match(elements["hzv-hero"].innerHTML,/MECZ DNIA/);
 assert.match(html,/MECZE · 17/);

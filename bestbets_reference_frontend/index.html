@@ -479,7 +479,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   </section>
   <section id="schedule-pane" class="hzv4" hidden aria-label="Terminarz NBA">
     <header class="hzv-head">
-      <div class="hzv-head-title"><span class="hzv-head-bar" aria-hidden="true"></span><div>
+      <div class="hzv-head-title"><span class="hzv-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-14 4h2m2 0h2m2 0h2m-10 3h2m2 0h2m2 0h2"/></svg></span><div>
         <h1>Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
         <p>Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
       </div></div>
@@ -514,6 +514,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <button type="button" class="hzv-week-header" id="hzv-calendar-toggle" aria-expanded="false" aria-controls="hzv-calendar-popup">
             <span aria-hidden="true">▦</span> Przeglądaj daty <span class="hzv-week-caret" aria-hidden="true">⌄</span>
           </button>
+          <div id="hzv-visible-month" class="hzv-visible-month" aria-hidden="true"></div>
           <div id="hzs-date-strip" class="hzs-date-strip" role="group" aria-label="Daty spotkań NBA"></div>
           <div id="hzv-calendar-popup" class="hzv-calendar-popup" hidden>
             <div class="hzv-month-header">
@@ -1807,6 +1808,15 @@ function renderPlayer(){
     el.classList.toggle("on",active);el.setAttribute("aria-pressed",String(active));
   });
 }
+let scheduleFormRequestedAt=-Infinity;
+function requestScheduleForm(){
+  const now=Date.now();
+  if(!state.payload.home || state.payload.team_recent_results || now-scheduleFormRequestedAt<120000)return;
+  scheduleFormRequestedAt=now;
+  notify("streamlit:setComponentValue",{dataType:"json",value:{
+    type:"home_data",include_team_form:true,id:String(now)+"-schedule-form"
+  }});
+}
 function requestHomeData(){
   if(state.page!=="home" || state.payload.home)return;
   const now=Date.now();
@@ -1878,7 +1888,11 @@ function render(){
     // it can cause a needless Streamlit rerun while the iframe is sizing.
     // The existing watchdog retries after 6.5s if the host never responds.
   }
-  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null);
+  if(schedule && window.HoopzaroSchedule){
+    window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,
+      state.payload.team_recent_results||null);
+    requestScheduleForm();
+  }
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);
@@ -2371,7 +2385,8 @@ setInterval(function(){
 setInterval(function(){
   if(state.page!=="home" && state.page!=="games" && state.page!=="simulations")return;
   notify("streamlit:setComponentValue",{dataType:"json",value:{
-    type:"home_data",id:String(Date.now())+"-home-refresh-"+Math.random().toString(36).slice(2)
+    type:"home_data",include_team_form:state.page==="games",
+    id:String(Date.now())+"-home-refresh-"+Math.random().toString(36).slice(2)
   }});
 },120000);
 window.addEventListener("message",function(event){

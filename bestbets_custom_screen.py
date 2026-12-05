@@ -271,6 +271,12 @@ def _cached_premium_player_history(player_id: str, name: str, team: str) -> dict
     return load_verified_player_history(player_id, name, team, SEASON)
 
 
+@st.cache_data(ttl=120, max_entries=2, show_spinner=False)
+def _cached_team_recent_results() -> dict:
+    from bestbets_team_recent import load_team_recent_results
+    return load_team_recent_results()
+
+
 @st.cache_data(ttl=3600, max_entries=2, show_spinner=False)
 def _cached_premium_team_analytics() -> dict:
     """Use ESPN results and try bounded, official NBA Advanced on Premium demand.
@@ -574,6 +580,7 @@ def main() -> None:
         ),
         "free_details": st.session_state.get("bb10_free_leader_details"),
         "schedule_game_details": st.session_state.get("bb10_schedule_game_details"),
+        "team_recent_results": st.session_state.get("bb10_team_recent_results"),
         # This is intentionally absent for all non-admin identities.
         "admin_report": st.session_state.get("bb10_admin_report") if is_admin else None,
         # Never serialize premium model output into a guest's iframe.
@@ -1112,6 +1119,10 @@ def main() -> None:
         if "bb10_centre_data" not in st.session_state or now-last>=120.0 or (force and now-last>=25.0):
             st.session_state["bb10_centre_data"] = _safe_centre_live()
             st.session_state["bb10_centre_last_at"] = now
+        if (event.get("include_team_form") is True
+                and now - st.session_state.get("bb10_team_recent_attempt_at", -120.0) >= 120.0):
+            st.session_state["bb10_team_recent_attempt_at"] = now
+            st.session_state["bb10_team_recent_results"] = _cached_team_recent_results()
         st.rerun()
         return
     if event.get("type") != "search":

@@ -8,10 +8,16 @@ from __future__ import annotations
 import math
 import re
 
+from bestbets_free_analyses import completed
 from teams import TEAM_FULL
 
 _ALIASES = {"GS":"GSW", "NY":"NYK", "SA":"SAS", "NO":"NOP",
-            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN"}
+            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN", "UTAH":"UTA"}
+
+
+_REBOUND_NAMES = ("totalRebounds", "rebounds", "REB")
+_ASSIST_NAMES = ("assists", "AST")
+_LEADER_MARKETS = ("PTS", "REB", "AST")
 
 
 def _code(competitor):
@@ -32,7 +38,7 @@ def _stat_key(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 
-def _stat_value(block, names, *, percent=False):
+def _stat_value(block, names, *, percent=False, count=False):
     allowed = {_stat_key(name) for name in names}
     for item in (block.get("statistics") or []):
         if not isinstance(item, dict):
@@ -41,6 +47,8 @@ def _stat_value(block, names, *, percent=False):
         if not (keys & allowed):
             continue
         raw = item.get("displayValue", item.get("value"))
+        if count:
+            return _integer(raw)
         try:
             value = float(str(raw).strip().rstrip("%"))
         except (TypeError, ValueError, OverflowError):
@@ -180,7 +188,8 @@ def _verified_schedule_event(event):
     if not re.fullmatch(r"\d{6,15}",eid) or str(comp.get("id") or eid)!=eid:
         return None
     status=(event.get("status") or {}).get("type") or (comp.get("status") or {}).get("type") or {}
-    if not (status.get("completed") is True or status.get("state")=="post"):
+    if status.get("completed") is False or not (
+            status.get("completed") is True or status.get("state")=="post"):
         return None
     sides={c.get("homeAway"):c for c in comp.get("competitors") or [] if isinstance(c,dict)}
     if set(sides)!={"away","home"}:
@@ -195,17 +204,17 @@ def _verified_schedule_event(event):
         return _integer(value,300)
     a=score("away");h=score("home")
     start=str(event.get("date") or comp.get("date") or "")
-    if a is None or h is None or not start:
+    if a is None or h is None or a==h or not start:
         return None
     return {"id":eid,"start":start,"away":ac,"home":hc,
             "away_score":a,"home_score":h,"state":"final"}
 
 
 def fetch_game_history(away, home, selected_start, selected_id):
-    """Only on demand: up to two ESPN seasons for H2H, current for both teams.
+    """On demand: two ESPN seasons for H2H and up to five games per team.
 
-    History is not inferred from the short daily Centrum cache. Each returned
-    event is verified as completed with a score, two team identities and date.
+    Recent form uses each team's own current-season request. An incomplete
+    list stays short instead of mixing in head-to-heads from a previous season.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from datetime import datetime
@@ -223,41 +232,128 @@ def fetch_game_history(away, home, selected_start, selected_id):
     requests=[(away,season),(home,season),(away,season-1)]
     def fetch(team,year):
         url=_TEAM_SCHEDULE.format(id=_ESPN_TEAM_IDS[team])
-        response,_=memoized_json(
+        response,meta=memoized_json(
             "bb-free-team-history-v1-"+team+"-"+str(year),url,
             params={"season":year,"limit":150},
             ttl_seconds=7200 if year==season else 86400,
             request_timeout=7)
         if not isinstance(response,dict) or not isinstance(response.get("events"),list):
             raise ValueError("Nieprawidłowa historia ESPN")
-        return response["events"]
+        return response["events"],bool(meta.get("stale"))
     by_id={}
+    recent_by_team={away:{},home:{}}
+    recent_stale=[]
     successful=[]
     with ThreadPoolExecutor(max_workers=3) as pool:
         futures={pool.submit(fetch,*req):req for req in requests}
         for future in as_completed(futures):
             team,year=futures[future]
             try:
-                events=future.result()
+                events,stale=future.result()
                 successful.append({"team":team,"season":year})
+                if year==season and stale:
+                    recent_stale.append(team)
                 for event in events:
                     game=_verified_schedule_event(event)
                     if game is None or game["id"]==selected_id:
                         continue
                     try:
-                        ts=datetime.fromisoformat(game["start"].replace("Z","+00:00")).timestamp()
+                        start=datetime.fromisoformat(game["start"].replace("Z","+00:00"))
                     except (ValueError,TypeError):
                         continue
-                    if ts<cutoff and (team in (game["away"],game["home"])):
-                        by_id[game["id"]]=game
+                    if (start.tzinfo is None or start.timestamp()>=cutoff
+                            or team not in (game["away"],game["home"])):
+                        continue
+                    entry=(start,game)
+                    by_id[game["id"]]=entry
+                    if year==season:
+                        recent_by_team[team][game["id"]]=entry
             except Exception:
                 continue
-    games=list(by_id.values())
-    games.sort(key=lambda g:g["start"],reverse=True)
-    head=[g for g in games if {g["away"],g["home"]}=={away,home}][:6]
-    recent={team:[g for g in games if team in (g["away"],g["home"])][:4] for team in (away,home)}
-    return {"h2h":head,"recent":recent,"coverage":successful,
+    games=sorted(by_id.values(),key=lambda entry:entry[0],reverse=True)
+    head=[g for _,g in games if {g["away"],g["home"]}=={away,home}][:6]
+    recent={
+        team:[game for _,game in sorted(rows.values(),key=lambda entry:entry[0],reverse=True)[:5]]
+        for team,rows in recent_by_team.items()
+    }
+    return {"h2h":head,"recent":recent,"recent_stale":sorted(recent_stale),"coverage":successful,
             "error":"" if successful else "Historia spotkań ESPN jest chwilowo niedostępna"}
+
+def _team_score(competitor):
+    value = competitor.get("score")
+    if isinstance(value, dict):
+        value = value.get("value", value.get("displayValue"))
+    return _integer(value, 300)
+
+
+def _empty_leader_markets(status):
+    return {side: {stat: {"status": status, "players": []} for stat in _LEADER_MARKETS}
+            for side in ("away", "home")}
+
+
+def _played_athlete_ids(block):
+    """Verify the appeared roster independently of the normalized stat rows."""
+    played = set()
+    for group in block.get("statistics") or []:
+        labels = group.get("labels") or group.get("names") or []
+        for row in group.get("athletes") or []:
+            if row.get("didNotPlay") is True:
+                continue
+            if row.get("reason") == "COACH'S DECISION":
+                # ESPN can send a zero stat line with didNotPlay=false for a DNP.
+                stats = dict(zip((str(label).upper() for label in labels), row.get("stats") or []))
+                minutes = stats.get("MIN", stats.get("MINUTES"))
+                if minutes in ("0", "0:00", 0) and all(_integer(stats.get(stat)) == 0 for stat in _LEADER_MARKETS):
+                    continue
+            athlete_id = str((row.get("athlete") or {}).get("id") or "")
+            if not re.fullmatch(r"[1-9][0-9]*", athlete_id) or athlete_id in played:
+                return set()
+            played.add(athlete_id)
+    return played
+
+
+def _verified_leader_markets(boxscore, teams, final_scores, athletes_by_side):
+    if final_scores is None:
+        return _empty_leader_markets("not_final")
+    result = _empty_leader_markets("unavailable")
+    away_score, home_score = final_scores["away"], final_scores["home"]
+    if not away_score or not home_score or away_score == home_score:
+        return result
+
+    roster_ids = {}
+    for side, team in teams.items():
+        blocks = [block for block in boxscore.get("players") or [] if _code(block) == team]
+        roster_ids[side] = _played_athlete_ids(blocks[0]) if len(blocks) == 1 else set()
+    if roster_ids["away"] & roster_ids["home"]:
+        return result
+
+    for side, team in teams.items():
+        athletes = athletes_by_side[side]
+        ids = {row["PLAYER_ID"] for row in athletes}
+        if len(ids) < 5 or len(ids) != len(athletes) or ids != roster_ids[side]:
+            continue
+        if sum(int(row["PTS"]) for row in athletes) != final_scores[side]:
+            continue
+
+        stats = [block for block in boxscore.get("teams") or []
+                 if isinstance(block, dict) and _code(block) == team]
+        team_stat = stats[0] if len(stats) == 1 else {}
+        totals = {"PTS": final_scores[side],
+                  "REB": _stat_value(team_stat, _REBOUND_NAMES, count=True),
+                  "AST": _stat_value(team_stat, _ASSIST_NAMES, count=True)}
+        for stat, total in totals.items():
+            if total is None or sum(int(row[stat]) for row in athletes) != total:
+                continue
+            maximum = max(int(row[stat]) for row in athletes)
+            tied = sorted((row for row in athletes if int(row[stat]) == maximum),
+                          key=lambda row: int(row["PLAYER_ID"]))
+            result[side][stat] = {
+                "status": "verified",
+                "players": [{"athlete_id": row["PLAYER_ID"], "name": str(row["PLAYER_NAME"])[:75],
+                             "team": team, "value": maximum} for row in tied],
+            }
+    return result
+
 
 def parse_game_details(payload, game_id, away, home):
     """Parse only teams and statistics verified against the selected event."""
@@ -274,6 +370,8 @@ def parse_game_details(payload, game_id, away, home):
     by_side = {c.get("homeAway"): c for c in competitors if isinstance(c, dict)}
     if set(by_side) != {"home", "away"} or _code(by_side["away"]) != away or _code(by_side["home"]) != home:
         raise ValueError("Niezgodne drużyny meczu")
+    final_scores = ({side: _team_score(row) for side, row in by_side.items()}
+                    if completed({}, comp) else None)
     quarters = _periods_from_sides(by_side)
     if not quarters:
         quarters = _periods_from_plays(payload)
@@ -289,9 +387,9 @@ def parse_game_details(payload, game_id, away, home):
         ("Celne z gry %", ("fieldGoalPct", "fieldGoalPercentage", "FG%"), True),
         ("Za 3 punkty %", ("threePointFieldGoalPct", "threePointFieldGoalPercentage", "3P%"), True),
         ("Rzuty wolne %", ("freeThrowPct", "freeThrowPercentage", "FT%"), True),
-        ("Zbiórki", ("totalRebounds", "rebounds", "REB"), False),
+        ("Zbiórki", _REBOUND_NAMES, False),
         ("Zbiórki w ataku", ("offensiveRebounds", "offRebounds", "OREB"), False),
-        ("Asysty", ("assists", "AST"), False),
+        ("Asysty", _ASSIST_NAMES, False),
         ("Bloki", ("blocks", "BLK"), False),
         ("Przechwyty", ("steals", "STL"), False),
         ("Straty", ("totalTurnovers", "turnovers", "TO"), False),
@@ -308,9 +406,12 @@ def parse_game_details(payload, game_id, away, home):
     from espn_player_data import parse_summary
     rows = parse_summary(payload, {"game_id":game_id, "away":away, "home":home, "start_utc":comp.get("date") or ""})
     leaders = {}
-    for side, code in (("away", away), ("home", home)):
+    athletes_by_side = {}
+    teams = {"away": away, "home": home}
+    for side, code in teams.items():
         athletes = [row for row in rows if row.get("TEAM_ABBREVIATION") == code
-                    and all(_integer(row.get(stat), 150) is not None for stat in ("PTS", "REB", "AST"))]
+                    and all(_integer(row.get(stat), 150) is not None for stat in _LEADER_MARKETS)]
+        athletes_by_side[side] = athletes
         athletes.sort(key=lambda row: (-int(row["PTS"]), -int(row["REB"]), str(row.get("PLAYER_NAME") or "")))
         leaders[side] = [{"name":str(p["PLAYER_NAME"])[:75],
                           "pts":int(p["PTS"]), "reb":int(p["REB"]), "ast":int(p["AST"])}
@@ -320,6 +421,7 @@ def parse_game_details(payload, game_id, away, home):
     arena = str(venue.get("fullName") or "").strip()[:110] if isinstance(venue, dict) else ""
     return {"id":game_id, "away":away, "home":home,
             "quarters":quarters, "team_stats":team_stats, "leaders":leaders,
+            "leaders_by_market":_verified_leader_markets(boxscore, teams, final_scores, athletes_by_side),
             "arena":arena, "source":"ESPN"}
 
 
@@ -348,6 +450,7 @@ def load_scheduled_game_history(game_id, away, home, game_start):
                  "error":"Historia spotkań ESPN jest chwilowo niedostępna"}
     return {"id":str(game_id),"away":away,"home":home,"pregame":True,
             "quarters":[],"team_stats":[],"leaders":{"away":[],"home":[]},
+            "leaders_by_market":_empty_leader_markets("not_final"),
             "history":history,"source":"ESPN"}
 
 
