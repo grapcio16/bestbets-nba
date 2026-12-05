@@ -2,8 +2,10 @@
 from copy import deepcopy
 from unittest import TestCase
 
-from player_intelligence.report_identity import audit_status_observations, latest_status_observations
-from test_player_intelligence_nba_roster_page import AWAY, HOME, CUTOFF, observe, team_page
+from player_intelligence.report_identity import (
+    audit_game_day_eligibility, audit_status_observations, latest_status_observations,
+)
+from test_player_intelligence_nba_roster_page import AWAY, HOME, CUTOFF, GAME, TIP, html, observe, team_page
 
 
 def listings(*, ambiguous=False):
@@ -124,3 +126,71 @@ class LatestStatusObservationTests(TestCase):
         result = latest([original, repeat], asof="2026-12-02T23:22Z")
         self.assertEqual(result["state"], "stale_report")
         self.assertIsNone(result["audit"])
+
+
+class GameDayEligibilityTests(TestCase):
+    def test_only_complete_card_with_consistent_report_affirms_eligibility(self):
+        result = self.evaluate_card()
+        self.assertEqual(result["state"], "verified_game_day")
+        self.assertTrue(result["ready_for_snapshot"])
+        self.assertEqual(result["starter_evidence"], "unknown")
+        self.assertEqual(len(result["status_observations"]), 10)
+        self.assertEqual([row for row in result["status_observations"] if row["status"] == "out"],
+                         [{"team": AWAY[0], "player_id": f"nba:{AWAY[1] * 10}", "status": "out"}])
+        self.assertIn("#sha256=", result["game_card"]["evidence_ref"])
+        self.assertNotIn("published_at", result["game_card"])
+
+    def test_empty_partial_or_conflicting_sources_do_not_enable_snapshot(self):
+        cases = {
+            "missing_game_day_lists": lambda away: away["players"].clear(),
+            "incomplete_game_day_roster": lambda away: away["players"].pop(),
+            "conflicting_game_day_status": lambda away: away["players"].append(away["inactives"].pop()),
+        }
+        for state, change in cases.items():
+            with self.subTest(state=state):
+                game = self.game_card()
+                change(game["awayTeam"])
+                self.assert_blocked(self.evaluate_card(game=game), state)
+        self.assert_blocked(self.evaluate_card(reports=[]), "no_report_at_cutoff")
+        self.assert_blocked(self.evaluate_card(reports=[report()]), "unresolved_report_status")
+        self.assert_blocked(self.evaluate_card(reports=[{**report(), "rows": []}]), "unconfirmed_inactives")
+
+    def test_future_card_and_late_report_do_not_cross_cutoff(self):
+        self.assert_blocked(self.evaluate_card(observed_at="2026-12-02T18:01Z"), "game_card_after_cutoff")
+        self.assert_blocked(self.evaluate_card(observed_at="2026-12-02T16:59Z", asof="2026-12-02T23:00Z"),
+                            "stale_game_card")
+        self.assert_blocked(self.evaluate_card(reports=[{**report(), "captured_at": "2026-12-02T18:01Z"}]),
+                            "no_report_at_cutoff")
+
+    def test_rejects_duplicate_ids_wrong_game_and_non_pregame_card(self):
+        game = self.game_card()
+        game["awayTeam"]["inactives"].append(game["awayTeam"]["players"][0])
+        with self.assertRaisesRegex(ValueError, "duplicate NBA game-day player"):
+            self.evaluate_card(game=game)
+        for field, value in (("gameId", "0022600329"), ("gameStatus", 3), ("period", 1), ("period", False)):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "scheduled fixture"):
+                self.evaluate_card(game={**self.game_card(), field: value})
+
+    def assert_blocked(self, result, state):
+        self.assertEqual(result["state"], state)
+        self.assertFalse(result["ready_for_snapshot"])
+        self.assertEqual(result["status_observations"], [])
+
+    @staticmethod
+    def game_card():
+        game = {"gameId": GAME, "gameStatus": 1, "period": 0, "gameTimeUTC": TIP}
+        for side, (code, tid, _) in (("awayTeam", AWAY), ("homeTeam", HOME)):
+            game[side] = {"teamTricode": code, "teamId": tid, "inactives": [],
+                          "players": [{"personId": tid * 10 + i} for i in range(5)]}
+        game["awayTeam"]["inactives"].append(game["awayTeam"]["players"].pop(0))
+        return game
+
+    def evaluate_card(self, *, game=None, reports=None, observed_at="2026-12-02T17:50Z", asof=CUTOFF):
+        if reports is None:
+            captured = report()
+            captured["rows"].pop()
+            reports = [captured]
+        first, second = listings()
+        raw = html({"props": {"pageProps": {"game": game or self.game_card()}}})
+        return audit_game_day_eligibility(first=first, second=second, reports=reports, raw=raw,
+                                         observed_at=observed_at, asof=asof)
