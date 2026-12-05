@@ -8,7 +8,7 @@ from player_intelligence.nba_boxscore import TEAMS, _game_id, _player_id, utc
 from player_intelligence.rotation import LEAD, MAX_ROSTER_AGE
 
 
-class _TeamPageData(HTMLParser):
+class _PageData(HTMLParser):
     def __init__(self):
         super().__init__()
         self.scripts = []
@@ -26,6 +26,17 @@ class _TeamPageData(HTMLParser):
     def handle_data(self, data):
         if self.reading:
             self.scripts[-1].append(data)
+
+
+def _page_payload(raw):
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= 5_000_000:
+        raise ValueError("invalid NBA page capture")
+    parser = _PageData()
+    parser.feed(raw.decode("utf-8"))
+    parser.close()
+    if len(parser.scripts) != 1:
+        raise ValueError("one NBA page data block required")
+    return json.loads("".join(parser.scripts[0]))
 
 
 @dataclass(frozen=True)
@@ -53,15 +64,9 @@ def observe_team_page(raw, *, team, team_id, game_id, observed_at):
     observed = utc(observed_at)
     year = 2000 + int(gid[3:5])
     season = f"{year}-{(year + 1) % 100:02d}"
-    if (team not in TEAMS or type(team_id) is not int or team_id <= 0
-            or not isinstance(raw, bytes) or not 0 < len(raw) <= 5_000_000):
-        raise ValueError("invalid NBA page capture or team")
-    parser = _TeamPageData()
-    parser.feed(raw.decode("utf-8"))
-    parser.close()
-    if len(parser.scripts) != 1:
-        raise ValueError("one NBA team page data block required")
-    payload = json.loads("".join(parser.scripts[0]))
+    if team not in TEAMS or type(team_id) is not int or team_id <= 0:
+        raise ValueError("invalid NBA team")
+    payload = _page_payload(raw)
     try:
         page = payload["props"]["pageProps"]["team"]
         query_team, slug, section = payload["query"]["props"]

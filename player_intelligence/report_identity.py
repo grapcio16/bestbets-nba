@@ -6,10 +6,11 @@ Names are resolved only within that team's captured roster, with exact
 Unicode-normalized name or explicit verified alias and unique identity.
 """
 from collections import defaultdict
+from hashlib import sha256
 import re
 import unicodedata
 from player_intelligence.nba_boxscore import TEAMS, _player_id, utc
-from player_intelligence.nba_roster_page import confirm_pregame_fixture
+from player_intelligence.nba_roster_page import _page_payload, confirm_pregame_fixture
 from player_intelligence.rotation import MAX_STATUS_AGE, STATUSES
 from simulation_official_nba_injuries import US_EAST, latest_report_url
 
@@ -169,3 +170,108 @@ def audit_status_observations(*, first, second, report, asof):
                                   for team, obs in by_team.items()},
         "ready_for_snapshot": False,
     }
+
+
+def latest_status_observations(*, first, second, reports, asof):
+    """Audit the latest publication actually captured by a single cutoff.
+
+    A newer report supersedes older reports in full, even when a named row
+    is omitted. Re-capturing identical bytes does not refresh their age or
+    change when those facts were first observed.
+    """
+    cutoff = utc(asof)
+    known = []
+    for report in reports:
+        captured = utc(report["captured_at"])
+        if captured > cutoff:
+            continue
+        published = utc(report["published_at"])
+        if published > captured:
+            raise ValueError("NBA report publication after capture")
+        known.append((published, captured, report))
+
+    if not known:
+        fixture = confirm_pregame_fixture(first, second, asof=cutoff)
+        return {"state": "no_report_at_cutoff", "asof": cutoff.isoformat(), "fixture": fixture, "audit": None}
+
+    newest = max(row[0] for row in known)
+    current = [row for row in known if row[0] == newest]
+    _, _, selected = min(current, key=lambda row: row[1])
+    if any(any(report[key] != selected[key] for key in ("url", "sha256", "rows")) for _, _, report in current):
+        raise ValueError("conflicting captures for the same NBA report publication")
+    if newest < cutoff - MAX_STATUS_AGE:
+        fixture = confirm_pregame_fixture(first, second, asof=cutoff)
+        return {"state": "stale_report", "asof": cutoff.isoformat(), "fixture": fixture, "audit": None}
+
+    audit = audit_status_observations(first=first, second=second, report=selected, asof=cutoff)
+    return {"state": "observed", "asof": cutoff.isoformat(), "fixture": audit["fixture"], "audit": audit}
+
+
+def audit_game_day_eligibility(*, first, second, reports, raw, observed_at, asof):
+    """Corroborate the complete NBA game-day lists at one pregame cutoff.
+
+    The capture caller supplies the actual receipt time and the official game
+    card bytes. Only players explicitly listed on the card can be available.
+    Eligibility describes selection for this game; starters remain unknown.
+    """
+    cutoff, captured = utc(asof), utc(observed_at)
+    latest = latest_status_observations(first=first, second=second, reports=reports, asof=cutoff)
+    fixture = latest["fixture"]
+    result = {"state": latest["state"], "fixture": fixture, "asof": cutoff.isoformat(),
+              "ready_for_snapshot": False, "status_observations": []}
+    if captured > cutoff:
+        return {**result, "state": "game_card_after_cutoff"}
+    if captured < cutoff - MAX_STATUS_AGE:
+        return {**result, "state": "stale_game_card"}
+    if any(utc(o.observed_at) > captured for o in (first, second)):
+        raise ValueError("NBA team roster observed after the game card")
+
+    game = _page_payload(raw)["props"]["pageProps"]["game"]
+    if (game["gameId"] != fixture["game_id"] or utc(game["gameTimeUTC"]) != utc(fixture["start_utc"])
+            or type(game["gameStatus"]) is not int or game["gameStatus"] != 1
+            or type(game["period"]) is not int or game["period"] != 0):
+        raise ValueError("NBA game card does not describe the scheduled fixture")
+    result["game_card"] = {"observed_at": captured.isoformat(),
+                           "evidence_ref": f"nba_game_card:{fixture['game_id']}#sha256={sha256(raw).hexdigest()}"}
+    roster = {o.team: o for o in (first, second)}
+    status = {}
+    for side in ("away", "home"):
+        team = roster[fixture[side]]
+        card = game[side + "Team"]
+        if (card["teamTricode"], card["teamId"]) != (team.team, team.team_id):
+            raise ValueError("NBA game card team mismatch")
+        if not isinstance(card.get("players"), list) or not card["players"] or not isinstance(card.get("inactives"), list):
+            return {**result, "state": "missing_game_day_lists"}
+        listed = {}
+        for field, value in (("players", "available"), ("inactives", "out")):
+            for row in card[field]:
+                pid = _player_id(row["personId"])
+                if pid in listed:
+                    raise ValueError("duplicate NBA game-day player")
+                listed[pid] = value
+        if set(listed) != {pid for pid, _ in team.players}:
+            return {**result, "state": "incomplete_game_day_roster"}
+        status[team.team] = listed
+
+    if latest["audit"] is None:
+        return result
+    report = latest["audit"]
+    result["report"] = report["report"]
+    if report["unresolved_report_rows"]:
+        return {**result, "state": "unresolved_report_rows"}
+    reported_out = set()
+    for row in report["status_observations"]:
+        team, pid, value = row["team"], row["player_id"], row["status"]
+        if value not in ("available", "out"):
+            return {**result, "state": "unresolved_report_status"}
+        if status[team][pid] != value:
+            return {**result, "state": "conflicting_game_day_status"}
+        if value == "out":
+            reported_out.add((team, pid))
+    listed_out = {(team, pid) for team, players in status.items() for pid, value in players.items() if value == "out"}
+    if reported_out != listed_out:
+        return {**result, "state": "unconfirmed_inactives"}
+    observations = [{"team": team, "player_id": pid, "status": value}
+                    for team, players in sorted(status.items()) for pid, value in sorted(players.items())]
+    return {**result, "state": "verified_game_day", "ready_for_snapshot": True,
+            "status_observations": observations, "starter_evidence": "unknown"}
