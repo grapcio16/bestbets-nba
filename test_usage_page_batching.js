@@ -5,7 +5,7 @@ assert(start>=0&&end>start);
 let now=100000, timer, sent=[];
 const state={payload:{usage_enabled:true},page:"home",loading:false};
 const document={visibilityState:"visible",addEventListener(){}};
-const ctx=vm.createContext({state,document,Date:{now:()=>now},window:{parent:{postMessage:v=>sent.push(v)}},setInterval:fn=>{timer=fn}});
+const ctx=vm.createContext({state,document,Date:{now:()=>now},window:{matchMedia:()=>({matches:false}),parent:{postMessage:v=>sent.push(v)}},setInterval:fn=>{timer=fn}});
 vm.runInContext(html.slice(start,end),ctx);
 const queue=()=>vm.runInContext("hzQueuePage()",ctx);
 queue();state.page="games";queue();state.page="teams";queue();

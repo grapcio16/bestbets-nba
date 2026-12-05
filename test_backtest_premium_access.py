@@ -1,16 +1,17 @@
-"""Walk-forward report is strictly on-demand and server Premium gated."""
+"""Walk-forward report is strictly on-demand and server Admin gated."""
 from unittest.mock import patch
 
 from bestbets_simulations_canvas import backtest_for_entitled_user
 
 
 def test_permission_controls_historical_model_report():
-    with (patch("bestbets_simulations_canvas.premium_entitled", return_value=False),
-          patch("bestbets_simulations_canvas._cached_walkforward_report")
-          as cached):
-        result = backtest_for_entitled_user()
-        assert "Premium" in result["error"]
-        cached.assert_not_called()
+    for role in ("guest", "free", "premium"):
+        with (patch("bestbets_simulations_canvas.current_role", return_value=role),
+              patch("bestbets_simulations_canvas._cached_walkforward_report")
+              as cached):
+            result = backtest_for_entitled_user()
+            assert "administratora" in result["error"]
+            cached.assert_not_called()
 
     research = {
         "season": "2026-27", "games": 40,
@@ -27,7 +28,7 @@ def test_permission_controls_historical_model_report():
         "roi_available": False, "odds_available": False,
         "limitation": "Historical offline research core only",
     }
-    with (patch("bestbets_simulations_canvas.premium_entitled", return_value=True),
+    with (patch("bestbets_simulations_canvas.current_role", return_value="admin"),
           patch("bestbets_simulations_canvas._season_at",
                 return_value="2026-27") as season,
           patch("bestbets_simulations_canvas._cached_walkforward_report",
@@ -41,4 +42,4 @@ def test_permission_controls_historical_model_report():
 
 if __name__ == "__main__":
     test_permission_controls_historical_model_report()
-    print("Walk-forward Premium access and server-selected season OK")
+    print("Walk-forward Admin access and server-selected season OK")

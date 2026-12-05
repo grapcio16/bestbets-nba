@@ -21,7 +21,9 @@
 .hzm-model-chevron::after{content:"";width:6px;height:6px;border-right:2px solid #96f3ff;border-bottom:2px solid #96f3ff;transform:translateY(-2px) rotate(45deg);transition:transform .18s}
 .hzm-model-trigger[aria-expanded="true"] .hzm-model-chevron::after{transform:translateY(2px) rotate(225deg)}
 .hzm-model-options{position:absolute;top:calc(100% + 7px);left:0;z-index:50;display:flex;flex-direction:column;gap:5px;width:249px;padding:7px;border:1px solid #3b8bb9;border-radius:12px;background:radial-gradient(circle at 100% 0,rgba(124,57,217,.26),transparent 64%),linear-gradient(145deg,#0c2544,#101831 76%);box-shadow:inset 0 1px rgba(169,223,255,.2),0 12px 30px rgba(0,5,22,.65),0 0 18px rgba(32,181,238,.25)}
-.hzm-model-options[hidden]{display:none!important}
+.hzm-model-options[hidden],.hzm-model-option[hidden],.hzm-model-chevron[hidden],
+#hzm-lab-tab-backtest[hidden],#hzm-mini-backtest[hidden]{display:none!important}
+.hzm-model-trigger:disabled{cursor:default}
 .hzm-model-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;width:100%;padding:6px 8px 6px 10px;border:1px solid transparent;border-radius:8px;background:rgba(28,49,87,.48);color:#dcecff;font-family:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
 .hzm-model-option:hover,.hzm-model-option:focus-visible{background:rgba(35,92,138,.64);border-color:rgba(60,222,250,.65)}
 .hzm-model-option.selected{border-color:#20dcee;background:linear-gradient(100deg,rgba(9,167,209,.24),rgba(98,53,153,.25));box-shadow:inset 3px 0 #22e9fb,0 0 12px rgba(5,203,233,.12)}

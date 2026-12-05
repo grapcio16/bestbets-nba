@@ -95,6 +95,25 @@ class DateArchiveTest(unittest.TestCase):
         self.assertEqual(required_utc_months(
             date(2026,11,1),ZoneInfo("America/Los_Angeles")),["202611"])
 
+    def test_skipped_civil_day_is_empty_without_archive_request(self):
+        zone = ZoneInfo("Pacific/Apia")
+        games = pd.DataFrame({"game_id": ["before", "after"],
+                              "start_utc": ["2011-12-30T09:59:59Z", "2011-12-30T10:00:00Z"]})
+        day = date(2011, 12, 30)
+        self.assertEqual(required_utc_months(day, zone), [])
+
+        def unexpected_fetch(*args):
+            self.fail("Skipped day must not request a provider month")
+
+        rows, errors = fixtures_for_day(games, day, zone, fetcher=unexpected_fetch)
+        self.assertTrue(rows.empty)
+        self.assertEqual(errors, [])
+        for expected_day, expected_id in ((29, "before"), (31, "after")):
+            rows, errors = fixtures_for_day(games, date(2011, 12, expected_day), zone,
+                                            fetcher=unexpected_fetch, now_utc="2011-12-30T12:00:00Z")
+            self.assertEqual(rows["game_id"].tolist(), [expected_id])
+            self.assertEqual(errors, [])
+
 
 if __name__=="__main__":
     unittest.main()

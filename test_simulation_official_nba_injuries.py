@@ -16,11 +16,13 @@ PDF_URL = ("https://ak-static.cms.nba.com/referee/injury/"
 NOW = "2026-11-23T20:20:00Z"
 
 
-def sample_pdf():
+def sample_pdf(*, compact_teams=False):
     """Minimal NBA-column-layout PDF from synthetic text only."""
     buf = io.BytesIO()
     pdf = Canvas(buf, pagesize=(1000, 800))
     def line(y, date="", matchup="", team="", player="", status=""):
+        if compact_teams:
+            team = "".join(team.split())
         for x, txt in ((27,date),(239,matchup),(314,team),(507,player),(695,status)):
             if txt:
                 pdf.drawString(x,y,txt)
@@ -68,6 +70,52 @@ class OfficialSourceTests(unittest.TestCase):
         self.assertEqual(
             [r["status"] for r in extracted if r["team"] == "BOS"],
             ["Available"])
+
+    def test_compact_team_labels_return_the_same_rows(self):
+        import pdfplumber
+
+        def extract(compact):
+            with pdfplumber.open(io.BytesIO(sample_pdf(compact_teams=compact))) as doc:
+                return parse_official_word_pages([(p.width, p.extract_words()) for p in doc.pages])
+
+        actual = extract(True)
+        self.assertEqual(len(actual), 5)
+        self.assertEqual(actual, extract(False))
+
+    def test_report_separates_fused_generational_suffixes(self):
+        words = [
+            {"top": 10, "x0": x, "text": label}
+            for x, label in ((27, "11/23/2026"), (239, "POR@PHI"),
+                             (314, "PortlandTrailBlazers"))
+        ]
+        names = ("SampleJr., Alex", "Sample Sr., Alex", "ExampleSr., Lee", "OtherJunior, Jamie")
+        for row, name in enumerate(names, 1):
+            words.extend([{"top": 10 * row, "x0": 507, "text": name},
+                          {"top": 10 * row, "x0": 695, "text": "Out"}])
+
+        rows = parse_official_word_pages([(1000, words)])
+        self.assertEqual([row["player"] for row in rows],
+                         ["Alex Sample Jr.", "Alex Sample Sr.", "Lee Example Sr.", "Jamie OtherJunior"])
+
+    def test_unknown_or_wrong_team_clears_context_and_day_change_clears_matchup(self):
+        def line(top, *cells):
+            return [{"top": top, "x0": x, "text": text} for x, text in cells]
+
+        first = [*line(10, (27, "11/23/2026"), (239, "POR@PHI"), (314, "PortlandTrailBlazers"),
+                       (507, "First, Player"), (695, "Out"))]
+        second = [
+            *line(10, (27, "GameDate"), (314, "Team")),
+            *line(20, (507, "Continued, Player"), (695, "Probable")),
+            *line(30, (314, "ChicagoBulls"), (507, "Wrong, Player"), (695, "Out")),
+            *line(40, (507, "NoContext, Player"), (695, "Out")),
+            *line(50, (314, "Philadelphia76ers"), (507, "Valid, Player"), (695, "Out")),
+            *line(60, (314, "UnknownTeam"), (507, "Unknown, Player"), (695, "Out")),
+            *line(70, (507, "WrongContinuation, Player"), (695, "Out")),
+            *line(80, (27, "11/24/2026"), (314, "Philadelphia76ers"), (507, "NewDay, Player"), (695, "Out")),
+        ]
+        extracted = parse_official_word_pages([(1000, first), (1000, second)])
+        self.assertEqual([(row["player"], row["team"]) for row in extracted],
+                         [("Player First", "POR"), ("Player Continued", "POR"), ("Player Valid", "PHI")])
 
     def test_fixture_and_game_date_prevents_other_team_injuries(self):
         html = '<a href="'+PDF_URL+'">Report</a>'

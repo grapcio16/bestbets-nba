@@ -1,4 +1,4 @@
-"""UI-only synthetic fixtures for on-demand Premium walk-forward report."""
+"""UI-only synthetic fixtures for on-demand Admin walk-forward report."""
 from pathlib import Path
 from shutil import which
 
@@ -16,13 +16,15 @@ def main():
         page = browser.new_page(viewport={"width": 1231, "height": 691})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.clock.set_fixed_time("2026-11-23T00:00:00Z")
         page.goto(PAGE, wait_until="load")
         page.locator('.nav-btn[data-page="simulations"]').click()
         day, game_id = "2026-11-23", "401999499"
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "admin"},
             "home": {
-                "calendar_today": day, "calendar_loaded_days": [day],
+                "calendar_today": day, "calendar_requested_day": day,
+                "calendar_loaded_days": [day],
                 "calendar_games": [
                     {"id": game_id, "day": day, "away": "NYK", "home": "BOS",
                      "state": "scheduled", "start": "2026-11-23T01:00:00Z"}
@@ -38,8 +40,8 @@ def main():
                 "d => window.postMessage({type:'streamlit:render',args:{payload:d}}, '*')",
                 payload)
         push()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.wait_for_function(
+            "(day) => document.querySelector('#hzm-day-input')?.value === day", arg=day)
         page.evaluate("""() => {
             window.__backtestEvents = [];
             window.addEventListener('message', e => {
@@ -100,10 +102,11 @@ def main():
         assert page.locator("#hzm-backtest-run").is_disabled()
         assert page.locator("#hzm-backtest-games").inner_text() == "—"
         assert page.locator("#hzm-backtest-v75-brier").inner_text() == "—"
-        assert "Premium" in page.locator("#hzm-backtest-status").inner_text()
+        assert page.locator("#hzm-lab-tab-backtest").is_hidden()
+        assert "administratora" in page.locator("#hzm-backtest-status").inner_text()
         assert not errors, errors
         browser.close()
-        print("Premium walk-forward: on-demand click, research metrics and guest isolation OK")
+        print("Admin walk-forward: on-demand click, research metrics and guest isolation OK")
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ def payload():
         for key in ("old", "new", "enriched", "v75")
     ]
     return {
-        "brand": "", "auth": {"role": "premium"},
+        "brand": "", "auth": {"role": "admin"},
         "home": {
             "calendar_today": day,
             "calendar_loaded_days": [day],
@@ -89,6 +89,7 @@ def payload():
             }],
         },
         "premium_simulation": {
+            "model_ids": ["research_form_v74", "research_context_v75", "legacy_v72"],
             "entitled": True,
             "game": {
                 "date": day, "game_id": game_id,
@@ -189,7 +190,7 @@ def main():
             finally:
                 page.close()
         browser.close()
-    print("Simulation Lab: 6 public tabs x 3 viewports; Flow research hidden and guarded")
+    print("Simulation Lab: 6 Admin tabs x 3 viewports; Flow research hidden and guarded")
 
 
 if __name__ == "__main__":

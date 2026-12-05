@@ -49,7 +49,7 @@ def main():
             }
 
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "admin"},
             "home": {
                 "calendar_today": day, "calendar_loaded_days": [day],
                 "calendar_games": [first, second],

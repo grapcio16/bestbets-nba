@@ -68,12 +68,14 @@ def main():
             ],
         }
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "admin"},
             "home": {
-                "calendar_today": day, "calendar_loaded_days": [day],
+                "calendar_today": day, "calendar_requested_day": day,
+                "calendar_loaded_days": [day],
                 "calendar_games": [fixture],
             },
             "premium_simulation": {
+                "model_ids": ["research_form_v74", "research_context_v75", "legacy_v72"],
                 "entitled": True, "game": game,
                 "players": players, "scenario": None,
                 "minute_scenario": None,
@@ -86,8 +88,8 @@ def main():
             )
 
         render()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.wait_for_function(
+            "(day) => document.querySelector('#hzm-day-input')?.value === day", arg=day)
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_context_v75").click()
         page.locator("#hzm-lab-tab-scenario").click()
@@ -141,7 +143,10 @@ def main():
         assert "Premium" in page.locator("#hzm-availability-message").inner_text()
         assert "Synthetic Guard" not in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
-        assert "—" in page.locator("#hzm-availability-home-impact").inner_text()
+        assert page.locator("#hzm-model-trigger").is_disabled()
+        assert "V7.4" in page.locator("#hzm-model-current").inner_text()
+        assert page.locator("#hzm-availability-home-impact").inner_text() == (
+            "Wybrany model nie uwzględnia statusów kontuzji.")
         assert not errors, errors
         browser.close()
         print("Injury Watch: source freshness, cross-model display, V7.5 context, Premium access OK")

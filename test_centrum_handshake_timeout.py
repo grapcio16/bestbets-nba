@@ -47,7 +47,7 @@ def main():
     with sync_playwright() as play:
         browser=play.chromium.launch(headless=True,args=["--disable-dev-shm-usage"])
         for fn in (test_unresponsive_host,test_delayed_success_response):
-            ctx=browser.new_context(viewport={"width":1231,"height":691},reduced_motion="reduce")
+            ctx=browser.new_context(viewport={"width":1231,"height":691},reduced_motion="reduce",locale="pl-PL")
             pg=ctx.new_page()
             pg.clock.install()
             fn(pg)

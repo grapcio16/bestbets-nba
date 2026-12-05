@@ -109,13 +109,13 @@ def exercise(page,mobile=False):
 def main():
     with sync_playwright() as playwright:
         browser=playwright.chromium.launch(headless=True)
-        desktop=browser.new_page(viewport={"width":1231,"height":691})
+        desktop=browser.new_page(viewport={"width":1231,"height":691},locale="pl-PL")
         desktop_errors=[]
         desktop.on("pageerror",lambda e:desktop_errors.append(str(e)))
         persistent_desktop=exercise(desktop)
         assert not desktop_errors,desktop_errors
         mobile=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,
-                                has_touch=True,is_mobile=True)
+                                has_touch=True,is_mobile=True,locale="pl-PL")
         mobile_errors=[]
         mobile.on("pageerror",lambda e:mobile_errors.append(str(e)))
         persistent_mobile=exercise(mobile,mobile=True)

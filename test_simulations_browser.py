@@ -24,7 +24,7 @@ def main():
         day = "2026-11-14"
         fixtures = [
             {"id": f"4010000{i}", "day": day, "away": a, "home": h,
-             "state": "scheduled", "start": f"{day}T{2+i:02d}:00:00Z"}
+             "state": "scheduled", "start": f"{day}T{20+i:02d}:00:00Z"}
             for i, (a, h) in enumerate((("NYK", "IND"), ("LAL", "GSW"),
                                          ("BOS", "MIA"), ("DEN", "NOP")))
         ]
@@ -41,11 +41,11 @@ def main():
                                         ("away", 80, 150, 115), ("home", 80, 150, 116))
         }
         payload = {
-            "brand": "",
+            "brand": "", "auth": {"role": "premium"},
             "home": {"calendar_today": day, "calendar_loaded_days": [day],
                      "calendar_games": fixtures, "calendar_extras": {}},
             "premium_simulation": {
-                "entitled": True,
+                "entitled": True, "model_ids": ["research_form_v74"],
                 "game": {"date": day, "game_id": "40100000", "away": "NYK", "home": "IND",
                          "model_id":"research_form_v74", "away_win_pct": 48.1, "home_win_pct": 51.9,
                          "away_points": 115, "home_points": 116,
@@ -60,11 +60,17 @@ def main():
             payload,
         )
         page.wait_for_function("document.querySelectorAll('#hzm-matches button').length===4")
+        page.wait_for_function(
+            "() => document.querySelector('#hzm-score')?.textContent.includes('115 : 116')")
         assert page.locator("#hzm-score").inner_text() == "115 : 116"
-        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 4
+        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 5
+        assert "Prognozy warunkowe" in page.locator("#hzm-player-rows").inner_text()
         assert page.locator(".hzm-lab-subtitle").inner_text() == "Simulation Lab 2.0"
-        assert page.locator("#hzm-lab-nav button:disabled").count()==0
-        assert page.locator("#hzm-lab-tab-backtest").is_enabled()
+        assert page.locator("#hzm-lab-nav button:visible:disabled").count()==0
+        assert page.locator("#hzm-lab-tab-flow").is_hidden()
+        assert page.locator("#hzm-lab-tab-flow").is_disabled()
+        assert page.locator("#hzm-lab-tab-backtest").is_hidden()
+        assert page.locator("#hzm-model-trigger").is_disabled()
         assert page.locator("#hzm-lab-tab-comparison").is_enabled()
         assert page.locator("#hzm-lab-tab-intelligence").is_enabled()
         assert page.locator("#hzm-lab-tab-scenario").is_enabled()
@@ -90,7 +96,7 @@ def main():
         assert "V7.4" in page.locator("#hzv3-inspector").inner_text()
         page.locator('[data-hzv3-team="away"]').click()
         assert page.locator("#hzv3-roster .hzv3-player").count() == 7
-        assert page.locator("#hzv3-count").inner_text() == "7 z 14 projekcji"
+        assert page.locator("#hzv3-count").inner_text() == "7 projekcji · ⚠ warunkowe"
         page.locator("#hzv3-query").fill("Test Player 13")
         assert page.locator("#hzv3-roster .hzv3-player").count() == 1
         assert "Test Player 13" in page.locator("#hzv3-inspector").inner_text()

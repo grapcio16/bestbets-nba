@@ -1,37 +1,37 @@
-/* HOOPZARO MOBILE · Centrum first. The original 1231px desktop canvas stays
-   untouched above 767px, including its typography, sizing and Streamlit bridge. */
+/* Keep the desktop canvas above 768px, except for short landscape viewports. */
 .hz-mobile-topbar,.hz-mobile-date,.hz-mobile-nav,.hz-mobile-more-panel{display:none}
 
-@media (max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
-  /* iOS Safari: the Streamlit component is viewport-height. The embedded
-     document (not the outer Streamlit page) must own the vertical scroll.
-     Explicit height prevents Safari from treating the iframe as an
-     unscrollable, content-sized document. */
-  html{
-    height:100%!important;
-    min-height:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    -webkit-overflow-scrolling:touch;
+/* Keep in sync with mobileViewport in index.html and the host iframe stylesheet. */
+@media (max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+  :root{
+    --hz-nav-height:calc(70px + env(safe-area-inset-bottom));
+    --hz-nav-space:calc(var(--hz-nav-height) + 12px);
+    scroll-padding-bottom:var(--hz-nav-space);
   }
-  body{
-    height:100%!important;
-    min-height:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    -webkit-overflow-scrolling:touch;
-    touch-action:pan-y;
-  }
-  /* Horizontal game-card gestures remain handled by .bc-ticker-games. */
-
+  /* The embedded document owns vertical scrolling. Carousels and data
+     tables can keep horizontal scrolling within their own containers. */
   html,body{
-    background:#030817;overflow-x:auto;overflow-y:auto;
-    overscroll-behavior-x:auto;overscroll-behavior-y:contain;
-    -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y
+    background:#030817;
+    min-height:100%;
+    overflow-x:clip;
+    overscroll-behavior-y:contain;
   }
-  #app-shell.hz-mobile-centre{
-    width:100%!important;height:auto!important;margin:0!important
+  #app-shell.hz-mobile-layout{
+    width:100%!important;height:auto!important;margin:0!important;
+    padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)
   }
+  #app-shell.hz-mobile-layout #stage,
+  #app-shell.hz-mobile-layout #work{
+    position:relative!important;inset:auto!important;
+    width:100%!important;height:auto!important;
+    overflow:visible!important;
+  }
+  #app-shell.hz-mobile-layout #stage{min-height:100dvh!important}
+  #app-shell.hz-mobile-layout #work{
+    min-height:0!important;
+    padding-bottom:var(--hz-nav-space);
+  }
+  #app-shell.hz-mobile-layout #stage > :is(aside,.top-orange,#footer,#attribution){display:none!important}
   #stage.bb-home-active{
     position:relative!important;inset:auto!important;
     width:100%!important;height:auto!important;min-height:100dvh!important;
@@ -43,21 +43,12 @@
       #030918;
     box-shadow:none!important
   }
-  #stage.bb-home-active .top-orange,
-  #stage.bb-home-active aside,
-  #stage.bb-home-active #footer,
-  #stage.bb-home-active #attribution{display:none!important}
-  #stage.bb-home-active #work{
-    position:relative!important;inset:auto!important;
-    width:100%!important;height:auto!important;min-height:0!important;
-    overflow:visible!important
-  }
   #stage.bb-home-active #bestbets-centre{
     position:relative!important;inset:auto!important;
     display:flex!important;flex-direction:column;gap:16px;
     width:100%!important;height:auto!important;min-height:100dvh;
-    padding:12px 15px calc(108px + env(safe-area-inset-bottom))!important;
-    overflow:visible!important;color:#f4f8ff;touch-action:pan-y
+    padding:12px 15px 24px!important;
+    overflow:visible!important;color:#f4f8ff
   }
   #stage.bb-home-active #bestbets-centre[hidden]{display:none!important}
   #bestbets-centre .hz-mobile-topbar{
@@ -285,8 +276,8 @@
   .hz-mobile-nav{
     position:fixed;z-index:190;bottom:0;left:0;right:0;
     display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
-    align-items:center;gap:2px;min-height:70px;
-    padding:7px 8px calc(8px + env(safe-area-inset-bottom));
+    align-items:center;gap:2px;min-height:var(--hz-nav-height);box-sizing:border-box;
+    padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
     background:linear-gradient(180deg,rgba(14,14,47,.98),#090f2b);
     border-top:1px solid rgba(175,100,255,.52);
     box-shadow:0 -7px 24px rgba(0,5,18,.9);
@@ -295,21 +286,24 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:2px;min-width:0;min-height:53px;padding:4px 1px;
     border:1px solid transparent;border-radius:15px;background:none;
-    color:#c7d5ee;font-family:Inter,Arial,sans-serif
+    color:#e0eaff;font-family:Inter,Arial,sans-serif;touch-action:manipulation
   }
   .hz-mobile-nav button>span{font-size:25px;font-weight:800;line-height:1.15}
   .hz-mobile-nav button>span:first-child{display:flex;align-items:center;justify-content:center;min-height:28px}
   .hz-mobile-nav .hz-ui-icon{width:25px;height:25px;stroke-width:1.85}
   .hz-mobile-nav button.selected .hz-ui-icon{filter:drop-shadow(0 0 6px rgba(45,229,255,.65))}
-  .hz-mobile-nav button>small{font-size:10px;font-weight:750;line-height:1.2}
+  .hz-mobile-nav button>small{font-size:11px;font-weight:750;line-height:1.2}
+  .hz-mobile-nav button:focus-visible,.hz-mobile-more-panel button:focus-visible{outline:2px solid #78e9ff;outline-offset:-3px}
   .hz-mobile-nav button.selected{
     border-color:#00d5ff;color:#eeffff;background:linear-gradient(150deg,#063a55,#05152c);
     box-shadow:0 0 13px rgba(0,211,255,.4),inset 0 0 10px rgba(0,207,255,.08)
   }
   .hz-mobile-more-panel:not([hidden]){
     display:flex;flex-direction:column;gap:4px;position:fixed;z-index:189;
-    right:10px;bottom:calc(78px + env(safe-area-inset-bottom));
+    right:max(10px,env(safe-area-inset-right));bottom:calc(var(--hz-nav-height) + 8px);
     width:min(300px,calc(100vw - 20px));padding:16px;
+    box-sizing:border-box;max-height:calc(100vh - 90px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 90px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior-y:contain;
     border:1px solid #65b9e9;border-radius:18px;
     background:linear-gradient(155deg,#091a35,#171235);
     box-shadow:0 0 28px rgba(0,149,240,.3),0 8px 40px #000a
@@ -320,15 +314,26 @@
   }
   .hz-mobile-more-panel button{
     display:flex;align-items:center;justify-content:space-between;
-    min-height:46px;padding:8px 12px;
+    min-height:46px;flex-shrink:0;padding:8px 12px;
     border:1px solid #31547a;border-radius:11px;background:#102542;
     color:#f4f9ff;text-align:left;font-size:14px;font-weight:750
   }
   .hz-mobile-more-panel .hz-more-copy{display:inline-flex;align-items:center;gap:11px;min-width:0}
   .hz-mobile-more-panel .hz-ui-icon{width:22px;height:22px;color:#78e9ff}
   .hz-mobile-more-panel button[hidden]{display:none!important}
-  #bestbets-centre .bc-dialog-backdrop{z-index:210}
-  #bestbets-centre .bc-dialog{width:calc(100vw - 28px);max-width:100%;padding:17px}
+  #app-shell.hz-mobile-centre #bc-dialog{
+    bottom:var(--hz-nav-height);z-index:210;padding:10px 14px;box-sizing:border-box;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+  }
+  #app-shell.hz-mobile-centre #bc-dialog .bc-dialog{
+    display:flex;flex-direction:column;box-sizing:border-box;
+    max-width:100%;max-height:100%;padding:17px
+  }
+  #app-shell.hz-mobile-centre #bc-dialog h2{padding-inline:20px;overflow-wrap:anywhere}
+  #app-shell.hz-mobile-centre #bc-dialog-body{
+    min-height:0;overflow-y:auto;overscroll-behavior-y:contain
+  }
+  #app-shell.hz-mobile-centre #bc-dialog .bc-dialog-ok{flex-shrink:0;align-self:center}
 }
 
 /* Phone rotated to landscape: use the extra width for a balanced two-column
@@ -360,4 +365,87 @@
   #bestbets-centre .bc-panel-title{font-size:17px}
   #bestbets-centre .bc-pick .bc-mini-btn{padding:6px 4px;font-size:10px}
   #bestbets-centre .bc-pick-tag{padding:4px;font-size:10px}
+}
+
+@media (max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+  .hz-mobile-props #work{
+    padding-inline:12px;
+  }
+  .hz-mobile-props #work > :is(#props-heading,#notice,#loader),
+  #app-shell.hz-mobile-props #stage .topsearch,
+  #app-shell.hz-mobile-props #stage .suggestions,
+  .hz-mobile-props #props-pane > section{
+    position:relative;inset:auto;width:100%;height:auto;min-width:0;
+    margin:10px 0;
+  }
+  .hz-mobile-props #work > #props-heading{padding:10px;overflow:hidden}
+  .hz-mobile-props #props-heading h1{font-size:clamp(25px,7vw,36px)}
+  .hz-mobile-props #props-heading > div:not(.props-orbit){position:relative;z-index:1}
+  .hz-mobile-props #props-heading .props-orbit{right:-40px;opacity:.35}
+  #app-shell.hz-mobile-props #stage .topsearch{min-height:48px}
+  #app-shell.hz-mobile-props .topsearch :is(#props-help-trigger,#search-btn){min-height:44px;min-width:44px}
+  #app-shell.hz-mobile-props #stage .suggestions{flex-wrap:wrap}
+  #app-shell.hz-mobile-props .suggestions button{
+    flex:1 1 42%;height:auto;min-height:44px;white-space:normal;padding:4px;
+  }
+  .hz-mobile-props #props-help-panel{
+    inset:12px max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
+    position:fixed;width:auto;max-height:calc(100dvh - var(--hz-nav-space) - 12px);
+  }
+  .hz-mobile-props #props-help-close{min-width:44px;min-height:44px}
+  .hz-mobile-props #hero{display:flex;flex-wrap:wrap;align-items:center;padding:8px;gap:6px}
+  .hz-mobile-props #hero .hero-photo{flex:0 0 105px}
+  .hz-mobile-props #hero .hz-hero-avatar{left:18px}
+  .hz-mobile-props .hero-name{flex:1 1 140px;min-width:0}
+  .hz-mobile-props .hero-name h1{white-space:normal;font-size:clamp(23px,5vw,32px)}
+  .hz-mobile-props :is(.hero-meta,.hero-sub){white-space:normal;flex-wrap:wrap}
+  .hz-mobile-props .hero-kpis{order:1;flex:1 1 100%;height:auto;margin:0}
+  .hz-mobile-props .hero-kpis > div{width:auto;flex:1;min-width:0}
+  .hz-mobile-props .grade{width:88px;margin:0;height:auto;min-height:66px}
+  .hz-mobile-props .controls{display:flex;flex-wrap:wrap;gap:8px}
+  .hz-mobile-props #props-pane .control-group{flex:1 1 135px;width:auto;height:auto;min-width:0;margin:0}
+  .hz-mobile-props #props-pane :is(#tabs-group,#period-group){flex-basis:220px}
+  .hz-mobile-props #props-pane .control-box{width:100%;height:auto;min-height:46px}
+  .hz-mobile-props #props-pane .control-box :is(button,#line){min-height:44px}
+  .hz-mobile-props #props-pane #line-group button{flex-basis:44px}
+  .hz-mobile-props #market-group .market-options{width:min(250px,calc(100vw - 24px))}
+  .hz-mobile-props #market-group [data-market-choice]{min-height:44px}
+  .hz-mobile-props #chart-panel{padding:12px 8px;min-height:170px}
+  .hz-mobile-props .chart-title{position:static}
+  .hz-mobile-props #chart-svg{position:static;display:block;width:100%;height:auto;aspect-ratio:581 / 185}
+  .hz-mobile-props .chart-placeholder{inset:50% 12px auto}
+  .hz-mobile-props #side-stats :is(.rates,.averages){height:auto;gap:6px}
+  .hz-mobile-props .averages button{min-height:44px}
+  .hz-mobile-props .defense-box{position:relative;min-height:82px;height:auto}
+  .hz-mobile-props .defense-heading{top:6px}
+  .hz-mobile-props #take{align-items:stretch;flex-direction:column;padding:10px}
+  .hz-mobile-props #take > :is(.take-title,.take-text){flex:auto;width:auto;border:0;padding:3px}
+
+  #app-shell.hz-mobile-layout #work > :is(#hzp-players-pane,#hzt-teams-pane,#hz-admin-pane):not([hidden]){
+    position:relative;inset:auto;width:auto;height:auto;min-width:0;margin:0;
+    padding:12px;
+  }
+  .hz-mobile-layout :is(.hzp-head,.hzp-toolbar,.hzp-bottom-card,.hzp-footnote,.hzt-header,.hzt-toolbar,.hzt-pagination,.hz-admin-head){
+    flex-wrap:wrap;height:auto;flex-basis:auto;
+  }
+  .hz-mobile-layout .hzp-main{grid-template-columns:minmax(0,1fr)}
+  .hz-mobile-layout .hzp-table-card{overflow-x:auto}
+  .hz-mobile-layout .hzp-table-rows{overflow:visible}
+  .hz-mobile-layout :is(.hzp-table-header,.hzp-player-row){
+    grid-template-columns:minmax(108px,2fr) minmax(38px,1fr) minmax(32px,1fr) minmax(34px,1fr) minmax(38px,1fr);
+    gap:4px;padding-inline:6px;
+  }
+  .hz-mobile-layout .hzp-player-row .hzp-player-avatar{width:30px;height:30px;flex-basis:30px}
+  .hz-mobile-layout .hzp-pagination button,.hz-mobile-layout .hzt-pagination button{width:44px;height:44px}
+  .hz-mobile-layout :is(.hzt-heading,.hzt-spotlight){width:100%;min-width:0}
+  .hz-mobile-layout .hzt-team-grid{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));
+    grid-template-rows:none;overflow:visible;
+  }
+  .hz-mobile-layout .hzt-team-card{min-height:100px}
+  .hz-mobile-layout .hzt-card-fav{min-width:44px;min-height:44px}
+  .hz-mobile-layout :is(.hz-admin-models,.hz-admin-setup-steps,.hz-admin-monitor-grid,.hz-admin-player-filters){
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));
+  }
+  .hz-mobile-layout .hz-admin-head h1{overflow-wrap:anywhere}
 }

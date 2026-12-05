@@ -31,6 +31,26 @@ class Timezones(unittest.TestCase):
         first, last = local_day_start_end(date(2026, 11, 1), ny)
         self.assertEqual((last-first).total_seconds()/3600, 25)
 
+    def test_midnight_gap_and_fold_keep_exact_utc_day_bounds(self):
+        # Historical rules make this exact test independent of tzdata updates.
+        havana = ZoneInfo("America/Havana")
+        spring = local_day_start_end(date(2024, 3, 10), havana)
+        self.assertEqual(spring, (pd.Timestamp("2024-03-10T05:00:00Z"),
+                                  pd.Timestamp("2024-03-11T04:00:00Z")))
+        fall = local_day_start_end(date(2024, 11, 3), havana)
+        self.assertEqual(fall, (pd.Timestamp("2024-11-03T04:00:00Z"),
+                                pd.Timestamp("2024-11-04T05:00:00Z")))
+        games = pd.DataFrame({"game_id": ["prior", "first", "second", "next"],
+                              "start_utc": ["2024-11-03T03:59:59Z", "2024-11-03T04:00:00Z",
+                                            "2024-11-03T05:00:00Z", "2024-11-04T05:00:00Z"]})
+        self.assertEqual(games_on_day(games, date(2024, 11, 3), havana)["game_id"].tolist(),
+                         ["first", "second"])
+
+    def test_subhour_gap_starts_at_first_valid_local_time(self):
+        start, end = local_day_start_end(date(1986, 1, 1), ZoneInfo("Asia/Kathmandu"))
+        self.assertEqual(start, pd.Timestamp("1985-12-31T18:30:00Z"))
+        self.assertEqual(end - start, pd.Timedelta(hours=23, minutes=45))
+
     def test_different_user_dates_same_utc_instant(self):
         g = pd.DataFrame({"game_id": ["1","2"],"start_utc": ["2026-11-08T00:30:00Z", "2026-11-08T21:00:00Z"]})
         self.assertEqual(games_on_day(g,date(2026,11,7),ZoneInfo("America/Los_Angeles"))["game_id"].tolist(),["1"])

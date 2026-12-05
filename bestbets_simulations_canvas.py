@@ -11,9 +11,17 @@ from math import isfinite
 import numpy as np
 import pandas as pd
 import streamlit as st
-from access_control import premium_entitled as _verified_entitlement
+from access_control import current_role, premium_entitled as _verified_entitlement
 
-SIMULATION_MODELS = {"legacy_v72", "research_form_v74", "research_context_v75"}
+PUBLIC_SIMULATION_MODEL = "research_form_v74"
+ADMIN_SIMULATION_MODELS = (PUBLIC_SIMULATION_MODEL, "legacy_v72", "research_context_v75")
+
+
+def simulation_models_for_role(role: str) -> tuple[str, ...]:
+    """Return the web simulation IDs available to a verified server role."""
+    if role == "admin":
+        return ADMIN_SIMULATION_MODELS
+    return (PUBLIC_SIMULATION_MODEL,)
 
 
 def premium_entitled() -> bool:
@@ -153,7 +161,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
 
 
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
-def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74",
+def _game_simulation(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_MODEL,
                      pace_pct: int = 0, off_away_pct: int = 0,
                      off_home_pct: int = 0):
     """Future model, or clearly labeled retrospective model for a final game."""
@@ -532,7 +540,7 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
 
 
 @st.cache_data(ttl=60, max_entries=50, show_spinner=False)
-def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", cache_revision: str = "utah-cache-v2"):
+def _game_players(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_MODEL, cache_revision: str = "utah-cache-v2"):
     """Lazily fetch only the selected matchup's two actual ESPN player histories."""
     from simulation_view import matchup_players_cached
     from simulation_player_availability_guard import (
@@ -743,14 +751,14 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
 
 
 def simulation_for_entitled_user(day: str, game_id: str, players: bool = False,
-                                 model_id: str = "research_form_v74"):
+                                 model_id: str = PUBLIC_SIMULATION_MODEL):
     """Single server-side authorization check for every premium data read."""
     if not premium_entitled():
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
     try:
         pd.Timestamp(day)
         if (len(day) != 10 or not game_id.isdigit() or len(game_id) > 30
-                or model_id not in SIMULATION_MODELS):
+                or model_id not in simulation_models_for_role(current_role())):
             raise ValueError("Niepoprawny identyfikator spotkania")
         if players:
             from simulation_player_availability_guard import report_is_current
@@ -786,7 +794,7 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
     if (any(type(v) is not int or not -5 <= v <= 5
             for v in (pace_pct, off_away_pct, off_home_pct))
-            or model_id not in SIMULATION_MODELS or not isinstance(day, str)
+            or model_id not in simulation_models_for_role(current_role()) or not isinstance(day, str)
             or not isinstance(game_id, str)
             or len(day) != 10 or not game_id.isdigit() or len(game_id) > 30):
         return {"error": "Niepoprawne parametry scenariusza."}
@@ -856,7 +864,7 @@ def player_minutes_scenario_for_entitled_user(
     """
     if not premium_entitled():
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
-    if (model_id not in SIMULATION_MODELS or
+    if (model_id not in simulation_models_for_role(current_role()) or
             not isinstance(day, str) or len(day) != 10 or
             not isinstance(game_id, str) or
             not game_id.isdigit() or len(game_id) > 30 or
@@ -1003,9 +1011,9 @@ def _cached_walkforward_report(season: str) -> dict:
 
 
 def backtest_for_entitled_user() -> dict:
-    """On-demand report, never requested by free users or on page startup."""
-    if not premium_entitled():
-        return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
+    """Build the on-demand model comparison for a verified administrator."""
+    if current_role() != "admin":
+        return {"error": "Raport dostępny wyłącznie dla administratora."}
     try:
         season = _season_at(pd.Timestamp.now(tz="UTC"))
         return _cached_walkforward_report(season)

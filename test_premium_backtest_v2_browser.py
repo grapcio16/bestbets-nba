@@ -65,6 +65,8 @@ def main():
                 page.locator('.nav-btn[data-page="simulations"]').click()
 
             data = fixture()
+            data["auth"]["role"] = "admin"
+            data["premium_simulation"]["model_ids"] = ["research_form_v74", "research_context_v75", "legacy_v72"]
             data["premium_simulation"]["backtest"] = None
             def push():
                 page.evaluate(
@@ -214,21 +216,27 @@ def main():
                 "entitled": False, "game": None, "players": None,
                 "backtest": fake_report(),  # malformed payload must not display it
             }
-            data["auth"] = {"role": "free", "configured": True}
+            data["auth"] = {"role": "premium", "configured": True}
+            data["premium_simulation"]["entitled"] = True
             push()
-            page.locator("#hzm-lab-tab-backtest").click()
+            page.locator("#hzm-lab-tab-backtest").wait_for(state="hidden")
+            assert page.locator("#hzm-backtest-panel").is_hidden()
+            assert page.locator("#hzm-model-trigger").is_disabled()
+            assert "V7.4" in page.locator("#hzm-model-current").inner_text()
+            assert page.locator("#hzm-model-option-research_context_v75").is_hidden()
+            assert page.locator("#hzm-lab-nav [role=tab]:visible").count() == 5
             assert page.locator("#hzm-backtest-games").inner_text() == "—"
             assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
             assert page.locator("#hzm-backtest-v75-brier").inner_text() == "—"
             assert page.locator("#hzm-backtest-run").is_disabled()
-            assert "Premium" in page.locator("#hzm-backtest-status").inner_text()
+            assert "administratora" in page.locator("#hzm-backtest-status").inner_text()
             assert page.evaluate("window.__backtestRequests.length") == 1
             page.screenshot(path=str(OUTPUT / f"{label}-locked.png"), full_page=True)
             assert not errors, errors
             page.close()
         browser.close()
         print("Backtest V2: no automatic report, validated metrics, ROI disclaimer, "
-              "Premium revocation, 6-tab navigation and native mobile layout OK")
+              "Admin revocation, 6-tab navigation and native mobile layout OK")
 
 
 if __name__ == "__main__":

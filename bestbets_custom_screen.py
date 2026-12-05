@@ -17,12 +17,15 @@ import time
 import pandas as pd
 import streamlit as st
 
+import account_display_preferences
+import account_registry
 from teams import TEAM_FULL
 from bestbets_free_analyses import SCHEMA, photo_policy, select_leader
 from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitled_user,
                                          scenario_for_entitled_user,
                                          player_minutes_scenario_for_entitled_user,
-                                         backtest_for_entitled_user)
+                                         backtest_for_entitled_user,
+                                         simulation_models_for_role)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
 from checkout_links import validated_checkout_url, is_test_checkout_url
@@ -418,10 +421,12 @@ def _research(query: str) -> dict:
         pass
 
     start_label = ""
+    next_fixture = None
     if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
         time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
         if not pd.isna(time):
             start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
+            next_fixture = {"start_utc": time.isoformat()}
     defense = _number(row.get("Obrona: stracone pkt/mecz"))
     defense_recent = _number(row.get("Obrona: L10 stracone"))
     return {
@@ -431,6 +436,7 @@ def _research(query: str) -> dict:
         "opponent": opponent,
         "opponent_full": TEAM_FULL.get(opponent, opponent),
         "next_game": start_label,
+        "next_fixture": next_fixture,
         "photo": photo,
         "logo": logo,
         "season": SEASON,
@@ -468,17 +474,13 @@ def main() -> None:
             height:calc(100dvh - 4px)!important;
             min-height:0!important;
         }
-        /* Retain the previous mobile sizing and touch-scroll behavior. */
-        @media (max-width:767px){
-            [data-testid="stMain"] iframe{
-                height:max(calc(100dvh - 4px), 56.1332vw)!important;
+        @media (max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+            [data-testid="stAppViewContainer"],[data-testid="stMain"]{
+                min-height:100dvh!important
             }
-        }
-        /* A phone held horizontally must keep its iframe within the visible
-           viewport so the fixed mobile tab bar remains reachable. */
-        @media (max-width:1200px) and (max-height:500px) and (orientation:landscape){
             [data-testid="stMain"] iframe{
-                height:calc(100dvh - 4px)!important;
+                height:100vh!important;
+                height:100dvh!important
             }
         }
         .stApp{background:#020713!important}
@@ -512,6 +514,10 @@ def main() -> None:
         st.session_state.pop("bb10_player_averages_attempt_at", None)
         st.session_state.pop("bb10_admin_report", None)
         st.session_state.pop("bb10_admin_report_at", None)
+        st.session_state.pop("bb10_display_preferences", None)
+        st.session_state.pop("bb10_display_preferences_storage", None)
+        st.session_state.pop("bb10_display_preferences_event", None)
+        st.session_state.pop("bb10_free_props_day", None)
         st.session_state["bb10_premium_principal"] = principal
         # A session-local counter lets the iframe discard an old search when
         # identity changes, without exposing the OIDC subject to JavaScript.
@@ -542,14 +548,65 @@ def main() -> None:
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
         }
     has_premium = premium_entitled()
-    is_admin = current_role() == "admin"
+    role = current_role()
+    is_admin = role == "admin"
+    simulation_model_ids = simulation_models_for_role(role)
+    simulation_result_keys = {
+        "game": "bb10_premium_game",
+        "players": "bb10_premium_players",
+        "scenario": "bb10_premium_scenario",
+        "minute_scenario": "bb10_premium_minute_scenario",
+        "flow_saved": "bb10_premium_flow_saved",
+        "flow_pdf": "bb10_premium_flow_pdf",
+    }
+    simulation_results = {}
+    for field, key in simulation_result_keys.items():
+        result = st.session_state.get(key)
+        if (not has_premium or not isinstance(result, dict)
+                or result.get("model_id") not in simulation_model_ids
+                or (field in ("flow_saved", "flow_pdf") and not is_admin)):
+            st.session_state.pop(key, None)
+            simulation_results[field] = None
+        elif is_admin:
+            simulation_results[field] = result
+        else:
+            # Keep public score distributions while projecting out the
+            # research-only quarter and Flow data at the component boundary.
+            simulation_results[field] = {
+                name: value for name, value in result.items()
+                if name not in ("flow", "baseline_flow", "scenario_flow")
+            }
+    if not is_admin:
+        st.session_state.pop("bb10_premium_backtest", None)
+        st.session_state.pop("bb10_premium_flow_saves", None)
+    free_enabled = role == "free" and account_registry.free_props_enabled()
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
             observe(st.session_state,"home")
         observe_account(st.session_state,principal)
-    if not has_premium and st.session_state["bb10_payload"].get("player") is not None:
-        # Also discard paid output if an unchanged account loses entitlement.
+    if role != st.session_state.get("bb10_props_role"):
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
+        st.session_state.pop("bb10_free_props_day", None)
+        st.session_state["bb10_props_role"] = role
+    free_result = account_registry.can_show_free_result(
+        role, free_enabled, st.session_state.get("bb10_free_props_day"), account_registry.utc_quota_day(),
+    )
+    if not (has_premium or free_result):
+        st.session_state["bb10_payload"]["player"] = None
+        st.session_state.pop("bb10_free_props_day", None)
+    has_account = bool(principal and principal != "guest" and role in ("free", "premium", "admin"))
+    durable_preferences = has_account and account_display_preferences.enabled()
+    if durable_preferences and "bb10_display_preferences_storage" not in st.session_state:
+        available, stored = account_display_preferences.load()
+        if stored is not None:
+            st.session_state["bb10_display_preferences"] = stored
+        # A session-only selection made before this store was enabled is
+        # still usable but needs explicit confirmation to be saved.
+        st.session_state["bb10_display_preferences_storage"] = (
+            "storageUnavailable" if not available else
+            "sessionStorage" if stored is None and "bb10_display_preferences" in st.session_state else
+            "accountStorage"
+        )
     payload = {
         "brand": _cached_brand(),
         "usage_enabled": pilot_enabled(),
@@ -559,8 +616,13 @@ def main() -> None:
         "usage_notice_url": notice_url() if audience_available() else "",
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
+        "display_preferences": st.session_state.get("bb10_display_preferences") if has_account else None,
+        "display_preferences_storage": st.session_state.get("bb10_display_preferences_storage")
+        if durable_preferences else None,
+        "display_preferences_event": st.session_state.get("bb10_display_preferences_event") if has_account else None,
         "premium_checkout_url": premium_checkout_url(),
-        "player": st.session_state["bb10_payload"].get("player") if has_premium else None,
+        "player": st.session_state["bb10_payload"].get("player") if (has_premium or free_result) else None,
+        "free_props_enabled": free_enabled,
         "error": st.session_state["bb10_payload"].get("error", ""),
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
@@ -579,17 +641,13 @@ def main() -> None:
         # Never serialize premium model output into a guest's iframe.
         "premium_simulation": {
             "entitled": has_premium,
+            "model_ids": simulation_model_ids,
             # Snapshot is available only to the verified admin account.
             # No DATABASE_URL, raw forecasts or unpublished model inputs
             # leave Streamlit. The snapshot is cached to avoid frequent reads.
             "tracker_snapshot": _cached_admin_tracker_snapshot(SEASON) if is_admin else None,
-            "game": st.session_state.get("bb10_premium_game") if has_premium else None,
-            "players": st.session_state.get("bb10_premium_players") if has_premium else None,
-            "scenario": st.session_state.get("bb10_premium_scenario") if has_premium else None,
-            "minute_scenario": st.session_state.get("bb10_premium_minute_scenario") if has_premium else None,
-            "backtest": st.session_state.get("bb10_premium_backtest") if has_premium else None,
-            "flow_saved": st.session_state.get("bb10_premium_flow_saved") if has_premium else None,
-            "flow_pdf": st.session_state.get("bb10_premium_flow_pdf") if has_premium else None,
+            **simulation_results,
+            "backtest": st.session_state.get("bb10_premium_backtest") if is_admin else None,
         },
     }
     event = COMPONENT(payload=payload, default=None, key="bb10_reference_canvas")
@@ -599,6 +657,26 @@ def main() -> None:
     if not event_id or event_id == st.session_state.get("bb10_last_event"):
         return
     st.session_state["bb10_last_event"] = event_id
+    if event.get("type") == "display_preferences":
+        # Presentation only. Bind saves to the verified identity and epoch
+        # before using the event, including after a same-role account switch.
+        if not has_account:
+            return
+        from viewer_time import read_display_preferences
+        settings = read_display_preferences(event, st.session_state.get("bb10_identity_epoch", 0))
+        if settings is None:
+            return
+        if durable_preferences:
+            saved = account_display_preferences.save(settings)
+            st.session_state["bb10_display_preferences_storage"] = "accountStorage" if saved else "saveFailed"
+        else:
+            saved = True
+            st.session_state.pop("bb10_display_preferences_storage", None)
+        if saved:
+            st.session_state["bb10_display_preferences"] = settings
+        st.session_state["bb10_display_preferences_event"] = event_id
+        st.rerun()
+        return
     if event.get("type") == "usage_consent":
         accepted=event.get("accepted")
         if accepted is True and (event.get("notice_version")!=CONSENT_VERSION or
@@ -626,6 +704,11 @@ def main() -> None:
         if auth_configured() and bool(getattr(st.user, "is_logged_in", False)):
             if not is_admin:
                 end_consent(st.session_state,"logout")
+            st.session_state.pop("bb10_display_preferences", None)
+            st.session_state.pop("bb10_display_preferences_storage", None)
+            st.session_state.pop("bb10_display_preferences_event", None)
+            st.session_state.pop("bb10_free_props_day", None)
+            st.session_state["bb10_payload"] = {"player": None, "error": ""}
             st.logout()
         return
     if event.get("type") == "admin_report":
@@ -780,17 +863,16 @@ def main() -> None:
         st.rerun()
         return
     if event.get("type") == "premium_sim_backtest":
-        # Triggered only by a paid user's click. The season, window, models
-        # and source history are chosen by the server, never by event payload.
-        if not premium_entitled():
+        # The server chooses the season, window, models and source history.
+        if not is_admin:
             return
         st.session_state["bb10_premium_backtest"] = measured("backtest", backtest_for_entitled_user)
         st.rerun()
         return
     if event.get("type") in ("premium_sim_flow_save", "premium_sim_flow_export"):
-        # The browser supplies ONLY fixture identity and chosen server-backed
-        # variant. Never serialize a browser-supplied point value or PDF.
-        if not premium_entitled():
+        # Research Flow uses server-verified Admin access and existing results.
+        # The browser supplies only fixture identity and the chosen variant.
+        if not is_admin:
             return
         import re
         day = _plain(event.get("date"))
@@ -799,7 +881,7 @@ def main() -> None:
         variant = _plain(event.get("variant"))
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or variant not in ("base", "scenario")):
             return
         base = st.session_state.get("bb10_premium_game") or {}
@@ -873,7 +955,7 @@ def main() -> None:
         delta = event.get("minute_delta")
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or not name or len(name) > 70
                 or not re.fullmatch(r"[A-Z]{3}", team)
                 or type(delta) is not int or not -5 <= delta <= 5):
@@ -897,7 +979,7 @@ def main() -> None:
         home_pct = event.get("off_home_pct", 0)
         if (not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)
                 or not re.fullmatch(r"\d{1,30}", game_id)
-                or model_id not in ("legacy_v72", "research_form_v74", "research_context_v75")
+                or model_id not in simulation_model_ids
                 or any(type(v) is not int or not -5 <= v <= 5
                        for v in (pct, away_pct, home_pct))):
             return
@@ -922,7 +1004,7 @@ def main() -> None:
             return
         if not re.fullmatch(r"\d{1,30}", game_id):
             return
-        if model_id not in ("legacy_v72", "research_form_v74", "research_context_v75"):
+        if model_id not in simulation_model_ids:
             return
         try:
             today = pd.Timestamp.now(tz="Europe/Warsaw").tz_localize(None).normalize()
@@ -1116,24 +1198,63 @@ def main() -> None:
         return
     if event.get("type") != "search":
         return
-    # Player Props is a paid research tool. Keep the protection on the server;
-    # browser-only hiding can be bypassed by sending a component event.
-    if not premium_entitled():
+    # Only the verified session role can start analysis or reserve a Free day.
+    if not has_premium and not free_enabled:
         st.session_state["bb10_payload"] = {
             "player": None,
             "error": "Player Props wymaga konta Premium. Zaloguj się w Ustawieniach.",
         }
         st.rerun()
         return
+    if not has_premium:
+        epoch = event.get("session_epoch")
+        if type(epoch) is not int or epoch != st.session_state.get("bb10_identity_epoch"):
+            return
+
     query = _plain(event.get("query"))
-    if len(query) > 280:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Zapytanie jest za długie."}
-    elif not query:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Wpisz zdarzenie do wyszukania."}
-    else:
-        try:
-            athlete = measured("props", _research, query)
-            st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
-        except (ValueError, KeyError, RuntimeError, TypeError, IndexError) as exc:
-            st.session_state["bb10_payload"] = {"player": None, "error": str(exc)[:280]}
+    if not query or len(query) > 280:
+        message = "Zapytanie jest za długie." if query else "Wpisz zdarzenie do wyszukania."
+        st.session_state["bb10_payload"] = {"player": None, "error": message}
+        st.rerun()
+        return
+
+    reservation = None
+    quota_url = ""
+    if not has_premium:
+        quota_url = account_registry.account_database_url()
+        reservation = account_registry.reserve_free_props(quota_url)
+        if reservation["status"] != "reserved":
+            message = (
+                "Dzienny limit Free wykorzystany. Kolejna analiza od 00:00 UTC."
+                if reservation["status"] == "limit_reached"
+                else "Darmowa analiza chwilowo niedostępna. Spróbuj ponownie."
+            )
+            st.session_state["bb10_payload"]["error"] = message
+            st.rerun()
+            return
+
+    try:
+        athlete = measured("props", _research, query)
+        if reservation is not None:
+            if not isinstance(athlete, dict) or not athlete.get("games"):
+                raise ValueError("Brak potwierdzonych występów do analizy.")
+            reserved_day = reservation["day"].isoformat()
+            if reserved_day != account_registry.utc_quota_day():
+                raise ValueError("Rozpoczął się nowy dzień UTC. Uruchom analizę ponownie.")
+            st.session_state["bb10_free_props_day"] = reserved_day
+        st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
+    except Exception as exc:
+        expected = isinstance(exc, (ValueError, KeyError, RuntimeError, TypeError, IndexError))
+        if reservation is None and not expected:
+            raise
+        if reservation is not None:
+            account_registry.refund_failed_props(quota_url, reservation)
+            st.session_state.pop("bb10_free_props_day", None)
+        if expected:
+            message = str(exc)[:280]
+        else:
+            import logging
+            logging.getLogger(__name__).warning("Free Props analysis unavailable: %s", type(exc).__name__)
+            message = "Nie udało się przeprowadzić analizy. Spróbuj ponownie."
+        st.session_state["bb10_payload"] = {"player": None, "error": message}
     st.rerun()

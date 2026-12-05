@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HOOPZARO | NBA Analytics</title>
 <style>
 :root{--bg:#020915;--navy:#051326;--border:#264b73;--cyan:#00c3ff;--orange:#ff8529;--green:#05ee75;--red:#ff534e;--white:#f4f8ff;font-family:Inter,Arial,Helvetica,sans-serif}
@@ -281,46 +281,46 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <aside>
   <div class="brand"><img id="brand-img" alt="Logo HOOPZARO" src="hoopzaro.svg"><div class="wordmark">HOOP<span>ZARO</span><small>NBA ANALYTICS</small></div></div>
   <nav class="left-menu">
-    <button class="nav-btn selected" data-page="home"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg></span><span>Centrum</span></button>
-    <button class="nav-btn" data-page="props"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-props"/></svg></span><span>Player Props</span></button>
-    <button class="nav-btn" data-page="games"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg></span><span>Terminarz</span></button>
-    <button class="nav-btn" data-page="simulations"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg></span><span>Symulacje</span></button>
-    <button class="nav-btn" data-page="players"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span><span>Zawodnicy</span></button>
-    <button class="nav-btn" data-page="teams"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg></span><span>Drużyny</span></button>
-    <button class="nav-btn hz-admin-nav" id="hz-admin-nav" data-page="admin" hidden><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-performance"/></svg></span><span>Model Performance</span></button>
+    <button class="nav-btn selected" data-page="home"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg></span><span data-i18n="navHome">Centrum</span></button>
+    <button class="nav-btn" data-page="props"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-props"/></svg></span><span data-i18n="navProps">Player Props</span></button>
+    <button class="nav-btn" data-page="games"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg></span><span data-i18n="navSchedule">Terminarz</span></button>
+    <button class="nav-btn" data-page="simulations"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg></span><span data-i18n="navSimulations">Symulacje</span></button>
+    <button class="nav-btn" data-page="players"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span><span data-i18n="navPlayers">Zawodnicy</span></button>
+    <button class="nav-btn" data-page="teams"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg></span><span data-i18n="navTeams">Drużyny</span></button>
+    <button class="nav-btn hz-admin-nav" id="hz-admin-nav" data-page="admin" hidden><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-performance"/></svg></span><span data-i18n="navAdmin">Model Performance</span></button>
   </nav>
-  <nav class="settings"><button class="nav-btn" data-page="settings"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-settings"/></svg></span><span>Ustawienia</span></button></nav>
-  <button class="sidebar-premium hz-premium-cta" id="hz-premium" type="button" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
+  <nav class="settings"><button class="nav-btn" data-page="settings"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-settings"/></svg></span><span data-i18n="navSettings">Ustawienia</span></button></nav>
+  <button class="sidebar-premium hz-premium-cta" id="hz-premium" type="button" data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
 </aside>
 <div id="work">
-  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden>◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
-  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" placeholder="Jayson Tatum over 25.5 points" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" aria-label="Wyszukaj">⌕</button></form>
+  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden data-i18n-text="propsOpenSimulation">◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
+  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" placeholder="Jayson Tatum over 25.5 points" data-i18n-label="propsSearchLabel" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" data-i18n-label="propsHelpLabel" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="propsHelpTitle" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" data-i18n-label="propsSearch" aria-label="Wyszukaj">⌕</button></form>
   <section id="props-help-panel" class="props-help-panel" role="dialog" aria-labelledby="props-help-title" aria-modal="false" hidden>
     <div class="props-help-heading">
       <span class="props-help-symbol" aria-hidden="true">ⓘ</span>
-      <div><span class="props-help-eyebrow">HOOPZARO GUIDE</span><h2 id="props-help-title">Jak wyszukiwać?</h2></div>
-      <button id="props-help-close" class="props-help-close" type="button" aria-label="Zamknij instrukcję">×</button>
+      <div><span class="props-help-eyebrow" data-i18n="propsHelpBrand">HOOPZARO GUIDE</span><h2 id="props-help-title" data-i18n="propsHelpTitle">Jak wyszukiwać?</h2></div>
+      <button id="props-help-close" class="props-help-close" type="button" data-i18n-label="propsHelpClose" aria-label="Zamknij instrukcję">×</button>
     </div>
-    <p class="props-help-intro">Wpisz <strong>zawodnika + over/under + linię + rynek</strong>. Nazwiska i nazwy rynków wpisuj po angielsku.</p>
+    <p class="props-help-intro" data-i18n-text="propsHelpInstructionStart propsHelpInstructionEnd">Wpisz <strong data-i18n="propsHelpSyntax">zawodnika + over/under + linię + rynek</strong>. Nazwiska i nazwy rynków wpisuj po angielsku.</p>
     <div class="props-help-example">
-      <span class="props-help-caption">PRZYKŁADOWE WYSZUKIWANIE</span>
+      <span class="props-help-caption" data-i18n="propsHelpExample">PRZYKŁADOWE WYSZUKIWANIE</span>
       <code>Jayson Tatum over 25.5 points</code>
-      <button type="button" data-help-query="Jayson Tatum over 25.5 points">Wstaw do wyszukiwarki <span aria-hidden="true">›</span></button>
+      <button type="button" data-help-query="Jayson Tatum over 25.5 points" data-i18n-text="propsInsertExample">Wstaw do wyszukiwarki <span aria-hidden="true">›</span></button>
     </div>
-    <div class="props-help-market-heading">Dostępne rynki</div>
+    <div class="props-help-market-heading" data-i18n="propsHelpMarkets">Dostępne rynki</div>
     <div class="props-help-markets">
-      <span><b>PTS</b> Points · punkty</span><span><b>REB</b> Rebounds · zbiórki</span>
-      <span><b>AST</b> Assists · asysty</span><span><b>3PM</b> Three-pointers · trójki</span>
-      <span class="props-help-market-wide"><b>PRA</b> Points + Rebounds + Assists</span>
+      <span data-i18n-text="propsHelpPoints"><b>PTS</b> Points · punkty</span><span data-i18n-text="propsHelpRebounds"><b>REB</b> Rebounds · zbiórki</span>
+      <span data-i18n-text="propsHelpAssists"><b>AST</b> Assists · asysty</span><span data-i18n-text="propsHelpThrees"><b>3PM</b> Three-pointers · trójki</span>
+      <span class="props-help-market-wide" data-i18n-text="propsHelpPra"><b>PRA</b> Points + Rebounds + Assists</span>
     </div>
     <div class="props-help-more-examples">
-      <span class="props-help-caption">SPRÓBUJ RÓWNIEŻ</span>
+      <span class="props-help-caption" data-i18n="propsHelpMore">SPRÓBUJ RÓWNIEŻ</span>
       <button type="button" data-help-query="Jayson Tatum under 3.5 assists">Jayson Tatum under 3.5 assists <span aria-hidden="true">›</span></button>
       <button type="button" data-help-query="Jayson Tatum over 35.5 PRA">Jayson Tatum over 35.5 PRA <span aria-hidden="true">›</span></button>
     </div>
-    <p class="props-help-note"><span aria-hidden="true">✦</span> Możesz też wybrać rynek, linię i Over/Under ręcznie poniżej wyszukiwarki.</p>
+    <p class="props-help-note" data-i18n-text="propsHelpControls"><span aria-hidden="true">✦</span> Możesz też wybrać rynek, linię i Over/Under ręcznie poniżej wyszukiwarki.</p>
   </section>
-  <div class="utility"><span title="Powiadomienia">♧<i class="dot"></i></span><span title="Profil">♙</span></div>
+  <div class="utility"><span data-i18n-title="propsNotifications" title="Powiadomienia">♧<i class="dot"></i></span><span data-i18n-title="propsProfile" title="Profil">♙</span></div>
   <div class="suggestions">
     <button data-query="Jayson Tatum under 3.5 assists"><span class="searchsymbol">⌕</span>Jayson Tatum under 3.5 assists</button>
     <button data-query="Jayson Tatum over 2.5 three-pointers"><span class="searchsymbol">⌕</span>Jayson Tatum over 2.5 three-pointers</button>
@@ -332,133 +332,133 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
-    <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
+    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em data-i18n="propsKpiSeason">sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em data-i18n="propsKpiLine">Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em data-i18n="propsKpiDefense">pkt tracone</em></div></div>
+    <div class="grade"><small data-i18n="propsKpiGrade">MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
   <section class="controls">
-    <div class="control-group" id="market-group"><label>Rynek</label>
+    <div class="control-group" id="market-group"><label data-i18n="propsMarket">Rynek</label>
       <div class="control-box market-control">
-        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="PRA">PTS + REB + AST</option></select>
-        <button id="market-trigger" type="button" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
+        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS" data-i18n="propsPoints">Points</option><option value="REB" data-i18n="propsRebounds">Rebounds</option><option value="AST" data-i18n="propsAssists">Assists</option><option value="FG3M" data-i18n="propsThrees">3-Point Made</option><option value="PRA" data-i18n="propsPra">PTS + REB + AST</option></select>
+        <button id="market-trigger" type="button" data-i18n-label="propsSelectMarket" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
           <span id="market-selected-label">Points</span><span class="market-chevron" aria-hidden="true"></span>
         </button>
       </div>
-      <div id="market-options" class="market-options" role="listbox" aria-label="Rynek statystyczny" hidden>
-        <div role="option" tabindex="-1" data-market-choice="PTS" aria-selected="true"><span class="market-short">PTS</span><span class="market-option-name">Points</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name">Rebounds</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name">Assists</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name">3-Point Made</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
+      <div id="market-options" class="market-options" role="listbox" data-i18n-label="propsMarketList" aria-label="Rynek statystyczny" hidden>
+        <div role="option" tabindex="-1" data-market-choice="PTS" aria-selected="true"><span class="market-short">PTS</span><span class="market-option-name" data-i18n="propsPoints">Points</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name" data-i18n="propsRebounds">Rebounds</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name" data-i18n="propsAssists">Assists</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name" data-i18n="propsThrees">3-Point Made</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name" data-i18n="propsPra">PTS + REB + AST</span><span class="market-check">✓</span></div>
       </div>
     </div>
-    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
-    <div class="control-group" id="side-group"><label>Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
+    <div class="control-group" id="line-group"><label data-i18n="propsLine">Linia</label><div class="control-box line-control"><button id="line-minus" type="button" data-i18n-label="propsLineDecrease" aria-label="Zmniejsz linię">−</button><input id="line" data-i18n-label="propsLine" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" data-i18n-label="propsLineIncrease" aria-label="Zwiększ linię">+</button></div></div>
+    <div class="control-group" id="side-group"><label data-i18n="propsSide">Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
     <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="PRA">PRA</button></div></div>
-    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
+    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season" data-i18n="propsSeason">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
-    <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
+    <svg id="chart-svg" viewBox="0 0 581 185" role="img" data-i18n-label="propsChartLabel" aria-label="Wykres statystyk zawodnika"></svg>
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
-    <div class="rates"><div class="rate"><div class="rate-title">L5<br>Hit Rate</div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br>Hit Rate</div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br>Hit Rate</div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div>
+    <div class="rates"><div class="rate"><div class="rate-title">L5<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br><span data-i18n="propsHitRate">Hit Rate</span></div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title" data-i18n-text="propsSeason propsHitRate">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div>
     <div class="averages">
-      <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" aria-label="Pokaż wszystkie mecze na wykresie"><small>Season AVG</small><strong id="season-avg">—</strong></button>
-      <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" aria-label="Pokaż tylko mecze domowe na wykresie"><small>⌂ Home</small><strong id="home-avg">—</strong></button>
-      <button type="button" class="avg-box" data-venue="AWAY" aria-pressed="false" aria-label="Pokaż tylko mecze wyjazdowe na wykresie"><small>➤ Away</small><strong id="away-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" data-i18n-label="propsVenueAllLabel" aria-label="Pokaż wszystkie mecze na wykresie"><small data-i18n="propsSeasonAvg">Season AVG</small><strong id="season-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" data-i18n-label="propsVenueHomeLabel" aria-label="Pokaż tylko mecze domowe na wykresie"><small data-i18n="propsHomeAvg">⌂ Home</small><strong id="home-avg">—</strong></button>
+      <button type="button" class="avg-box" data-venue="AWAY" aria-pressed="false" data-i18n-label="propsVenueAwayLabel" aria-label="Pokaż tylko mecze wyjazdowe na wykresie"><small data-i18n="propsAwayAvg">➤ Away</small><strong id="away-avg">—</strong></button>
     </div>
     <div class="defense-box"><div class="defense-heading"><span class="shield">⬡</span> <span id="defense-title">Matchup Defense</span></div><div class="defense-badge"><span id="defense-logo">◈</span></div><div class="defense-details" id="defense-details"><div>Weryfikacja danych obrony rywala</div><div>Bez niepotwierdzonych rankingów</div><div>Statystyki tylko z rzeczywistych meczów</div></div></div>
   </section>
   <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div></section>
   </div>
-  <section id="bestbets-centre" class="bc" aria-label="Centrum NBA" hidden>
+  <section id="bestbets-centre" class="bc" data-i18n-label="centreRegion" aria-label="Centrum NBA" hidden>
   <div class="hz-mobile-topbar">
     <div class="hz-mobile-brand"><img src="hoopzaro.svg" alt=""><span>HOOP<em>ZARO</em><small>NBA ANALYTICS</small></span></div>
-    <button class="hz-mobile-premium" type="button" data-centre-premium aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span id="hz-mobile-premium-text">PREMIUM</span><span aria-hidden="true">›</span></button>
+    <button class="hz-mobile-premium" type="button" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span id="hz-mobile-premium-text">PREMIUM</span><span aria-hidden="true">›</span></button>
   </div>
   <div class="bc-hero">
     <div class="bc-hero-logo"><span class="bc-ball">◉</span><small>NBA</small></div>
-    <div class="bc-hero-title"><h1>Centrum <em>NBA</em></h1><p>Wszystko, co ważne dzisiaj</p></div>
-    <button class="bc-premium-top hz-premium-cta" type="button" data-centre-premium aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
-    <div class="bc-hero-benefits"><span>✓ &nbsp;Pełne symulacje i projekcje</span><span>✓ &nbsp;Więcej analiz i kontekstu</span><span>✓ &nbsp;Zaawansowane trendy</span></div>
+    <div class="bc-hero-title"><h1 data-i18n-text="centreHeading">Centrum <em>NBA</em></h1><p data-i18n="centreHeroSummary">Wszystko, co ważne dzisiaj</p></div>
+    <button class="bc-premium-top hz-premium-cta" type="button" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
+    <div class="bc-hero-benefits"><span data-i18n="centreBenefitSimulations">✓ &nbsp;Pełne symulacje i projekcje</span><span data-i18n="centreBenefitAnalyses">✓ &nbsp;Więcej analiz i kontekstu</span><span data-i18n="centreBenefitTrends">✓ &nbsp;Zaawansowane trendy</span></div>
     <div class="bc-hero-art" aria-hidden="true"><div class="bc-art-ball"></div><div class="bc-art-glow"></div></div>
   </div>
-  <div class="hz-mobile-date" role="group" aria-label="Wybierz dzień meczów NBA">
-    <button type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień">‹</button>
-    <span aria-hidden="true">▣</span><strong id="hz-mobile-day-label">Dzisiaj</strong>
-    <button type="button" data-centre-day-dir="1" aria-label="Następny dzień">›</button>
+  <div class="hz-mobile-date" role="group" data-i18n-label="centrePickMobileDay" aria-label="Wybierz dzień meczów NBA">
+    <button type="button" data-centre-day-dir="-1" data-i18n-label="centrePreviousDay" aria-label="Poprzedni dzień">‹</button>
+    <span aria-hidden="true">▣</span><strong id="hz-mobile-day-label" data-i18n="centreToday">Dzisiaj</strong>
+    <button type="button" data-centre-day-dir="1" data-i18n-label="centreNextDay" aria-label="Następny dzień">›</button>
   </div>
   <div class="bc-ticker">
     <div class="bc-ticker-head">
       <svg class="bc-ticker-ball" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M11 9c10 10 10 20 0 30M37 9c-10 10-10 20 0 30"/></svg>
-      <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small>Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator">ŁADOWANIE</span></span>
+      <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small data-i18n="centreTickerSummary">Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator" data-i18n="centreTickerLoading">ŁADOWANIE</span></span>
     </div>
-    <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading">Wczytywanie terminarza NBA…</div></div>
+    <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading" data-i18n="centreInitialTicker">Wczytywanie terminarza NBA…</div></div>
   </div>
   <div class="bc-main-row">
     <section class="bc-panel bc-schedule">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">▦</span> Mecze dnia <span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" aria-label="Następny dzień" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games>Terminarz ›</button></div></div>
-      <div id="bc-games-list" class="bc-game-list"><div class="bc-muted">Pobieranie potwierdzonego terminarza…</div></div>
+      <div class="bc-panel-head"><div class="bc-panel-title" data-i18n-text="centreDayGames"><span class="bc-orange-icon">▦</span> Mecze dnia <span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" data-i18n-label="centrePickDay" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" data-i18n-label="centrePreviousDay" aria-label="Poprzedni dzień" data-i18n-title="centrePreviousDay" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite" data-i18n="centreToday">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" data-i18n-label="centreNextDay" aria-label="Następny dzień" data-i18n-title="centreNextDay" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games data-i18n="centreScheduleLink">Terminarz ›</button></div></div>
+      <div id="bc-games-list" class="bc-game-list"><div class="bc-muted" data-i18n="centreInitialSchedule">Pobieranie potwierdzonego terminarza…</div></div>
     </section>
     <section class="bc-panel bc-free-panel">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">◎</span> Najlepsze występy <span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle">Historyczne statystyki, nie prognozy</span></div>
+      <div class="bc-panel-head"><div class="bc-panel-title" data-i18n-text="centreTopPerformances"><span class="bc-orange-icon">◎</span> Najlepsze występy <span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" data-i18n-label="centreExplainStats" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" data-i18n-title="centreGlossaryTitle" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle" data-i18n="centreHistoricalStats">Historyczne statystyki, nie prognozy</span></div>
       <div id="bc-free-info-popup" class="bc-free-info-popup" role="dialog" aria-modal="true" aria-labelledby="bc-free-info-title" hidden>
-        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · SŁOWNIK NBA</span><strong id="bc-free-info-title">Co oznaczają skróty?</strong><p>Trzy podstawowe statystyki, które zobaczysz w darmowych analizach.</p></div><button type="button" data-centre-free-info aria-label="Zamknij objaśnienia">×</button></div>
+        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker" data-i18n="centreGlossaryKicker">HOOPZARO · SŁOWNIK NBA</span><strong id="bc-free-info-title" data-i18n="centreGlossaryTitle">Co oznaczają skróty?</strong><p data-i18n="centreGlossaryIntro">Trzy podstawowe statystyki, które zobaczysz w darmowych analizach.</p></div><button type="button" data-centre-free-info data-i18n-label="centreCloseGlossary" aria-label="Zamknij objaśnienia">×</button></div>
         <div class="bc-free-info-metrics">
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><rect x="27" y="9" width="41" height="29" rx="3"/><path d="M38 20h18v13H38M26 42h43M31 46l6 22h21l6-22M36 56h23M40 46l5 22M55 46l-5 22"/><circle cx="15" cy="24" r="11"/><path d="M4 24h22M15 13v22M8 16c7 3 9 12 14 16M22 16c-7 3-9 12-14 16" stroke-width="2.1"/><path d="M28 24c8-1 14 3 18 10m-8-3 8 3 1-9"/></svg></span><b>PTS</b><strong>Punkty</strong><span>Wszystkie punkty zdobyte przez zawodnika w meczu.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><path d="M40 8h31v21H40zM52 20h10v9M43 33h29M47 37l5 12h12l5-12"/><circle cx="20" cy="25" r="11"/><path d="M9 25h22M20 14v22M13 17c6 3 8 11 14 16" stroke-width="2.1"/><path d="M31 31c7 2 10 8 7 15m-4-5 4 5 5-4"/><path d="M14 73V57c0-4 6-4 6 0V47c0-4 6-4 6 0v9-14c0-4 6-4 6 0v14-11c0-4 6-4 6 0v12-6c0-4 6-4 6 0v10c0 7-6 12-13 12H22c-4 0-8-2-8-7" stroke-width="3"/></svg></span><b>REB</b><strong>Zbiórki</strong><span>Piłki zebrane po niecelnych rzutach w ataku i obronie.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><circle cx="17" cy="33" r="8"/><path d="M4 69v-12c0-9 6-15 13-15s13 6 13 15v12M8 69h18"/><circle cx="62" cy="33" r="8"/><path d="M49 69V57c0-9 6-15 13-15s13 6 13 15v12M53 69h18"/><circle cx="39" cy="28" r="6"/><path d="M33 28h12M39 22v12" stroke-width="1.9"/><path d="M26 17c10-10 22-10 33 0m-7-1 7 1-2-7"/><path d="M28 51c7 5 16 5 23 0" stroke-dasharray="3 5"/></svg></span><b>AST</b><strong>Asysty</strong><span>Podania do kolegi z drużyny, po których pada kosz.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><rect x="27" y="9" width="41" height="29" rx="3"/><path d="M38 20h18v13H38M26 42h43M31 46l6 22h21l6-22M36 56h23M40 46l5 22M55 46l-5 22"/><circle cx="15" cy="24" r="11"/><path d="M4 24h22M15 13v22M8 16c7 3 9 12 14 16M22 16c-7 3-9 12-14 16" stroke-width="2.1"/><path d="M28 24c8-1 14 3 18 10m-8-3 8 3 1-9"/></svg></span><b>PTS</b><strong data-i18n="centrePoints">Punkty</strong><span data-i18n="centrePointsMeaning">Wszystkie punkty zdobyte przez zawodnika w meczu.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><path d="M40 8h31v21H40zM52 20h10v9M43 33h29M47 37l5 12h12l5-12"/><circle cx="20" cy="25" r="11"/><path d="M9 25h22M20 14v22M13 17c6 3 8 11 14 16" stroke-width="2.1"/><path d="M31 31c7 2 10 8 7 15m-4-5 4 5 5-4"/><path d="M14 73V57c0-4 6-4 6 0V47c0-4 6-4 6 0v9-14c0-4 6-4 6 0v14-11c0-4 6-4 6 0v12-6c0-4 6-4 6 0v10c0 7-6 12-13 12H22c-4 0-8-2-8-7" stroke-width="3"/></svg></span><b>REB</b><strong data-i18n="centreRebounds">Zbiórki</strong><span data-i18n="centreReboundsMeaning">Piłki zebrane po niecelnych rzutach w ataku i obronie.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"><circle cx="17" cy="33" r="8"/><path d="M4 69v-12c0-9 6-15 13-15s13 6 13 15v12M8 69h18"/><circle cx="62" cy="33" r="8"/><path d="M49 69V57c0-9 6-15 13-15s13 6 13 15v12M53 69h18"/><circle cx="39" cy="28" r="6"/><path d="M33 28h12M39 22v12" stroke-width="1.9"/><path d="M26 17c10-10 22-10 33 0m-7-1 7 1-2-7"/><path d="M28 51c7 5 16 5 23 0" stroke-dasharray="3 5"/></svg></span><b>AST</b><strong data-i18n="centreAssists">Asysty</strong><span data-i18n="centreAssistsMeaning">Podania do kolegi z drużyny, po których pada kosz.</span></div>
         </div>
-        <div class="bc-free-info-foot"><span>Pokazujemy potwierdzone wyniki spotkań NBA — nie typy ani prognozy.</span><span class="bc-free-info-foot-badge">✓ Zweryfikowane dane</span></div>
+        <div class="bc-free-info-foot"><span data-i18n="centreGlossaryNote">Pokazujemy potwierdzone wyniki spotkań NBA — nie typy ani prognozy.</span><span class="bc-free-info-foot-badge" data-i18n="centreVerified">✓ Zweryfikowane dane</span></div>
       </div>
       <div id="bc-injury-info-popup" class="bc-free-info-popup" role="dialog" aria-modal="true" aria-labelledby="bc-injury-info-title" hidden>
-        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · INJURY WATCH</span><strong id="bc-injury-info-title">Co oznaczają statusy kontuzji?</strong><p>Raport mówi o dostępności zawodników — status może się zmienić przed meczem.</p></div><button type="button" data-centre-injury-info aria-label="Zamknij objaśnienia kontuzji">×</button></div>
+        <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · INJURY WATCH</span><strong id="bc-injury-info-title" data-i18n="centreInjuryGlossary">Co oznaczają statusy kontuzji?</strong><p data-i18n="centreInjuryIntro">Raport mówi o dostępności zawodników — status może się zmienić przed meczem.</p></div><button type="button" data-centre-injury-info data-i18n-label="centreCloseInjuryGlossary" aria-label="Zamknij objaśnienia kontuzji">×</button></div>
         <div class="bc-free-info-metrics">
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">✖</span><b>OUT</b><strong>Nie zagra</strong><span>Według aktualnego raportu zawodnik jest wykluczony z gry. Przed kolejnym meczem status może zostać zmieniony.</span></div>
-          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">◷</span><b>GTD</b><strong>Decyzja przed meczem</strong><span><i>Game-Time Decision</i> — udział zawodnika nie jest jeszcze potwierdzony. Decyzja zazwyczaj zapada blisko rozpoczęcia spotkania.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">✖</span><b>OUT</b><strong data-i18n="centreInjuryOut">Nie zagra</strong><span data-i18n="centreInjuryOutMeaning">Według aktualnego raportu zawodnik jest wykluczony z gry. Przed kolejnym meczem status może zostać zmieniony.</span></div>
+          <div class="bc-free-info-metric"><span class="bc-info-metric-emblem" aria-hidden="true">◷</span><b>GTD</b><strong data-i18n="centreInjuryGtd">Decyzja przed meczem</strong><span data-i18n-text="centreInjuryGtdMeaning"><i>Game-Time Decision</i> — udział zawodnika nie jest jeszcze potwierdzony. Decyzja zazwyczaj zapada blisko rozpoczęcia spotkania.</span></div>
         </div>
-        <div class="bc-free-info-foot"><span>Inne oznaczenia: QST — questionable (występ niepewny), DTD — day-to-day (ocena z dnia na dzień), DBT — doubtful (mało prawdopodobny występ).</span><span class="bc-free-info-foot-badge">✓ ESPN / NBA</span></div>
+        <div class="bc-free-info-foot"><span data-i18n="centreInjuryOther">Inne oznaczenia: QST — questionable (występ niepewny), DTD — day-to-day (ocena z dnia na dzień), DBT — doubtful (mało prawdopodobny występ).</span><span class="bc-free-info-foot-badge">✓ ESPN / NBA</span></div>
       </div>
-      <div class="bc-pick-list"><div class="bc-muted">Ładowanie liderów zakończonych meczów NBA…</div></div>
+      <div class="bc-pick-list"><div class="bc-muted" data-i18n="centreInitialLeaders">Ładowanie liderów zakończonych meczów NBA…</div></div>
     </section>
   </div>
   <div class="bc-four-grid">
-    <section class="bc-panel bc-small bc-injury-panel" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
-      <div class="bc-small-head"><span class="bc-injury-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3h8v9h9v8h-9v9H3v-8h9z"/><path d="M5 16h5l3-5 4 10 3-5h7" stroke-width="1.5"/></svg></span> Injury Watch <span class="bc-free-tag">FREE</span><button id="bc-injury-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij statusy OUT i GTD" aria-expanded="false" aria-controls="bc-injury-info-popup" title="Co oznaczają OUT i GTD?" data-centre-injury-info>i</button></div>
-      <div id="bc-injury-watch" class="bc-injury-list" aria-live="polite"><div class="bc-muted">Sprawdzanie raportu kontuzji…</div></div>
-      <div class="bc-injury-foot"><button type="button" data-centre-injury-report>Pełny raport <span aria-hidden="true">›</span></button><span id="bc-injury-source">ESPN · NBA</span></div>
+    <section class="bc-panel bc-small bc-injury-panel" data-i18n-label="centreInjuryRegion" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
+      <div class="bc-small-head"><span class="bc-injury-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3h8v9h9v8h-9v9H3v-8h9z"/><path d="M5 16h5l3-5 4 10 3-5h7" stroke-width="1.5"/></svg></span> Injury Watch <span class="bc-free-tag">FREE</span><button id="bc-injury-info-toggle" type="button" class="bc-info-toggle" data-i18n-label="centreExplainInjury" aria-label="Wyjaśnij statusy OUT i GTD" aria-expanded="false" aria-controls="bc-injury-info-popup" data-i18n-title="centreInjuryGlossaryHint" title="Co oznaczają OUT i GTD?" data-centre-injury-info>i</button></div>
+      <div id="bc-injury-watch" class="bc-injury-list" aria-live="polite"><div class="bc-muted" data-i18n="centreInitialInjuries">Sprawdzanie raportu kontuzji…</div></div>
+      <div class="bc-injury-foot"><button type="button" data-centre-injury-report data-i18n-text="centreFullInjuryReport">Pełny raport <span aria-hidden="true">›</span></button><span id="bc-injury-source">ESPN · NBA</span></div>
     </section>
     <section class="bc-panel bc-small bc-team-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">▦</span> Forma drużyn <span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" aria-label="Rozwiń listę wszystkich drużyn NBA">Wybierz ▾</button></div>
-      <div id="bc-forms" class="bc-small-list"><div class="bc-muted">Ostatnie potwierdzone rezultaty</div></div>
-      <div class="bc-panel-note">☆ Maksymalnie 2 ulubione drużyny</div>
+      <div class="bc-small-head" data-i18n-text="centreTeamForm"><span class="bc-orange-icon">▦</span> Forma drużyn <span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" data-i18n-label="centreExpandTeams" aria-label="Rozwiń listę wszystkich drużyn NBA" data-i18n="centreChooseTeams">Wybierz ▾</button></div>
+      <div id="bc-forms" class="bc-small-list"><div class="bc-muted" data-i18n="centreInitialForm">Ostatnie potwierdzone rezultaty</div></div>
+      <div class="bc-panel-note" data-i18n="centreFavoritesLimit">☆ Maksymalnie 2 ulubione drużyny</div>
       <div id="bc-form-picker" class="bc-form-picker" hidden></div>
     </section>
     <section class="bc-panel bc-small bc-player-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Obserwuj zawodników <span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" title="Wyszukaj gracza w składach NBA">⌕</button></div>
+      <div class="bc-small-head" data-i18n-text="centreWatchPlayers"><span class="bc-orange-icon">♙</span> Obserwuj zawodników <span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle data-i18n-label="centreBrowsePlayers" aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" data-i18n-title="centreSearchRosters" title="Wyszukaj gracza w składach NBA">⌕</button></div>
       <div class="bc-watch"><button type="button" data-centre-query="Jayson Tatum over 25.5 points"><b>JT</b> Jayson Tatum <span>›</span></button><button type="button" data-centre-query="Luka Doncic over 7.5 assists"><b>LD</b> Luka Dončić <span>›</span></button><button type="button" data-centre-query="Nikola Jokic over 35.5 PRA"><b>NJ</b> Nikola Jokić <span>›</span></button></div>      <div id="bc-players-picker" class="bc-players-picker" hidden></div>
 
     </section>
     <section class="bc-panel bc-small bc-lock-preview">
-      <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Symulacje — podgląd <span class="bc-soon-tag">WKRÓTCE</span></div>
-      <div class="bc-lock-teams"><span>NBA</span><strong>VS</strong><span>NBA</span><div class="bc-lock-box">♜ &nbsp; Projekcje w Premium<br><small>Bez fikcyjnych wyników</small></div></div>
-      <button type="button" class="bc-lock-link" data-centre-premium>Odkryj przyszłe funkcje ›</button>
+      <div class="bc-small-head" data-i18n-text="centreSimulationPreview"><span class="bc-orange-icon">♙</span> Symulacje — podgląd <span class="bc-soon-tag" data-i18n="centreComingSoon">WKRÓTCE</span></div>
+      <div class="bc-lock-teams"><span>NBA</span><strong>VS</strong><span>NBA</span><div class="bc-lock-box" data-i18n-text="centrePremiumProjections">♜ &nbsp; Projekcje w Premium<br><small data-i18n="centreSimulationsNote">Bez fikcyjnych wyników</small></div></div>
+      <button type="button" class="bc-lock-link" data-centre-premium data-i18n="centreDiscoverFeatures">Odkryj przyszłe funkcje ›</button>
     </section>
   </div>
   <div class="bc-bottom">
-    <button type="button" class="bc-bottom-item bc-current" data-centre-nav="home"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg><span class="hz-bottom-label">HOOP<em>ZARO</em></span></strong><small>Najważniejsze dziś<br>Mecze • Statystyki • Analizy</small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="simulations"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg><span class="hz-bottom-label">Symulacje</span></strong><small>Podgląd (FREE)<br><em>Modele w Premium</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="games"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg><span class="hz-bottom-label">Terminarz</span></strong><small>Wyniki i mecze<br><em>Pełny widok wkrótce</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="players"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><span class="hz-bottom-label">Zawodnicy</span></strong><small>Profile zawodników<br><em>Średnie w Premium</em></small></button>
-    <button type="button" class="bc-bottom-item" data-centre-nav="teams"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg><span class="hz-bottom-label">Drużyny</span></strong><small>Forma i terminarz<br><em>Analiza matchup wkrótce</em></small></button>
-    <button type="button" class="bc-bottom-item bc-premium-item hz-premium-cta" data-centre-premium aria-label="Otwórz Premium"><strong><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></strong><small>Przyszłe funkcje analityczne</small></button>
+    <button type="button" class="bc-bottom-item bc-current" data-centre-nav="home"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg><span class="hz-bottom-label">HOOP<em>ZARO</em></span></strong><small data-i18n-text="centreTodayHighlights centreTodaySections">Najważniejsze dziś<br>Mecze • Statystyki • Analizy</small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="simulations"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg><span class="hz-bottom-label" data-i18n="centreSimulationsLabel">Symulacje</span></strong><small data-i18n-text="centreFreePreview">Podgląd (FREE)<br><em data-i18n="centrePremiumModels">Modele w Premium</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="games"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg><span class="hz-bottom-label" data-i18n="centreScheduleLabel">Terminarz</span></strong><small data-i18n-text="centreScoresAndGames">Wyniki i mecze<br><em data-i18n="centreFullScheduleSoon">Pełny widok wkrótce</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="players"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><span class="hz-bottom-label" data-i18n="centrePlayersLabel">Zawodnicy</span></strong><small data-i18n-text="centrePlayerProfiles">Profile zawodników<br><em data-i18n="centrePremiumAverages">Średnie w Premium</em></small></button>
+    <button type="button" class="bc-bottom-item" data-centre-nav="teams"><strong><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg><span class="hz-bottom-label" data-i18n="centreTeamsLabel">Drużyny</span></strong><small data-i18n-text="centreFormAndSchedule">Forma i terminarz<br><em data-i18n="centreMatchupSoon">Analiza matchup wkrótce</em></small></button>
+    <button type="button" class="bc-bottom-item bc-premium-item hz-premium-cta" data-centre-premium data-i18n-label="navPremium" aria-label="Otwórz Premium"><strong><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></strong><small data-i18n="centreUpcomingAnalytics">Przyszłe funkcje analityczne</small></button>
   </div>
-  <div class="bc-disclaimer"><span id="bc-data-meta">Dane terminarza NBA / ESPN. Brak fikcyjnych typów i prognoz.</span><button type="button" class="bc-photo-credits-trigger" data-centre-photo-credits title="Autorzy, źródła i licencje fotografii zawodników" hidden>© Zdjęcia</button></div>
+  <div class="bc-disclaimer"><span id="bc-data-meta" data-i18n="centreDataDisclaimer">Dane terminarza NBA / ESPN. Brak fikcyjnych typów i prognoz.</span><button type="button" class="bc-photo-credits-trigger" data-centre-photo-credits data-i18n-title="centrePhotosTitle" title="Autorzy, źródła i licencje fotografii zawodników" hidden data-i18n="centrePhotos">© Zdjęcia</button></div>
   <div class="bc-dialog-backdrop" id="bc-dialog" hidden>
     <div class="bc-dialog" role="dialog" aria-modal="true" aria-labelledby="bc-dialog-title">
-      <button type="button" class="bc-dialog-close" data-centre-close aria-label="Zamknij">×</button>
+      <button type="button" class="bc-dialog-close" data-centre-close data-i18n-label="centreDialogClose" aria-label="Zamknij">×</button>
       <h2 id="bc-dialog-title">HOOPZARO</h2><div id="bc-dialog-body"></div>
-      <button class="bc-dialog-ok" type="button" data-centre-close>Rozumiem</button>
+      <button class="bc-dialog-ok" type="button" data-centre-close data-i18n="centreDialogConfirm">Rozumiem</button>
     </div>
   </div>
 </section>
@@ -477,68 +477,68 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <div class="hza-support"><button type="button" class="hza-tile hza-tile-support" data-hza-open="support" aria-haspopup="dialog"><span class="hza-support-title"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4M5 19l4-4m6-6 4-4"/></svg><span><strong>Pomoc i wsparcie</strong><small>Masz pytania lub potrzebujesz pomocy?</small></span></span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5C8 2 4 3 2 4v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-2-1-6-2-10 1Zm0 0v16"/></svg><span>Centrum pomocy<small>FAQ i odpowiedzi</small></span>›</span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13V10a9 9 0 0 1 18 0v3M3 13v5h4v-7H3Zm18 0v5h-4v-7h4ZM17 18l-2 4h-4"/></svg><span>Kontakt z zespołem<small>support@hoopzaro.com</small></span>›</span><span class="hza-support-link"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-1l-6 2 2-5a9 9 0 1 1 17-5Z M7 11h1m3 0h1m3 0h1"/></svg><span>Zgłoś problem<small>Pomoc techniczna</small></span>›</span><span id="hza-summary-support" hidden></span></button></div>
     </div>
   </section>
-  <section id="schedule-pane" class="hzv4" hidden aria-label="Terminarz NBA">
+  <section id="schedule-pane" class="hzv4" hidden data-i18n-label="navScheduleLabel" aria-label="Terminarz NBA">
     <header class="hzv-head">
       <div class="hzv-head-title"><span class="hzv-head-bar" aria-hidden="true"></span><div>
-        <h1>Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
-        <p>Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
+        <h1 data-i18n-text="scheduleTitle">Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
+        <p data-i18n="scheduleIntro">Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
       </div></div>
-      <span class="hzv-season" aria-label="Obecny sezon NBA">🏀 NBA 2026/27 <span aria-hidden="true">⌄</span></span>
+      <span class="hzv-season" data-i18n-label="scheduleSeason" aria-label="Obecny sezon NBA">🏀 NBA 2026/27 <span aria-hidden="true">⌄</span></span>
     </header>
     <div class="hzv-content" id="hzv-list-view">
       <main class="hzv-main">
-        <div class="hzv-controls" aria-label="Wybór meczów NBA">
+        <div class="hzv-controls" data-i18n-label="scheduleChooseGames" aria-label="Wybór meczów NBA">
           <div class="hzv-search-row">
             <label class="hzv-search"><span aria-hidden="true">⌕</span>
-              <input id="hzv-search" type="search" autocomplete="off" placeholder="Wyszukaj drużynę lub mecz…" aria-label="Wyszukaj mecz NBA"></label>
-            <div class="hzv-day-actions" aria-label="Nawigacja po dniach">
-              <button type="button" class="hzv-day-nav" data-hzs-direction="-1" aria-label="Poprzedni dzień">‹</button>
+              <input id="hzv-search" type="search" autocomplete="off" data-i18n-placeholder="scheduleSearch" placeholder="Wyszukaj drużynę lub mecz…" data-i18n-label="scheduleSearchLabel" aria-label="Wyszukaj mecz NBA"></label>
+            <div class="hzv-day-actions" data-i18n-label="scheduleDayNavigation" aria-label="Nawigacja po dniach">
+              <button type="button" class="hzv-day-nav" data-hzs-direction="-1" data-i18n-label="schedulePreviousDay" aria-label="Poprzedni dzień">‹</button>
               <button type="button" id="hzs-today" class="hzv-day-today" title="Wybrana data. Kliknij, aby wrócić do dzisiaj">—</button>
-              <button type="button" class="hzv-day-nav" data-hzs-direction="1" aria-label="Następny dzień">›</button>
+              <button type="button" class="hzv-day-nav" data-hzs-direction="1" data-i18n-label="scheduleNextDay" aria-label="Następny dzień">›</button>
             </div>
           </div>
-          <div class="hzs-filters hzv-filterbar" role="group" aria-label="Filtruj mecze">
-            <button type="button" class="hzs-filter selected" data-hzs-filter="all" aria-pressed="true">Wszystkie</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="live" aria-pressed="false"><span class="hzs-live-dot" aria-hidden="true"></span> Na żywo</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="scheduled" aria-pressed="false">Nadchodzące</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="final" aria-pressed="false">Zakończone</button>
-            <button type="button" class="hzs-filter" data-hzs-filter="favorites" aria-pressed="false">★ Ulubione</button>
-            <span class="hzv-results-count" id="hzs-match-count" aria-live="polite">— meczów</span>
+          <div class="hzs-filters hzv-filterbar" role="group" data-i18n-label="scheduleFilters" aria-label="Filtruj mecze">
+            <button type="button" class="hzs-filter selected" data-hzs-filter="all" aria-pressed="true" data-i18n="scheduleAll">Wszystkie</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="live" aria-pressed="false" data-i18n-text="scheduleLiveFilter"><span class="hzs-live-dot" aria-hidden="true"></span> Na żywo</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="scheduled" aria-pressed="false" data-i18n="scheduleUpcomingFilter">Nadchodzące</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="final" aria-pressed="false" data-i18n="scheduleFinalFilter">Zakończone</button>
+            <button type="button" class="hzs-filter" data-hzs-filter="favorites" aria-pressed="false" data-i18n="scheduleFavoritesFilter">★ Ulubione</button>
+            <span class="hzv-results-count" id="hzs-match-count" aria-live="polite" data-i18n="scheduleUnknownCount">— meczów</span>
           </div>
         </div>
-        <div id="hzv-hero" class="hzv-hero" aria-label="Mecz dnia"><p class="hzv-skeleton">Wczytywanie meczu dnia…</p></div>
-        <div class="hzs-board" id="hzs-board" aria-live="polite"><div class="hzs-empty">Wczytywanie rzeczywistych spotkań NBA…</div></div>
+        <div id="hzv-hero" class="hzv-hero" data-i18n-label="scheduleHeroLabel" aria-label="Mecz dnia"><p class="hzv-skeleton" data-i18n="scheduleHeroLoading">Wczytywanie meczu dnia…</p></div>
+        <div class="hzs-board" id="hzs-board" aria-live="polite"><div class="hzs-empty" data-i18n="scheduleInitialLoading">Wczytywanie rzeczywistych spotkań NBA…</div></div>
       </main>
       <div class="hzv-rail">
-        <section class="hzv-rail-card hzv-week-panel" aria-label="Wybór dnia">
+        <section class="hzv-rail-card hzv-week-panel" data-i18n-label="scheduleChooseDay" aria-label="Wybór dnia">
           <button type="button" class="hzv-week-header" id="hzv-calendar-toggle" aria-expanded="false" aria-controls="hzv-calendar-popup">
-            <span aria-hidden="true">▦</span> Przeglądaj daty <span class="hzv-week-caret" aria-hidden="true">⌄</span>
+            <span aria-hidden="true">▦</span> <span data-i18n="scheduleBrowseDates">Przeglądaj daty</span> <span class="hzv-week-caret" aria-hidden="true">⌄</span>
           </button>
-          <div id="hzs-date-strip" class="hzs-date-strip" role="group" aria-label="Daty spotkań NBA"></div>
+          <div id="hzs-date-strip" class="hzs-date-strip" role="group" data-i18n-label="scheduleGameDates" aria-label="Daty spotkań NBA"></div>
           <div id="hzv-calendar-popup" class="hzv-calendar-popup" hidden>
             <div class="hzv-month-header">
-              <button type="button" data-hzv-month="-1" aria-label="Poprzedni miesiąc">‹</button>
+              <button type="button" data-hzv-month="-1" data-i18n-label="schedulePreviousMonth" aria-label="Poprzedni miesiąc">‹</button>
               <strong id="hzv-month-title">Listopad 2026</strong>
-              <button type="button" data-hzv-month="1" aria-label="Następny miesiąc">›</button>
+              <button type="button" data-hzv-month="1" data-i18n-label="scheduleNextMonth" aria-label="Następny miesiąc">›</button>
             </div>
             <div class="hzv-month-weekdays" aria-hidden="true"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>Sb</span><span>Nd</span></div>
-            <div id="hzv-calendar-grid" class="hzv-calendar-grid" role="group" aria-label="Wybierz dzień miesiąca"></div>
-            <p class="hzv-calendar-footer">Wybierz datę, aby pokazać mecze</p>
+            <div id="hzv-calendar-grid" class="hzv-calendar-grid" role="group" data-i18n-label="scheduleChooseDayOfMonth" aria-label="Wybierz dzień miesiąca"></div>
+            <p class="hzv-calendar-footer" data-i18n="scheduleCalendarHelp">Wybierz datę, aby pokazać mecze</p>
           </div>
         </section>
-        <section class="hzv-rail-card hzv-standing-card" aria-label="Konferencja Wschodnia">
-          <header><strong>Konferencja Wschodnia</strong><button type="button" data-hzv-table="east" aria-expanded="false">Zobacz całość ›</button></header>
-          <div class="hzv-standing-list" id="hzv-east"><p>Ładowanie potwierdzonych bilansów…</p></div>
+        <section class="hzv-rail-card hzv-standing-card" data-i18n-label="scheduleEast" aria-label="Konferencja Wschodnia">
+          <header><strong data-i18n="scheduleEast">Konferencja Wschodnia</strong><button type="button" data-hzv-table="east" aria-expanded="false" data-i18n="scheduleExpand">Zobacz całość ›</button></header>
+          <div class="hzv-standing-list" id="hzv-east"><p data-i18n="scheduleStandingsLoading">Ładowanie potwierdzonych bilansów…</p></div>
         </section>
-        <section class="hzv-rail-card hzv-standing-card" aria-label="Konferencja Zachodnia">
-          <header><strong>Konferencja Zachodnia</strong><button type="button" data-hzv-table="west" aria-expanded="false">Zobacz całość ›</button></header>
-          <div class="hzv-standing-list" id="hzv-west"><p>Ładowanie potwierdzonych bilansów…</p></div>
+        <section class="hzv-rail-card hzv-standing-card" data-i18n-label="scheduleWest" aria-label="Konferencja Zachodnia">
+          <header><strong data-i18n="scheduleWest">Konferencja Zachodnia</strong><button type="button" data-hzv-table="west" aria-expanded="false" data-i18n="scheduleExpand">Zobacz całość ›</button></header>
+          <div class="hzv-standing-list" id="hzv-west"><p data-i18n="scheduleStandingsLoading">Ładowanie potwierdzonych bilansów…</p></div>
         </section>
       </div>
     </div>
-    <section id="hzv-game-page" class="hzv-game-page" hidden aria-label="Szczegóły wybranego meczu NBA">
-      <div class="hzv-breadcrumb"><button id="hzv-game-back" type="button" aria-label="Wróć do Terminarza">‹</button>
-        <span>Terminarz</span><span aria-hidden="true">›</span><strong>Szczegóły meczu</strong></div>
+    <section id="hzv-game-page" class="hzv-game-page" hidden data-i18n-label="scheduleDetailsLabel" aria-label="Szczegóły wybranego meczu NBA">
+      <div class="hzv-breadcrumb"><button id="hzv-game-back" type="button" data-i18n-label="scheduleBack" aria-label="Wróć do Terminarza">‹</button>
+        <span data-i18n="scheduleTitle">Terminarz</span><span aria-hidden="true">›</span><strong data-i18n="scheduleDetails">Szczegóły meczu</strong></div>
       <div id="hzv-game-content" class="hzv-game-content" aria-live="polite"></div>
     </section>
   </section>
@@ -549,13 +549,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <div class="hzm-model-choice">
         <span class="hzm-model-caption" id="hzm-model-caption">MODEL</span>
         <div class="hzm-model-dropdown">
-          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false"><span id="hzm-model-current">V7.4 · FORMA + KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true"></span></button>
+          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false" disabled><span id="hzm-model-current">V7.4 · FORMA + KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true" hidden></span></button>
           <div class="hzm-model-options" id="hzm-model-options" role="listbox" aria-label="Wybierz model symulacji" hidden>
-            <button type="button" class="hzm-model-option" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="false"><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Tryb badawczy · pełne czynniki</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Tryb badawczy · pełne czynniki</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
             <button type="button" class="hzm-model-option selected" id="hzm-model-option-research_form_v74" role="option" data-hzm-model="research_form_v74" aria-selected="true"><span class="hzm-model-option-copy"><strong>V7.4 · FORMA + KONTEKST</strong><small>Forma i kontekst meczu</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
-            <button type="button" class="hzm-model-option" id="hzm-model-option-legacy_v72" role="option" data-hzm-model="legacy_v72" aria-selected="false"><span class="hzm-model-option-copy"><strong>V7.2 · PODSTAWOWY</strong><small>Model bazowy</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option" id="hzm-model-option-legacy_v72" role="option" data-hzm-model="legacy_v72" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.2 · PODSTAWOWY</strong><small>Model bazowy</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
           </div>
-          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75">V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74">V7.4 · FORMA + KONTEKST</option><option value="legacy_v72">V7.2 · PODSTAWOWY</option></select>
+          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75" hidden disabled>V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74">V7.4 · FORMA + KONTEKST</option><option value="legacy_v72" hidden disabled>V7.2 · PODSTAWOWY</option></select>
         </div>
       </div>
       <div class="hzm-simulation-count" title="Model wykonuje 5 000 symulacji. Zmiana liczby losowań nie jest obecnie dostępna." aria-label="Liczba symulacji: 5 000, ustawienie stałe"><small>LICZBA SYMULACJI</small><strong id="hzm-simulation-count-value">5 000</strong></div>
@@ -602,7 +602,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
            Keep the research DOM/engine for isolated QA; do not advertise it. -->
       <button type="button" id="hzm-lab-tab-flow" role="tab" data-hzm-view="flow" aria-controls="hzm-lab-main" aria-selected="false" aria-hidden="true" tabindex="-1" hidden disabled><span aria-hidden="true">⌁</span> Flow meczu</button>
       <button type="button" id="hzm-lab-tab-comparison" role="tab" data-hzm-view="comparison" aria-controls="hzm-lab-main" aria-selected="false"><span aria-hidden="true">⇄</span> Porównanie drużyn</button>
-      <button type="button" id="hzm-lab-tab-backtest" role="tab" data-hzm-view="backtest" aria-controls="hzm-lab-main" aria-selected="false"><span aria-hidden="true">▤</span> Model &amp; Backtest</button>
+      <button type="button" id="hzm-lab-tab-backtest" role="tab" data-hzm-view="backtest" aria-controls="hzm-lab-main" aria-selected="false" hidden><span aria-hidden="true">▤</span> Model &amp; Backtest</button>
     </nav>
     <div class="hzm-content">
       <section id="hzm-match-list" class="hzm-match-list" aria-label="Wybierz spotkanie" hidden><h2>Wybierz mecz</h2><div id="hzm-matches" class="hzm-matches"></div></section>
@@ -1221,8 +1221,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div><small>ROI</small><strong id="hzm-recent-roi">N/D</strong></div>
           <div><small>Próba meczów</small><strong id="hzm-recent-sample">—</strong></div>
         </div>
-        <p class="hzm-recent-note" id="hzm-recent-note">Uruchom Model &amp; Backtest, aby zobaczyć zweryfikowaną próbę.</p>
-        <button type="button" id="hzm-mini-backtest" class="hzm-mini-action">Przejdź do Model &amp; Backtest ›</button>
+        <p class="hzm-recent-note" id="hzm-recent-note">Historia wyników modelu jest dostępna administratorowi.</p>
+        <button type="button" id="hzm-mini-backtest" class="hzm-mini-action" hidden>Przejdź do Model &amp; Backtest ›</button>
       </article>
     </section>
     <div id="hzm-insights" class="hzm-insights"><div class="hzm-insight-title">DANE MODELU <span>I OGRANICZENIA</span></div><div><span class="hzm-insight-icon">↗</span><strong>Forma drużyn</strong><small id="hzm-evidence-form">Ostatnie potwierdzone mecze</small></div><div><span class="hzm-insight-icon">◷</span><strong>Tempo i zmienność</strong><small id="hzm-evidence-pace">Heurystyczna zmienność punktów</small></div><div><span class="hzm-insight-icon">▣</span><strong>Odpoczynek i składy</strong><small id="hzm-evidence-rest">Kontuzje wymagają potwierdzenia</small></div></div>
@@ -1284,23 +1284,23 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <div class="preview" id="card-teams" data-page="teams"><div class="mini-head">Drużyny</div><div class="mini-input">⌕ Szukaj drużyny...</div><div class="mini-row"><span class="mini-ball">◉</span><span class="mini-name">Boston Celtics</span><span class="mini-code">BOS</span></div><div class="mini-row"><span class="mini-ball">◉</span><span class="mini-name">New York Knicks</span><span class="mini-code">NYK</span></div><div class="mini-row"><span class="mini-ball">◉</span><span class="mini-name">Philadelphia 76ers</span><span class="mini-code">PHI</span></div></div>
   <div class="preview" id="card-shortcuts" data-page="shortcuts"><div class="mini-head orange">⌨ Skrót wpisywania (Player Props)</div><div class="short-row"><b>PTS</b><span>punkty</span><small>np. Tatum over 25.5 pts</small></div><div class="short-row"><b>REB</b><span>zbiórki</span><small>np. Tatum over 8.5 reb</small></div><div class="short-row"><b>AST</b><span>asysty</span><small>np. Tatum under 5.5 ast</small></div><div class="short-row"><b>3PM</b><span>trójki celne</span><small>np. Tatum over 2.5 3pm</small></div><div class="short-row"><b>PRA</b><span>punkty+zbiórki+asysty</span><small>np. Tatum over 35.5 pra</small></div></div>
  </div>
- <nav class="footer-links"><button data-page="home"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg></span>Centrum (Home)</button><button data-page="simulations"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg></span>Symulacje</button><button data-page="games"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg></span>Terminarz</button><button data-page="players"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span>Zawodnicy</button><button data-page="teams"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg></span>Drużyny</button><button data-page="shortcuts"><span class="icon">⌨</span>Skrót wpisywania</button></nav>
+ <nav class="footer-links"><button data-page="home"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg></span><span data-i18n="navFooterHome">Centrum (Home)</span></button><button data-page="simulations"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg></span><span data-i18n="navSimulations">Symulacje</span></button><button data-page="games"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg></span><span data-i18n="navSchedule">Terminarz</span></button><button data-page="players"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span><span data-i18n="navPlayers">Zawodnicy</span></button><button data-page="teams"><span class="icon"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg></span><span data-i18n="navTeams">Drużyny</span></button><button data-page="shortcuts"><span class="icon">⌨</span><span data-i18n="navShortcuts">Skrót wpisywania</span></button></nav>
 </footer>
-<div id="attribution">HOOPZARO · Statystyki historyczne NBA / ESPN · nie są gwarancją przyszłego wyniku.</div>
+<div id="attribution" data-i18n="shellAttribution">HOOPZARO · Statystyki historyczne NBA / ESPN · nie są gwarancją przyszłego wyniku.</div>
 </div></div>
-<nav id="hz-mobile-nav" class="hz-mobile-nav" aria-label="Nawigacja mobilna">
-  <button type="button" data-page="home" class="selected" aria-label="Centrum"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-centre"/></svg></span><small>Centrum</small></button>
-  <button type="button" data-page="props" aria-label="Player Props"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></span><small>Props</small></button>
-  <button type="button" data-page="games" aria-label="Terminarz NBA"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-games"/></svg></span><small>Mecze</small></button>
-  <button type="button" data-page="simulations" aria-label="Symulacje"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-simulations"/></svg></span><small>Symulacje</small></button>
-  <button type="button" id="hz-mobile-more-trigger" aria-expanded="false" aria-controls="hz-mobile-more-panel" aria-label="Więcej zakładek"><span aria-hidden="true">•••</span><small>Więcej</small></button>
+<nav id="hz-mobile-nav" class="hz-mobile-nav" data-i18n-label="navMobile" aria-label="Nawigacja mobilna">
+  <button type="button" data-page="home" class="selected" data-i18n-label="navHome" aria-label="Centrum"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-centre"/></svg></span><small data-i18n="navHome">Centrum</small></button>
+  <button type="button" data-page="props" data-i18n-label="navProps" aria-label="Player Props"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></span><small>Props</small></button>
+  <button type="button" data-page="games" data-i18n-label="navScheduleLabel" aria-label="Terminarz NBA"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-games"/></svg></span><small data-i18n="navGames">Mecze</small></button>
+  <button type="button" data-page="simulations" data-i18n-label="navSimulations" aria-label="Symulacje"><span aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-simulations"/></svg></span><small data-i18n="navSimulations">Symulacje</small></button>
+  <button type="button" id="hz-mobile-more-trigger" aria-expanded="false" aria-controls="hz-mobile-more-panel" data-i18n-label="navMoreLabel" aria-label="Więcej zakładek"><span aria-hidden="true">•••</span><small data-i18n="navMore">Więcej</small></button>
 </nav>
 <div id="hz-mobile-more-panel" class="hz-mobile-more-panel" hidden>
-  <div class="hz-mobile-more-title">HOOPZARO · WIĘCEJ</div>
-  <button type="button" data-page="players"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg>Zawodnicy</span><span>›</span></button>
-  <button type="button" data-page="teams"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg>Drużyny</span><span>›</span></button>
-  <button type="button" data-page="settings"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-settings"/></svg>Ustawienia</span><span>›</span></button>
-  <button type="button" data-page="admin" class="hz-admin-nav" id="hz-mobile-admin" hidden><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-performance"/></svg>Model Performance</span><span>›</span></button>
+  <div class="hz-mobile-more-title" data-i18n="navMoreTitle">HOOPZARO · WIĘCEJ</div>
+  <button type="button" data-page="players"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><span data-i18n="navPlayers">Zawodnicy</span></span><span>›</span></button>
+  <button type="button" data-page="teams"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg><span data-i18n="navTeams">Drużyny</span></span><span>›</span></button>
+  <button type="button" data-page="settings"><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-settings"/></svg><span data-i18n="navSettings">Ustawienia</span></span><span>›</span></button>
+  <button type="button" data-page="admin" class="hz-admin-nav" id="hz-mobile-admin" hidden><span class="hz-more-copy"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-performance"/></svg><span data-i18n="navAdmin">Model Performance</span></span><span>›</span></button>
 </div>
 <!-- Team analytics is outside the scaled app so the overlay covers the whole screen. -->
 <div id="hzt-modal-backdrop" class="hzt-modal-backdrop" hidden>
@@ -1367,39 +1367,40 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hz-paywall-dialog" class="bc-free-info-popup hz-paywall-dialog" role="dialog" aria-modal="true" aria-labelledby="hz-paywall-title" aria-describedby="hz-paywall-description" tabindex="-1">
     <div class="bc-free-info-heading">
       <div>
-        <span class="bc-free-info-kicker">HOOPZARO · ODBLOKUJ PEŁNE ANALIZY</span>
-        <strong id="hz-paywall-title">Przejdź na <em>Premium</em></strong>
-        <p id="hz-paywall-description">Odkryj zaawansowaną analizę zawodników i symulacje NBA.</p>
+        <span class="bc-free-info-kicker" data-i18n="paywallKicker">HOOPZARO · ODBLOKUJ PEŁNE ANALIZY</span>
+        <strong id="hz-paywall-title"><span data-i18n="paywallTitle">Przejdź na</span> <em>Premium</em></strong>
+        <p id="hz-paywall-description" data-i18n="paywallDescription">Odkryj zaawansowaną analizę zawodników i symulacje NBA.</p>
       </div>
-      <button type="button" id="hz-paywall-close" aria-label="Zamknij okno Premium">×</button>
+      <button type="button" id="hz-paywall-close" data-i18n-label="paywallClose" aria-label="Zamknij okno Premium">×</button>
     </div>
     <div class="hz-paywall-main">
       <div class="hz-paywall-price-card">
-        <div class="hz-paywall-price-eyebrow">PLAN PREMIUM</div>
-        <div class="hz-paywall-price"><span>$</span>9.99 <small>USD / miesiąc</small></div>
-        <p>Zaawansowane narzędzia koszykarskie w jednym miejscu.</p>
-        <a id="hz-paywall-checkout" class="hz-paywall-buy" href="#" target="_blank" rel="noopener noreferrer" hidden>Przejdź do zakupu Premium <span aria-hidden="true">↗</span></a>
-        <button id="hz-paywall-settings" class="hz-paywall-buy" type="button">Przejdź do Ustawień <span aria-hidden="true">›</span></button>
+        <div class="hz-paywall-price-eyebrow" data-i18n="paywallPlan">PLAN PREMIUM</div>
+        <div class="hz-paywall-price"><span>$</span>9.99 <small data-i18n="paywallPricePeriod">USD / miesiąc</small></div>
+        <p data-i18n="paywallIntro">Zaawansowane narzędzia koszykarskie w jednym miejscu.</p>
+        <a id="hz-paywall-checkout" class="hz-paywall-buy" href="#" target="_blank" rel="noopener noreferrer" hidden><span id="hz-paywall-checkout-label">Przejdź do zakupu Premium</span> <span aria-hidden="true">↗</span></a>
+        <button id="hz-paywall-settings" class="hz-paywall-buy" type="button"><span data-i18n="paywallSettings">Przejdź do Ustawień</span> <span aria-hidden="true">›</span></button>
         <p id="hz-paywall-payment-note" class="hz-paywall-payment-note">Płatności są w przygotowaniu. Zaloguj się w Ustawieniach, aby sprawdzić dostęp.</p>
       </div>
       <div class="hz-paywall-benefits">
-        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">▥</span><div><strong>Player Props</strong><p>Analizy statystyk, linii i historycznej skuteczności.</p></div></div>
-        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">◈</span><div><strong>Symulacje meczów</strong><p>Projekcje wyników oraz scenariusze meczowe.</p></div></div>
-        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">✧</span><div><strong>Pełen dostęp</strong><p>Więcej danych i narzędzi analitycznych HOOPZARO.</p></div></div>
+        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">▥</span><div><strong>Player Props</strong><p data-i18n="paywallPropsNote">Analizy statystyk, linii i historycznej skuteczności.</p></div></div>
+        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">◈</span><div><strong data-i18n="paywallSimulations">Symulacje meczów</strong><p data-i18n="paywallSimulationsNote">Projekcje wyników oraz scenariusze meczowe.</p></div></div>
+        <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">✧</span><div><strong data-i18n="paywallFullAccess">Pełen dostęp</strong><p data-i18n="paywallFullAccessNote">Więcej danych i narzędzi analitycznych HOOPZARO.</p></div></div>
       </div>
     </div>
-    <div class="bc-free-info-foot"><span>Subskrypcja $9.99 USD miesięcznie · brak gwarancji wyników sportowych.</span><span class="bc-free-info-foot-badge">✦ HOOPZARO PREMIUM</span></div>
+    <div class="bc-free-info-foot"><span data-i18n="paywallDisclaimer">Subskrypcja $9.99 USD miesięcznie · brak gwarancji wyników sportowych.</span><span class="bc-free-info-foot-badge">✦ HOOPZARO PREMIUM</span></div>
   </section>
 </div>
 <dialog id="hza-dialog" class="hza-dialog" aria-labelledby="hza-title"><header class="hza-dialog-head"><div class="hza-dialog-art" aria-hidden="true"><svg viewBox="0 0 450 210" class="hza-header-art"><defs><radialGradient id="hza-ball-gradient" cx="29%" cy="20%" r="80%"><stop stop-color="#d18bff"/><stop offset=".23" stop-color="#7934c5"/><stop offset=".58" stop-color="#25205d"/><stop offset="1" stop-color="#071629"/></radialGradient><linearGradient id="hza-rim"><stop stop-color="#eb79ff"/><stop offset="1" stop-color="#0bdff5"/></linearGradient><pattern id="hza-grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".65" fill="#c4b6ed" opacity=".23"/></pattern><clipPath id="hza-ball-clip"><circle cx="316" cy="122" r="105"/></clipPath></defs><path d="M5 195 Q175 62 444 44" fill="none" stroke="#9332ed" stroke-width="3" opacity=".6"/><circle cx="316" cy="122" r="105" fill="url(#hza-ball-gradient)" stroke="url(#hza-rim)" stroke-width="3"/><g clip-path="url(#hza-ball-clip)"><circle cx="316" cy="122" r="105" fill="url(#hza-grain)"/><path d="M246 8Q218 118 396 218M362 0Q320 84 245 219M202 114Q297 60 427 140" fill="none" stroke="#071326" stroke-width="9"/><path d="M244 8Q216 118 394 218M361 0Q319 84 244 219M202 111Q297 57 427 137" fill="none" stroke="#8760b7" stroke-width="1.5"/></g><ellipse cx="316" cy="122" rx="145" ry="33" transform="rotate(-23 316 122)" fill="none" stroke="#1de9ff" stroke-width="2.5"/><path d="M15 187Q179 189 331 147" fill="none" stroke="#bc4cff" stroke-width="2" opacity=".8"/></svg><svg class="hza-hoop-art" viewBox="0 0 420 190" aria-hidden="true"><path d="M0 176 Q180 90 420 116L420 190H0Z" fill="#271749" opacity=".8"/><path d="M0 150Q170 56 420 76M0 169Q160 100 420 107" fill="none" stroke="#934de8" stroke-width="4" opacity=".68"/><path d="M0 50Q135 8 265 23" fill="none" stroke="#18dcff" stroke-width="3" opacity=".6"/><g transform="translate(253 7) rotate(-12)"><path d="M16 11H126V87H16Z" fill="#10264b" stroke="#9d8cde" stroke-width="4"/><path d="M56 44H98V76H56Z" fill="none" stroke="#d3a5f7" stroke-width="2"/><path d="M72 88v64" stroke="#5262a5" stroke-width="6"/><ellipse cx="77" cy="85" rx="36" ry="10" fill="none" stroke="#ff77e3" stroke-width="4"/><path d="M43 85l14 37 40 0 14-37M57 91l14 31m26-31-14 31M43 85l54 37m14-37-54 37" stroke="#d5c3ff" stroke-width="1.5" fill="none"/></g><g fill="#b7f1ff"><circle cx="44" cy="35" r="3"/><circle cx="59" cy="31" r="3"/><circle cx="74" cy="27" r="3"/><circle cx="89" cy="24" r="3"/><circle cx="104" cy="21" r="3"/></g></svg><div class="hza-art-symbol" id="hza-art-symbol"></div></div><span class="hz-account-kicker">HOOPZARO · USTAWIENIA KONTA</span><div class="hza-title-row"><span id="hza-dialog-icon" class="hza-title-icon" aria-hidden="true"></span><div><h2 id="hza-title">Ustawienia konta</h2><p id="hza-subtitle">Zarządzaj swoim kontem i dostępem do aplikacji.</p></div></div><button id="hza-close" type="button" aria-label="Zamknij ustawienia">×</button></header><div class="hza-dialog-layout"><nav class="hza-dialog-nav" aria-label="Sekcje ustawień"><div class="hza-dialog-brand" aria-hidden="true"><img src="hoopzaro.svg" alt=""><strong>HOOP<span>ZARO</span></strong><small>NBA ANALYTICS</small></div><button type="button" data-hza-open="profile"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/></svg>Profil konta</button><button type="button" data-hza-open="plan"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 6 5-8 5 8 4-6-2 14H5Z M5 22h14"/></svg>Plan i dostęp</button><button type="button" data-hza-open="preferences"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="8" cy="5" r="2" fill="#101e35"/><circle cx="16" cy="12" r="2" fill="#101e35"/><circle cx="10" cy="19" r="2" fill="#101e35"/></svg>Preferencje aplikacji</button><button type="button" data-hza-open="notifications"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a7 7 0 0 1 14 0c0 7 3 7 3 9H2c0-2 3-2 3-9M9 21h6"/></svg>Powiadomienia</button><button type="button" data-hza-open="privacy"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v7c0 5-6 8-9 10-3-2-9-5-9-10V6Z M8 12l3 3 5-6"/></svg>Prywatność i zgody</button><button type="button" data-hza-open="security"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/></svg>Bezpieczeństwo</button><button type="button" data-hza-open="support"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4M5 19l4-4m6-6 4-4"/></svg>Pomoc i wsparcie</button></nav><div class="hza-dialog-body">
 <section data-hza-panel="profile" hidden><article class="hza-feature-card hza-profile-card"><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/></svg><div><h3>Profil konta</h3><p>Twoje dane profilowe</p></div></header><div class="hza-profile"><div class="hza-profile-visual"><div class="hza-avatar hza-avatar-large" id="hza-profile-avatar" aria-hidden="true">HZ</div><div class="hza-avatar-platform" aria-hidden="true"></div><span class="hza-profile-caption">HOOPZARO IDENTITY</span></div><div class="hza-profile-fields"><label>Nazwa konta</label><strong id="hza-profile-name">—</strong><label>Zweryfikowany e-mail</label><strong id="hza-profile-email">—</strong><div class="hza-profile-meta"><span><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 3-3"/></svg><small>Dostawca logowania</small><b id="hza-profile-provider">—</b></span><span><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 6 5-8 5 8 4-6-2 14H5Z M5 22h14"/></svg><small>Status konta</small><b id="hza-profile-role">—</b></span></div></div></div><div class="hza-card-actions"><a class="hza-action" href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer" id="hza-google-profile" hidden>Zarządzaj profilem Google ↗</a><button type="button" class="hza-action" data-hza-auth="login" hidden>Zaloguj się</button></div></article><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span>Dane pochodzą z autoryzowanego konta. Edycja własnego profilu i data rejestracji będą dostępne po wdrożeniu rejestru kont.</span></div></section>
 <section data-hza-panel="plan" hidden><div class="hza-plan-hero hza-plan-banner"><span class="hza-medallion gold"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 6 5-8 5 8 4-6-2 14H5Z M5 22h14"/></svg></span><div><small>TWÓJ DOSTĘP</small><strong id="hza-current-plan">—</strong><p id="hza-plan-explanation"></p></div><div class="hza-plan-price"><small>Cena planu Premium</small><b>9,99 USD</b><small>/ miesiąc</small></div></div><div class="hza-plan-columns"><div class="hza-plan-grid"><article><header><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v7c0 5-6 8-9 10-3-2-9-5-9-10V6Z M8 12l3 3 5-6"/></svg></span><div><h3>FREE</h3><small>Darmowy dostęp</small></div></header><ul class="hza-benefits"><li><span aria-hidden="true">✓</span>Centrum NBA</li><li><span aria-hidden="true">✓</span>Terminarz i wyniki meczów</li><li><span aria-hidden="true">✓</span>Injury Watch</li><li><span aria-hidden="true">✓</span>Podstawowe informacje o drużynach</li></ul></article><article class="hza-gold"><header><span class="hza-medallion gold"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 4 6 5-8 5 8 4-6-2 14H5Z M5 22h14"/></svg></span><div><h3>PREMIUM</h3><small>Pełne narzędzia analityczne</small></div></header><ul class="hza-benefits"><li><span aria-hidden="true">✓</span>Wszystko z planu Free</li><li><span aria-hidden="true">✓</span>Simulation Lab</li><li><span aria-hidden="true">✓</span>Player Props</li><li><span aria-hidden="true">✓</span>Projekcje zawodników i drużyn</li><li><span aria-hidden="true">✓</span>Scenariusze i analiza meczu</li><li><span aria-hidden="true">✓</span>Model & Backtest</li></ul></article></div><aside class="hza-billing-card"><h3><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5Z M14 2v6h5M8 12h8m-8 4h8"/></svg> Subskrypcja</h3><p id="hza-billing-state">Płatności produkcyjne nie są uruchomione.</p><div class="hza-billing-empty"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></svg><strong>Historia płatności</strong><small>Dostępna po integracji zweryfikowanych danych Stripe.</small></div><button type="button" class="hza-action" data-hza-auth="login" hidden>Zaloguj się, aby sprawdzić dostęp</button></aside></div><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span>Hoopzaro Premium · analizy i modele statystyczne, bez gwarancji wyników sportowych.</span></div></section>
-<section data-hza-panel="preferences" hidden><div class="hza-pref-top"><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a16 16 0 0 0 0 20 16 16 0 0 0 0-20"/></svg><h3>Język aplikacji</h3></header><div class="hza-read-value">Polski</div><small class="hza-muted">EN · planowane</small></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></svg><h3>Strefa czasowa</h3></header><div class="hza-read-value">Planowana</div><small class="hza-muted">Wybór strefy po integracji</small></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg><h3>Format daty</h3></header><div class="hza-read-value">Planowany</div><small class="hza-muted">Preferencje użytkownika</small></article></div><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg><h3>Wyświetlanie danych</h3></header><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg></span><div><strong>Domyślny zakres statystyk</strong><p>Player Props · bieżąca sesja</p></div><select id="hza-pref-period" aria-label="Domyślny zakres statystyk"><option value="L5">L5</option><option value="L10">L10</option><option value="L15">L15</option><option value="Season">Sezon</option></select></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 18 7-7 4 4 8-10m-6 0h6v6"/></svg></span><div><strong>Domyślny rynek</strong><p>PTS / REB / AST / PRA</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v13h14V9M9 22v-8h6v8"/></svg></span><div><strong>Kontekst meczów</strong><p>Player Props · bieżąca sesja</p></div><select id="hza-pref-venue" aria-label="Domyślny kontekst meczów"><option value="ALL">Wszystkie</option><option value="HOME">Dom</option><option value="AWAY">Wyjazd</option></select></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg></span><div><strong>Jednostki statystyk</strong><p>Średnie i dostępne statystyki</p></div><span class="hza-pill">Planowane</span></div></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16A9 9 0 0 1 8 4a10 10 0 1 0 12 12Z"/></svg><h3>Wygląd aplikacji</h3></header><div class="hza-detail-row hza-current-row"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16A9 9 0 0 1 8 4a10 10 0 1 0 12 12Z"/></svg></span><div><strong>Hoopzaro Dark</strong><p>Charakterystyczny granat, cyjan i fiolet</p></div><span class="hza-pill">Aktualny</span></div></article><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span><span id="hza-pref-status" aria-live="polite">Zakres i kontekst stosują się od razu do Player Props w bieżącej sesji. Trwały zapis na koncie jest planowany.</span></span></div></section>
+<section data-hza-panel="preferences" hidden><form id="hza-display-form"><div class="hza-pref-top"><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a16 16 0 0 0 0 20 16 16 0 0 0 0-20"/></svg><h3><label id="hza-display-language-label" for="hza-display-language">Język dat i godzin</label></h3></header><select class="hza-read-value" id="hza-display-language"><option value="">Automatyczny</option><option value="pl">Polski</option><option value="en">English</option></select></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></svg><h3><label id="hza-display-zone-label" for="hza-display-zone">Strefa czasowa</label></h3></header><select class="hza-read-value" id="hza-display-zone" aria-describedby="hza-display-zone-preview"><option value="">Automatyczna</option></select><small class="hza-muted" id="hza-display-zone-preview"></small></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg><h3><label id="hza-display-clock-label" for="hza-display-clock">Format czasu</label></h3></header><select class="hza-read-value" id="hza-display-clock"><option value="">Automatyczny</option><option value="h12">12-godzinny</option><option value="h23">24-godzinny</option></select></article></div><div class="hza-display-actions"><button type="submit" id="hza-display-save" class="hza-action">Zapisz preferencje wyświetlania</button><small id="hza-display-status" role="status"></small></div></form><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg><h3>Wyświetlanie danych</h3></header><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg></span><div><strong>Domyślny zakres statystyk</strong><p>Player Props · bieżąca sesja</p></div><select id="hza-pref-period" aria-label="Domyślny zakres statystyk"><option value="L5">L5</option><option value="L10">L10</option><option value="L15">L15</option><option value="Season">Sezon</option></select></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 18 7-7 4 4 8-10m-6 0h6v6"/></svg></span><div><strong>Domyślny rynek</strong><p>PTS / REB / AST / PRA</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 11 10-9 10 9M5 9v13h14V9M9 22v-8h6v8"/></svg></span><div><strong>Kontekst meczów</strong><p>Player Props · bieżąca sesja</p></div><select id="hza-pref-venue" aria-label="Domyślny kontekst meczów"><option value="ALL">Wszystkie</option><option value="HOME">Dom</option><option value="AWAY">Wyjazd</option></select></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg></span><div><strong>Jednostki statystyk</strong><p>Średnie i dostępne statystyki</p></div><span class="hza-pill">Planowane</span></div></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16A9 9 0 0 1 8 4a10 10 0 1 0 12 12Z"/></svg><h3>Wygląd aplikacji</h3></header><div class="hza-detail-row hza-current-row"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16A9 9 0 0 1 8 4a10 10 0 1 0 12 12Z"/></svg></span><div><strong>Hoopzaro Dark</strong><p>Charakterystyczny granat, cyjan i fiolet</p></div><span class="hza-pill">Aktualny</span></div></article><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span><span id="hza-pref-status" aria-live="polite">Zakres i kontekst stosują się od razu do Player Props w bieżącej sesji. Trwały zapis na koncie jest planowany.</span></span></div></section>
 <section data-hza-panel="notifications" hidden><div class="hza-notification-list"><div class="hza-detail-row gold"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></svg></span><div><strong>Ulubione drużyny</strong><p>Wyniki i najważniejsze informacje o obserwowanych zespołach.</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row violet"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/></svg></span><div><strong>Ulubieni zawodnicy</strong><p>Występy i statystyki wybranych graczy.</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row rose"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="3"/><path d="M8 7V3h8v4m-4 3v9m-4-4h8"/></svg></span><div><strong>Kontuzje · Injury Watch</strong><p>Zmiany zweryfikowanych statusów i powroty zawodników.</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg></span><div><strong>Mecze i terminarz</strong><p>Przypomnienia o spotkaniach i zmiany terminarza.</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row violet"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16c-2 0-4 2-4 5 3 0 5-2 5-4M9 12l3 3M7 15l-2-5 5-1C13 4 17 2 22 2c0 5-2 9-7 12l-1 5-5-2Z"/><circle cx="16" cy="8" r="2"/></svg></span><div><strong>Aktualizacje aplikacji</strong><p>Nowe funkcje, ulepszenia i komunikaty produktowe.</p></div><span class="hza-pill">Planowane</span></div></div><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span>Funkcja jest w przygotowaniu. Najpierw alerty wewnątrz aplikacji, następnie e-mail i push. Żaden alert nie jest jeszcze wysyłany z tego panelu.</span></div></section>
 <section data-hza-panel="privacy" hidden><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v7c0 5-6 8-9 10-3-2-9-5-9-10V6Z M8 12l3 3 5-6"/></svg><h3>Zarządzanie zgodami</h3></header><div id="hza-privacy-unavailable"><div class="hza-detail-row "><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h4v11m3 0V4h4v17m3 0V7h4v14"/></svg></span><div><strong>Opcjonalna analityka</strong><p>Niedostępna w tym środowisku lub dla tego konta.</p></div><span class="hza-pill">Niedostępna</span></div></div><div id="hz-usage-privacy" hidden><strong style="font-size:16px">Opcjonalna analityka użytkowania</strong><p style="font-size:13px;line-height:1.5">Pomóż nam ulepszać Hoopzaro. Po wyrażeniu zgody zapisujemy pseudonimowy identyfikator konta (jeśli jesteś zalogowany), rolę, sesje, odwiedzane zakładki oraz zagregowane wywołania funkcji i czasy działania. Nie zapisujemy treści zapytań, e-maila ani adresu IP w tej analityce. Sesje: 30 dni; nieaktywne konta i agregaty funkcji: do 90 dni, z wyjątkami dla danych niezbędnych do obsługi konta. Zgoda jest dobrowolna, dotyczy bieżącej sesji (maksymalnie 24 godziny) i nie zmienia dostępu do aplikacji. Zapisujemy również minimalny dowód zgody oraz jej wycofania. Możesz ją wycofać tutaj.</p><p><a id="hz-usage-notice" target="_blank" rel="noopener noreferrer" style="color:#65d8ff" hidden>Polityka prywatności</a></p><div class="hz-account-actions"><button type="button" id="hz-usage-allow">Zezwól na analitykę</button><button type="button" id="hz-usage-deny">Nie zezwalaj / wycofaj</button></div><small id="hz-usage-status" aria-live="polite"></small></div><div class="hza-detail-row violet"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3Z"/></svg></span><div><strong>Personalizacja treści</strong><p>Nie uruchomiono odrębnej zgody na personalizację.</p></div><span class="hza-pill">Planowane</span></div><div class="hza-detail-row violet"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span><div><strong>Komunikacja marketingowa</strong><p>Nie uruchomiono odrębnej zgody marketingowej.</p></div><span class="hza-pill">Planowane</span></div></article><div class="hza-privacy-grid"><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5Z M14 2v6h5M8 12h8m-8 4h8"/></svg><h3>Polityka prywatności</h3></header><p>Publikacja wymaga zatwierdzenia dokumentu. Aktualny link jest dostępny w sekcji zgody, jeżeli skonfigurowano zatwierdzoną politykę.</p><a class="hza-action" href="mailto:contact@hoopzaro.com?subject=Polityka%20prywatnosci">Zapytaj o prywatność ↗</a></article><div class="hza-privacy-right"><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 16v6h18v-6"/></svg><h3>Eksport danych</h3></header><p>Złóż wniosek o kopię danych.</p><a class="hza-action" href="mailto:contact@hoopzaro.com?subject=Wniosek%20o%20dostep%20do%20danych">Złóż wniosek ↗</a></article><article class="hza-feature-card hza-violet-card"><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 16h12l1-16M10 10v8m4-8v8"/></svg><h3>Usunięcie danych</h3></header><p>Złóż wniosek o usunięcie danych.</p><a class="hza-action" href="mailto:contact@hoopzaro.com?subject=Wniosek%20o%20usuniecie%20danych">Złóż wniosek ↗</a></article></div></div><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span>Wniosek e-mail nie usuwa automatycznie konta ani danych. Zgody pozostają dobrowolne.</span></div></section>
 <section data-hza-panel="security" hidden><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-4-4 3-3"/></svg><h3>Metody logowania</h3></header><div class="hza-detail-row"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg></span><div><strong id="hza-security-provider">—</strong><p>Zweryfikowany dostawca tożsamości</p></div><span id="hza-session-state" class="hza-pill">—</span></div></article><article class="hza-feature-card hza-violet-card"><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/></svg><h3>Weryfikacja dwuetapowa (2FA)</h3></header><div class="hza-security-2fa"><div class="hza-shield-art"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v7c0 5-6 8-9 10-3-2-9-5-9-10V6Z M8 12l3 3 5-6"/></svg></div><div><strong>Dodatkowa ochrona konta</strong><p>Hasło i ustawienia 2FA są zarządzane przez dostawcę logowania. Hoopzaro nie odczytuje statusu 2FA ani nie przechowuje hasła.</p><a class="hza-action" id="hza-google-security" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" hidden>Bezpieczeństwo konta Google ↗</a></div></div></article><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v5M7 22h10"/></svg><h3>Bieżąca sesja</h3></header><div class="hza-detail-row"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v5M7 22h10"/></svg></span><div><strong>Ta przeglądarka</strong><p>Wylogowanie dotyczy bieżącej sesji aplikacji. Lista innych urządzeń nie jest obsługiwana.</p></div><button type="button" class="hza-action" data-hza-auth="logout" hidden>Wyloguj sesję</button><button type="button" class="hza-action" data-hza-auth="login" hidden>Zaloguj się</button></div></article></section>
 <section data-hza-panel="support" hidden><div class="hza-help-intro"><span class="hza-medallion "><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13V10a9 9 0 0 1 18 0v3M3 13v5h4v-7H3Zm18 0v5h-4v-7h4ZM17 18l-2 4h-4"/></svg></span><div><h3>Jak możemy pomóc?</h3><p>Pomoc techniczna, pytania o konto i informacje o Hoopzaro.</p></div></div><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><h3>Centrum pomocy</h3></header><details><summary>Jak uzyskać dostęp Premium?</summary><p>Sprawdź Plan i dostęp. Sprzedaż produkcyjna pozostaje w przygotowaniu.</p></details><details><summary>Skąd pochodzą statystyki?</summary><p>Hoopzaro pokazuje źródło danych i rozróżnia historię od prognoz modelowych.</p></details><details><summary>Jak działa logowanie?</summary><p>Logowanie odbywa się przez skonfigurowanego dostawcę tożsamości. Nie wysyłaj nam haseł ani kodów logowania.</p></details></article><div class="hza-privacy-grid"><article class="hza-feature-card "><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13V10a9 9 0 0 1 18 0v3M3 13v5h4v-7H3Zm18 0v5h-4v-7h4ZM17 18l-2 4h-4"/></svg><h3>Kontakt z zespołem</h3></header><p>support@hoopzaro.com</p><a class="hza-action" href="mailto:support@hoopzaro.com">Napisz ↗</a></article><article class="hza-feature-card hza-violet-card"><header><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></svg><h3>Zgłoś problem</h3></header><p>Opisz błąd i nazwę zakładki. Nie przesyłaj danych wrażliwych.</p><a class="hza-action" href="mailto:support@hoopzaro.com?subject=Zgloszenie%20bledu%20Hoopzaro">Zgłoś problem ↗</a></article></div><div class="hza-info"><svg class="hza-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10v1"/></svg><span>Kontakt ogólny: contact@hoopzaro.com</span></div></section>
 </div></div><footer class="hza-dialog-foot"><button type="button" id="hza-done">Zamknij</button></footer></dialog>
+<script src="v12-i18n.js"></script>
 <script src="settings_account_v2.js"></script>
 <script src="nba_player_ids.js"></script>
 <script src="portraits.js"></script>
@@ -1417,11 +1418,39 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 "use strict";
 const $=function(id){return document.getElementById(id)};
 const root=$("stage"),shell=$("app-shell");
-const marketNames={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
-const pages={home:"Centrum",props:"Player Props",games:"Terminarz",simulations:"Symulacje",players:"Zawodnicy",teams:"Drużyny",settings:"Ustawienia",shortcuts:"Skrót wpisywania",admin:"Model Performance"};
+const pageLabels={home:"navHome",props:"navProps",games:"navSchedule",simulations:"navSimulations",
+  players:"navPlayers",teams:"navTeams",settings:"navSettings",shortcuts:"navShortcuts",admin:"navAdmin"};
+const i18n=window.HoopzaroI18n;
+let shellPreferences;
 const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
-const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+let guestDisplaySettings=window.HoopzaroI18n.readGuestSettings();
+let guestDisplayStored=guestDisplaySettings!==null;
+function activeDisplaySettings(){
+  return state.payload.auth?.logged_in===true ?
+    window.HoopzaroI18n.normalizeSettings(state.payload.display_preferences) : guestDisplaySettings;
+}
+function saveDisplaySettings(settings){
+  if(state.payload.auth?.logged_in===true){
+    const epoch=state.payload.auth.session_epoch;
+    if(!Number.isInteger(epoch))return;
+    notify("streamlit:setComponentValue",{dataType:"json",value:{
+      type:"display_preferences",settings,session_epoch:epoch,
+      id:String(Date.now())+"-display-"+Math.random().toString(36).slice(2)
+    }});
+    return "pending";
+  }
+  guestDisplaySettings=settings;
+  guestDisplayStored=window.HoopzaroI18n.saveGuestSettings(settings);
+  render();
+  return guestDisplayStored?"guestStorage":"temporaryStorage";
+}
+const propsMarketKeys={PTS:"propsPoints",REB:"propsRebounds",AST:"propsAssists",FG3M:"propsThrees",PRA:"propsPra"};
+const propsText=(key,values)=>i18n.translate(key,shellPreferences,values);
+function propsMarketLabel(market,compact=false){
+  if(compact&&market==="PRA")return "PRA";
+  return propsText(propsMarketKeys[market]||propsMarketKeys.PTS);
+}
 // The server sends each logo once rather than repeating base64 in every game.
 // Keep the original badge markup and image sizing: only resolve references.
 window.hzResolveTeamLogo=function(value){
@@ -1440,8 +1469,9 @@ window.hzResolveTeamLogo=function(value){
 };
 function syncMarketPicker(){
   $("market").value=state.market;
-  text("market-selected-label",marketLabels[state.market]||"Points");
-  $("market-trigger").setAttribute("aria-label","Rynek: "+(marketLabels[state.market]||"Points"));
+  const market=propsMarketLabel(state.market);
+  text("market-selected-label",market);
+  $("market-trigger").setAttribute("aria-label",propsText("propsCurrentMarket",{market}));
   document.querySelectorAll("[data-market-choice]").forEach(function(option){
     const active=option.dataset.marketChoice===state.market;
     option.classList.toggle("selected",active);
@@ -1464,7 +1494,7 @@ function setPropsHelpOpen(open,restoreFocus){
   else if(restoreFocus)$("props-help-trigger").focus({preventScroll:true});
 }
 function chooseMarket(value){
-  if(!Object.prototype.hasOwnProperty.call(marketLabels,value))return;
+  if(!Object.hasOwn(propsMarketKeys,value))return;
   setMarketMenuOpen(false);
   $("market").value=value;
   $("market").dispatchEvent(new Event("change",{bubbles:true}));
@@ -1474,22 +1504,24 @@ function premiumRequired(){
   const role=state.payload.auth?.role||"guest";
   return role!=="admin"&&role!=="premium";
 }
-function showPremiumPaywall(){
-  if(!premiumRequired())return;
-  state.paywallOpen=true;
+function freePropsEnabled(){return state.payload.auth?.role==="free"&&state.payload.free_props_enabled===true;}
+function renderPaywall(){
   const url=String(state.payload.premium_checkout_url||"");
   const checkout=$("hz-paywall-checkout"),settings=$("hz-paywall-settings");
   const validCheckout=/^https:\/\/(buy|checkout)\.stripe\.com\/[a-zA-Z0-9/_?=&%.-]+$/.test(url);
   const testCheckout=/^https:\/\/(?:buy|checkout)\.stripe\.com\/(?:test_|c\/pay\/cs_test_)/.test(url);
   checkout.hidden=!validCheckout;
   checkout.href=validCheckout?url:"#";
-  checkout.firstChild.textContent=testCheckout?"Przetestuj zakup Premium ":"Przejdź do zakupu Premium ";
   settings.hidden=validCheckout;
-  $("hz-paywall-payment-note").textContent=validCheckout
-    ?(testCheckout
-      ?"Tryb testowy Stripe — to nie jest prawdziwy zakup. Cena i warunki subskrypcji są prezentowane przed potwierdzeniem."
-      :"Bezpieczne przekierowanie do Stripe. Finalną cenę i warunki potwierdzisz przed płatnością.")
-    :"Płatności są w przygotowaniu. Zaloguj się w Ustawieniach, aby sprawdzić dostęp.";
+  text("hz-paywall-checkout-label",i18n.translate(testCheckout?"paywallTestCheckout":"paywallCheckout",shellPreferences));
+  const note=validCheckout?(testCheckout?"paywallTestNote":"paywallPaymentNote"):"paywallUpcoming";
+  text("hz-paywall-payment-note",i18n.translate(note,shellPreferences));
+  $("hz-paywall-dialog").lang=shellPreferences.language;
+}
+function showPremiumPaywall(){
+  if(!premiumRequired())return;
+  state.paywallOpen=true;
+  renderPaywall();
   $("hz-paywall-backdrop").hidden=false;
   $("hz-paywall-close").focus();
 }
@@ -1538,59 +1570,42 @@ setInterval(function(){
     type:"usage_sample",id:String(Date.now())+"-usage"
   }});
 },30000);
+// Keep this query in sync with mobile.css and the host iframe stylesheet.
+const mobileViewport=window.matchMedia("(max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)");
 function resize(){
-  // Keep the approved 1231px-wide design; isolate vertical scrolling in #work.
   const viewportWidth=Math.max(320,document.documentElement.clientWidth||window.innerWidth||1231);
-  const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
-    viewportWidth>window.innerHeight;
-  const mobileLayout=viewportWidth<=767 || shortLandscape;
-  const mobileSettings=mobileLayout && state.page==="settings";
-  shell.classList.toggle("hza-mobile",mobileSettings);
-  const mobileHome=mobileLayout && state.page==="home";
-  const mobileSchedule=mobileLayout && state.page==="games";
-  // All active Premium module views use native-width phone UI.
-  // All other existing Premium modules keep their current viewport behavior.
-  const mobileIntelligence=mobileLayout && state.page==="simulations" &&
-    ["intelligence","comparison","scenario","players","results","backtest"].includes($("simulations-pane")?.dataset.hzmView);
-  shell.classList.toggle("hz-mobile-intelligence",mobileIntelligence);
-  shell.classList.toggle("hz-mobile-centre",mobileHome);
-  shell.classList.toggle("hz-mobile-schedule",mobileSchedule);
+  const mobileLayout=mobileViewport.matches;
+  shell.classList.toggle("hz-mobile-layout",mobileLayout);
+  shell.classList.toggle("hza-mobile",mobileLayout && state.page==="settings");
+  shell.classList.toggle("hz-mobile-intelligence",mobileLayout && state.page==="simulations");
+  shell.classList.toggle("hz-mobile-centre",mobileLayout && state.page==="home");
+  shell.classList.toggle("hz-mobile-schedule",mobileLayout && state.page==="games");
+  shell.classList.toggle("hz-mobile-props",mobileLayout && state.page==="props");
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
-  if(mobileHome||mobileSchedule||mobileIntelligence||mobileSettings){
-    // Native touch scrolling for the free Home and Schedule routes.
+  const visibleHeight=window.innerHeight||document.documentElement.clientHeight||700;
+  if(mobileLayout){
     root.style.transform="none";
     root.style.height="";
     shell.style.removeProperty("--hz-split-height");
     shell.style.width="100%";
     shell.style.height="auto";
-    document.documentElement.style.overflowY="auto";
-    document.body.style.overflowY="auto";
-    document.documentElement.style.webkitOverflowScrolling="touch";
-    document.body.style.webkitOverflowScrolling="touch";
-    notify("streamlit:setFrameHeight",{height:Math.max(320,Math.ceil(window.innerHeight||700))});
+    document.documentElement.style.overflowY="";
+    document.body.style.overflowY="";
+    notify("streamlit:setFrameHeight",{height:Math.ceil(visibleHeight)});
     return;
   }
+  // Keep the approved 1231px-wide desktop design and its split scrolling.
   const scale=viewportWidth/1231;
+  const desktopHeight=Math.max(320,visibleHeight);
+  const unscaledHeight=Math.ceil(desktopHeight/scale);
   root.style.transform="scale("+scale+")";
+  root.style.height=unscaledHeight+"px";
   shell.style.width=Math.round(1231*scale)+"px";
-  if(!mobileLayout){
-    const visibleHeight=Math.max(320,window.innerHeight||document.documentElement.clientHeight||700);
-    const unscaledHeight=Math.ceil(visibleHeight/scale);
-    root.style.height=unscaledHeight+"px";
-    shell.style.setProperty("--hz-split-height",unscaledHeight+"px");
-    shell.style.height=visibleHeight+"px";
-    document.documentElement.style.overflowY="hidden";
-    document.body.style.overflowY="hidden";
-    notify("streamlit:setFrameHeight",{height:visibleHeight});
-    return;
-  }
-  // Narrow non-Centrum screens retain their original scaling.
-  root.style.height="";
-  shell.style.removeProperty("--hz-split-height");
-  document.documentElement.style.overflowY="";
-  document.body.style.overflowY="";
-  shell.style.height=Math.ceil(691*scale)+"px";
-  notify("streamlit:setFrameHeight",{height:Math.ceil(691*scale)+2});
+  shell.style.height=desktopHeight+"px";
+  shell.style.setProperty("--hz-split-height",unscaledHeight+"px");
+  document.documentElement.style.overflowY="hidden";
+  document.body.style.overflowY="hidden";
+  notify("streamlit:setFrameHeight",{height:desktopHeight});
 }
 const animatedMetrics=new Set([
   "hero-avg","hero-line","hero-rate","rate5","rate10","rate15","rate-season",
@@ -1692,7 +1707,12 @@ function chartMarkup(games){
 }
 function renderChart(p){
   const svg=$("chart-svg"),placeholder=$("chart-placeholder");
-  if(!p||!Array.isArray(p.games)){svg.innerHTML="";placeholder.style.display="block";return}
+  if(!p||!Array.isArray(p.games)){
+    svg.innerHTML="";
+    placeholder.textContent=propsText("propsChartEmpty");
+    placeholder.style.display="block";
+    return;
+  }
   let rows=p.games.filter(function(g){return finite(g[state.market])&&venueMatches(g)});
   if(state.period==="L5")rows=rows.slice(-5);
   else if(state.period==="L10")rows=rows.slice(-10);
@@ -1702,11 +1722,7 @@ function renderChart(p){
   placeholder.style.display=rows.length?"none":"block";
   if(!rows.length){
     svg.innerHTML="";
-    placeholder.textContent=state.venue==="HOME"
-      ?"Brak potwierdzonych występów domowych w wybranym okresie."
-      :state.venue==="AWAY"
-      ?"Brak potwierdzonych występów wyjazdowych w wybranym okresie."
-      :"Brak występów w wybranym okresie.";
+    placeholder.textContent=propsText(state.venue==="HOME"?"propsNoHomeChart":state.venue==="AWAY"?"propsNoAwayChart":"propsNoChartData");
     return;
   }
   svg.innerHTML=chartMarkup(rows);
@@ -1722,27 +1738,77 @@ function syncSearchWithAnalysis(p){
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
 }
-let lastPlayerRenderSignature=null;
+// Translate known messages from the existing server and query parser. Keep
+// the original payload and its Premium routing semantics intact.
+const propsErrorKeys=new Map([
+  ["Wpisz imię i nazwisko, linię oraz rynek.","propsQueryRequired"],
+  ["Wpisz jedno zdarzenie: imię i nazwisko, OVER/UNDER, linia oraz rynek.","propsOneEvent"],
+  ["Nie udało się pobrać aktualnego katalogu zawodników NBA.","propsCatalogUnavailable"],
+  ["Nie znaleziono zawodnika.","propsPlayerMissing"],
+  ["Wpisz pełne imię i nazwisko zawodnika zgodne z katalogiem NBA. Nie analizujemy niepotwierdzonych dopasowań.","propsPlayerExact"],
+  ["Źródło NBA nie zwróciło potwierdzonej analizy.","propsUnverifiedAnalysis"],
+  ["Brak pełnej zweryfikowanej historii sezonu dla tego zawodnika.","propsNoSeasonHistory"],
+  ["Brak potwierdzonych występów do wyświetlenia.","propsNoVerifiedGames"],
+  ["Brak potwierdzonych występów do analizy.","propsNoVerifiedAnalysisGames"],
+  ["Źródło nie zwróciło użytecznych wyników meczów.","propsNoResults"],
+  ["Niepoprawna linia w analizowanym zdarzeniu.","propsInvalidLine"],
+  ["Zapytanie jest za długie.","propsQueryTooLong"],
+  ["Wpisz zdarzenie do wyszukania.","propsQueryEmpty"],
+  ["Dzienny limit Free wykorzystany. Kolejna analiza od 00:00 UTC.","propsFreeExhausted"],
+  ["Darmowa analiza chwilowo niedostępna. Spróbuj ponownie.","propsFreeUnavailable"],
+  ["Rozpoczął się nowy dzień UTC. Uruchom analizę ponownie.","propsNewUtcDay"],
+  ["Nie udało się przeprowadzić analizy. Spróbuj ponownie.","propsAnalysisUnavailable"],
+  ["Wpis jest zbyt długi (maksymalnie 170 znaków).","propsParserLength"],
+  ["Podaj OVER/UNDER lub powyżej/poniżej.","propsParserSide"],
+  ["Brak linii, np. 25,5.","propsParserLine"],
+  ["Błędna linia.","propsParserBadLine"],
+  ["Linia musi być między 0,5 a 150.","propsParserLineRange"],
+  ["Wpisz imię i nazwisko zawodnika przed OVER/UNDER.","propsParserPlayer"],
+  ["Podaj rynek: PTS, REB, AST, 3PM lub PRA (punkty + zbiórki + asysty).","propsParserMarket"],
+  ["Maksymalnie 1 zdarzeń jednocześnie.","propsParserOne"],
+]);
+function localizedPropsError(error){
+  const raw=String(error||"");
+  if(!raw)return "";
+  const parserRow=/^Wiersz (\d+): (.+)$/.exec(raw);
+  const key=propsErrorKeys.get(parserRow?parserRow[2]:raw);
+  if(!key)return shellPreferences.language==="pl"?raw:propsText("propsAnalysisUnavailable");
+  const message=propsText(key);
+  return parserRow?propsText("propsParserRow",{row:parserRow[1],message}):message;
+}
+let lastPlayerRenderSignature=null,lastPlayerLanguage="";
 function renderPlayer(){
   // An unrelated Streamlit refresh (scores, account panel, team data) must
   // not rebuild the Props SVG or restart its visual transitions.
   const signature=JSON.stringify([
     state.payload.player||null,state.payload.error||"",state.market,
-    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest"
+    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest",state.propsBridgeNote
   ]);
-  if(signature===lastPlayerRenderSignature)return;
+  const analysisChanged=signature!==lastPlayerRenderSignature;
+  const languageChanged=shellPreferences.language!==lastPlayerLanguage;
+  const p=state.payload.player;
+  const history=p?(p.games.length===1?propsText("propsHistoryOne",{season:p.season}):propsText("propsHistoryCount",{season:p.season,count:p.games.length})):"";
+  const nextGame=i18n.displayTime(p?.next_fixture?.start_utc,{day:"numeric",month:"short"})??p?.next_game;
+  text("hero-sub",p?history+(nextGame?" · "+nextGame:""):propsText("propsHistorySource"));
+  if(!analysisChanged&&!languageChanged)return;
   lastPlayerRenderSignature=signature;
-  const p=state.payload.player,m=p?measures(p):null;
+  lastPlayerLanguage=shellPreferences.language;
+  const m=p?measures(p):null;
   const simLink=$("hz-props-open-simulation");
   if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||"")));
   const bridgeNote=$("hz-props-bridge-note");
-  if(bridgeNote){bridgeNote.hidden=!state.propsBridgeNote;bridgeNote.textContent=state.propsBridgeNote}
-  syncSearchWithAnalysis(p);
-  text("player-name",p?p.name:"Wyszukaj zawodnika");
+  if(bridgeNote){
+    const note=state.propsBridgeNote;
+    bridgeNote.hidden=!note;
+    const values=note?.values;
+    bridgeNote.textContent=note?propsText(note.key,values?.line&&shellPreferences.language==="pl"
+      ?{...values,line:values.line.replace(".",",")}:values):"";
+  }
+  if(analysisChanged)syncSearchWithAnalysis(p);
+  text("player-name",p?p.name:propsText("propsPlayerPrompt"));
   text("team",p?p.team:"NBA");
   text("position",p?p.position:"");
-  text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | Rywal do potwierdzenia"):"Wpisz zdarzenie w wyszukiwarce");
-  text("hero-sub",p?("NBA "+p.season+" · "+p.games.length+" zweryfikowanych występów"+(p.next_game?" · "+p.next_game:"")):"Prawdziwe dane NBA / ESPN · bez przykładowych statystyk");
+  text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | "+propsText("propsOpponentUnknown")):propsText("propsSearchPrompt"));
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");
@@ -1758,9 +1824,10 @@ function renderPlayer(){
   text("hero-rate-sample",m?("L10 "+(state.venue==="ALL"?"":state.venue==="HOME"?"H ":"A ")+"("+m.l10.wins+"/"+m.l10.n+")"):"L10");
   text("hero-defense",p&&finite(p.defense)?fmt(p.defense):"—");
   text("hero-grade","—");
-  const labels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PRA"};
-  const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
-  text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+labels[state.market]);
+  const sample=state.period.match(/^L(5|10|15)$/);
+  const caption=sample?propsText("propsRecentGames",{count:sample[1]}):state.period==="2026"?propsText("propsCalendarGames"):propsText("propsSeasonGames");
+  const venue=state.venue==="HOME"?propsText("propsVenueHome"):state.venue==="AWAY"?propsText("propsVenueAway"):"";
+  text("chart-heading",caption+venue+" — "+propsMarketLabel(state.market,true));
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
   windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+")":"—")});
@@ -1770,35 +1837,36 @@ function renderPlayer(){
     box.classList.toggle("selected",i===(state.venue==="HOME"?1:state.venue==="AWAY"?2:0));
     box.disabled=!p;
   });
-  text("defense-title",p&&p.opponent?"vs "+p.opponent+" Defense":"Matchup Defense");
+  text("defense-title",p&&p.opponent?propsText("propsOpponentDefense",{team:p.opponent}):propsText("propsMatchupDefense"));
   const defense=$("defense-details");
-  if(p && finite(p.defense)){
-    defense.innerHTML="<div>Rywal traci "+fmt(p.defense)+" pkt/mecz</div>"+
-      "<div>Ostatnie 10: "+fmt(p.defense_recent)+" pkt/mecz</div>"+
-      "<div>Obrona całej drużyny · bez rankingu pozycji</div>";
-  }else{
-    defense.innerHTML="<div>Brak potwierdzonych danych rywala</div><div>Nie przypisujemy fikcyjnego rankingu</div><div>Historia i hit rate bazują na meczach</div>";
-  }
+  const defenseRows=p&&finite(p.defense)?[
+    propsText("propsDefenseValue",{value:fmt(p.defense)}),
+    propsText("propsDefenseRecent",{value:fmt(p.defense_recent)}),
+    propsText("propsDefenseTeam")
+  ]:[
+    propsText("propsDefenseMissing"),
+    propsText("propsDefenseNoRank"),
+    propsText("propsDefenseHistorical")
+  ];
+  defense.innerHTML=defenseRows.map(row=>"<div>"+escapeHtml(row)+"</div>").join("");
   text("defense-logo",p&&p.opponent?p.opponent:"◈");
   const take=$("take-text");
-  if(!p) take.textContent="Wyszukaj zawodnika i linię, aby zobaczyć analizę.";
-  else if(m && m.season.n){
-    const context=state.venue==="HOME"?" meczów domowych":state.venue==="AWAY"?" meczów wyjazdowych":" występów";
-    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(labels[state.market])+"</span> — "+escapeHtml(p.name)+
-      " osiągnął wskazaną stronę w "+m.season.wins+" z "+m.season.n+context+" ("+m.season.label+
-      "). To częstotliwość historyczna, nie skalibrowana prognoza.";
-  }else take.textContent=state.venue==="HOME"?"Brak potwierdzonych występów domowych dla wybranego rynku."
-    :state.venue==="AWAY"?"Brak potwierdzonych występów wyjazdowych dla wybranego rynku."
-    :"Brak występów dla tego rynku i linii.";
+  if(!p)take.textContent=propsText("propsInsightPrompt");
+  else if(m&&m.season.n){
+    const context=propsText(state.venue==="HOME"?"propsSampleHome":state.venue==="AWAY"?"propsSampleAway":"propsSampleAll");
+    const result=propsText("propsInsightResult",{player:p.name,wins:m.season.wins,count:m.season.n,context,rate:m.season.label});
+    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(propsMarketLabel(state.market,true))+"</span> — "+escapeHtml(result);
+  }else take.textContent=propsText(state.venue==="HOME"?"propsNoHomeInsight":state.venue==="AWAY"?"propsNoAwayInsight":"propsNoInsight");
   const premiumError=String(state.payload.error||"").startsWith("Player Props wymaga konta Premium");
-  text("notice",premiumError?"":state.payload.error||"");
+  text("notice",premiumError?"":localizedPropsError(state.payload.error));
   $("notice").style.display=state.payload.error&&!premiumError?"block":"none";
   if(premiumError&&premiumRequired()&&state.paywallServerErrorSeen!==state.payload.error){
     state.paywallServerErrorSeen=state.payload.error;
     showPremiumPaywall();
   }
   $("loader").style.display=state.loading?"block":"none";
-  syncMarketPicker();$("line").value=String(state.line);
+  syncMarketPicker();
+  if(analysisChanged)$("line").value=String(state.line);
   document.querySelectorAll("[data-market]").forEach(function(el){el.classList.toggle("on",el.dataset.market===state.market)});
   document.querySelectorAll("[data-side]").forEach(function(el){el.classList.toggle("on",el.dataset.side===state.side)});
   document.querySelectorAll("[data-period]").forEach(function(el){el.classList.toggle("on",el.dataset.period===state.period)});
@@ -1820,6 +1888,11 @@ function requestHomeData(){
   }});
 }
 function render(){
+  const displaySettings=activeDisplaySettings();
+  const prefs={...i18n.useDisplaySettings(displaySettings),formatGameTimes:Boolean(displaySettings)};
+  if(shellPreferences?.language!==prefs.language)i18n.applyTranslations(document,prefs);
+  shellPreferences=prefs;
+  if(state.paywallOpen)renderPaywall();
   const active=state.page==="props",home=state.page==="home";
   if(!active)setMarketMenuOpen(false);
   if(!active)setPropsHelpOpen(false);
@@ -1832,9 +1905,7 @@ function render(){
   if(sidebarRole)sidebarRole.textContent=role==="admin"?"ADMIN":"PREMIUM";
   text("hz-mobile-premium-text",role==="admin"?"ADMIN":"PREMIUM");
   const propsHelp=$("props-heading")?.querySelector("p");
-  if(propsHelp)propsHelp.textContent=role==="admin"||role==="premium"
-    ?"Player prop analysis, stats & context"
-    :"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
+  if(propsHelp)propsHelp.textContent=propsText(role==="admin"||role==="premium"?"propsPaidIntro":freePropsEnabled()?"propsFreeIntro":"propsLockedIntro");
   root.classList.toggle("bb-home-active",home);
   $("props-pane").style.display=active?"block":"none";
   const schedule=state.page==="games";
@@ -1851,7 +1922,9 @@ function render(){
   $("bestbets-centre").hidden=!home;
   $("footer").style.display=home||simulations||players||teams||admin||state.page==="settings"?"none":"block";
   $("attribution").style.display=home||simulations||players||teams||admin||state.page==="settings"?"none":"block";
-  text("blank-title",pages[state.page]||"HOOPZARO");
+  const pageLabel=Object.hasOwn(pageLabels,state.page)?pageLabels[state.page]:null;
+  text("blank-title",pageLabel?i18n.translate(pageLabel,shellPreferences):"HOOPZARO");
+  $("blank-title").lang=shellPreferences.language;
   renderAccount();
   $("props-heading").style.display=active?"flex":"none";
   document.querySelectorAll(".nav-btn[data-page]").forEach(function(el){el.classList.toggle("selected",el.dataset.page===state.page)});
@@ -1868,17 +1941,18 @@ function render(){
   $("search-form").style.display=active?"flex":"none";
   document.querySelector(".suggestions").style.display=active?"flex":"none";
   document.querySelector(".utility").style.display=active?"flex":"none";
-  $("query").placeholder=home?"Szukaj zawodnika, linii i rynku NBA...":"Jayson Tatum over 25.5 points";
+  $("query").placeholder="Jayson Tatum over 25.5 points";
   // The official brand icon is shipped with this frontend. Do not overwrite
   // it with a legacy PNG cached by an already-running Streamlit backend.
   if(home && window.BestBetsCentre){
-    window.BestBetsCentre.render(state.payload.home||null,state.payload.player_catalog||null,state.payload.free_details||null);
+    window.BestBetsCentre.render(state.payload.home||null,state.payload.player_catalog||null,
+      state.payload.free_details||null,shellPreferences);
     // The backend now embeds the Centrum snapshot in the FIRST render.
     // Do not send an unnecessary extra home_data request on initial load:
     // it can cause a needless Streamlit rerun while the iframe is sizing.
     // The existing watchdog retries after 6.5s if the host never responds.
   }
-  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null);
+  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,shellPreferences);
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);
@@ -1937,18 +2011,26 @@ function requestAdminReport(){
     type:"admin_report",id:String(now)+"-admin-report"
   }});
 }
+function prepareProps(query){
+  state.page="props";state.propsBridgeNote="";
+  state.query=query;$("query").value=query;
+  render();$("query").focus({preventScroll:true});
+}
 function search(query){
   query=String(query||"").trim();
   if(!query){state.payload.error="Wpisz imię i nazwisko, linię oraz rynek.";render();return}
   // Top search from the free homepage opens the existing Props analysis.
   if(state.page==="home")state.page="props";
   state.query=query;$("query").value=query;
-  if(premiumRequired()){
+  const free=freePropsEnabled();
+  if(premiumRequired()&&!free){
     state.payload.error="";state.loading=false;
     render();showPremiumPaywall();return;
   }
   state.payload.error="";state.loading=true;render();
-  notify("streamlit:setComponentValue",{dataType:"json",value:{type:"search",query:query,id:String(Date.now())+"-"+String(Math.random()).slice(2)}});
+  const request={type:"search",query,id:String(Date.now())+"-"+String(Math.random()).slice(2)};
+  if(free)request.session_epoch=state.payload.auth.session_epoch;
+  notify("streamlit:setComponentValue",{dataType:"json",value:request});
 }
 // Player Props ↔ Simulation Lab share player identity, never share cached
 // model predictions across routes, models or Premium login sessions.
@@ -1960,9 +2042,9 @@ function openSimulationForProp(){
     name:String(p.name),team:String(p.team),market:state.market
   },state.payload.home||null);
   if(!result?.ok){
-    state.propsBridgeNote=result?.message||
-      "Brak potwierdzonego najbliższego meczu tego zawodnika w pobranym terminarzu.";
-    lastPlayerRenderSignature=null;renderPlayer();return;
+    const invalid=result?.message==="Nieprawidłowy zawodnik lub rynek Player Props.";
+    state.propsBridgeNote={key:invalid?"propsBridgeInvalid":"propsBridgeNoGame",values:{team:p.team}};
+    renderPlayer();return;
   }
   state.propsReturn={
     name:String(p.name),team:String(p.team),
@@ -1995,7 +2077,7 @@ function openHistoryForSimulatedPlayer(selection){
      !["PTS","REB","AST","PRA"].includes(market)||
      !/^\d{6,15}$/.test(String(gameId||""))||
      !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
-     !["legacy_v72","research_form_v74","research_context_v75"].includes(model))return;
+     !window.HoopzaroSimulations?.allowsModel(paid,model))return;
   const data=paid.players,sim=paid.game;
   if(data?.game_id!==String(gameId)||data?.date!==day||data?.model_id!==model||
      sim?.game_id!==String(gameId)||sim?.date!==day||sim?.model_id!==model)return;
@@ -2012,9 +2094,7 @@ function openHistoryForSimulatedPlayer(selection){
   const line=Math.min(149.5,Math.max(.5,Math.floor(sum)+.5));
   const token={PTS:"points",REB:"rebounds",AST:"assists",PRA:"PRA"}[market];
   const query=name+" over "+line.toFixed(1)+" "+token;
-  state.propsBridgeNote="Linia "+line.toFixed(1).replace(".",",")+
-    " to edytowalny punkt wyjścia z prognozy "+model+
-    " · nie jest kursem ani linią bukmachera.";
+  state.propsBridgeNote={key:"propsBridgeLine",values:{model,line:line.toFixed(1)}};
   state.page="props";state.propsReturn=null;
   // Existing validated search() enforces Premium and session limits server-side.
   search(query);
@@ -2091,7 +2171,11 @@ if(window.BestBetsCentre){
         type:"player_catalog",force:true,id:String(Date.now())+"-roster-refresh-"+Math.random().toString(36).slice(2)
       }});
     },
-    search:function(query){state.page="props";search(query)},
+    prepareProps,
+    search:function(query){
+      if(freePropsEnabled()){prepareProps(query);return}
+      state.page="props";search(query);
+    },
     refresh:function(){
       if(state.page!=="home")return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
@@ -2139,7 +2223,8 @@ if(window.HoopzaroSimulations){
       }});
     },
     loadGame:function(day,id,modelId){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_game",date:day,game_id:id,model_id:modelId,
         id:String(Date.now())+"-premium-game-"+id+"-"+Math.random().toString(36).slice(2)
@@ -2147,6 +2232,7 @@ if(window.HoopzaroSimulations){
     },
     loadScenario:function(day,id,modelId,pacePct,awayPct,homePct){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          [pacePct,awayPct,homePct].some(v=>!Number.isInteger(v)||v< -5||v>5))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_scenario",date:day,game_id:id,model_id:modelId,
@@ -2158,7 +2244,7 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{1,30}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          !["base","scenario"].includes(variant))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_flow_save",date:day,game_id:id,model_id:modelId,variant,
@@ -2169,7 +2255,7 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{1,30}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId)||
          !["base","scenario"].includes(variant))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_flow_export",date:day,game_id:id,model_id:modelId,variant,
@@ -2177,7 +2263,8 @@ if(window.HoopzaroSimulations){
       }});
     },
     loadBacktest:function(){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         state.payload.auth?.role!=="admin")return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_backtest",
         id:String(Date.now())+"-walk-forward-"+Math.random().toString(36).slice(2)
@@ -2186,7 +2273,7 @@ if(window.HoopzaroSimulations){
     loadMinuteScenario:function(args){
       const a=args||{};
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(a.modelId)||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,a.modelId)||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(a.day||""))||
          !/^\d{6,15}$/.test(String(a.gameId||""))||
          typeof a.playerName!=="string"||!a.playerName.trim()||a.playerName.length>70||
@@ -2202,14 +2289,15 @@ if(window.HoopzaroSimulations){
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
          !/^\d{4}-\d{2}-\d{2}$/.test(String(day||""))||
          !/^\d{6,15}$/.test(String(id||""))||
-         !["legacy_v72","research_form_v74","research_context_v75"].includes(modelId))return;
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_players",date:day,game_id:id,model_id:modelId,refresh:true,
         id:String(Date.now())+"-refresh-espn-"+id+"-"+Math.random().toString(36).slice(2)
       }});
     },
     loadPlayers:function(day,id,modelId){
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled)return;
+      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
+         !window.HoopzaroSimulations.allowsModel(state.payload.premium_simulation,modelId))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
         type:"premium_sim_players",date:day,game_id:id,model_id:modelId,
         id:String(Date.now())+"-premium-players-"+id+"-"+Math.random().toString(36).slice(2)
@@ -2236,7 +2324,8 @@ $("hz-usage-deny").addEventListener("click",()=>sendUsageConsent(false));
 window.HoopzaroAccount?.init({auth:sendAuth, preferences:function(period,venue){
   if(!["L5","L10","L15","Season"].includes(period)||!["ALL","HOME","AWAY"].includes(venue))return;
   propsDefaults={period,venue};state.period=period;state.venue=venue;render();
-}, getPreferences:()=>propsDefaults});
+}, getPreferences:()=>propsDefaults, getDisplaySettings:activeDisplaySettings,
+   saveDisplaySettings, displayStorageStatus:()=>guestDisplayStored?"guestStorage":"temporaryStorage"});
 $("hz-account-login").addEventListener("click",function(){sendAuth("auth_login")});
 $("hz-account-logout").addEventListener("click",function(){sendAuth("auth_logout")});
 $("search-form").addEventListener("submit",function(e){e.preventDefault();state.propsBridgeNote="";search($("query").value)});
@@ -2254,11 +2343,15 @@ document.addEventListener("pointerdown",function(e){
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape" && !$("props-help-panel").hidden){e.preventDefault();setPropsHelpOpen(false,true)}
 });
-document.querySelectorAll("[data-query]").forEach(function(b){b.addEventListener("click",function(){state.page="props";search(b.dataset.query)})});
+document.querySelectorAll("[data-query]").forEach(function(b){b.addEventListener("click",function(){
+  if(freePropsEnabled()){prepareProps(b.dataset.query);return}
+  state.page="props";search(b.dataset.query);
+})});
 document.querySelectorAll("[data-page]").forEach(function(el){el.addEventListener("click",function(){
   if(state.page==="games"&&el.dataset.page!=="games")window.HoopzaroSchedule?.dismissOnNavigation?.();
   state.page=el.dataset.page;state.payload.error="";render();
-   if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
+  if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
+  else window.scrollTo(0,0);
   if(state.page==="admin"&&!state.payload.admin_report)requestAdminReport();
   if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
@@ -2267,6 +2360,11 @@ function closeMobileMore(){
   $("hz-mobile-more-panel").hidden=true;
   $("hz-mobile-more-trigger").setAttribute("aria-expanded","false");
 }
+document.addEventListener("keydown",function(event){
+  if(event.key!=="Escape" || $("hz-mobile-more-panel").hidden)return;
+  closeMobileMore();
+  $("hz-mobile-more-trigger").focus({preventScroll:true});
+});
 $("hz-mobile-more-trigger").addEventListener("click",function(){
   const isOpen=!$("hz-mobile-more-panel").hidden;
   $("hz-mobile-more-panel").hidden=isOpen;
@@ -2334,20 +2432,7 @@ $("line-minus").addEventListener("click",function(){state.line=Math.max(.5,state
 $("line-plus").addEventListener("click",function(){state.line=Math.min(150,state.line+.5);render()});
 $("line").addEventListener("change",function(){const value=Number(this.value);state.line=Number.isFinite(value)?Math.min(150,Math.max(.5,value)):state.line;render()});
 window.addEventListener("resize",resize);
-// Keep the iframe height in sync when live data or expanded panels change the
-// mobile dashboard height, so vertical swipes scroll the host page.
-const mobileCentre=$("bestbets-centre");
-if(window.ResizeObserver&&mobileCentre){
-  let mobileResizeFrame=0;
-  const mobileHeightObserver=new ResizeObserver(function(){
-    if(!shell.classList.contains("hz-mobile-centre")||mobileResizeFrame)return;
-    mobileResizeFrame=requestAnimationFrame(function(){
-      mobileResizeFrame=0;
-      resize();
-    });
-  });
-  mobileHeightObserver.observe(mobileCentre);
-}
+mobileViewport.addEventListener("change",resize);
 // In production a delayed Streamlit handshake can drop the first
 // setComponentValue. Recover on the current iframe rather than leaving
 // every panel stuck on "Wczytywanie..." forever. No page reload / resize.
@@ -2358,10 +2443,10 @@ setInterval(function(){
     state.homeTimedOut=true;
     if(window.BestBetsCentre){
       window.BestBetsCentre.render({
-        error:"Źródło lub połączenie ze Streamlit nie odpowiedziało. Ponawiam pobieranie.",
+        error:true,handshakeTimeout:true,
         source:"NBA / ESPN",games:[],ticker:[],finals:[],form:[],players:[],
         as_of:"",coverage:"",fetched_at:""
-      });
+      },null,null,shellPreferences);
     }
   }
   requestHomeData();
@@ -2418,7 +2503,6 @@ window.addEventListener("message",function(event){
   render();
   if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
-  window.BestBetsCentre?.recordFreePropsResult?.(p,state.payload.error,state.query);
 });
 render();
 notify("streamlit:componentReady",{apiVersion:1});

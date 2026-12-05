@@ -1,5 +1,6 @@
 """Browser-local NBA schedule helpers; all source instants are UTC."""
 from datetime import datetime, time, timedelta, timezone
+import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 import pandas as pd
@@ -31,11 +32,32 @@ def localize(values, zone):
     return result.tz_convert(zone) if not pd.isna(result) else result
 
 
+def _local_midnight_utc(day, zone):
+    midnight = pd.Timestamp(datetime.combine(day, time.min))
+    unambiguous = midnight.tz_localize(zone, ambiguous="NaT", nonexistent="NaT")
+    if not pd.isna(unambiguous):
+        return unambiguous.tz_convert("UTC")
+    first = midnight.tz_localize(zone, ambiguous=True, nonexistent="NaT")
+    if pd.isna(first):
+        # A gap at midnight can be shorter than an hour or span a whole day.
+        # IANA transitions have second precision. Find the first valid clock time.
+        missing, valid = 0, 24 * 60 * 60
+        while valid - missing > 1:
+            offset = (missing + valid) // 2
+            candidate = midnight + pd.Timedelta(seconds=offset)
+            if pd.isna(candidate.tz_localize(zone, ambiguous=True, nonexistent="NaT")):
+                missing = offset
+            else:
+                valid = offset
+        midnight += pd.Timedelta(seconds=valid)
+        first = midnight.tz_localize(zone, ambiguous=True)
+    other = midnight.tz_localize(zone, ambiguous=False)
+    return min(first, other).tz_convert("UTC")
+
+
 def local_day_start_end(day, zone):
-    """Use each *local midnight*; a DST day may have 23 or 25 hours."""
-    start = pd.Timestamp(datetime.combine(day, time.min)).tz_localize(zone)
-    end = pd.Timestamp(datetime.combine(day + timedelta(days=1), time.min)).tz_localize(zone)
-    return start.tz_convert("UTC"), end.tz_convert("UTC")
+    """Return the UTC boundaries of a civil day, including midnight transitions."""
+    return _local_midnight_utc(day, zone), _local_midnight_utc(day + timedelta(days=1), zone)
 
 
 def games_on_day(games, day, zone):
@@ -49,3 +71,25 @@ def games_on_day(games, day, zone):
 def format_local_date(ts, zone, pattern="%d.%m.%Y %H:%M"):
     t = localize(ts, zone)
     return t.strftime(pattern) if not pd.isna(t) else "—"
+
+
+def read_display_preferences(event, session_epoch):
+    """Accept allowlisted display settings only for the current session epoch."""
+    epoch = event.get("session_epoch")
+    settings = event.get("settings")
+    if type(epoch) is not int or epoch != session_epoch or not isinstance(settings, dict):
+        return None
+
+    language, zone, clock = (settings.get(key) for key in ("language", "timeZone", "hourCycle"))
+    if (language not in ("", "pl", "en") or clock not in ("", "h12", "h23")
+            or not isinstance(zone, str) or len(zone) > 100):
+        return None
+    if zone:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_+/-]*", zone):
+            return None
+        try:
+            ZoneInfo(zone)
+        except (ZoneInfoNotFoundError, ValueError):
+            return None
+
+    return {"language": language, "timeZone": zone, "hourCycle": clock}

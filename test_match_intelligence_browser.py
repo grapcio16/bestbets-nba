@@ -50,7 +50,7 @@ def main():
             "model_context": ctx,
         }
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "admin"},
             "home": {
                 "calendar_today": day, "calendar_loaded_days": [day],
                 "calendar_games": [{
@@ -59,6 +59,7 @@ def main():
                 }],
             },
             "premium_simulation": {
+                "model_ids": ["research_form_v74", "research_context_v75", "legacy_v72"],
                 "entitled": True, "game": game,
                 "players": None, "scenario": None, "minute_scenario": None,
             },
@@ -160,12 +161,13 @@ def main():
         assert page.locator("#hzm-intel-source").inner_text() == "—"
         assert page.locator("#hzm-intel-total-home").inner_text() == "—"
         assert "Premium" in page.locator("#hzm-intel-status").inner_text()
-        # Restoring Premium with a fresh V7.5 snapshot must render all new
+        # Restoring Admin with a fresh V7.5 snapshot must render all new
         # summary data while narrow viewport stacks the KPI and team cards.
-        payload["auth"] = {"role": "premium"}
+        payload["auth"] = {"role": "admin"}
         game["model_id"] = "research_context_v75"
         game["model_context"] = ctx
         payload["premium_simulation"]["entitled"] = True
+        payload["premium_simulation"]["model_ids"] = ["research_form_v74", "research_context_v75", "legacy_v72"]
         payload["premium_simulation"]["game"] = game
         push()
         page.locator("#hzm-model-trigger").click()

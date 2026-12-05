@@ -5,7 +5,7 @@
    is active, without changing desktop, Home, Schedule or the research Flow.
    This file is loaded AFTER individual module styles.
 */
-@media (max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape) {
+@media (max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape) {
   html:has(#app-shell.hz-mobile-intelligence #simulations-pane:not([hidden])),
   body:has(#app-shell.hz-mobile-intelligence #simulations-pane:not([hidden])) {
     height:auto!important;
@@ -32,7 +32,7 @@
    no-wrap width, forcing the model chevron 23px outside the phone viewport.
    Keep the actual control within its grid column and expose the complete
    option descriptions in a right-aligned dropdown instead. */
-@media (max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape) {
+@media (max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape) {
   #app-shell.hz-mobile-intelligence #simulations-pane .hzm-model-choice,
   #app-shell.hz-mobile-intelligence #simulations-pane .hzm-model-dropdown,
   #app-shell.hz-mobile-intelligence #simulations-pane #hzm-model-trigger {
