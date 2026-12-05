@@ -175,6 +175,8 @@ def main():
         }
         show()
         page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_function("""() => document.querySelector('#app-shell')
+            .classList.contains('hz-mobile-intelligence')""")
         assert page.locator("#hzm-compare-profile-svg").is_visible()
         mobile = page.evaluate("""() => ({
           native:document.querySelector('#app-shell').classList.contains('hz-mobile-intelligence'),

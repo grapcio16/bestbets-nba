@@ -1,7 +1,7 @@
 name: Settings and Account v2 — isolated QA
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/data-intelligence-v1]
     paths:
       - 'bestbets_reference_frontend/settings_account_v2.*'
       - 'bestbets_reference_frontend/index.html'
