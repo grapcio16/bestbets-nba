@@ -11,7 +11,7 @@ from premium_team_stats import (build_team_analytics, load_verified_advanced,
 
 class PremiumTeamStatsTests(unittest.TestCase):
     @staticmethod
-    def fake_summary(game_id, *, complete=True, period=4):
+    def fake_summary(game_id, *, complete=True, period=4, start="2026-11-02T01:00:00Z"):
         def totals(code, fga, fta, oreb, tov):
             values = [
                 {"name": "fieldGoalsMade-fieldGoalsAttempted", "label": "FG",
@@ -24,8 +24,12 @@ class PremiumTeamStatsTests(unittest.TestCase):
             if not complete:
                 values.pop()
             return {"team": {"abbreviation": code}, "statistics": values}
-        return {"header": {"competitions": [{"id": str(game_id),
-            "status": {"period": period}}]}, "boxscore": {"teams": [
+        return {"header": {"id": str(game_id), "competitions": [{"id": str(game_id), "date": start,
+            "status": {"period": period, "type": {"completed": True, "state": "post"}},
+            "competitors": [
+                {"team": {"abbreviation": "BOS"}, "homeAway": "home", "score": "112"},
+                {"team": {"abbreviation": "GS"}, "homeAway": "away", "score": "110"},
+            ]}]}, "boxscore": {"teams": [
                 totals("BOS", 90, 20, 10, 14), totals("GS", 87, 24, 11, 12)]}}
 
     @staticmethod
@@ -46,6 +50,7 @@ class PremiumTeamStatsTests(unittest.TestCase):
         self.assertEqual(report["teams"]["BOS"]["off"], 119.7)
         self.assertEqual(report["teams"]["BOS"]["def"], 108.3)
         self.assertEqual(report["teams"]["BOS"]["pace"], 99.5)
+        self.assertEqual(report["teams"]["BOS"]["net"], 11.4)
 
     def test_premium_loader_survives_blocked_advanced_source(self):
         fetch = Mock(side_effect=RuntimeError("NBA Stats blocked"))
@@ -53,6 +58,7 @@ class PremiumTeamStatsTests(unittest.TestCase):
         report = build_team_analytics(self.sample_game(), verified)
         self.assertEqual(report["teams"]["BOS"]["points"], 111.0)
         self.assertIsNone(report["teams"]["BOS"]["off"])
+        self.assertIsNone(report["teams"]["BOS"]["net"])
         self.assertEqual(report["teams"]["BOS"]["last5"], "W")
 
     def test_premium_loader_rejects_stale_advanced_metrics(self):
@@ -92,22 +98,23 @@ class PremiumTeamStatsTests(unittest.TestCase):
         self.assertIsNone(result["teams"]["GSW"]["pace"])
         self.assertNotIn("ATL", result["teams"])
 
-    def test_real_boxscores_generate_only_the_requested_three_ratings(self):
+    def test_verified_boxscores_generate_ratings_on_a_common_possession_sample(self):
         completed = pd.DataFrame([{
             "game_id": str(401800001 + i), "start_utc": f"2026-11-{i + 2:02d}T01:00:00Z",
             "status_code": 3, "home": "BOS", "away": "GSW",
             "home_score": 112, "away_score": 110} for i in range(5)])
-        fetch = Mock(side_effect=lambda game: self.fake_summary(game["game_id"]))
+        fetch = Mock(side_effect=lambda game: self.fake_summary(game["game_id"], start=game["start_utc"]))
         rating = estimate_team_ratings_from_boxscores("BOS", completed, fetch)
         self.assertEqual(rating["rating_source"], "ESPN — szacunek z boxscore")
         self.assertTrue(rating["rating_estimated"])
         self.assertEqual(rating["rating_sample"], 5)
         self.assertEqual((rating["off"], rating["def"], rating["pace"]),
                          (111.2, 109.3, 100.7))
+        self.assertEqual(rating["net"], 2.0)
         self.assertEqual(fetch.call_count, 5)
 
     def test_bad_game_identity_or_missing_possession_input_is_not_fabricated(self):
-        game = {"game_id": "401800001", "home": "BOS", "away": "GSW",
+        game = {"game_id": "401800001", "start_utc": "2026-11-02T01:00:00Z", "home": "BOS", "away": "GSW",
                 "home_score": 112, "away_score": 110}
         self.assertIsNone(parse_espn_possessions_boxscore(
             self.fake_summary("401800002"), game))
@@ -119,7 +126,7 @@ class PremiumTeamStatsTests(unittest.TestCase):
             "BOS", completed, Mock(side_effect=RuntimeError("ESPN offline"))))
 
     def test_overtime_reduces_48_minute_pace(self):
-        game = {"game_id": "401800001", "home": "BOS", "away": "GSW",
+        game = {"game_id": "401800001", "start_utc": "2026-11-02T01:00:00Z", "home": "BOS", "away": "GSW",
                 "home_score": 112, "away_score": 110}
         normal = parse_espn_possessions_boxscore(self.fake_summary(game["game_id"]), game)
         overtime = parse_espn_possessions_boxscore(
@@ -127,6 +134,32 @@ class PremiumTeamStatsTests(unittest.TestCase):
         self.assertEqual(normal["duration"], 48)
         self.assertEqual(overtime["duration"], 53)
         self.assertEqual(normal["possessions"], overtime["possessions"])
+
+    def test_rejects_unidentified_unfinished_or_conflicting_provider_evidence(self):
+        game = {"game_id": "401800001", "start_utc": "2026-11-02T01:00:00Z", "home": "BOS", "away": "GSW",
+                "home_score": 112, "away_score": 110}
+        for key, value in (("id", ""), ("date", "2026-11-03T01:00:00Z"), ("status", {"period": 4})):
+            with self.subTest(key=key):
+                summary = self.fake_summary(game["game_id"])
+                summary["header"]["competitions"][0][key] = value
+                self.assertIsNone(parse_espn_possessions_boxscore(summary, game))
+        score_conflict = {**game, "away_score": 109}
+        self.assertIsNone(parse_espn_possessions_boxscore(self.fake_summary(game["game_id"]), score_conflict))
+
+    def test_period_scores_are_required_when_a_final_has_no_explicit_period(self):
+        game = {"game_id": "401800001", "start_utc": "2026-11-02T01:00:00Z", "home": "BOS", "away": "GSW",
+                "home_score": 112, "away_score": 110}
+        summary = self.fake_summary(game["game_id"], period=None)
+        self.assertIsNone(parse_espn_possessions_boxscore(summary, game))
+        teams = summary["header"]["competitions"][0]["competitors"]
+        teams[0]["linescores"] = [{"value": pts} for pts in (24, 25, 25, 26, 12)]
+        teams[1]["linescores"] = [{"value": pts} for pts in (24, 25, 25, 26, 10)]
+        self.assertEqual(parse_espn_possessions_boxscore(summary, game)["duration"], 53)
+        summary["header"]["competitions"][0]["status"]["period"] = 4
+        self.assertIsNone(parse_espn_possessions_boxscore(summary, game))
+        summary["header"]["competitions"][0]["status"]["period"] = None
+        teams[0]["linescores"].pop()
+        self.assertIsNone(parse_espn_possessions_boxscore(summary, game))
 
     def test_no_scores_means_no_stats(self):
         empty = build_team_analytics(pd.DataFrame())
