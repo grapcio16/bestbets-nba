@@ -70,6 +70,32 @@ class NextFixtureTests(unittest.TestCase):
         rows[1] = fixture(8, "2026-11-08T01:00Z", away="DEN")
         self.assertEqual(next_props_fixtures(pd.DataFrame(rows), CLOCK)["BOS"], {"ambiguous": True})
 
+    def test_espn_next_fixture_at_utc_month_boundary_uses_eastern_source_month(self):
+        import sources
+
+        now = pd.Timestamp("2026-12-01T00:05Z")
+        early = final(65, "2026-12-01T01:00Z", home="DAL", away="BOS")
+        later = final(78, "2026-12-03T00:30Z", home="BOS", away="CHA")
+        for event in (early, later):
+            event["competitions"][0]["status"]["type"] = {
+                "name": "STATUS_SCHEDULED", "state": "pre", "completed": False,
+            }
+        payloads = {"202611": {"events": [early]}, "202612": {"events": [later]}}
+
+        def load(key, url, params, **unused):
+            return payloads.get(params["dates"], {"events": []}), {"stale": False}
+
+        with patch.object(sources, "now_utc", return_value=now.to_pydatetime()), \
+                patch.object(sources, "memoized_json", side_effect=load) as cached:
+            strict, _ = sources.espn_schedule(preserve_conflicts=True)
+            standard, _ = sources.espn_schedule()
+        self.assertEqual([c.kwargs["params"]["dates"] for c in cached.call_args_list],
+                         ["202611", "202612", "202612", "202701"])
+        next_fixture = next_props_fixtures(strict, now)["BOS"]
+        self.assertEqual(next_fixture["game_id"], "65")
+        self.assertEqual(next_fixture["start_utc"], pd.Timestamp("2026-12-01T01:00Z"))
+        self.assertEqual(standard["game_id"].tolist(), ["78"])
+
     def test_espn_ingest_keeps_conflicts_and_rejects_unknown_status_in_props_mode(self):
         from sources import parse_espn_schedule
 

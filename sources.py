@@ -13,6 +13,7 @@ import os
 import json
 import time
 from threading import Lock, local
+from zoneinfo import ZoneInfo
 import requests
 import pandas as pd
 
@@ -244,6 +245,10 @@ def espn_schedule(refresh=False, *, preserve_conflicts=False):
     Partial coverage is explicitly flagged instead of treated as complete.
     """
     current=now_utc()
+    if preserve_conflicts:
+        # ESPN groups dates in Eastern time. A December UTC tip can still be
+        # in ESPN's November feed. Fixture timestamps remain UTC.
+        current = current.astimezone(ZoneInfo("America/New_York"))
     months=[(current.year,current.month),next_calendar_month(current.year,current.month)]
     output=[]; failures=[]; any_stale=False
     for year,month in months:
