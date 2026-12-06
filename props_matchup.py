@@ -22,6 +22,7 @@ BOX_WARM_LIMIT = 4
 BOX_PREFIXES = ("espn-final-summary-", "bb-free-final-summary-v1-")
 BOX_TTL = 100 * 86400
 MARKETS = ("PTS", "REB", "AST", "FG3M", "FG3A", "PRA", "MIN")
+BOX_MARKETS = ("REB", "AST", "FG3M", "FG3A", "PRA")
 BLOCKED_STATUS = re.compile(r"postpon|cancel|suspend|delay|resched|tbd|przeło|odwoł", re.I)
 
 
@@ -199,6 +200,73 @@ def _warm_recent_boxes(games, read_cache):
             list(executor.map(_obtain_final_boxscore, missing))
 
 
+def _box_allowed(final, year, clock, observed_through, read_cache):
+    """Resolve each team's allowed statistics independently across cache copies."""
+    gid, _, home, away, hs, aws = final
+    evidence = {team: defaultdict(set) for team in (home, away)}
+    for prefix in BOX_PREFIXES:
+        raw, meta = read_cache(prefix + gid, BOX_TTL)
+        observed = _utc(meta.get("timestamp")) if isinstance(meta, dict) else None
+        if observed is None or observed > observed_through:
+            continue
+        stats = _team_box(raw, final, year, clock)
+        if not stats:
+            continue
+        for defense, offense, points in ((home, away, aws), (away, home, hs)):
+            allowed = evidence[defense]
+            values = stats[offense]
+            for market, value in values.items():
+                if value is not None and stats[defense][market] is not None:
+                    allowed[market].add(value)
+            if all(values[m] is not None and stats[defense][m] is not None for m in ("REB", "AST")):
+                allowed["PRA"].add(points + values["REB"] + values["AST"])
+    return {
+        team: {
+            market: next(iter(values)) for market, values in allowed.items()
+            if len(values) == 1 and (market != "PRA" or all(len(allowed[m]) == 1 for m in ("REB", "AST")))
+        }
+        for team, allowed in evidence.items()
+    }
+
+
+def _allowed_rank(totals, opponent):
+    total = totals[opponent]
+    position = 1 + sum(value < total for value in totals.values())
+    last_tied_position = sum(value <= total for value in totals.values())
+    band = "difficult" if last_tied_position <= 10 else "easier" if position >= 21 else "neutral"
+    return {"position": position, "teams": len(totals), "games_per_team": 10, "band": band,
+            "direction": "fewest_allowed_first", "rules_version": 1}
+
+
+def _league_ranks(by_team, opponent, full, box_allowed):
+    if not full or set(by_team) != set(TEAM_FULL):
+        return {}
+    recent = {team: games[-10:] for team, games in by_team.items()}
+    if any(len({game[1] for game in games}) != 10 for games in recent.values()):
+        return {}
+
+    totals = {"PTS": {team: sum(game[5] if team == game[2] else game[4] for game in games)
+                      for team, games in recent.items()}}
+    totals.update({market: dict.fromkeys(recent, 0) for market in BOX_MARKETS})
+    required = defaultdict(list)
+    for team, games in recent.items():
+        for final in games:
+            required[final].append(team)
+
+    comparable = set(BOX_MARKETS)
+    # Read each shared final once. A market stops qualifying at its first
+    # missing result, so an empty box cache never triggers a league-wide scan.
+    for final in sorted(required, key=lambda row: (row[1], row[0]), reverse=True):
+        allowed = box_allowed(final)
+        for team in required[final]:
+            comparable.intersection_update(allowed[team])
+            for market in comparable:
+                totals[market][team] += allowed[team][market]
+        if not comparable:
+            break
+    return {market: _allowed_rank(totals[market], opponent) for market in comparable | {"PTS"}}
+
+
 def opponent_context(opponent, season, asof, read_cache, *, warm=False):
     """Build descriptive profiles from ESPN. Warm only on entitled, live searches."""
     clock = _utc(asof)
@@ -208,64 +276,49 @@ def opponent_context(opponent, season, asof, read_cache, *, warm=False):
     if not year - 1 <= clock.year <= year or season[-2:] != str(year)[-2:]:
         return {}
     finals, full = _cached_calendar(year, clock, read_cache)
-    league_pts = defaultdict(list)
-    for _, _, home, away, hs, aws in finals:
-        league_pts[home].append(aws)
-        league_pts[away].append(hs)
-    games = [row for row in finals if opponent in row[2:4]]
+    by_team = defaultdict(list)
+    for final in finals:
+        by_team[final[2]].append(final)
+        by_team[final[3]].append(final)
+    games = by_team.get(opponent, [])
     observed_through = clock
     if warm:
         _warm_recent_boxes(games, read_cache)
         observed_through = pd.Timestamp.now(tz="UTC")
-    samples = defaultdict(list)
-    samples["PTS"] = [(start, aws if opponent == home else hs)
-                      for _, start, home, _, hs, aws in games]
-    for final in games[-BOX_CACHE_LIMIT:]:
-        gid, start, home, away, hs, aws = final
-        other, pts = (away, aws) if opponent == home else (home, hs)
-        evidence = defaultdict(set)
-        for prefix in BOX_PREFIXES:
-            raw, meta = read_cache(prefix + gid, BOX_TTL)
-            observed = _utc(meta.get("timestamp")) if isinstance(meta, dict) else None
-            stats = _team_box(raw, final, year, clock) if observed is not None and observed <= observed_through else {}
-            if not stats:
-                continue
-            vals = stats[other]
-            for market, value in vals.items():
-                if value is not None and stats[opponent][market] is not None:
-                    evidence[market].add(value)
-            if all(vals[m] is not None and stats[opponent][m] is not None for m in ("REB", "AST")):
-                evidence["PRA"].add(pts + vals["REB"] + vals["AST"])
-        for market, values in evidence.items():
-            if len(values) == 1 and (market != "PRA" or all(len(evidence[m]) == 1 for m in ("REB", "AST"))):
-                samples[market].append((start, next(iter(values))))
+    observed_boxes = {}
 
-    pts_rank = None
-    if full and set(league_pts) == set(TEAM_FULL) and min(map(len, league_pts.values())) >= 10:
-        totals = {team: sum(rows[-10:]) for team, rows in league_pts.items()}
-        total = totals[opponent]
-        position = 1 + sum(value < total for value in totals.values())
-        last_tied_position = sum(value <= total for value in totals.values())
-        band = "difficult" if last_tied_position <= 10 else "easier" if position >= 21 else "neutral"
-        pts_rank = {"position": position, "teams": 30, "games_per_team": 10, "band": band,
-                    "direction": "fewest_allowed_first", "rules_version": 1}
+    def box_allowed(final):
+        gid = final[0]
+        if gid not in observed_boxes:
+            observed_boxes[gid] = _box_allowed(final, year, clock, observed_through, read_cache)
+        return observed_boxes[gid]
+
+    samples = defaultdict(list)
+    samples["PTS"] = [(gid, start, aws if opponent == home else hs)
+                      for gid, start, home, _, hs, aws in games]
+    for final in games[-BOX_CACHE_LIMIT:]:
+        samples_for_game = box_allowed(final)[opponent]
+        for market, value in samples_for_game.items():
+            samples[market].append((final[0], final[1], value))
+
+    ranks = _league_ranks(by_team, opponent, full, box_allowed)
     profiles = {}
-    latest_starts = {row[1] for row in games[-10:]}
+    latest_ids = {row[0] for row in games[-10:]}
     for market in MARKETS:
         rows = samples[market]
         n = len(rows)
-        recent = [value for start, value in rows if start in latest_starts]
+        recent = [value for gid, _, value in rows if gid in latest_ids]
         profiles[market] = {
             "status": "not_applicable" if market == "MIN" else "observed" if n else "missing",
             "unit": None if market == "MIN" else "opposing_team_per_game",
             "n": n, "known_team_finals": len(games),
             "coverage": ("not_applicable" if market == "MIN" else "complete" if n and full and n == len(games)
                          else "partial" if n else "missing"),
-            "season": round(mean(value for _, value in rows), 2) if n else None,
+            "season": round(mean(value for _, _, value in rows), 2) if n else None,
             "last10": round(mean(recent), 2) if recent else None,
-            "last10_n": len(recent), "last10_known_finals": len(latest_starts),
-            "range_utc": [rows[0][0].isoformat(), rows[-1][0].isoformat()] if n else None,
-            "rank": pts_rank if market == "PTS" else None,
+            "last10_n": len(recent), "last10_known_finals": len(latest_ids),
+            "range_utc": [rows[0][1].isoformat(), rows[-1][1].isoformat()] if n else None,
+            "rank": ranks.get(market),
         }
     return {"version": 1, "opponent": opponent, "asof_utc": clock.isoformat(), "season": season,
             "box_observed_through_utc": observed_through.isoformat(),

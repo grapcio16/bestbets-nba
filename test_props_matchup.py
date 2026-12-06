@@ -141,6 +141,65 @@ class DefenseTests(unittest.TestCase):
         data[OCT] = {"events": events[:-1]}
         self.assertIsNone(opponent_context(teams[0], SEASON, CLOCK, cache(data))["markets"]["PTS"]["rank"])
 
+    def test_box_market_ranks_use_shared_verified_last10_only(self):
+        teams = list(TEAM_FULL)
+        old = final(100, "2026-10-20T00:00Z", teams[0], teams[1])
+        november = final(200, "2026-11-20T00:00Z", teams[0], teams[1])
+        november["competitions"][0]["status"]["type"] = {"completed": False, "state": "pre"}
+        data = {OCT: {"events": [old]}, NOV: {"events": [november]}}
+        for day in range(1, 11):
+            for i in range(0, len(teams), 2):
+                gid = day * 1000 + i
+                event = final(gid, f"2026-10-{day+20:02d}T00:00Z", teams[i], teams[i + 1],
+                              (103, 111 + i))
+                data[OCT]["events"].append(event)
+                data[BOX + str(gid)] = box(event, {
+                    "totalRebounds": 25 + i,
+                    "assists": 10 + i // 2,
+                    "threePointFieldGoalsMade-threePointFieldGoalsAttempted": f"8-{20 + i}",
+                })
+
+        read = cache(data)
+        reads = []
+
+        def counted_read(key, ttl):
+            reads.append(key)
+            return read(key, ttl)
+
+        with patch("espn_player_data._obtain_final_boxscore") as fetch:
+            profile = opponent_context(teams[0], SEASON, CLOCK, counted_read)["markets"]
+        fetch.assert_not_called()
+        self.assertEqual(len(reads), len(set(reads)))
+        self.assertLessEqual(sum(key.startswith(BOX) for key in reads), 151)
+        for market in ("PTS", "REB", "AST", "FG3M", "FG3A", "PRA"):
+            self.assertEqual(profile[market]["rank"]["teams"], 30)
+            self.assertEqual(profile[market]["rank"]["games_per_team"], 10)
+            self.assertEqual(profile[market]["last10_n"], 10)
+        self.assertEqual((profile["REB"]["rank"]["position"], profile["REB"]["rank"]["band"]), (1, "difficult"))
+        self.assertEqual((profile["FG3M"]["rank"]["position"], profile["FG3M"]["rank"]["band"]), (1, "neutral"))
+        self.assertEqual((profile["FG3A"]["season"], profile["FG3A"]["last10"], profile["FG3A"]["n"]),
+                         (20, 20, 10))
+        self.assertIsNone(profile["MIN"]["rank"])
+
+        # A discrepancy outside the requested team's own history removes
+        # the affected market and PRA while the independent 3PA rank survives.
+        other_event = data[OCT]["events"][-1]
+        other_key = BOX + other_event["id"]
+        data["bb-free-final-summary-v1-" + other_event["id"]] = deepcopy(data[other_key])
+        disagreement = data["bb-free-final-summary-v1-" + other_event["id"]]["boxscore"]["teams"][1]["statistics"]
+        disagreement[0]["displayValue"] = "59"
+        profile = opponent_context(teams[0], SEASON, CLOCK, cache(data))["markets"]
+        self.assertIsNone(profile["REB"]["rank"])
+        self.assertIsNone(profile["PRA"]["rank"])
+        self.assertEqual(profile["REB"]["last10_n"], 10)
+        self.assertIsNotNone(profile["AST"]["rank"])
+        self.assertIsNotNone(profile["FG3A"]["rank"])
+        del data["bb-free-final-summary-v1-" + other_event["id"]]
+        data[other_key] = (data[other_key], CLOCK + pd.Timedelta(seconds=1))
+        profile = opponent_context(teams[0], SEASON, CLOCK, cache(data))["markets"]
+        self.assertTrue(all(profile[market]["rank"] is None for market in ("REB", "AST", "FG3M", "FG3A", "PRA")))
+        self.assertIsNotNone(profile["PTS"]["rank"])
+
     def test_entitled_live_warmup_is_bounded_and_uses_shared_keys(self):
         events = [final(i, f"2026-11-0{i}T00:00Z") for i in range(1, 7)]
         data = {NOV: {"events": events}, BOX + "6": box(events[-1])}
