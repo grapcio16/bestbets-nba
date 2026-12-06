@@ -103,6 +103,37 @@ class DashboardPerformanceTest(unittest.TestCase):
             self.assertEqual(espn_player_data._obtain_final_boxscore(game), (game["game_id"], scores, True))
             fetch.assert_called_once_with(game)
 
+    def test_future_cache_entries_do_not_serve_data_or_suppress_recovery(self):
+        now = datetime(2026, 12, 1, 0, 5, tzinfo=timezone.utc)
+        future = now + timedelta(microseconds=1)
+        scoreboard = {"events": [{"id": "current"}]}
+        stats = pd.DataFrame([{"PTS": 22}])
+        scoreboard_key = "espn-nba-scoreboard-month-202611"
+        with tempfile.TemporaryDirectory() as tmp, \
+             mock.patch.object(sources, "CACHE", Path(tmp)), \
+             mock.patch.object(sources, "now_utc", return_value=future) as clock, \
+             mock.patch.object(sources, "http_json", return_value=scoreboard) as http, \
+             mock.patch.object(sources, "import_module") as nba_module:
+            nba_module.return_value.Stats.return_value.get_data_frames.return_value = [stats]
+            sources.store_cache(scoreboard_key, {"events": [{"id": "future"}]})
+            sources.store_cache("nba-failure-stats", {"reason": "temporary"})
+            sources.store_cache("json-fetch-failure-" + scoreboard_key, {"failed": True})
+            clock.return_value = now
+
+            self.assertEqual(sources.read_cache(scoreboard_key), (None, None))
+            self.assertFalse(sources.failure_backoff_active("json-fetch-failure-" + scoreboard_key, 120))
+            actual, meta = sources.espn_month_scoreboard("202611")
+            self.assertEqual(actual, scoreboard)
+            self.assertEqual(meta["source"], "live")
+            http.assert_called_once()
+            self.assertEqual(sources.read_cache(scoreboard_key)[1]["timestamp"], now.isoformat())
+            self.assertFalse(sources.read_cache(scoreboard_key)[1]["stale"])
+
+            actual_stats, nba_meta = sources.nba_stats("stats", "Stats", {}, "stats")
+            pd.testing.assert_frame_equal(actual_stats, stats)
+            self.assertEqual(nba_meta["source"], "NBA Stats")
+            nba_module.return_value.Stats.assert_called_once_with(timeout=7)
+
     def test_compact_hoopzaro_team_logos_preserves_content(self):
         """Repeated fixture logos should cross the iframe boundary just once."""
         logo = "data:image/png;base64," + "A" * 8000

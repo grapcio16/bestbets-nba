@@ -87,6 +87,8 @@ def read_cache(key,ttl_seconds=3600):
         cached=json.loads(fp.read_text(encoding='utf8'))
         at=datetime.fromisoformat(cached['at'])
         age=(now_utc()-at).total_seconds()
+        if age < 0:
+            return None, None
         return cached['payload'], {'timestamp':at.isoformat(),'age_min':round(age/60,1),'stale':age>ttl_seconds}
     except (ValueError,KeyError,TypeError,OSError):return None,None
 
