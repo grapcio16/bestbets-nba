@@ -16,6 +16,37 @@ import bestbets_simulations_canvas as canvas
 
 
 class ModelChoiceTests(unittest.TestCase):
+    def test_injury_watch_uses_fresh_source_at_completion_and_rechecks_tipoff(self):
+        started = pd.Timestamp("2026-11-30T05:00Z")
+        completed = started + pd.Timedelta(seconds=5)
+        espn = pd.DataFrame([{"team": "BOS", "player": "ESPN Out", "status": "Out"}])
+        official = pd.DataFrame([{"team": "NYK", "player": "NBA Out", "status": "Out"}])
+        espn_meta = {"available": True, "timestamp": started + pd.Timedelta(seconds=1),
+                     "source": "ESPN liga", "coverage_teams": ["BOS"], "partial": True}
+        injury_watch = canvas._selected_injury_watch
+        for same_match, current_official in ((True, True), (True, False), (False, True)):
+            with self.subTest(same_match=same_match, current_official=current_official):
+                tipoff = completed + pd.Timedelta(seconds=1 if same_match else -1)
+                fixture = {"id": "401123456", "home": "BOS", "away": "NYK",
+                           "start": tipoff.isoformat(), "state": "scheduled"}
+                # This official report expires after the provider request starts.
+                official_meta = {"available": True, "coverage_teams": ["NYK"],
+                                 "timestamp": started - pd.Timedelta(
+                                     minutes=5 if current_official else 90)}
+                with patch.object(canvas, "_day_for_simulations", return_value={"games": [fixture]}), \
+                     patch("simulation_injury_sources.selected_matchup_availability",
+                           return_value=(espn, espn_meta)), \
+                     patch.object(canvas, "_official_selected_injury_feed",
+                                  return_value=(official, official_meta)), \
+                     patch.object(pd.Timestamp, "now", side_effect=[started, completed]):
+                    watch = getattr(injury_watch, "__wrapped__", injury_watch)("2026-11-30", fixture["id"])
+                self.assertEqual(watch["fresh"], same_match)
+                expected = {"ESPN Out", "NBA Out"} if current_official else {"ESPN Out"}
+                self.assertEqual({r["name"] for r in watch["rows"]}, expected if same_match else set())
+                if same_match:
+                    stamp = official_meta["timestamp"] if current_official else espn_meta["timestamp"]
+                    self.assertEqual(watch["checked_at"], stamp.isoformat())
+
     def test_three_modes_are_accepted_and_passed_to_model(self):
         with patch.object(canvas, "premium_entitled", return_value=True), \
              patch.object(canvas, "_game_simulation", return_value={"home_points": 111}) as calculate:

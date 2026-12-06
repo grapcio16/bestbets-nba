@@ -2,7 +2,7 @@
 
 Synthetic basketball fixtures only; no production requests or credentials.
 Exercises 1672px desktop UI on the actual frontend, including the originally
-reported right-hand date arrows, native date field and server round-trip.
+reported right-hand date arrows, custom calendar and server round-trip.
 """
 from pathlib import Path
 from shutil import which
@@ -33,9 +33,7 @@ def main():
             page.clock.set_fixed_time("2026-11-21T15:00:00Z")
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.goto(PAGE, wait_until="load")
-            page.locator('.nav-btn[data-page="simulations"]').click()
-            page.evaluate("""() => {
+            page.add_init_script("""(() => {
                 window.__calendarRequests = [];
                 window.addEventListener("message", event => {
                     const data = event.data || {};
@@ -43,7 +41,9 @@ def main():
                         data.value?.type === "home_date")
                         window.__calendarRequests.push(data.value.date);
                 });
-            }""")
+            })()""")
+            page.goto(PAGE, wait_until="load")
+            page.locator('.nav-btn[data-page="simulations"]').click()
             today = "2026-11-21"
             next_day = "2026-11-22"
             chosen = "2026-11-24"
@@ -107,8 +107,15 @@ def main():
             page.locator("#hzm-day-prev").click()
             assert page.locator("#hzm-day-input").input_value() == today
             assert "CHA" in page.locator("#hzm-match-picker-label").inner_text()
-            page.locator("#hzm-day-input").fill(chosen)
-            page.locator("#hzm-day-input").dispatch_event("change")
+            day_title = page.locator("#hzm-day-title")
+            calendar = page.locator("#hzm-calendar-popover")
+            day_title.click()
+            assert calendar.is_visible()
+            assert day_title.get_attribute("aria-expanded") == "true"
+            calendar.locator(f'[data-hzm-calendar-day="{chosen}"]').click()
+            assert calendar.is_hidden()
+            assert day_title.get_attribute("aria-expanded") == "false"
+            page.wait_for_function("day => window.__calendarRequests.includes(day)", arg=chosen)
             assert page.locator("#hzm-day-input").input_value() == chosen
             assert "24 LISTOPADA" in page.locator("#hzm-day-title").inner_text()
             assert page.locator("#hzm-match-picker-label").inner_text() == "Wybierz mecz"
@@ -127,7 +134,7 @@ def main():
             assert not errors, (width, errors)
             page.close()
         browser.close()
-    print("Simulation date arrows, manual date and Streamlit remount: OK")
+    print("Simulation date arrows, custom calendar and Streamlit remount: OK")
 
 
 if __name__ == "__main__":

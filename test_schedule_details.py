@@ -1,6 +1,9 @@
 """Deterministic tests for free on-demand ESPN schedule details."""
 from __future__ import annotations
 import unittest
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from bestbets_schedule_details import (
@@ -63,6 +66,23 @@ class ScheduleDetailsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_game_details(sample(),EVENT,"BOS","NYK")
 
+    def test_espn_utah_aliases_keep_verified_details_on_either_side(self):
+        for code in ("UTAH", "UT"):
+            for index, side, away, home in ((0, "home", "NYK", "UTA"), (1, "away", "UTA", "BOS")):
+                with self.subTest(code=code, side=side):
+                    raw = sample()
+                    competitors = raw["header"]["competitions"][0]["competitors"]
+                    competitors[index]["team"]["abbreviation"] = code
+                    for key in ("teams", "players"):
+                        raw["boxscore"][key][index]["team"]["abbreviation"] = code
+
+                    result = parse_game_details(raw, EVENT, away, home)
+
+                    self.assertEqual(result[side], "UTA")
+                    self.assertEqual(len(result["quarters"]), 2)
+                    self.assertTrue(result["team_stats"])
+                    self.assertTrue(result["leaders"][side])
+
     def test_absent_details_are_not_invented(self):
         src=sample()
         src["boxscore"]={}
@@ -113,6 +133,47 @@ class ScheduleDetailsTests(unittest.TestCase):
             {"period":"Q1","away":26,"home":29},
             {"period":"Q2","away":28,"home":33},
         ])
+
+    def test_final_disagrees_with_plays_or_partial_linescores(self):
+        raw = sample()
+        comp = raw["header"]["competitions"][0]
+        comp["status"] = {"type": {"completed": True, "state": "post"}}
+        for row, total in zip(comp["competitors"], (120, 104)):
+            row["score"] = str(total)
+        raw["plays"] = [{"period": i, "awayScore": 26 * i, "homeScore": 30 * i}
+                        for i in range(1, 4)]
+        self.assertEqual(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"], [])
+        raw["plays"].append({"period": 4, "awayScore": 103, "homeScore": 120})
+        self.assertEqual(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"], [])
+        raw["plays"][-1]["awayScore"] = 104
+        self.assertEqual(len(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"]), 4)
+
+    def test_game_center_revalidates_a_shared_pregame_scoreboard(self):
+        import sources
+
+        summary = sample()
+        comp = summary["header"]["competitions"][0]
+        comp["status"] = {"type": {"completed": True, "state": "post"}}
+        for row, total in zip(comp["competitors"], (120, 104)):
+            row["score"] = str(total)
+            row.pop("linescores")
+        scoreboard = {"events": [{"id": EVENT, "competitions": [deepcopy(comp)]}]}
+        pregame = deepcopy(scoreboard)
+        pregame["events"][0]["competitions"][0]["status"]["type"] = {"completed": False, "state": "pre"}
+        for row, points in zip(scoreboard["events"][0]["competitions"][0]["competitors"], (30, 26)):
+            row["linescores"] = [{"value": points} for _ in range(4)]
+
+        with TemporaryDirectory() as directory, patch.object(sources, "CACHE", Path(directory)), \
+             patch.object(sources, "http_json", side_effect=[pregame, summary, scoreboard]) as fetch, \
+             patch("bestbets_schedule_details.fetch_game_history", return_value={}):
+            daily, _ = sources.espn_day_scoreboard("20261120", ttl_seconds=120)
+            self.assertEqual(daily, pregame)
+            result = load_game_details(EVENT, "NYK", "BOS", "final")
+            self.assertEqual(len(result["quarters"]), 4)
+            self.assertEqual(fetch.call_count, 3)
+            daily, _ = sources.espn_day_scoreboard("20261120", ttl_seconds=120)
+            self.assertEqual(daily, scoreboard)
+            self.assertEqual(fetch.call_count, 3)
 
     def test_scoreboard_fallback_requires_same_event_and_both_teams(self):
         raw={"events":[

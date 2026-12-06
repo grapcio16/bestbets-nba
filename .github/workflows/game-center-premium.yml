@@ -1,7 +1,7 @@
 name: HOOPZARO Game Center Premium reference
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/data-intelligence-v1]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,7 @@ jobs:
           node test_game_center_premium.js
           node test_schedule_board.js
           node test_simulations_canvas.js
+          node test_simulation_injury_guard_js.js
       - name: Ten desktop and mobile sizes, history tabs and missing data
         run: python test_game_center_premium_browser.py --out test-results/game-center-premium
       - name: Existing mobile schedule and Game Center routes

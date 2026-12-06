@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
-from sources import ESPN_SCOREBOARD, memoized_json, parse_espn_schedule
+from sources import espn_month_scoreboard, parse_espn_schedule, read_cache
 
 
 def _score_int(value):
@@ -87,8 +87,14 @@ def _season_scoreboard_months(periods, refresh=False):
     """Fetch independent ESPN calendar months concurrently, preserving month order."""
     def one(period):
         key=period.strftime('%Y%m')
-        raw,meta=memoized_json('sim-finished-scoreboard-'+key,ESPN_SCOREBOARD,
-            params={'dates':key,'limit':500},ttl_seconds=45*60,refresh=refresh)
+        try:
+            raw,meta=espn_month_scoreboard(key,ttl_seconds=45*60,refresh=refresh)
+        except RuntimeError:
+            # Existing installations can have only the old private entry.
+            raw,meta=read_cache('sim-finished-scoreboard-'+key,45*60)
+            if raw is None:
+                raise
+            meta={**meta,"stale":True}
         # Extend the model's existing cached scoreboard response with real
         # Q1–Q4; the public schedule parser remains unchanged.
         games = parse_espn_schedule(raw)
