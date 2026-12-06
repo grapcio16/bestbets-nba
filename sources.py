@@ -13,6 +13,7 @@ import os
 import json
 import time
 from threading import Lock, local
+from zoneinfo import ZoneInfo
 import requests
 import pandas as pd
 
@@ -165,7 +166,7 @@ def extended_set(name,season,refresh=False):
     return nba_stats(module,cls,kwargs,'extended-'+name+'-'+season,ttl_seconds=12*3600,refresh=refresh)
 
 
-def parse_nba_schedule(raw):
+def parse_nba_schedule(raw, *, preserve_conflicts=False):
     """Parse official NBA CDN schedule into the common timetable schema."""
     root=raw.get('leagueSchedule',raw)
     rows=[]
@@ -179,20 +180,24 @@ def parse_nba_schedule(raw):
               'away_name':(away.get('teamCity','')+' '+away.get('teamName','')).strip(),
               'home_name':(home.get('teamCity','')+' '+home.get('teamName','')).strip(),
               'away_score':away.get('score'),'home_score':home.get('score'),
-              'status':g.get('gameStatusText',''), 'status_code':g.get('gameStatus',1)})
-    return normalized_schedule(rows)
+              'status':g.get('gameStatusText',''),
+              'status_code':g.get('gameStatus',0 if preserve_conflicts else 1)})
+    return normalized_schedule(rows, preserve_conflicts=preserve_conflicts)
 
 
-def normalized_schedule(rows):
+def normalized_schedule(rows, *, preserve_conflicts=False):
     columns=['game_id','start_utc','day_label','away','home','away_name','home_name',
              'away_score','home_score','status','status_code']
     df=pd.DataFrame(rows,columns=columns)
     df['start_utc']=pd.to_datetime(df['start_utc'],errors='coerce',utc=True)
     df=df.dropna(subset=['start_utc'])
-    return df.sort_values('start_utc').drop_duplicates(subset=['game_id']).reset_index(drop=True)
+    df=df.sort_values('start_utc')
+    if not preserve_conflicts:
+        df=df.drop_duplicates(subset=['game_id'])
+    return df.reset_index(drop=True)
 
 
-def parse_espn_schedule(payload):
+def parse_espn_schedule(payload, *, preserve_conflicts=False):
     """ESPN scoreboard -> NBA-tricode timetable; ESPN game IDs aren't NBA IDs."""
     from teams import TEAM_MAP
     aliases={'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP','UTAH':'UTA','UT':'UTA',
@@ -216,27 +221,34 @@ def parse_espn_schedule(payload):
         state=(game.get('status') or e.get('status') or {}).get('type') or {}
         st=state.get('state','pre')
         status_code=3 if state.get('completed') or st=='post' else 2 if st=='in' else 1
+        status=state.get('shortDetail') or state.get('description') or ('Scheduled' if st=='pre' else st)
+        if preserve_conflicts and status_code==1:
+            status_code=1 if state.get('state')=='pre' else 0
+            status=' '.join(str(state.get(key) or '') for key in ('name','description','shortDetail'))
         rows.append({'game_id':str(e.get('id') or game.get('id') or ''),
           'start_utc':e.get('date') or game.get('date') or '',
           'day_label':(e.get('date') or game.get('date') or '')[:10],
           'away':away_code,'home':home_code,'away_name':away_name,'home_name':home_name,
           'away_score':away.get('score') or None,'home_score':home.get('score') or None,
-          'status':state.get('shortDetail') or state.get('description') or ('Scheduled' if st=='pre' else st),
-          'status_code':status_code})
-    return normalized_schedule(rows)
+          'status':status,'status_code':status_code})
+    return normalized_schedule(rows, preserve_conflicts=preserve_conflicts)
 
 
 def next_calendar_month(year,month):
     return (year + (month==12), month%12+1)
 
 
-def espn_schedule(refresh=False):
+def espn_schedule(refresh=False, *, preserve_conflicts=False):
     """Fallback using the date-filtered ESPN scoreboard (not an official NBA feed).
 
     Request this month and next month to cover upcoming games even at month end.
     Partial coverage is explicitly flagged instead of treated as complete.
     """
     current=now_utc()
+    if preserve_conflicts:
+        # ESPN groups dates in Eastern time. A December UTC tip can still be
+        # in ESPN's November feed. Fixture timestamps remain UTC.
+        current = current.astimezone(ZoneInfo("America/New_York"))
     months=[(current.year,current.month),next_calendar_month(current.year,current.month)]
     output=[]; failures=[]; any_stale=False
     for year,month in months:
@@ -244,7 +256,7 @@ def espn_schedule(refresh=False):
         try:
             raw,meta=memoized_json('espn-nba-scoreboard-month-'+ym,
                 ESPN_SCOREBOARD,params={'dates':ym,'limit':500},ttl_seconds=20*60,refresh=refresh)
-            parsed=parse_espn_schedule(raw)
+            parsed=parse_espn_schedule(raw, preserve_conflicts=preserve_conflicts)
             output.append(parsed)
             any_stale|=meta.get('stale',False)
         except Exception as exc:
@@ -252,7 +264,9 @@ def espn_schedule(refresh=False):
     if not output:
         raise RuntimeError('ESPN również nie odpowiada: '+'; '.join(failures))
     df=pd.concat(output,ignore_index=True)
-    df=df.drop_duplicates(subset=['game_id']).sort_values('start_utc').reset_index(drop=True)
+    if not preserve_conflicts:
+        df=df.drop_duplicates(subset=['game_id'])
+    df=df.sort_values('start_utc').reset_index(drop=True)
     if df.empty:
         raise RuntimeError('ESPN zwrócił odpowiedź bez rozpoznawalnych spotkań NBA.')
     result_meta={'source':'ESPN — terminarz zastępczy (nieoficjalny)',
@@ -262,7 +276,7 @@ def espn_schedule(refresh=False):
     return df,result_meta
 
 
-def schedule(refresh=False):
+def schedule(refresh=False, *, preserve_conflicts=False):
     """Fast ESPN schedule first; official NBA CDN is a fallback if ESPN fails.
 
     The feed source is always disclosed, including if it is stale.
@@ -270,7 +284,7 @@ def schedule(refresh=False):
     """
     espn_error = None
     try:
-        parsed, meta = espn_schedule(refresh=refresh)
+        parsed, meta = espn_schedule(refresh=refresh, preserve_conflicts=preserve_conflicts)
         if not parsed.empty:
             return parsed, meta
         espn_error = RuntimeError('ESPN zwróciło pusty terminarz')
@@ -280,7 +294,7 @@ def schedule(refresh=False):
     try:
         raw, meta = memoized_json('nba-current-season-schedule', NBA_CDN_SCHEDULE,
                                   ttl_seconds=6*3600, refresh=refresh)
-        parsed = parse_nba_schedule(raw)
+        parsed = parse_nba_schedule(raw, preserve_conflicts=preserve_conflicts)
         if not parsed.empty:
             meta['source'] = 'NBA CDN — oficjalny terminarz (źródło zapasowe)'
             meta['warning'] = f'ESPN niedostępne: {espn_error}'
