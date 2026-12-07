@@ -183,16 +183,18 @@ def verify(browser, size, output):
     status = dialog.locator("#hza-display-status")
 
     def push(role, epoch, settings=None, storage=None, event_id=None, checkout_url="",
-             game=GAME, details=None, home=None, free_details=None, player_catalog=None):
+             game=GAME, details=None, home=None, free_details=None, player_catalog=None,
+             offer_override=None):
         page.evaluate("""packet=>document.querySelector('iframe').contentWindow.postMessage(
             {type:'streamlit:render',args:{payload:packet}}, location.origin)""", {
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "display_preferences": settings,
             "premium_checkout_url": checkout_url,
-            "premium_offer": {"status": "preview", "checkout_enabled": False, "currency": "usd", "plans": [
-                {"key": "weekly", "amount_minor": 599, "recurring": False, "duration_hours": 168},
-                {"key": "monthly", "amount_minor": 1499, "recurring": True, "duration_hours": None},
-            ]},
+            "premium_offer": offer_override if offer_override is not None else {
+                "status": "preview", "checkout_enabled": False, "currency": "usd", "plans": [
+                    {"key": "weekly", "amount_minor": 599, "recurring": False, "duration_hours": 168},
+                    {"key": "monthly", "amount_minor": 1499, "recurring": True, "duration_hours": None},
+                ]},
             "display_preferences_storage": storage,
             "display_preferences_event": event_id,
             "schedule_game_details": details,
@@ -241,6 +243,8 @@ def verify(browser, size, output):
         expect(more).to_be_hidden()
     premium.click()
     expect(paywall).to_have_attribute("lang", "en")
+    expect(nav).to_be_visible()
+    expect(frame.locator("#bestbets-centre")).to_be_hidden()
     expect(paywall.locator("#hz-paywall-title")).to_have_text("Upgrade to Premium")
     expect(paywall.locator("#hz-paywall-close")).to_have_accessible_name("Back from Premium offer")
     expect(paywall.locator("[data-offer-plan]")).to_have_count(2)
@@ -270,6 +274,27 @@ def verify(browser, size, output):
     if output and width in (1672, 390):
         page.screenshot(path=output / f"paywall-pl-{width}.jpg", quality=80, animations="disabled")
 
+    # Even a tampered offer or an old checkout URL cannot enable payments.
+    push("free", 2, settings, checkout_url=test_checkout_url, offer_override={
+        "status": "preview", "checkout_enabled": False, "currency": "usd",
+        "plans": [{"key": "weekly", "amount_minor": 1, "recurring": False, "duration_hours": 168}],
+    })
+    expect(paywall.locator("#hz-offer-weekly-price")).to_have_text("—")
+    expect(paywall.locator("#hz-offer-monthly-price")).to_have_text("—")
+    expect(paywall.locator("#hz-offer-saving")).to_be_hidden()
+    expect(paywall.locator("a[href]")).to_have_count(0)
+    push("free", 2, settings)
+    expect(paywall.locator("#hz-offer-weekly-price")).to_contain_text("5,99")
+    # Browser Back stays inside the app and restores the original route.
+    page.evaluate("document.querySelector('iframe').contentWindow.history.back()")
+    expect(paywall).to_be_hidden()
+    expect(frame.locator("#bestbets-centre")).to_be_visible()
+    if touch:
+        frame.locator("#hz-mobile-more-trigger").click()
+        frame.locator("#hz-mobile-offer").click()
+    else:
+        premium.click()
+    expect(paywall).to_be_visible()
     # Role elevation closes a public purchase offer without running analysis.
     push("premium", 3, settings, checkout_url=test_checkout_url)
     expect(paywall).to_be_hidden()

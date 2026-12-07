@@ -2,7 +2,7 @@
    Geometry follows D-PREMIUM-OFFER-V12 at the shell's 1231px design width.
    All purchase controls remain disabled before verified fulfillment. */
 .hz-offer-pane[hidden],.hz-offer-pane [hidden]{display:none!important}
-.hz-offer-pane{position:relative;min-width:0;margin:5px 12px 22px 18px;color:#f5f7ff}
+.hz-offer-pane{position:relative;display:block;min-width:0;margin:5px 12px 22px 18px;color:#f5f7ff}
 .hz-offer-content{display:grid;min-width:0;gap:18px}
 .hz-offer-hero{position:relative;isolation:isolate;overflow:hidden;padding:18px 19px 14px;border:1px solid #5b9cde;border-radius:16px;background:radial-gradient(ellipse at 68% -45%,#5f208e 0%,transparent 60%),linear-gradient(125deg,#07344c,#21144a 65%,#0a142d);box-shadow:inset 0 0 24px #2c58a228,0 0 20px #2356c128}
 .hz-offer-hero:before{content:"";position:absolute;z-index:-1;inset:-150px 20% 58px -20%;border-radius:0 0 70% 50%;background:linear-gradient(130deg,#072a49,#36206c);box-shadow:0 3px 14px #b53af588;transform:rotate(-8deg)}
@@ -15,7 +15,7 @@
 .hz-offer-title h1{margin:2px 0 3px;font-size:36px;font-weight:950;line-height:1.1;letter-spacing:-.7px;color:#f9f8ff}
 .hz-offer-title h1 em{color:#ffdc80;font-style:normal;text-shadow:0 0 15px #e5b34a44}
 .hz-offer-title p{margin:5px 0 0;font-size:13px;line-height:1.4;color:#d9e8ff}
-#hz-paywall-close{position:absolute;right:0;top:0;padding:7px 10px;border:1px solid #7890b9;border-radius:9px;background:#0a1a36;color:#e5f4ff;font:750 11px inherit;cursor:pointer}
+#hz-paywall-close{position:absolute;right:0;top:0;padding:7px 10px;border:1px solid #7890b9;border-radius:9px;background:#0a1a36;color:#e5f4ff;font-family:inherit;font-size:11px;font-weight:750;cursor:pointer}
 #hz-paywall-close:focus-visible,#hz-mobile-offer:focus-visible{outline:2px solid #bff9ff;outline-offset:3px}
 .hz-offer-hero-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:19px}
 .hz-offer-hero-pills>span{display:flex;align-items:center;justify-content:center;gap:10px;min-height:39px;padding:7px 9px;border:1px solid #6d79d0;border-radius:12px;background:linear-gradient(120deg,#10264b,#161c48);font-size:13px;font-weight:780;text-align:center}

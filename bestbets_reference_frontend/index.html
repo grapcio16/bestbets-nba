@@ -1285,7 +1285,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <button type="button" class="hz-paywall-buy" disabled data-i18n="offerUnavailable">Zakup niedostępny</button>
           <p class="hz-offer-plan-term"><span aria-hidden="true">↻</span> <span data-i18n="offerMonthlyTerms">Automatyczne odnowienie · anulowanie kolejnego okresu</span></p>
         </article>
-        <aside class="hz-paywall-benefits" aria-labelledby="hz-offer-benefits-title">
+        <section class="hz-paywall-benefits" aria-labelledby="hz-offer-benefits-title">
           <h2 id="hz-offer-benefits-title"><span aria-hidden="true">◇</span> <span data-i18n="offerBenefitsTitle">Co zyskujesz w Premium?</span></h2>
           <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">◈</span><div><strong data-i18n="offerFeatureSimulation">Simulation Lab</strong><p data-i18n="paywallSimulationsNote">Projekcje wyników oraz scenariusze meczowe.</p></div></div>
           <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">▥</span><div><strong>Player Props</strong><p data-i18n="paywallPropsNote">Analizy statystyk, linii i historii.</p></div></div>
@@ -1293,7 +1293,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">◎</span><div><strong data-i18n="offerFeatureScenario">Scenariusze i analiza meczu</strong><p data-i18n="offerFeatureScenarioNote">Kontekst i kluczowe czynniki.</p></div></div>
           <div class="hz-paywall-benefit"><span class="hz-paywall-symbol">◇</span><div><strong data-i18n="offerFeatureStats">Zaawansowane statystyki</strong><p data-i18n="offerFeatureStatsNote">Historia, trendy i dostępne wskaźniki.</p></div></div>
           <p class="hz-offer-free-note" data-i18n="offerFreeComparison">Free: Centrum, Terminarz, podstawowe dane oraz 1 analiza Props dziennie, jeśli dostępna.</p>
-        </aside>
+        </section>
       </div>
       <footer class="hz-offer-footer">
         <div><b aria-hidden="true">▣</b><span><strong data-i18n="offerFooterPayment">Płatności</strong><small data-i18n="offerFooterPaymentNote">W przygotowaniu</small></span></div>
@@ -1500,7 +1500,7 @@ function renderPaywall(){
 function showPremiumPaywall(trigger){
   if(!premiumRequired()||state.paywallOpen)return;
   offerReturn={page:state.page,focus:trigger instanceof HTMLElement?trigger:document.activeElement,
-    scroll:$( "work").scrollTop,mobileScroll:window.scrollY,
+    scroll:$("work").scrollTop,mobileScroll:window.scrollY,
     team:state.page==="teams"&&!$("hzt-modal-backdrop").hidden?$("hzt-modal-code").textContent:""};
   state.paywallOpen=true;state.page="offer";
   offerHistoryToken=String(Date.now())+"-"+Math.random().toString(36).slice(2);
