@@ -122,6 +122,33 @@ class MatchupHistoryLatencyTests(unittest.TestCase):
         self.assertIn("PHI: 7/7", meta["coverage"])
         self.assertFalse(meta["stale"])
 
+    def test_duplicate_events_do_not_reduce_distinct_matchup_sample(self):
+        from espn_player_data import _recent_matchup_events
+
+        history = self.history(3)
+        duplicate = history.iloc[[2, 5]]
+        history = pd.concat([history, duplicate, duplicate], ignore_index=True)
+        chosen = _recent_matchup_events(history, self.selected_game(), 3)
+        self.assertEqual(len(chosen), 6)
+        for team in ("IND", "PHI"):
+            self.assertEqual(sum(team in (g["home"], g["away"])
+                                 for g in chosen.values()), 3)
+        self.assertEqual(_recent_matchup_events(history, self.selected_game(), 0), {})
+
+    def test_shared_head_to_head_counts_for_both_teams_without_duplicate_fetch(self):
+        from espn_player_data import _recent_matchup_events
+
+        history = pd.concat([self.history(2), pd.DataFrame([{
+            "game_id": "401777777", "start_utc": pd.Timestamp("2026-11-10T00:00:00Z"),
+            "status_code": 3, "home": "PHI", "away": "IND",
+        }])], ignore_index=True)
+        chosen = _recent_matchup_events(history, self.selected_game(), 2)
+        self.assertEqual(len(chosen), 3)
+        self.assertIn("401777777", chosen)
+        for team in ("IND", "PHI"):
+            self.assertEqual(sum(team in (g["home"], g["away"])
+                                 for g in chosen.values()), 2)
+
     def test_small_history_does_not_spawn_unused_workers(self):
         with (patch.dict(sys.modules, {"sources": self.cached_sources()}),
               patch("espn_player_data.fetch_boxscore", return_value=[]),
