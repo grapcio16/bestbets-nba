@@ -265,11 +265,12 @@ def run():
             page.locator('#hzm-matches [data-hzm-game="401000001"]').click()
             assert page.locator("#hzm-score").inner_text() == "115 : 116"
             page.locator("#hzm-model-trigger").click()
-            page.locator("#hzm-model-option-research_context_v75").click()
-            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
+            page.locator("#hzm-model-option-research_form_v74").click()
+            assert "V7.4" in page.locator("#hzm-model-current").inner_text()
             assert page.locator("#hzm-score").inner_text() == "— : —"
             page.locator("#hzm-model-trigger").click()
-            page.locator("#hzm-model-option-research_form_v74").click()
+            page.locator("#hzm-model-option-research_context_v75").click()
+            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
             assert page.locator("#hzm-score").inner_text() == "115 : 116"
 
             # Even a malformed packet with 'entitled:false' and fake premium
