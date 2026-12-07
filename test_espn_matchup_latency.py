@@ -294,5 +294,54 @@ class GlobalCatalogEvidenceTests(unittest.TestCase):
         self.assertEqual(meta["sparse_teams"], ["IND"])
 
 
+class FinalSummaryCacheEvidenceTests(unittest.TestCase):
+    GAME = {"game_id": "401999999", "away": "IND", "home": "PHI",
+            "start_utc": "2026-11-15T00:00:00Z"}
+    KEY = "espn-final-summary-401999999"
+
+    @staticmethod
+    def valid_payload():
+        return {"boxscore": {"players": [{
+            "team": {"abbreviation": "IND"},
+            "statistics": [{"labels": ["MIN", "PTS", "REB", "AST", "3PT"],
+                            "athletes": [{"athlete": {"id": "123", "displayName": "Test Guard"},
+                                          "stats": ["31:30", "20", "5", "4", "2-6"]}]}],
+        }]}}
+
+    def test_invalid_fresh_cache_is_replaced_and_valid_cache_reused(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import sources
+        from espn_player_data import fetch_boxscore
+
+        payload = self.valid_payload()
+        with (TemporaryDirectory() as directory,
+              patch.object(sources, "CACHE", Path(directory)),
+              patch.object(sources, "http_json", return_value=payload) as http):
+            sources.store_cache(self.KEY, {"boxscore": {}})
+            rows = fetch_boxscore(self.GAME)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["PLAYER_ID"], "123")
+            self.assertEqual(fetch_boxscore(self.GAME), rows)
+            self.assertEqual(http.call_count, 1)
+            cached, meta = sources.read_cache(self.KEY, 100*86400)
+            self.assertEqual(cached, payload)
+            self.assertFalse(meta["stale"])
+
+    def test_invalid_live_payload_does_not_poison_success_cache(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import sources
+        from espn_player_data import fetch_boxscore
+
+        for payload in (None, {}, {"boxscore": {"players": [None]}}):
+            with (self.subTest(payload=payload), TemporaryDirectory() as directory,
+                  patch.object(sources, "CACHE", Path(directory)),
+                  patch.object(sources, "http_json", return_value=payload)):
+                with self.assertRaises(RuntimeError):
+                    fetch_boxscore(self.GAME)
+                self.assertEqual(sources.read_cache(self.KEY, 100*86400), (None, None))
+
+
 if __name__ == "__main__":
     unittest.main()
