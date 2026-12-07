@@ -102,7 +102,15 @@ def main():
             dims=geometry(page);assert not dims['overflow'],dims
             assert dims['document']<=w+1 and dims['chartInside'] and not dims['labelsOverlap'],dims
             page.screenshot(path=str(args.out/f'home-winner-{w}x{h}.png'),full_page=mobile,animations="disabled")
+            page.locator('[data-hzv-chart-mode="lead"]').click()
+            expect(page.locator('.hzv-lead-point')).to_have_count(4)
+            assert [int(e.get_attribute("data-hzv-lead")) for e in page.locator('.hzv-lead-point').all()]==[-8,-1,11,14]
+            expect(page.locator('[data-hzv-chart-mode="lead"]')).to_have_attribute("aria-pressed","true")
+            page.screenshot(path=str(args.out/f'lead-{w}x{h}.png'),full_page=mobile,animations="disabled")
+            page.locator('[data-hzv-chart-mode="score"]').click()
+            expect(page.locator('.hzv-quarter-endpoint')).to_have_count(2)
             page.locator('[data-hzv-history="recent"]').click()
+            expect(page.locator('.hzv-history-outcome')).to_have_count(2)
             other=page.locator('.hzv-history-participant.is-winner[data-hzv-team="ORL"]')
             assert other.evaluate('e=>getComputedStyle(e).borderColor')=='rgb(255, 220, 134)'
             assert not geometry(page)['overflow']

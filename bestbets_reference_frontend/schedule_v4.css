@@ -1034,3 +1034,14 @@
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4 .hzv-stand-form{display:flex}
 #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-visible-month{font-size:10px;margin:4px 0}
 #schedule-pane.hzv4 .hzv-skeleton{margin:0;position:absolute;inset:0;display:grid;place-items:center;padding:12px}
+
+/* Actual period-end margin, not play-by-play or a simulation. */
+#schedule-pane.hzv4 .hzv-chart-switch{display:flex;gap:4px;justify-content:center;margin:3px 0 5px}
+#schedule-pane.hzv4 .hzv-chart-switch button{border:1px solid #456b93;border-radius:7px;background:#102541;color:#c5dcef;font-size:10px;padding:4px 8px;cursor:pointer}
+#schedule-pane.hzv4 .hzv-chart-switch button[aria-pressed="true"]{border-color:#65e8f5;color:#e6fcff;background:#18364e}
+#schedule-pane.hzv4 .hzv-h2h-sample{display:grid;gap:3px;background:#0a1d36;border:1px solid #3c678d;border-radius:8px;padding:7px 9px;margin:6px 0;font-size:12px}
+#schedule-pane.hzv4 .hzv-h2h-sample small{font-size:10px;color:#acc8df}
+#schedule-pane.hzv4 .hzv-history-team h3 small{margin-left:auto;font-size:9px;color:#acc8df}
+#schedule-pane.hzv4 .hzv-history-row:has(.hzv-history-outcome){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.8fr) 18px;gap:3px}
+#schedule-pane.hzv4 .hzv-history-outcome{font-size:10px;font-weight:900;text-align:center;border-radius:3px;padding:2px 0;color:#b5ffe0;background:#164b3a}
+#schedule-pane.hzv4 .hzv-history-outcome[data-hzv-outcome="L"]{color:#ffd2e4;background:#54233e}

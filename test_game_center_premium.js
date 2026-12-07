@@ -6,7 +6,7 @@ const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "bestbets_reference_frontend/schedule.js"), "utf8");
 const context = {window:{HoopzaroI18n:require("./bestbets_reference_frontend/v12-i18n.js")}, document:{getElementById(){return null}},
   localStorage:{getItem(){return null}}, Date, Intl, Number, String, Array, Map, Set, Math};
-const hooks = `window.__gcTest={winner:gameCenterWinner,tone:gameCenterTone,score:gameCenterScore,graph:quarterGraph,
+const hooks = `window.__gcTest={winner:gameCenterWinner,tone:gameCenterTone,score:gameCenterScore,graph:quarterGraph,lead:quarterLeadGraph,
   render:(data,game,packet)=>{selectedDay=game.day;lastDetails=packet;historyTab="h2h";return detailsMarkup(data,game,packet)},
   history:(data,game,packet,tab)=>{selectedDay=game.day;lastDetails=packet;historyTab=tab;return historyMarkup(data,game)}};`;
 vm.runInNewContext(source.replace("window.HoopzaroSchedule={", hooks+"window.HoopzaroSchedule={"), context);
@@ -39,6 +39,9 @@ assert.match(history,/25 października 2026/); // full Warsaw calendar date
 assert.match(history,/hzv-calendar-icon/);
 const recent = api.history(data,selected,packet(selected),"recent");
 assert.equal((recent.match(/hzv-history-row"/g)||[]).length,2);
+assert.match(recent,/data-hzv-outcome="W"/);
+assert.match(recent,/data-hzv-outcome="L"/);
+assert.match(history,/n=1/);
 const verifiedPacket=packet(selected);
 Object.assign(verifiedPacket.data,{id:selected.id,source:"ESPN",leaders_by_market:{
  away:{PTS:{status:"verified",players:[{athlete_id:"101",name:"Away One",team:"CHA",value:27},
@@ -68,7 +71,7 @@ assert.match(away,/data-hzv-team="CHA" data-hzv-points="117"/);
 const otPeriods=[...periods,{period:"OT1",away:14,home:3}];
 const overtime={...selected,away_score:111,home_score:114};
 assert.match(api.render(data,overtime,packet(overtime,otPeriods)),/>OT1<\/text>/);
-for(const quarters of [[],periods.slice(0,2),periods.map(q=>({...q,home:q.home+1}))]){
+for(const quarters of [[],periods.slice(0,2),periods.map(q=>({...q,home:q.home+1})),periods.map((q,i)=>({...q,period:i===1?"Q1":q.period}))]){
   const fallback=api.render(data,selected,packet(selected,quarters));
   assert.match(fallback,/hzv-xfactor-final/);
   assert.doesNotMatch(fallback,/hzv-quarter-endpoint/);
@@ -80,4 +83,11 @@ const missing={...selected,away_score:null};
 assert.doesNotMatch(api.render(data,missing,packet(missing,[])),/ZWYCIĘZCA|NaN|undefined/);
 assert.match(api.graph(periods,"CHA","ATL"),/stroke="#02e5ef"/);
 assert.match(api.graph(periods,"CHA","ATL"),/stroke="#cb57ef"/);
+const lead=api.lead(periods,"CHA","ATL");
+for(const [i,v] of [-8,-1,11,14].entries())assert.match(lead,new RegExp('data-hzv-period="Q'+(i+1)+'" data-hzv-lead="'+v+'"'));
+const bad=packet(selected);
+bad.data.history.h2h=[previous,{...previous,id:"401999003",start:"2027-01-01T00:00:00Z"},
+ {...previous,id:"401999004",away:"BOS"},{...previous,id:"401999005",home_score:128},
+ {...previous,id:"401999006",away_score:99},{...previous,id:"401999006",away_score:100}];
+assert.equal((api.history(data,selected,bad,"h2h").match(/hzv-history-row"/g)||[]).length,1);
 console.log("PASS: Game Center winners, stable club colors, verified endpoints, OT and safe fallbacks");
