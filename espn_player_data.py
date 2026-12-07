@@ -106,16 +106,28 @@ def parse_summary(payload,game):
     return rows
 
 def fetch_boxscore(game):
-    """Reuse only final-summary cache entries with parseable player evidence."""
+    """Require the final event's identity, date and usable player evidence."""
     from sources import memoized_json
+    from bestbets_free_analyses import _final_start
     eid=str(game['game_id'])
+    start = pd.to_datetime(game.get('start_utc'), utc=True, errors='coerce')
+    away, home = str(game.get('away') or ''), str(game.get('home') or '')
+    if (not eid.isascii() or not eid.isdigit() or len(eid)>10
+            or not away or not home or away==home or not isinstance(start, pd.Timestamp)
+            or pd.isna(start)):
+        raise ValueError("Niepotwierdzona tożsamość meczu ESPN.")
     verified_payload = None
     verified_rows = []
 
     def valid(payload):
         nonlocal verified_payload, verified_rows
         try:
-            rows = parse_summary(payload, game) if isinstance(payload, dict) else []
+            # The parser stamps rows with the requested ID; independently
+            # verify the provider's final header first, as in Game Center.
+            when = _final_start(payload, eid, away, home)
+            if when is None or when != start:
+                return False
+            rows = parse_summary(payload, game)
         except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             return False
         if not rows:
