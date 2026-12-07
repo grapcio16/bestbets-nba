@@ -67,4 +67,20 @@ const offDay={calendar_today:day,calendar_loaded_days:[day],calendar_games:[],fo
 schedule.render(offDay);
 assert.match(elements["hzs-board"].innerHTML,/Brak potwierdzonych spotkań NBA/);
 
+schedule.render({...data,calendar_games:[
+ {...games[0],state:"final",status:"STATUS_CANCELED",away_score:99,home_score:98},
+ {...games[1],state:"scheduled",status:"Postponed"}
+]},null,undefined,{season_year:2027,coverage:"partial",stale:true,teams:{NYK:[{won:true},{won:false}]}});
+html=elements["hzs-board"].innerHTML;
+assert.match(html,/ODWOŁANY/);
+assert.match(html,/PRZEŁOŻONY/);
+assert.doesNotMatch(html,/99 – 98/);
+assert.doesNotMatch(elements["hzv-hero"].innerHTML,/data-hzs-game=/);
+assert.match(elements["hzv-east"].innerHTML,/hzv-form-result is-win/);
+assert.match(elements["hzv-east"].innerHTML,/hzv-form-result is-loss/);
+assert.match(elements["hzv-east"].innerHTML,/L5 niepełne/);
+const tomorrow=new Date(Math.max(Date.now(),Date.parse(day+"T12:00Z"))+86400000).toISOString();
+schedule.render({...offDay,calendar_games:[{...games[2],id:"401999123",day:tomorrow.slice(0,10),start:tomorrow}]});
+assert.match(elements["hzv-hero"].innerHTML,/NAJBLIŻSZY ZNANY MECZ/);
+assert.match(elements["hzs-board"].innerHTML,/Brak potwierdzonych spotkań NBA/);
 console.log("HOOPZARO schedule UI checks passed");

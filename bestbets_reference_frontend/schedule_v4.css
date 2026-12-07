@@ -875,3 +875,12 @@
 @media(max-width:530px){
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-game-leader-teams{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Recent regular-season form; public scoreboard evidence only. */
+#schedule-pane.hzv4 .hzv-stand-row{grid-template-columns:12px minmax(0,1fr) 18px 18px 29px 49px;gap:3px}
+#schedule-pane.hzv4 .hzv-stand-row.is-favorite{background:#211e33;border-radius:4px}
+#schedule-pane.hzv4 .hzv-stand-form{display:flex;align-items:center;justify-content:center;gap:1px}
+#schedule-pane.hzv4 .hzv-form-result{display:grid;place-items:center;min-width:9px;height:13px;border-radius:2px;font-size:8px;font-weight:800}
+#schedule-pane.hzv4 .hzv-form-result.is-win{background:#164b3a;color:#b5ffe0}
+#schedule-pane.hzv4 .hzv-form-result.is-loss{background:#54233e;color:#ffd2e4}
+#schedule-pane.hzv4 :is(.hzs-postponed,.hzs-canceled,.hzs-unknown) .hzs-status{color:#ffdc9b;border-color:#ad8552}

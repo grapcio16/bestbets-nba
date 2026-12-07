@@ -266,6 +266,15 @@ def parse_espn_schedule(payload, *, preserve_conflicts=False):
         if preserve_conflicts and status_code==1:
             status_code=1 if state.get('state')=='pre' else 0
             status=' '.join(str(state.get(key) or '') for key in ('name','description','shortDetail'))
+        # Preserve provider's explicit cancellation/postponement.
+        for field in ('name','description','shortDetail'):
+            label=str(state.get(field) or '').strip().lower().replace('_',' ')
+            if label in ('status postponed','postponed','game postponed'):
+                status='Postponed'
+                break
+            if label in ('status canceled','status cancelled','canceled','cancelled','game canceled','game cancelled'):
+                status='Canceled'
+                break
         rows.append({'game_id':str(e.get('id') or game.get('id') or ''),
           'start_utc':e.get('date') or game.get('date') or '',
           'day_label':(e.get('date') or game.get('date') or '')[:10],

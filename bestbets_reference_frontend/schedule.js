@@ -16,7 +16,7 @@ const MONTHS=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","s
 const MONTH_CAP=["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
 let callback=null,selectedDay="",selectedGameId="",selectedFilter="all",requestedDay="";
 let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h";
-let renderedGameId="",listReturn=null;
+let renderedGameId="",listReturn=null,teamRecentResults=null;
 const expandedTables=new Set();
 const readFavorites=()=>{try{const obj=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(obj)?obj.filter(x=>VALID.has(x)):[];}catch(_){return [];}};
 const favorites=new Set(readFavorites());
@@ -89,12 +89,12 @@ function star(code,id,side){if(!VALID.has(code))return "";
   '" data-hzs-star="'+esc(code)+'" data-hzs-star-game="'+esc(id)+'" aria-label="'+esc(title)+
   '" aria-pressed="'+String(is)+'" title="'+esc(title)+'">'+(is?'★':'☆')+'</button>';
 }
-function selectedGames(data){
- const extra=data?.calendar_extras?.[selectedDay];
+function selectedGames(data,day=selectedDay){
+ const extra=data?.calendar_extras?.[day];
  if(extra&&typeof extra==="object")return {games:Array.isArray(extra.games)?extra.games:[],known:true,error:String(extra.error||"")};
  const all=Array.isArray(data?.calendar_games)?data.calendar_games:Array.isArray(data?.games)?data.games:[];
- const games=all.filter(g=>(g.day||localDay(g.start))===selectedDay);
- return {games,known:(data?.calendar_loaded_days||[]).includes(selectedDay)||games.length>0,error:String(data?.error||"")};
+ const games=all.filter(g=>(g.day||localDay(g.start))===day);
+ return {games,known:(data?.calendar_loaded_days||[]).includes(day)||games.length>0,error:String(data?.error||"")};
 }
 function allKnownGames(data){
  const list=[...(data?.calendar_games||[])];
@@ -128,25 +128,42 @@ function teamLogo(data,code,game,side){
  return logo(code,value);
 }
 function codeLabel(data,code){const name=seasonRow(data,code)?.name||code;return String(name||code)}
-function score(g){if(g.state==="scheduled")return localTime(g.start,null);
- return Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)?g.away_score+" – "+g.home_score:"—"}
-function badge(g){return g.state==="live"?t("scheduleLiveBadge"):g.state==="final"?t("scheduleFinalBadge"):t("scheduleUpcomingBadge")}
-function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
+function scheduleState(g){
+ const status=String(g?.status||"").trim().toLowerCase().replace(/_/g," ");
+ if(g?.state==="postponed"||["status postponed","postponed","game postponed"].includes(status))return "postponed";
+ if(g?.state==="canceled"||g?.state==="cancelled"||["status canceled","status cancelled","canceled","cancelled","game canceled","game cancelled"].includes(status))return "canceled";
+ return ["live","final","scheduled"].includes(g?.state)?g.state:"unknown";
+}
+function score(g){const state=scheduleState(g);
+ if(state==="scheduled")return localTime(g.start,null);
+ return ["live","final"].includes(state)&&Number.isInteger(g.away_score)&&g.away_score>=0&&Number.isInteger(g.home_score)&&g.home_score>=0?g.away_score+" – "+g.home_score:"—";
+}
+function badge(g){
+ const state=scheduleState(g);
+ if(state==="live"){
+  const status=String(g.status||"").trim();
+  const clock=/^(?:Q[1-4]|OT\d*)\s+(?:[0-5]?\d):[0-5]\d$|^(?:[0-5]?\d):[0-5]\d\s*[-–·]\s*(?:[1-4](?:st|nd|rd|th)|OT\d*)$/i;
+  return t("scheduleLiveBadge")+(clock.test(status)?" · "+status:/^halftime$/i.test(status)?" · "+t("scheduleHalftime"):"");
+ }
+ return t({final:"scheduleFinalBadge",scheduled:"scheduleUpcomingBadge",postponed:"schedulePostponed",canceled:"scheduleCanceled",unknown:"scheduleUnknownStatus"}[state]);
+}
+function isFinal(g){return scheduleState(g)==="final"&&Number.isInteger(g.away_score)&&g.away_score>=0&&Number.isInteger(g.home_score)&&g.home_score>=0}
 function winner(g,side){return isFinal(g)&&g.away_score!==g.home_score&&g[side+"_score"]>g[(side==="home"?"away":"home")+"_score"]}
 function heroMarkup(game,data){
  if(!game)return '<div class="hzv-skeleton">'+copy("scheduleHeroEmpty")+'</div>';
- const away=String(game.away||""),home=String(game.home||"");
- return '<button type="button" id="hzv-featured-button" class="hzv-featured-button" data-hzs-game="'+esc(game.id)+'" aria-label="'+copy("scheduleDetailsPair",{away,home})+'">'+
+ const away=String(game.away||""),home=String(game.home||""),day=safeDay(game.day)?game.day:localDay(game.start);
+ const upcoming=day!==selectedDay;
+ return '<button type="button" id="hzv-featured-button" class="hzv-featured-button" data-hzs-game="'+esc(game.id)+'" data-hzs-hero-day="'+esc(day)+'" aria-label="'+copy("scheduleDetailsPair",{away,home})+'">'+
  '<span class="hzv-featured-team">'+teamLogo(data,away,game,"away")+'<strong>'+esc(away)+'</strong></span>'+
- '<span class="hzv-featured-center"><span class="hzv-featured-label">'+copy("scheduleGameOfDay")+'</span>'+
- '<strong class="hzv-featured-score">'+esc(score(game))+'</strong><span class="hzv-featured-status">'+esc(badge(game))+'</span></span>'+
+ '<span class="hzv-featured-center"><span class="hzv-featured-label">'+(upcoming?copy("scheduleNextKnown"):copy("scheduleGameOfDay"))+'</span>'+
+ '<strong class="hzv-featured-score">'+esc(score(game))+'</strong><span class="hzv-featured-status">'+(upcoming?esc(fullDate(day))+" · ":"")+esc(badge(game))+'</span></span>'+
  '<span class="hzv-featured-team">'+teamLogo(data,home,game,"home")+'<strong>'+esc(home)+'</strong></span>'+
  '</button><div class="hzv-hero-foot" aria-hidden="true"><span></span><span></span><span></span><span></span></div>';
 }
 function card(game,data){
- const a=String(game.away||"NBA"),h=String(game.home||"NBA"),id=String(game.id||"");
+ const a=String(game.away||"NBA"),h=String(game.home||"NBA"),id=String(game.id||""),state=scheduleState(game);
  return '<div class="hzs-game-shell'+(favGame(game)?' hzs-favorite-game':'')+'" data-hzs-shell-id="'+esc(id)+'">'+
- '<button type="button" class="hzs-game hzs-'+esc(game.state||"scheduled")+'" data-hzs-game="'+esc(id)+
+ '<button type="button" class="hzs-game hzs-'+state+'" data-hzs-game="'+esc(id)+
  '" aria-label="'+copy("scheduleOpenGame",{away:codeLabel(data,a),home:codeLabel(data,h)})+'">'+
  '<span class="hzs-mini-top"><span>🏀 NBA</span><span class="hzs-status">'+esc(badge(game))+'</span></span>'+
  '<span class="hzs-mini-middle"><span class="hzs-mini-team">'+teamLogo(data,a,game,"away")+
@@ -154,8 +171,8 @@ function card(game,data){
  '<strong class="hzs-mini-score">'+esc(score(game))+'</strong>'+
  '<span class="hzs-mini-team">'+teamLogo(data,h,game,"home")+
  '<strong'+(winner(game,"home")?' style="color:#70ffd5"':'')+'>'+esc(h)+'</strong></span></span>'+
- '<span class="hzs-mini-bottom">'+(game.state==="scheduled"?copy("scheduleTipoff",{time:localTime(game.start)}):
- copy("scheduleCardResult",{date:shortDate(game.day||selectedDay)}))+'</span></button>'+
+ '<span class="hzs-mini-bottom">'+(state==="scheduled"?copy("scheduleTipoff",{time:localTime(game.start)}):
+ ["live","final"].includes(state)?copy("scheduleCardResult",{date:shortDate(game.day||selectedDay)}):esc(fullDate(game.day||selectedDay)))+'</span></button>'+
  star(a,id,"away")+star(h,id,"home")+'</div>';
 }
 function dateNavigation(){
@@ -212,19 +229,28 @@ function toggleCalendar(open){
 function syncFilters(){document.querySelectorAll("#schedule-pane [data-hzs-filter]").forEach(b=>{
  const active=b.dataset.hzsFilter===selectedFilter;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));
 });}
+function standingsForm(team){
+ const history=teamRecentResults?.season_year===2027?teamRecentResults.teams?.[team]:null;
+ const recent=(Array.isArray(history)?history:[]).filter(game=>typeof game?.won==="boolean").slice(-5);
+ const results=recent.map(g=>g.won?"W":t("scheduleLosses"));
+ if(!results.length)return '<span class="hzv-stand-form" title="'+copy("scheduleFormMissing")+'">—</span>';
+ return '<span class="hzv-stand-form" title="'+copy("scheduleFormSample",{count:results.length})+'" aria-label="'+copy("scheduleFormSample",{count:results.length})+': '+esc(results.join(" "))+'">'+
+  recent.map((game,i)=>'<span class="hzv-form-result '+(game.won?"is-win":"is-loss")+'">'+esc(results[i])+'</span>').join("")+'</span>';
+}
 function standings(data,conference){
  const host=$(conference==="east"?"hzv-east":"hzv-west");if(!host)return;
  const pool=conference==="east"?EAST:WEST,all=(data?.form_options||[]).filter(row=>pool.has(row.team)&&row.record_verified===true&&Number.isInteger(row.wins)&&Number.isInteger(row.losses)&&row.wins+row.losses>0);
  if(!all.length){host.innerHTML='<p>'+copy("scheduleMissingStandings")+'</p>';return;}
  all.sort((a,b)=>b.wins/(b.wins+b.losses)-a.wins/(a.wins+a.losses)||b.wins-a.wins||a.team.localeCompare(b.team));
  const shown=expandedTables.has(conference)?all:all.slice(0,5);
- const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>'+copy("scheduleTeam")+'</span><span>W</span><span>'+copy("scheduleLosses")+'</span><span>%</span></div>';
+ const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>'+copy("scheduleTeam")+'</span><span>W</span><span>'+copy("scheduleLosses")+'</span><span>%</span><span title="'+copy("scheduleFormLabel")+'">L5</span></div>';
  host.innerHTML=head+shown.map((row,i)=>{
   const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0/,"");
   const name=String(row.name||row.team).replace(/^(?:Los Angeles|New York|Golden State|Oklahoma City|Portland|San Antonio|New Orleans|Minnesota|Philadelphia|Sacramento)\s+/,"");
-  return '<div class="hzv-stand-row"><span>'+(i+1)+'</span><span class="hzv-stand-team">'+logo(row.team,row.logo)+
-   '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b></span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span></div>';
- }).join("")+'<p class="hzv-standing-foot">'+copy("scheduleRankingSource")+(data?.form_stale?t("scheduleStale"):'')+'</p>';
+  return '<div class="hzv-stand-row'+(favorites.has(row.team)?' is-favorite':'')+'"><span>'+(i+1)+'</span><span class="hzv-stand-team">'+logo(row.team,row.logo)+
+   '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b></span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span>'+standingsForm(row.team)+'</div>';
+ }).join("")+'<p class="hzv-standing-foot">'+copy("scheduleRankingSource")+(data?.form_stale?copy("scheduleStale"):'')+
+ (teamRecentResults?.stale?copy("scheduleFormStale"):"")+(teamRecentResults?.coverage==="partial"?copy("scheduleFormPartial"):teamRecentResults?.coverage==="unavailable"?copy("scheduleFormUnavailable"):"")+'</p>';
  document.querySelector('[data-hzv-table="'+conference+'"]')?.setAttribute("aria-expanded",String(expandedTables.has(conference)));
  const control=document.querySelector('[data-hzv-table="'+conference+'"]');
  if(control)control.textContent=expandedTables.has(conference)?t("scheduleCollapse"):t("scheduleExpand");
@@ -246,10 +272,11 @@ function renderBoard(data){
  const unique=new Map();for(const game of selected.games)if(game){const key=game.id||[game.start,game.away,game.home].join("|");unique.set(String(key),game);}
  const games=[...unique.values()].sort((a,b)=>String(a.start||"").localeCompare(String(b.start||"")));
  if(counter)counter.textContent=t("scheduleCount"+(games.length===1?"One":games.length<5&&games.length>1?"Few":"Other"),{count:games.length});
- const hero=gameOfDay(games,data);
+ const eligible=games.filter(g=>["scheduled","live","final"].includes(scheduleState(g)));
+ const hero=gameOfDay(eligible,data)||(!games.length&&!selected.error?allKnownGames(data).filter(g=>scheduleState(g)==="scheduled"&&VALID.has(g.away)&&VALID.has(g.home)&&g.away!==g.home&&safeDay(g.day)&&g.day>selectedDay&&Date.parse(g.start)>Date.now()).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0]:null);
  $("hzv-hero").innerHTML=heroMarkup(hero,data);
  const alert=selected.error?'<div class="hzs-alert">'+(preferences.language==="pl"?esc(selected.error.slice(0,150)):copy("scheduleError"))+'</div>':"";
- let filtered=selectedFilter==="all"?games:selectedFilter==="favorites"?games.filter(favGame):games.filter(g=>g.state===selectedFilter);
+ let filtered=selectedFilter==="all"?games:selectedFilter==="favorites"?games.filter(favGame):games.filter(g=>scheduleState(g)===selectedFilter);
  const query=searchText.trim().toLocaleLowerCase("pl");
  if(query)filtered=filtered.filter(g=>[g.away,g.home,codeLabel(data,g.away),codeLabel(data,g.home)].some(v=>String(v).toLocaleLowerCase("pl").includes(query)));
  if(!filtered.length){
@@ -489,7 +516,9 @@ function gameLeadersMarkup(game,details){
   copy("scheduleGameLeaders")+'</h2><div class="hzv-game-leader-teams">'+teams+'</div><p class="hzv-game-leaders-source">'+copy(status)+'</p></section>';
 }
 function detailsMarkup(data,game,packet){
- if(game.state==="scheduled")return pregameMarkup(data,game);
+ const state=scheduleState(game);
+ if(state==="scheduled")return pregameMarkup(data,game);
+ if(!["live","final"].includes(state))return '<section class="hzv-game-card"><h2>'+esc(badge(game))+'</h2><p>'+copy("scheduleNoConfirmedBoxscore")+'</p></section>';
  const away=String(game.away||""),home=String(game.home||"");
  const statsAway=verified(data,away),statsHome=verified(data,home);
  const packetForGame=packet?.id===String(game.id)&&packet?.day===selectedDay?packet:null;
@@ -571,7 +600,8 @@ function renderGamePage(){
   }
  }else{renderedGameId="";}
 }
-function render(data,packet,settings=preferences){
+function render(data,packet,settings=preferences,form=teamRecentResults){
+ teamRecentResults=form;
  const languageChanged=settings.language!==preferences.language;
  preferences=settings;
  const pane=$("schedule-pane");
@@ -586,13 +616,13 @@ function render(data,packet,settings=preferences){
  }
  renderBoard(data);
 }
-function openGame(id,fromHero=false){
- if(!lastData)return;const game=selectedGames(lastData).games.find(g=>String(g.id||"")===id);if(!game)return;
- listReturn={fromHero,board:$("hzs-board")?.scrollTop||0,list:document.querySelector?.("#schedule-pane .hzv-content")?.scrollTop||0,
+function openGame(id,fromHero=false,day=selectedDay){
+ if(!lastData||!withinRange(day))return;const game=selectedGames(lastData,day).games.find(g=>String(g.id||"")===id);if(!game)return;
+ listReturn={day:selectedDay,fromHero,board:$("hzs-board")?.scrollTop||0,list:document.querySelector?.("#schedule-pane .hzv-content")?.scrollTop||0,
   work:$("work")?.scrollTop||0,page:document.scrollingElement?.scrollTop||0};
- selectedGameId=id;historyTab="h2h";toggleCalendar(false);
+ selectedDay=day;selectedGameId=id;historyTab="h2h";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
- if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
+ if(["scheduled","live","final"].includes(scheduleState(game))&&(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay)){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
  }
  renderGamePage();const page=$("hzv-game-page");if(page)page.scrollTop=0;
@@ -602,7 +632,9 @@ function closeGame(){
  const id=selectedGameId,position=listReturn;
  selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;saveOpenGame(null);
  $("schedule-pane")?.classList.remove("hzv-show-game");
- $("hzv-game-page").hidden=true;renderBoard(lastData);
+ $("hzv-game-page").hidden=true;
+ if(position?.day&&withinRange(position.day))selectedDay=position.day;
+ dateNavigation();renderBoard(lastData);
  const board=$("hzs-board"),hero=$("hzv-featured-button"),list=document.querySelector?.("#schedule-pane .hzv-content");
  const card=Array.from(board?.querySelectorAll?.("[data-hzs-game]")||[]).find(el=>el.dataset.hzsGame===id);
  const restore=(el,key)=>{if(el&&Number.isFinite(position?.[key]))el.scrollTop=Math.max(0,position[key]);};
@@ -617,14 +649,14 @@ function init(api){
   const starBtn=event.target.closest("[data-hzs-star]");
   if(starBtn){const code=starBtn.dataset.hzsStar;if(!VALID.has(code))return;
    if(favorites.has(code))favorites.delete(code);else favorites.add(code);
-   persistFavorites();renderBoard(lastData);
+   persistFavorites();renderBoard(lastData);standings(lastData,"east");standings(lastData,"west");
    const replacement=[...document.querySelectorAll("#hzs-board [data-hzs-star]")].find(el=>
     el.dataset.hzsStar===code&&el.dataset.hzsStarGame===starBtn.dataset.hzsStarGame);
    replacement?.focus({preventScroll:true});return;
   }
   const button=event.target.closest("[data-hzs-game]");if(button)openGame(button.dataset.hzsGame);
  });
- $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame,true)});
+ $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame,true,btn.dataset.hzsHeroDay||selectedDay)});
  $("hzv-game-back")?.addEventListener("click",closeGame);
  $("hzv-game-content")?.addEventListener("click",event=>{
   const retry=event.target.closest("[data-hzv-retry-game]");

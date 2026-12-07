@@ -1948,6 +1948,7 @@ function requestHomeData(){
     type:"home_data",id:String(now)+"-home-"+String(state.homeRetryCount)
   }});
 }
+let scheduleFormRequestedAt=-Infinity;
 function render(){
   const displaySettings=activeDisplaySettings();
   const prefs={...i18n.useDisplaySettings(displaySettings),formatGameTimes:Boolean(displaySettings)};
@@ -2013,7 +2014,13 @@ function render(){
     // it can cause a needless Streamlit rerun while the iframe is sizing.
     // The existing watchdog retries after 6.5s if the host never responds.
   }
-  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,shellPreferences);
+  if(schedule && window.HoopzaroSchedule){
+    window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,shellPreferences,state.payload.team_recent_results||null);
+    if(state.payload.home&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000){
+      scheduleFormRequestedAt=Date.now();
+      notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,id:String(Date.now())+"-schedule-form"}});
+    }
+  }
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);
@@ -2522,7 +2529,7 @@ setInterval(function(){
 setInterval(function(){
   if(state.page!=="home" && state.page!=="games" && state.page!=="simulations")return;
   notify("streamlit:setComponentValue",{dataType:"json",value:{
-    type:"home_data",id:String(Date.now())+"-home-refresh-"+Math.random().toString(36).slice(2)
+    type:"home_data",include_team_form:state.page==="games",id:String(Date.now())+"-home-refresh-"+Math.random().toString(36).slice(2)
   }});
 },120000);
 window.addEventListener("message",function(event){
