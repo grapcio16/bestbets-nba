@@ -11,6 +11,8 @@ import re
 
 import pandas as pd
 
+from bestbets_free_analyses import _final_start, integer, team_code
+from bestbets_schedule_details import _periods_from_sides, _team_score, _verified_periods
 from teams import TEAM_FULL
 
 
@@ -46,10 +48,6 @@ def load_verified_advanced(season: str, read_verified_cache, fetch_official) -> 
             # history in the frontend, not approximate possession metrics.
             pass
     return advanced_ratings(verified)
-
-
-_ESPN_ALIASES = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP",
-                 "PHO": "PHX", "WSH": "WAS", "BRK": "BKN"}
 
 
 def _stat_key(value):
@@ -99,27 +97,44 @@ def parse_espn_possessions_boxscore(payload: dict, game: dict) -> dict | None:
     if not isinstance(payload, dict) or not isinstance(game, dict):
         return None
     expected_id = str(game.get("game_id") or "")
-    header = payload.get("header") or {}
-    competitions = header.get("competitions") or []
-    competition = competitions[0] if isinstance(competitions, list) and competitions else {}
-    observed_id = str(competition.get("id") or header.get("id") or "")
-    if observed_id and observed_id != expected_id:
+    home, away = str(game.get("home") or ""), str(game.get("away") or "")
+    if home not in TEAM_FULL or away not in TEAM_FULL or home == away:
         return None
-    blocks = (payload.get("boxscore") or {}).get("teams") or []
-    if not isinstance(blocks, list):
+    when = _final_start(payload, expected_id, away, home)
+    start = pd.to_datetime(game.get("start_utc"), utc=True, errors="coerce")
+    if when is None or not isinstance(start, pd.Timestamp) or when != start:
         return None
-    codes = (str(game.get("home") or ""), str(game.get("away") or ""))
-    if len(set(codes)) != 2 or any(code not in TEAM_FULL for code in codes):
+    competition = payload["header"]["competitions"][0]
+    sides = {row["homeAway"]: row for row in competition["competitors"]}
+    scores = {side: _score(game.get(f"{side}_score")) for side in sides}
+    if (any(score is None or _team_score(sides[side]) != score for side, score in scores.items())
+            or scores["home"] == scores["away"]):
+        return None
+    # ESPN summaries often omit status.period. Fall back to period scores
+    # only when both teams' complete lists reconcile to the same final.
+    raw_period = (competition.get("status") or {}).get("period")
+    period = integer(raw_period, 20)
+    if raw_period is not None and (period is None or period < 4):
+        return None
+    lines = _verified_periods(_periods_from_sides(sides), scores)
+    if lines and all(len(sides[side]["linescores"]) == len(lines) for side in sides):
+        if period is not None and period != len(lines):
+            return None
+        period = len(lines)
+    if period is None:
+        return None
+
+    boxscore = payload.get("boxscore")
+    blocks = boxscore.get("teams") if isinstance(boxscore, dict) else None
+    if not isinstance(blocks, list) or len(blocks) != 2:
         return None
     observations = {}
     for block in blocks:
-        if not isinstance(block, dict):
-            continue
-        team = block.get("team") or {}
-        code = _ESPN_ALIASES.get(str(team.get("abbreviation") or "").upper(),
-                                 str(team.get("abbreviation") or "").upper())
-        if code not in codes or code in observations:
-            continue
+        if not isinstance(block, dict) or not isinstance(block.get("team"), dict):
+            return None
+        code = team_code(block)
+        if code not in (home, away) or code in observations:
+            return None
         stats = block.get("statistics") or []
         fga = _box_stat(stats, ("fieldGoalsAttempted", "fga",
                                 "fieldGoalsMade-fieldGoalsAttempted", "FG"), attempts=True)
@@ -136,19 +151,11 @@ def parse_espn_possessions_boxscore(payload: dict, game: dict) -> dict | None:
         if not 65 <= possessions <= 145:
             return None
         observations[code] = possessions
-    if len(observations) != 2:
-        return None
-    home, away = codes
-    hs, aps = _score(game.get("home_score")), _score(game.get("away_score"))
-    if hs is None or aps is None or hs == aps:
-        return None
     # Both sides observed in the same boxscore. Averaging their possession
     # estimates reduces the asymmetry from terminal possession and team ORB.
     possessions = (observations[home] + observations[away]) / 2
-    status = (competition.get("status") or {}) if isinstance(competition, dict) else {}
-    period = _whole(status.get("period"))
-    duration = 48 + max(0, (period or 4) - 4) * 5
-    return {"home": home, "away": away, "points": {home: hs, away: aps},
+    duration = 48 + (period - 4) * 5
+    return {"home": home, "away": away, "points": {home: scores["home"], away: scores["away"]},
             "possessions": possessions, "duration": duration}
 
 
@@ -206,6 +213,7 @@ def estimate_team_ratings_from_boxscores(team_code: str, games: pd.DataFrame | N
     duration = sum(g["duration"] for g in confirmed)
     return {"off": round(100 * points / possessions, 1),
             "def": round(100 * allowed / possessions, 1),
+            "net": round(100 * (points - allowed) / possessions, 1),
             "pace": round(48 * possessions / duration, 1),
             "rating_source": "ESPN — szacunek z boxscore",
             "rating_sample": len(confirmed), "rating_estimated": True}
@@ -253,13 +261,17 @@ def build_team_analytics(games: pd.DataFrame | None, advanced: dict | None = Non
         last = rows[-10:]
         rating = advanced.get(code, {}) if isinstance(advanced.get(code), dict) else {}
         verified_rating = rating.get("source") == "NBA Stats — advanced"
+        off = rating.get("off") if verified_rating else None
+        defense = rating.get("def") if verified_rating else None
+        net = round(off - defense, 1) if all(
+            type(value) in (int, float) and isfinite(value) for value in (off, defense)
+        ) else None
         values = {"sample": len(last), "points": _average([r[0] for r in last]),
                   "allowed": _average([r[1] for r in last]),
                   "home": _average([r[0] for r in rows if r[2] == "home"]),
                   "away": _average([r[0] for r in rows if r[2] == "away"]),
                   "last5": "".join("W" if r[3] else "L" for r in rows[-5:]),
-                  "off": rating.get("off") if verified_rating else None,
-                  "def": rating.get("def") if verified_rating else None,
+                  "off": off, "def": defense, "net": net,
                   "pace": rating.get("pace") if verified_rating else None,
                   "rating_source": "NBA Stats — advanced" if verified_rating else None,
                   "rating_sample": None, "rating_estimated": False}
