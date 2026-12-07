@@ -415,11 +415,15 @@ def _fresh_selected_team_injuries(team: str):
     return _team_fetch(team)
 
 
-@st.cache_data(ttl=240, max_entries=90, show_spinner=False)
-def _official_selected_injury_feed(day: str, game_id: str, away: str,
-                                   home: str, start: str):
+@st.cache_data(ttl=240, max_entries=1, show_spinner=False)
+def _official_injury_report():
+    from simulation_official_nba_injuries import load_official_injury_report
+    return load_official_injury_report()
+
+
+def _official_selected_injury_feed(away: str, home: str, start: str):
     from simulation_official_nba_injuries import selected_official_injury_rows
-    return selected_official_injury_rows(away, home, start)
+    return selected_official_injury_rows(away, home, start, report_fetch=_official_injury_report)
 
 
 @st.cache_data(ttl=60, max_entries=90, show_spinner=False)
@@ -447,7 +451,6 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
     try:
         from simulation_injury_sources import selected_matchup_availability
         from concurrent.futures import ThreadPoolExecutor
-        from simulation_official_nba_injuries import selected_official_injury_rows
         # ESPN league and official NBA report are independent. Keep either
         # source if the other fails; team-scoped ESPN is a third endpoint path.
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -458,44 +461,42 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
                 team_fetch=_fresh_selected_team_injuries)
             official_future = pool.submit(
                 _official_selected_injury_feed,
-                day, game_id, str(fixture["away"]),
+                str(fixture["away"]),
                 str(fixture["home"]), str(fixture["start"]))
             raw, meta = espn_future.result()
             official, official_meta = official_future.result()
-        if official_meta.get("available") and isinstance(official, pd.DataFrame) and not official.empty:
-            primary_usable = bool(meta.get("available") and not meta.get("stale"))
-            raw = pd.concat([raw, official], ignore_index=True) if isinstance(raw, pd.DataFrame) and not raw.empty else official
-            # The oldest independent snapshot limits the combined status
-            # validity. Never silently extend an older OUT beyond its age.
-            times = [pd.to_datetime(official_meta.get("timestamp"),
-                                    utc=True, errors="coerce")]
-            if primary_usable:
-                times.append(pd.to_datetime(meta.get("timestamp"),
-                                            utc=True, errors="coerce"))
-            times = [ts for ts in times if pd.notna(ts)]
-            all_teams = sorted(set((meta.get("coverage_teams") or [])+
-                                   (official_meta.get("coverage_teams") or [])))
-            meta = {
-                "available": True, "stale": False,
-                "timestamp": min(times).isoformat() if times else "",
-                "source": ("NBA oficjalny + ESPN" if primary_usable
-                           else "NBA oficjalny"),
-                "coverage_teams": all_teams,
-                "partial": len(all_teams) < 2,
-            }
-        report, match_meta = matchup_injuries(
-            raw, str(fixture["home"]), str(fixture["away"]), meta)
-        fetched = pd.to_datetime((meta or {}).get("timestamp"),
-                                 utc=True, errors="coerce")
-        fresh = bool(pd.notna(fetched) and fetched <= now
-                     and (now - fetched).total_seconds() <= 90 * 60
-                     and not (meta or {}).get("stale")
-                     and (meta or {}).get("available") is True)
-        if not fresh:
+        now = pd.Timestamp.now(tz="UTC")
+        if start <= now:
+            return {"fresh": False, "valid_until": None, "rows": [],
+                    "reason": "Mecz nie jest już przed rozpoczęciem."}
+
+        def fresh_stamp(metadata):
+            stamp = pd.to_datetime(metadata.get("timestamp"), utc=True, errors="coerce")
+            if (pd.notna(stamp) and stamp <= now
+                    and (now - stamp).total_seconds() <= 90 * 60
+                    and not metadata.get("stale") and metadata.get("available") is True):
+                return stamp
+            return None
+
+        fetched = fresh_stamp(meta)
+        official_stamp = fresh_stamp(official_meta)
+        if official_stamp is not None and isinstance(official, pd.DataFrame) and not official.empty:
+            official_teams = official_meta.get("coverage_teams") or []
+            if fetched is not None:
+                raw = pd.concat([raw, official], ignore_index=True)
+                fetched = min(fetched, official_stamp)
+                coverage = sorted(set((meta.get("coverage_teams") or []) + official_teams))
+                source = "NBA oficjalny + ESPN"
+            else:
+                raw, fetched = official, official_stamp
+                coverage, source = official_teams, "NBA oficjalny"
+            meta = {"source": source, "coverage_teams": coverage, "partial": len(coverage) < 2}
+        if fetched is None:
             return {"fresh": False, "valid_until": None, "rows": [],
                     "source": str(meta.get("source") or "ESPN"),
                     "reason": ("Brak aktualnego odczytu ESPN. Prognozy będą "
                                "warunkowe, bez potwierdzenia występu.")}
+        report, _ = matchup_injuries(raw, str(fixture["home"]), str(fixture["away"]), meta)
         grouped = {}
         for row in report.to_dict("records"):
             code = str(row.get("Drużyna") or "")
