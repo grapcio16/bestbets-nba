@@ -29,7 +29,7 @@ def main():
           window.addEventListener('message', e => {
             if (e.data?.type!=='streamlit:setComponentValue') return;
             const value=e.data.value;
-            if (['premium_sim_game','premium_sim_players','premium_sim_backtest'].includes(value?.type))
+            if (['premium_sim_game','premium_sim_players','premium_sim_backtest','admin_model_backtest'].includes(value?.type))
               window.__premiumLoadEvents.push(value);
           });
         }""")
@@ -57,7 +57,7 @@ def main():
             "premium_simulation": {
                 "entitled": True, "model_ids": ["research_context_v75", "research_form_v74", "legacy_v72"],
                 "game": None, "players": None,
-                "scenario": None, "minute_scenario": None, "backtest": None,
+                "scenario": None, "minute_scenario": None,
             },
         }
 
@@ -80,16 +80,16 @@ def main():
         assert requests("premium_sim_players") == []
         assert page.evaluate("window.__premiumLoadEvents[0].model_id") == "research_context_v75"
 
-        # Enter Backtest before any game finished loading. Switching fixtures
-        # should never trigger match or player model computations.
-        page.locator("#hzm-lab-tab-backtest").click()
+        # Opening the picker must not trigger a simulation or private report.
+        assert page.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy").count() == 0
         page.locator("#hzm-match-picker").click()
-        page.locator(f"#hzm-matches [data-hzm-game='{second['id']}']").click()
         assert requests("premium_sim_game") == [first["id"]]
         assert requests("premium_sim_players") == []
         assert requests("premium_sim_backtest") == []
+        assert requests("admin_model_backtest") == []
 
-        # Analysis requires the match summary but NOT costly player projections.
+        # A new fixture needs a match summary, but not player projections.
+        page.locator(f"#hzm-matches [data-hzm-game='{second['id']}']").click()
         page.locator("#hzm-lab-tab-intelligence").click()
         page.wait_for_function(
             "() => window.__premiumLoadEvents.filter(e=>e.type==='premium_sim_game').length===2")
@@ -134,7 +134,7 @@ def main():
         payload["auth"] = {"role": "free"}
         payload["premium_simulation"] = {
             "entitled": False, "game": None, "players": None,
-            "scenario": None, "minute_scenario": None, "backtest": None,
+            "scenario": None, "minute_scenario": None,
         }
         push()
         page.locator("#hzm-lab-tab-scenario").click()

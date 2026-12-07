@@ -141,7 +141,7 @@ class InitialHomePayloadTest(unittest.TestCase):
         events = [
             "premium_sim_game", "premium_sim_players", "premium_sim_scenario",
             "premium_sim_player_minutes", "premium_sim_flow_save",
-            "premium_sim_flow_export", "premium_sim_backtest",
+            "premium_sim_flow_export", "premium_sim_backtest", "admin_model_backtest",
         ]
         with (
             patch.object(module.st, "session_state", session),
@@ -172,8 +172,11 @@ class InitialHomePayloadTest(unittest.TestCase):
                     payload = component.call_args.kwargs["payload"]["premium_simulation"]
                     self.assertEqual(payload["model_ids"], ("research_context_v75",))
                     self.assertEqual(payload["game"], stable)
-                    for key in fields.keys() - {"game"} | {"backtest", "tracker_snapshot"}:
+                    for key in fields.keys() - {"game"}:
                         self.assertIsNone(payload[key], key)
+                    self.assertNotIn("backtest", payload)
+                    self.assertNotIn("tracker_snapshot", payload)
+                    self.assertIsNone(component.call_args.kwargs["payload"]["admin_backtest"])
             for handler in (tracker, simulation, scenario, minutes, backtest, rerun):
                 handler.assert_not_called()
         self.assertNotIn("bb10_premium_flow_saves", session)
@@ -238,7 +241,7 @@ class InitialHomePayloadTest(unittest.TestCase):
                                 self.assertEqual(packet["scenario"]["scenario_flow"], flow)
                                 self.assertIsNotNone(packet["flow_saved"])
                                 self.assertIsNotNone(packet["flow_pdf"])
-                                self.assertEqual(packet["tracker_snapshot"], {"fixture": True})
+                                self.assertNotIn("tracker_snapshot", packet)
                             elif entitled:
                                 self.assertEqual(packet["game"]["distributions"]["match"], distribution)
                                 self.assertEqual(packet["scenario"]["scenario_distribution"], distribution)
@@ -251,7 +254,7 @@ class InitialHomePayloadTest(unittest.TestCase):
                             if not admin:
                                 self.assertIsNone(packet["flow_saved"], "flow_saved")
                                 self.assertIsNone(packet["flow_pdf"], "flow_pdf")
-                                self.assertIsNone(packet["tracker_snapshot"], "tracker_snapshot")
+                                self.assertNotIn("tracker_snapshot", packet)
                     self.assertEqual(export.call_count, 2 if admin else 0)
                     self.assertEqual(rerun.call_count, 4 if admin else 0)
                     self.assertEqual("bb10_premium_flow_saves" in session, admin)
@@ -266,7 +269,9 @@ class InitialHomePayloadTest(unittest.TestCase):
         session = {
             "bb10_premium_principal": "account-A", "bb10_identity_epoch": 7,
             "bb10_props_role": "admin", "bb10_admin_report": {"private": "A"},
-            "bb10_admin_report_at": 1.0, "bb10_premium_backtest": {"private": "A"},
+            "bb10_admin_report_at": 1.0, "bb10_premium_backtest": {"legacy": "A"},
+            "bb10_admin_backtest": {"private": "A"},
+            "bb10_admin_backtest_event": "old-request",
         }
         def run(role, principal="account-A", event=None):
             sent = []
@@ -283,7 +288,7 @@ class InitialHomePayloadTest(unittest.TestCase):
                 patch.object(module, "auth_context", return_value={"role": role}),
                 patch.object(module, "_cached_brand", return_value=""),
                 patch.object(module, "_safe_centre_live", return_value=SAMPLE),
-                patch.object(module, "_cached_admin_tracker_snapshot", return_value={}),
+                patch.object(module, "_cached_admin_tracker_snapshot") as snapshot,
                 patch.object(module, "COMPONENT", side_effect=component),
                 patch.object(module, "backtest_for_entitled_user", return_value={"test": True}) as backtest,
                 patch("tracker_storage.tracker_backend", return_value={"remote": False}) as tracker,
@@ -292,6 +297,9 @@ class InitialHomePayloadTest(unittest.TestCase):
                 patch("usage_analytics_pilot.audience_available", return_value=False),
             ):
                 module.main()
+            snapshot.assert_not_called()
+            self.assertNotIn("backtest", sent[0]["premium_simulation"])
+            self.assertNotIn("tracker_snapshot", sent[0]["premium_simulation"])
             return sent[0], backtest, tracker
 
         packet, backtest, tracker = run("premium", event={
@@ -299,16 +307,18 @@ class InitialHomePayloadTest(unittest.TestCase):
         })
         self.assertEqual(packet["auth"]["session_epoch"], 8)
         self.assertIsNone(packet["admin_report"])
-        self.assertIsNone(packet["premium_simulation"]["backtest"])
-        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+        self.assertIsNone(packet["admin_backtest"])
+        self.assertIsNone(packet["admin_backtest_event"])
+        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest",
+                    "bb10_admin_backtest", "bb10_admin_backtest_event"):
             self.assertNotIn(key, session)
         backtest.assert_not_called()
         tracker.assert_not_called()
 
         for index, (action, epoch) in enumerate((
-            ("admin_report", 7), ("premium_sim_backtest", 8),
-            ("admin_report", True), ("premium_sim_backtest", "9"),
-            ("admin_report", None),
+            ("admin_report", 7), ("admin_model_backtest", 8),
+            ("admin_report", True), ("admin_model_backtest", "9"),
+            ("admin_report", None), ("premium_sim_backtest", 9),
         )):
             packet, backtest, tracker = run("admin", event={
                 "id": "stale-"+str(index), "type": action, "session_epoch": epoch,
@@ -324,11 +334,25 @@ class InitialHomePayloadTest(unittest.TestCase):
         backtest.assert_not_called()
         tracker.assert_called_once_with()
         _, backtest, tracker = run("admin", event={
-            "id": "fresh-backtest", "type": "premium_sim_backtest", "session_epoch": 9,
+            "id": "fresh-backtest", "type": "admin_model_backtest", "session_epoch": 9,
         })
         backtest.assert_called_once_with()
         tracker.assert_not_called()
-        self.assertEqual(session["bb10_premium_backtest"], {"test": True})
+        self.assertEqual(session["bb10_admin_backtest"], {"test": True})
+        self.assertEqual(session["bb10_admin_backtest_event"], "fresh-backtest")
+        packet, backtest, tracker = run("admin")
+        self.assertEqual(packet["admin_backtest"], {"test": True})
+        self.assertEqual(packet["admin_backtest_event"], "fresh-backtest")
+        backtest.assert_not_called()
+        tracker.assert_not_called()
+        packet, backtest, tracker = run("admin", principal="account-B", event={
+            "id": "old-account-request", "type": "admin_model_backtest", "session_epoch": 9,
+        })
+        self.assertEqual(packet["auth"]["session_epoch"], 10)
+        self.assertIsNone(packet["admin_backtest"])
+        self.assertIsNone(packet["admin_backtest_event"])
+        backtest.assert_not_called()
+        tracker.assert_not_called()
 
     def test_centre_failures_have_visible_nonloading_state(self):
         with patch.object(module,"_cached_centre_live",side_effect=TimeoutError("network simulation")):

@@ -69,7 +69,7 @@ def main():
         assert page.locator("#hzm-lab-nav button:visible:disabled").count()==0
         assert page.locator("#hzm-lab-tab-flow").is_hidden()
         assert page.locator("#hzm-lab-tab-flow").is_disabled()
-        assert page.locator("#hzm-lab-tab-backtest").is_hidden()
+        assert page.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy").count() == 0
         assert page.locator("#hzm-model-trigger").is_disabled()
         assert page.locator("#hzm-lab-tab-comparison").is_enabled()
         assert page.locator("#hzm-lab-tab-intelligence").is_enabled()
