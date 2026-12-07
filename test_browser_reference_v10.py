@@ -380,8 +380,7 @@ def main():
         page.wait_for_function("document.querySelector('#schedule-pane').getBoundingClientRect().height > 750")
         page.set_viewport_size({"width": 1231, "height": 691})
         page.wait_for_function("Math.abs(document.querySelector('#schedule-pane').getBoundingClientRect().height-635)<3")
-        # Premium simulations: the final evidence strip must fit inside
-        # the canvas, with a two-line heading and no clipped insight cards.
+        # Premium Results controls and visible model findings must fit.
         page.locator('.nav-btn[data-page="simulations"]').click()
         assert page.locator("#simulations-pane").is_visible()
         pane_box = page.locator("#simulations-pane").bounding_box()
@@ -389,7 +388,7 @@ def main():
         date_box = page.locator(".hzm-day-control").bounding_box()
         model_box = page.locator(".hzm-model-choice").bounding_box()
         assert pane_box and premium_box and date_box and model_box
-        assert 35 <= premium_box["height"] <= 38, premium_box
+        assert premium_box["height"] == 28, premium_box
         premium_gem = page.locator(".hzm-premium .hz-premium-gem")
         gem_box = premium_gem.bounding_box()
         assert gem_box and 16 <= gem_box["width"] <= 20, gem_box
@@ -424,33 +423,35 @@ def main():
         options_box = model_options.bounding_box()
         assert options_box and options_box["x"] >= pane_box["x"]
         assert options_box["x"] + options_box["width"] <= pane_box["x"] + pane_box["width"] + 1
-        model_options.locator('[data-hzm-model="research_context_v75"]').click()
+        model_options.locator('[data-hzm-model="research_form_v74"]').click()
         assert not model_options.is_visible()
+        assert page.locator("#hzm-model-select").input_value() == "research_form_v74"
+        assert "V7.4" in model_trigger.inner_text()
+        model_trigger.click()
+        model_options.locator('[data-hzm-model="research_context_v75"]').click()
         assert page.locator("#hzm-model-select").input_value() == "research_context_v75"
         assert "V7.5" in model_trigger.inner_text()
         model_trigger.click()
-        model_options.locator('[data-hzm-model="research_form_v74"]').click()
-        assert page.locator("#hzm-model-select").input_value() == "research_form_v74"
-        model_trigger.click()
         model_trigger.press("Escape")
         assert not model_options.is_visible()
-        assert 38 <= date_box["height"] <= 41, date_box
+        assert date_box["height"] == 37, date_box
         assert model_box["x"] + model_box["width"] + 6 < date_box["x"]
         assert date_box["x"] + date_box["width"] <= pane_box["x"] + pane_box["width"] + 1
         assert page.locator(".hzm-day-control button[data-hzm-shift]").count() == 2
         assert page.locator("#hzm-day-input").get_attribute("type") == "date"
-        insights_box = page.locator(".hzm-insights").bounding_box()
-        footer_box = page.locator(".hzm-footer").bounding_box()
-        assert pane_box and insights_box and footer_box
-        assert insights_box["y"] + insights_box["height"] < footer_box["y"] + 1
-        assert footer_box["y"] + footer_box["height"] <= pane_box["y"] + pane_box["height"] - 2
-        title = page.locator(".hzm-insight-title")
-        assert title.evaluate("e => e.scrollWidth <= e.clientWidth + 2")
-        assert title.evaluate("e => e.scrollHeight <= e.clientHeight + 2")
-        for card in page.locator(".hzm-insights > div:not(:first-child)").all():
-            box = card.bounding_box()
-            assert box and box["y"] + box["height"] <= insights_box["y"] + insights_box["height"]
-            assert card.locator("small").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+        assert page.locator("#hzm-insights").is_hidden()
+        findings = page.get_by_role("article", name="Kluczowe wnioski modelu")
+        assert findings.is_visible()
+        assert findings.evaluate("e => e.scrollWidth <= e.clientWidth + 2")
+        assert findings.evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+        rows = findings.locator(".hzm-analyst-insights > li")
+        assert rows.count() == 4
+        for row in rows.all():
+            assert row.is_visible()
+            assert row.evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+        footer = page.locator("#hzm-footer")
+        assert footer.is_visible()
+        assert "nieskalibrowane prawdopodobieństwa" in footer.inner_text()
         page.locator('[data-page="props"].nav-btn').click()
         assert page.locator("#hero").is_visible()
 
