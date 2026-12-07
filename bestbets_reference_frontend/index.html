@@ -2535,12 +2535,24 @@ setInterval(function(){
 window.addEventListener("message",function(event){
   const packet=event.data||{};
   if(packet.type!=="streamlit:render"||!packet.args)return;
+  const previousAuth=state.payload.auth;
+  const previousPaid=state.payload.premium_simulation?.entitled===true;
   state.payload=packet.args.payload||{player:null,error:"",brand:""};
   // This counter is local to the Streamlit session, not an OIDC identifier.
   // Unlike role alone it detects Premium-account A -> Premium-account B.
   const currentIdentity=state.payload.auth?.session_epoch!=null
     ?"session:"+String(state.payload.auth.session_epoch)
     :String(state.payload.auth?.subject||state.payload.auth?.email||state.payload.auth?.role||"guest");
+  const identityChanged=state.playerIdentity!==""&&state.playerIdentity!==currentIdentity;
+  const role=state.payload.auth?.role||"guest";
+  const allowed=role==="premium"||role==="admin";
+  const privilegeChanged=Boolean(previousAuth)&&previousAuth.role!==role;
+  // Do not retain paid simulation data from an unauthorized packet.
+  if(!allowed&&state.payload.premium_simulation)state.payload.premium_simulation=null;
+  if((previousPaid||["premium","admin"].includes(previousAuth?.role))&&
+     (identityChanged||privilegeChanged||!allowed||state.payload.premium_simulation?.entitled!==true)){
+    window.HoopzaroSimulations?.clearPrivate?.(state.payload.home||null,state.payload.auth||null);
+  }
   if(state.playerIdentity!==currentIdentity){
     hzPendingPages.clear();hzObservedPage=null;hzPilotLastSample=Date.now();
     if(state.playerIdentity!==""){

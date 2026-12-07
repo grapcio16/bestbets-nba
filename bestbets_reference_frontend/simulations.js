@@ -2347,7 +2347,7 @@ function showModelBacktest(premium){
  if(typeof report.limitation==="string")note.textContent=report.limitation.slice(0,320)+
    " Bez kursów historycznych ROI pozostaje niedostępne.";
 }
-function render(home,premium,auth){
+function render(home,premium,auth,{passive=false}={}){
   const backtestWasAllowed=canOpenBacktest();
   state.lastHome=home;state.lastPremium=premium;
   if(auth&&typeof auth==="object")state.lastAuth=auth;
@@ -2374,7 +2374,7 @@ function render(home,premium,auth){
   const data=gamesForDay(home);
   // Persist all user choices, including dates already cached in calendar_extras.
   // Otherwise a later Streamlit remount silently restores an older date.
-  if(home&&state.requestedDay!==state.day&&
+  if(!passive&&home&&state.requestedDay!==state.day&&
      ((state.localDayIntent&&serverDay!==state.day)||!data.known)){
     state.requestedDay=state.day;
     callbacks?.selectDay?.(state.day);
@@ -2485,7 +2485,16 @@ function render(home,premium,auth){
   if(revoking||state.view==="intelligence")showMatchIntelligence(game,sim,premium);
   if(revoking||state.view==="comparison")showTeamComparison(game,sim,premium);
   if(revoking||(backtestWasAllowed&&!canOpenBacktest())||state.view==="backtest")showModelBacktest(premium);
-  maybeLoadPaid(game,premium,sim,players);
+  if(!passive)maybeLoadPaid(game,premium,sim,players);
+}
+// Remove private in-memory state and hidden DOM immediately, without
+// starting a calendar request or simulation for an inactive route.
+function clearPrivate(home,auth){
+  resetModel(PUBLIC_MODEL);
+  state.fromProps=null;state.backtestPending=false;state.scenarioOuLine=null;state.scenarioOuContext="";
+  state.resultTeam="all";state.expanded=false;state.view="results";
+  window.HoopzaroPlayerV3?.clear();
+  render(home,null,auth,{passive:true});
 }
 
 /* Custom neon calendar: a deterministic Monday-first Polish month grid.
@@ -2991,5 +3000,5 @@ function init(api){
     else event.target.value=state.day; // reject invalid or out-of-range dates
   });
 }
-window.HoopzaroSimulations={init,render,openFromProps,clearBridge,allowsModel};
+window.HoopzaroSimulations={init,render,openFromProps,clearBridge,clearPrivate,allowsModel};
 })();

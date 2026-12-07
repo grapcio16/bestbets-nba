@@ -133,6 +133,13 @@ def main():
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Role downgrade must not trigger a new paid run via the bridge.
+        page.evaluate("""() => {
+            window.__revocationRequests=[];
+            window.addEventListener('message',e=>{
+                if(e.data?.type==='streamlit:setComponentValue')
+                    window.__revocationRequests.push(e.data.value);
+            });
+        }""")
         payload["auth"] = {"role": "free", "logged_in": True}
         # Keep stale model data in the test packet to verify entitlement,
         # not just the absence of data, prevents rendering after downgrade.
@@ -143,6 +150,10 @@ def main():
         )
         page.wait_for_function("document.querySelector('#hzm-score')?.textContent==='— : —'")
         assert "Test Player 0" not in page.locator("#hzv3-inspector").inner_text()
+        assert page.locator("#hzm-hero-away-points").inner_text()=="—"
+        assert page.locator("#hzm-hero-home-points").inner_text()=="—"
+        assert page.locator("#simulations-pane").is_hidden()
+        assert not page.evaluate("window.__revocationRequests.some(v=>/simulat|premium_game|home_date/i.test(String(v?.type)))")
         page.locator("#hz-props-open-simulation").click()
         assert page.locator("#hz-paywall-backdrop").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
