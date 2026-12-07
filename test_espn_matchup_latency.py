@@ -284,6 +284,16 @@ class GlobalCatalogEvidenceTests(unittest.TestCase):
         self.assertEqual(meta["team_counts"], {"IND": 8})
         self.assertEqual(meta["sparse_teams"], [])
 
+    def test_missing_team_recovers_as_sparse_not_complete(self):
+        catalog, meta = self.build(
+            (pd.DataFrame(), {"stale": False}),
+            (self.roster(range(1, 8)), {"stale": False}),
+        )
+        self.assertEqual(len(catalog), 7)
+        self.assertEqual(meta["missing_teams"], [])
+        self.assertEqual(meta["sparse_teams"], ["IND"])
+        self.assertEqual(meta["teams_loaded"], 1)
+
     def test_larger_stale_retry_does_not_replace_fresh_roster(self):
         catalog, meta = self.build(
             (self.roster(range(1, 8)), {"stale": False}),
