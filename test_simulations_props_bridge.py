@@ -14,7 +14,8 @@ def main():
         executable = which("chromium") or which("google-chrome")
         options = {"executable_path": executable} if executable else {}
         browser = tool.chromium.launch(headless=True, args=["--no-sandbox"], **options)
-        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1,
+                                locale="en-US", timezone_id="Europe/Warsaw")
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.clock.set_fixed_time("2026-11-14T12:00:00Z")
@@ -53,6 +54,7 @@ def main():
             }
         payload = {
             "brand": "", "auth": {"role": "premium"},
+            "display_preferences": {"language": "en", "timeZone": "Europe/Warsaw", "hourCycle": "h24"},
             "home": home, "premium_simulation": premium_for(final_game, day)
         }
         page.evaluate(
@@ -84,7 +86,11 @@ def main():
         assert page.locator("#hero").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
         assert page.locator("#query").input_value() == "Test Player 0 over 26.5 points"
-        assert "nie jest kursem" in page.locator("#hz-props-bridge-note").inner_text()
+        note = page.locator("#hz-props-bridge-note")
+        note.wait_for(state="visible")
+        assert "editable starting point" in note.inner_text()
+        assert "does not represent a bookmaker line" in note.inner_text()
+        assert "26.5" in note.inner_text()
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Streamlit's trusted response for that same athlete's Player Props.
@@ -97,7 +103,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload
         )
-        assert page.locator("#hz-props-open-simulation").is_visible()
+        page.locator("#hz-props-open-simulation").wait_for(state="visible")
         # Props -> nearest confirmed UPCOMING match for IND (not the final
         # game where this player previously appeared, nor an unrelated fixture).
         page.locator("#hz-props-open-simulation").click()
@@ -120,7 +126,7 @@ def main():
         assert page.locator("#hero").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
         assert page.locator("#query").input_value() == "Test Player 0 over 26.5 points"
-        assert page.locator("#hero-line").inner_text() == "26.5"
+        page.wait_for_function("document.querySelector('#hero-line')?.textContent==='26.5'")
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Role downgrade must not trigger a new paid run via the bridge.
