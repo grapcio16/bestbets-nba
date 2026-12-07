@@ -249,8 +249,9 @@ class InitialHomePayloadTest(unittest.TestCase):
                                 self.assertIsNone(packet["game"])
                                 self.assertIsNone(packet["scenario"])
                             if not admin:
-                                for key in ("flow_saved", "flow_pdf", "tracker_snapshot"):
-                                    self.assertIsNone(packet[key], key)
+                                self.assertIsNone(packet["flow_saved"], "flow_saved")
+                                self.assertIsNone(packet["flow_pdf"], "flow_pdf")
+                                self.assertIsNone(packet["tracker_snapshot"], "tracker_snapshot")
                     self.assertEqual(export.call_count, 2 if admin else 0)
                     self.assertEqual(rerun.call_count, 4 if admin else 0)
                     self.assertEqual("bb10_premium_flow_saves" in session, admin)

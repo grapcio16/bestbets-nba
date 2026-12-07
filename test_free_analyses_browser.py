@@ -18,7 +18,7 @@ def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch()
         for w,h in [(1920,1080),(1600,900),(1366,768)]:
-            context=browser.new_context(viewport={'width':w,'height':h},reduced_motion='reduce')
+            context=browser.new_context(viewport={'width':w,'height':h},reduced_motion='reduce',locale='pl-PL')
             page=context.new_page();errors=[];requests=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
             page.on('request',lambda request:requests.append(request.url))
