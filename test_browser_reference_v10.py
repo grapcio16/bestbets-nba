@@ -267,6 +267,11 @@ def main():
                       ],
                       "leaders": {"away":[{"name":"Verified Player","pts":22,"reb":7,"ast":3}],
                                   "home":[{"name":"Another Player","pts":20,"reb":8,"ast":5}]},
+                      "leaders_by_market": {
+                          "away":{"PTS":{"status":"verified","players":[
+                              {"athlete_id":"900101","name":"Verified Player","team":"DEN","value":22}]}},
+                          "home":{"PTS":{"status":"verified","players":[
+                              {"athlete_id":"900102","name":"Another Player","team":"NOP","value":20}]}}},
                       "arena": "Test Arena", "source":"ESPN",
                       "history":{
                          "h2h":[{"id":"4018100009","start":"2026-02-11T02:00:00Z",
@@ -283,7 +288,8 @@ def main():
                          "coverage":[{"team":"DEN","season":2027}],"error":""
                       }}},
         )
-        page.wait_for_function("document.querySelector('#hzv-game-content')?.textContent.includes('Verified Player')")
+        page.wait_for_function("document.querySelector('.hzv-game-leaders [data-hzv-leader-id=\"900101\"]')?.textContent.includes('Verified Player')")
+        assert "Verified Player" in page.locator(".hzv-xfactor-player").inner_text()
         assert "Q1" in page.locator("#hzv-game-content").inner_text()
         assert "Test Arena" in page.locator("#hzv-game-content").inner_text()
         assert page.locator("#hzv-game-content .hzv-compare-panel").is_visible()
@@ -328,11 +334,15 @@ def main():
                         "quarters":[{"period":"Q1","away":28,"home":25}],
                         "team_stats":[{"label":"Zbiórki","away":"42","home":"39"}],
                         "leaders":{"away":[{"name":"Verified Player","pts":22,"reb":7,"ast":3}],
-                                   "home":[]}, "source":"ESPN"}
+                                   "home":[]},
+                        "leaders_by_market":{"away":{"PTS":{"status":"verified","players":[
+                            {"athlete_id":"900101","name":"Verified Player","team":"DEN","value":22}]}}},
+                        "source":"ESPN"}
             }},
         )
         page.wait_for_function(
-            "document.querySelector('#hzv-game-content')?.textContent.includes('Verified Player')")
+            "document.querySelector('.hzv-game-leaders [data-hzv-leader-id=\"900101\"]')?.textContent.includes('Verified Player')")
+        assert "Verified Player" not in page.locator(".hzv-xfactor-player").inner_text()
         assert page.locator("#hzv-game-page").is_visible()
         assert page.locator("#hzs-board .hzs-game").first.is_hidden()
         page.locator("#hzv-game-back").click()
