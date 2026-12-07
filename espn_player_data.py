@@ -45,12 +45,11 @@ def verified_threes(data):
     return made,attempted
 
 def minutes(v):
-    if ':' in str(v or ''):
-        try:
-            m,s=str(v).split(':',1)
-            return float(m)+float(s)/60
-        except (ValueError,TypeError):return None
-    return num(v)
+    from core import minute_value
+
+    parsed = minute_value(v)
+    return float(parsed) if math.isfinite(parsed) else None
+
 
 def parse_summary(payload,game):
     rows=[]

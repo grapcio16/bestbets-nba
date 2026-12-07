@@ -332,7 +332,7 @@ def _research(query: str) -> dict:
     from prop_search import parse_prop_batch
     from props_matchup import player_h2h
     from screenshot_ui import _safe_catalog
-    from season_props import clean_player_season
+    from season_props import PROPS_MARKETS, clean_player_season
     from sources import schedule
     from team_logos import logo_data_uri
     from teams import TEAM_FULL
@@ -408,13 +408,15 @@ def _research(query: str) -> dict:
             "REB": _number(match.get("REB")),
             "AST": _number(match.get("AST")),
             "FG3M": _number(match.get("FG3M")),
+            "FG3A": _number(match.get("FG3A")),
+            "MIN": _number(match.get("MIN")),
             "PRA": _number(match.get("PRA")),
         })
     if not records:
         raise ValueError("Źródło nie zwróciło użytecznych wyników meczów.")
     market = _plain(row.get("Rynek")) or "PTS"
-    if market not in ("PTS", "REB", "AST", "FG3M", "PRA"):
-        market = "PTS"
+    if market not in PROPS_MARKETS:
+        raise ValueError("Nieobsługiwany rynek zawodnika.")
     line = _number(row.get("Linia"))
     if line is None or line < 0 or line > 150:
         raise ValueError("Niepoprawna linia w analizowanym zdarzeniu.")

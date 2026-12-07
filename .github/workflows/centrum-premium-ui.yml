@@ -23,7 +23,7 @@ jobs:
           python -m pip install -r requirements.txt 'playwright>=1.58,<2'
           python -m playwright install --with-deps chromium
       - name: Existing frontend and data contracts
-        run: python -m unittest -q test_centre_data test_custom_reference_v10 test_reference_shell_v90 test_props_matchup
+        run: python -m unittest -q test_centre_data test_custom_reference_v10 test_reference_shell_v90 test_props_matchup test_props_history_markets
       - name: Start local preview
         run: |
           python -m streamlit run app.py --server.port 8520 --server.address 127.0.0.1 --server.headless true --browser.gatherUsageStats false > /tmp/bestbets-centre.log 2>&1 &

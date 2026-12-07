@@ -124,7 +124,7 @@ def verify(browser, size, output):
     market = frame.locator("#market-trigger")
     expect(market).to_have_accessible_name("Rynek: Punkty")
     (market.tap if touch else market.click)()
-    expect(frame.locator("#market-options [role=option]")).to_have_count(5)
+    expect(frame.locator("#market-options [role=option]")).to_have_count(7)
     expect(frame.get_by_role("option", name="Zbiórki")).to_be_visible()
     market.press("Escape")
 

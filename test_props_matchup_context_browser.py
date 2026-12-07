@@ -35,7 +35,7 @@ def fixture():
     context = {"version": 1, "opponent": "CHA", "source": "SYNTHETIC ESPN QA",
                "markets": profiles, "h2h": {key: h2h for key in MARKETS}}
     history = [{"date": f"2026-11-{day}", "matchup": "BOS vs CHA", "venue": "HOME",
-                "PTS": score, "REB": 5, "AST": 6, "FG3M": 2, "PRA": score + 11}
+                "PTS": score, "REB": 5, "AST": 6, "FG3M": 2, "FG3A": 5, "MIN": 31.25, "PRA": score + 11}
                for day, score in ((23, 22), (25, 25), (28, 32))]
     return {"name": "Amari Long-Surname Montgomery", "team": "BOS", "opponent": "CHA", "games": history,
             "market": "PTS", "side": "OVER", "line": 25, "season": "2026-27",
@@ -125,7 +125,18 @@ def verify(browser, size, output):
     if output:
         page.screenshot(path=output / f"{width}x{height}-pra.png", animations="disabled")
 
-    # #242 serves seven data keys. The two extra historical controls belong to #223.
+    # Historical markets must not route to a model which does not predict them.
+    page.locator('.tab-control [data-market="FG3A"]').click()
+    expect(defense).to_have_text("34,5")
+    expect(chart.locator(".bb-plot-bar")).to_have_count(3)
+    expect(action).to_be_hidden()
+    page.locator('.tab-control [data-market="MIN"]').click()
+    expect(defense).to_have_text("—")
+    expect(details).to_contain_text("Defensywa nie dotyczy minut")
+    expect(chart.locator(".bb-plot-bar")).to_have_count(3)
+    expect(action).to_be_hidden()
+    page.locator('.tab-control [data-market="PTS"]').click()
+    # Check all seven evidence keys independently.
     for market in MARKETS:
         result = page.evaluate("([p,market])=>HoopzaroPropsMatchup.view(p,{market,side:'OVER',line:25,language:'en'})", [player, market])
         assert result["value"] == (str(MARKETS[market]) if MARKETS[market] is not None else "—")

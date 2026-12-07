@@ -47,10 +47,13 @@ class CustomReferenceTests(unittest.TestCase):
     def test_data_is_dynamic_and_reduced_motion_supported(self):
         markup=HTML.read_text(encoding="utf-8")
         for token in ("p.games.filter","rate(values.slice(-n))",
-                      "chartMarkup(rows)","p.defense","p.defense_recent",
+                      "chartMarkup(rows)","renderPropMatchup(p)","player.matchup_context?.version===1",
                       "prefers-reduced-motion:reduce",
                       "data-market=\"PRA\"","data-period=\"L10\""):
             self.assertIn(token,markup,token)
+        matchup=(ROOT/"bestbets_reference_frontend"/"props-matchup.js").read_text(encoding="utf-8")
+        for token in ("context.markets?.[market]", "profile.season", "profile.last10", "historicalRow"):
+            self.assertIn(token,matchup,token)
         self.assertNotIn("71.3%",markup)
         self.assertNotIn("A-</",markup)
         self.assertNotIn("69 : 54",markup)
