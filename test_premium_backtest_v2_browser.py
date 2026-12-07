@@ -66,6 +66,7 @@ def main():
 
             data = fixture()
             data["auth"]["role"] = "admin"
+            data["auth"]["session_epoch"] = 7
             data["premium_simulation"]["model_ids"] = ["research_form_v74", "research_context_v75", "legacy_v72"]
             data["premium_simulation"]["backtest"] = None
             def push():
@@ -136,6 +137,7 @@ def main():
             page.screenshot(path=str(OUTPUT / f"{label}-empty.png"), full_page=True)
             page.locator("#hzm-backtest-run").click()
             page.wait_for_function("() => window.__backtestRequests.length===1")
+            assert page.evaluate("window.__backtestRequests[0].session_epoch") == 7
             assert page.locator("#hzm-backtest-run").is_disabled()
             assert "Analizowanie" in page.locator("#hzm-backtest-status").inner_text()
 

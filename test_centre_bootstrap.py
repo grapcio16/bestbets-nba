@@ -262,6 +262,74 @@ class InitialHomePayloadTest(unittest.TestCase):
                     self.assertIn("flow", game)
                     self.assertIn("scenario_flow", scenario)
 
+    def test_admin_reports_reject_prior_session_events_and_clear_on_role_loss(self):
+        session = {
+            "bb10_premium_principal": "account-A", "bb10_identity_epoch": 7,
+            "bb10_props_role": "admin", "bb10_admin_report": {"private": "A"},
+            "bb10_admin_report_at": 1.0, "bb10_premium_backtest": {"private": "A"},
+        }
+        def run(role, principal="account-A", event=None):
+            sent = []
+            def component(**kwargs):
+                sent.append(kwargs["payload"])
+                return event
+            with (
+                patch.object(module.st, "session_state", session),
+                patch.object(module.st, "markdown"),
+                patch.object(module.st, "rerun"),
+                patch.object(module, "current_principal", return_value=principal),
+                patch.object(module, "current_role", return_value=role),
+                patch.object(module, "premium_entitled", return_value=role in ("admin", "premium")),
+                patch.object(module, "auth_context", return_value={"role": role}),
+                patch.object(module, "_cached_brand", return_value=""),
+                patch.object(module, "_safe_centre_live", return_value=SAMPLE),
+                patch.object(module, "_cached_admin_tracker_snapshot", return_value={}),
+                patch.object(module, "COMPONENT", side_effect=component),
+                patch.object(module, "backtest_for_entitled_user", return_value={"test": True}) as backtest,
+                patch("tracker_storage.tracker_backend", return_value={"remote": False}) as tracker,
+                patch("usage_analytics_pilot.enabled", return_value=False),
+                patch("usage_analytics_pilot.refresh_consent"),
+                patch("usage_analytics_pilot.audience_available", return_value=False),
+            ):
+                module.main()
+            return sent[0], backtest, tracker
+
+        packet, backtest, tracker = run("premium", event={
+            "id": "downgrade", "type": "admin_report", "session_epoch": 7, "role": "admin",
+        })
+        self.assertEqual(packet["auth"]["session_epoch"], 8)
+        self.assertIsNone(packet["admin_report"])
+        self.assertIsNone(packet["premium_simulation"]["backtest"])
+        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+            self.assertNotIn(key, session)
+        backtest.assert_not_called()
+        tracker.assert_not_called()
+
+        for index, (action, epoch) in enumerate((
+            ("admin_report", 7), ("premium_sim_backtest", 8),
+            ("admin_report", True), ("premium_sim_backtest", "9"),
+            ("admin_report", None),
+        )):
+            packet, backtest, tracker = run("admin", event={
+                "id": "stale-"+str(index), "type": action, "session_epoch": epoch,
+            })
+            self.assertEqual(packet["auth"]["session_epoch"], 9)
+            self.assertIsNone(packet["admin_report"])
+            backtest.assert_not_called()
+            tracker.assert_not_called()
+
+        _, backtest, tracker = run("admin", event={
+            "id": "fresh-report", "type": "admin_report", "session_epoch": 9,
+        })
+        backtest.assert_not_called()
+        tracker.assert_called_once_with()
+        _, backtest, tracker = run("admin", event={
+            "id": "fresh-backtest", "type": "premium_sim_backtest", "session_epoch": 9,
+        })
+        backtest.assert_called_once_with()
+        tracker.assert_not_called()
+        self.assertEqual(session["bb10_premium_backtest"], {"test": True})
+
     def test_centre_failures_have_visible_nonloading_state(self):
         with patch.object(module,"_cached_centre_live",side_effect=TimeoutError("network simulation")):
             status=module._safe_centre_live()

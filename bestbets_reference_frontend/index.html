@@ -2030,14 +2030,15 @@ function sendAuth(action){
   }});
 }
 function requestAdminReport(){
-  if(state.page!=="admin"||state.payload.auth?.role!=="admin")return;
+  const auth=state.payload.auth;
+  if(state.page!=="admin"||auth?.role!=="admin"||!Number.isInteger(auth.session_epoch))return;
   const now=Date.now();
   if(now-state.adminLastRequest<30000)return;
   state.adminLastRequest=now;
   state.adminLoading=true;
   render();
   notify("streamlit:setComponentValue",{dataType:"json",value:{
-    type:"admin_report",id:String(now)+"-admin-report"
+    type:"admin_report",session_epoch:auth.session_epoch,id:String(now)+"-admin-report"
   }});
 }
 function prepareProps(query){
@@ -2296,10 +2297,11 @@ if(window.HoopzaroSimulations){
       }});
     },
     loadBacktest:function(){
+      const auth=state.payload.auth;
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
-         state.payload.auth?.role!=="admin")return;
+         auth?.role!=="admin"||!Number.isInteger(auth.session_epoch))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
-        type:"premium_sim_backtest",
+        type:"premium_sim_backtest",session_epoch:auth.session_epoch,
         id:String(Date.now())+"-walk-forward-"+Math.random().toString(36).slice(2)
       }});
     },
@@ -2470,6 +2472,7 @@ setInterval(function(){
   }});
 },120000);
 window.addEventListener("message",function(event){
+  if(event.source!==window.parent)return;
   const packet=event.data||{};
   if(packet.type!=="streamlit:render"||!packet.args)return;
   const previousAuth=state.payload.auth;
@@ -2484,6 +2487,16 @@ window.addEventListener("message",function(event){
   const role=state.payload.auth?.role||"guest";
   const allowed=role==="premium"||role==="admin";
   const privilegeChanged=Boolean(previousAuth)&&previousAuth.role!==role;
+  if(role!=="admin"){
+    state.payload.admin_report=null;
+    if(state.payload.premium_simulation){
+      state.payload.premium_simulation={...state.payload.premium_simulation,backtest:null,tracker_snapshot:null};
+    }
+  }
+  if(identityChanged||privilegeChanged||role!=="admin"){
+    state.adminLastRequest=0;state.adminLoading=false;
+    window.HoopzaroAdmin?.clear?.();
+  }
   // Do not retain paid simulation data from an unauthorized packet.
   if(!allowed&&state.payload.premium_simulation)state.payload.premium_simulation=null;
   if((previousPaid||["premium","admin"].includes(previousAuth?.role))&&

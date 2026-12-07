@@ -262,5 +262,9 @@
    chooser.addEventListener("change",updateRows);updateRows();
    wirePlayerHistory(report.player_tracking);
  }
- window.HoopzaroAdmin={render};
+ function clear(){
+   target()?.replaceChildren();
+   playerSearch="";playerMarket="pts";playerOrder="recent";
+ }
+ window.HoopzaroAdmin={render,clear};
 })();

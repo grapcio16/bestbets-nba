@@ -528,7 +528,8 @@ def main() -> None:
     from usage_analytics_pilot import enabled as pilot_enabled, observe, observe_account, measured, audience_available, set_consent, refresh_consent, end_consent, notice_url, CONSENT_VERSION
     principal = current_principal()
     refresh_consent(st.session_state,principal,current_role())
-    if st.session_state.get("bb10_premium_principal") != principal:
+    principal_changed = st.session_state.get("bb10_premium_principal") != principal
+    if principal_changed:
         for telemetry_key in ("hz_usage_session","hz_usage_last","hz_account_last","hz_usage_consent","hz_usage_role","hz_account_role","hz_usage_pending"):
             st.session_state.pop(telemetry_key,None)
         # Player Props is paid output too. It must not survive logout or a
@@ -585,6 +586,11 @@ def main() -> None:
     has_premium = premium_entitled()
     role = current_role()
     is_admin = role == "admin"
+    previous_role = st.session_state.get("bb10_props_role")
+    if (not principal_changed and previous_role is not None
+            and previous_role != role and "admin" in (previous_role, role)):
+        # Invalidate outstanding admin events on same-account privilege changes.
+        st.session_state["bb10_identity_epoch"] = st.session_state.get("bb10_identity_epoch", 0) + 1
     simulation_model_ids = simulation_models_for_role(role)
     simulation_result_keys = {
         "game": "bb10_premium_game",
@@ -612,7 +618,8 @@ def main() -> None:
                 if name not in ("flow", "baseline_flow", "scenario_flow")
             }
     if not is_admin:
-        st.session_state.pop("bb10_premium_backtest", None)
+        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+            st.session_state.pop(key, None)
         st.session_state.pop("bb10_premium_flow_saves", None)
     free_enabled = role == "free" and account_registry.free_props_enabled()
     if pilot_enabled():
@@ -745,6 +752,8 @@ def main() -> None:
             st.session_state.pop("bb10_display_preferences_event", None)
             st.session_state.pop("bb10_free_props_day", None)
             st.session_state["bb10_payload"] = {"player": None, "error": ""}
+            for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+                st.session_state.pop(key, None)
             st.logout()
         return
     if event.get("type") == "admin_control_center":
@@ -752,10 +761,13 @@ def main() -> None:
             st.query_params["control_center"] = "1"
             st.rerun()
         return
-    if event.get("type") == "admin_report":
-        # Never infer access from event payload or the browser's visible role.
-        if current_role() != "admin":
+    if event.get("type") in ("admin_report", "premium_sim_backtest"):
+        # Authorization is server-owned; the epoch rejects prior-session events.
+        epoch = event.get("session_epoch")
+        if (not is_admin or current_role() != "admin" or type(epoch) is not int
+                or epoch != st.session_state.get("bb10_identity_epoch", 0)):
             return
+    if event.get("type") == "admin_report":
         now = time.monotonic()
         if now - st.session_state.get("bb10_admin_report_at", 0.0) < 30:
             return
