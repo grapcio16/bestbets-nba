@@ -16,7 +16,7 @@ const MONTHS=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","s
 const MONTH_CAP=["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień","Październik","Listopad","Grudzień"];
 let callback=null,selectedDay="",selectedGameId="",selectedFilter="all",requestedDay="";
 let requestedDetailsId="",lastData=null,lastDetails=null,monthView="",searchText="",historyTab="h2h";
-let renderedGameId="";
+let renderedGameId="",listReturn=null;
 const expandedTables=new Set();
 const readFavorites=()=>{try{const obj=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");return Array.isArray(obj)?obj.filter(x=>VALID.has(x)):[];}catch(_){return [];}};
 const favorites=new Set(readFavorites());
@@ -30,8 +30,8 @@ function localDay(value){const d=new Date(value);if(!Number.isFinite(d.getTime()
 function today(){return localDay(new Date().toISOString())}
 function withinRange(day){return safeDay(day)&&Math.abs((noon(day)-noon(today()))/86400000)<=366}
 /* Streamlit can remount a custom component after a server rerun (for example
-   while loading ESPN box scores). Preserve ONLY the public selected game ID,
-   never player data, and guard browsers that disallow iframe sessionStorage. */
+   while loading ESPN box scores). Preserve only public fixture/list state,
+   never private account or player data, and guard unavailable sessionStorage. */
 function readOpenGame(){
  try{
   const item=JSON.parse(sessionStorage.getItem(OPEN_GAME_KEY)||"null");
@@ -43,7 +43,12 @@ function saveOpenGame(game){
      else sessionStorage.removeItem(OPEN_GAME_KEY);}catch(_){}
 }
 const previousGame=readOpenGame();
-if(previousGame){selectedGameId=String(previousGame.id);selectedDay=previousGame.day;}
+if(previousGame){
+ selectedGameId=String(previousGame.id);selectedDay=previousGame.day;
+ if(["all","live","scheduled","final","favorites"].includes(previousGame.filter))selectedFilter=previousGame.filter;
+ if(typeof previousGame.query==="string")searchText=previousGame.query.slice(0,100);
+ if(previousGame.listReturn&&typeof previousGame.listReturn==="object")listReturn=previousGame.listReturn;
+}
 
 function formatEnglishDay(day,options){
  return new Intl.DateTimeFormat(preferences.locale,{timeZone:"UTC",...options}).format(noon(day));
@@ -264,7 +269,7 @@ function selectDay(day){
  toggleCalendar(false);
  if(day===selectedDay)return;
  selectedDay=day;selectedFilter="all";selectedGameId="";renderedGameId="";requestedDetailsId="";requestedDay="";searchText="";
- saveOpenGame(null);
+ listReturn=null;saveOpenGame(null);
  if($("hzv-search"))$("hzv-search").value="";
  $("hzv-game-page").hidden=true;$("schedule-pane").classList.remove("hzv-show-game");
  render(lastData,lastDetails);
@@ -452,6 +457,37 @@ function pregameMarkup(data,game){
   '<div id="hzv-history-results">'+historyMarkup(data,game)+'</div></section>';
  return status+right;
 }
+function verifiedLeaderGroup(game,details,side,market){
+ if(!gameCenterWinner(game)||details?.source!=="ESPN"||String(details.id)!==String(game.id)||
+    details.away!==game.away||details.home!==game.home)return [];
+ const group=details.leaders_by_market?.[side]?.[market];
+ const players=group?.status==="verified"&&Array.isArray(group.players)?group.players:[];
+ const ids=players.map(p=>String(p?.athlete_id??""));
+ if(!players.length||new Set(ids).size!==players.length||!players.every((p,i)=>
+    p&&/^[1-9][0-9]{0,14}$/.test(ids[i])&&p.team===game[side]&&
+    typeof p.name==="string"&&p.name.trim()&&p.name.length<=75&&
+    Number.isInteger(p.value)&&p.value>=0&&p.value<=150&&p.value===players[0].value))return [];
+ return players;
+}
+function gameLeadersMarkup(game,details){
+ let any=false;
+ const teams=["away","home"].map(side=>{
+  const team=game[side];
+  const rows=[["PTS","propsPoints"],["REB","propsRebounds"],["AST","propsAssists"]].map(([market,key])=>{
+   const players=verifiedLeaderGroup(game,details,side,market);
+   any=any||players.length>0;
+   return '<div class="hzv-leader-market" data-hzv-leader-market="'+market+'"><h4>'+copy(key)+
+    (players.length>1?' <small>'+copy("scheduleLeaderTie")+'</small>':'')+'</h4>'+
+    (players.length?'<ul>'+players.map(p=>'<li data-hzv-leader-id="'+esc(p.athlete_id)+'"><span class="hzv-leader-initials" aria-hidden="true">'+
+    esc(initials(p.name))+'</span><span class="hzv-leader-name">'+esc(p.name)+'</span><strong>'+p.value+'</strong></li>').join("")+'</ul>':
+    '<span class="hzv-leader-empty" aria-label="'+copy("scheduleLeaderMissing")+'">—</span>')+'</div>';
+  }).join("");
+  return '<article class="hzv-leader-side '+gameCenterTone(team,game)+'" data-hzv-leader-team="'+esc(team)+'"><h3>'+esc(team)+'</h3>'+rows+'</article>';
+ }).join("");
+ const status=game.state==="live"? "scheduleLeadersAfterFinal":any?"scheduleLeadersVerified":"scheduleLeaderMissing";
+ return '<section class="hzv-game-card hzv-game-leaders" aria-label="'+copy("scheduleGameLeaders")+'"><h2>'+
+  copy("scheduleGameLeaders")+'</h2><div class="hzv-game-leader-teams">'+teams+'</div><p class="hzv-game-leaders-source">'+copy(status)+'</p></section>';
+}
 function detailsMarkup(data,game,packet){
  if(game.state==="scheduled")return pregameMarkup(data,game);
  const away=String(game.away||""),home=String(game.home||"");
@@ -465,9 +501,11 @@ function detailsMarkup(data,game,packet){
  const quarters=isFinal(game)&&(reportedQuarters.length<4||["away","home"].some(side=>
   reportedQuarters.reduce((sum,q)=>sum+q[side],0)!==game[side+"_score"]))?[]:reportedQuarters;
  const metrics=Array.isArray(details?.team_stats)?details.team_stats:[];
- const leaderRows=[...(details?.leaders?.away||[]).map(p=>({...p,team:away})),...(details?.leaders?.home||[]).map(p=>({...p,team:home}))];
- leaderRows.sort((a,b)=>b.pts-a.pts||b.reb-a.reb);
- const leader=leaderRows[0]||null;
+ const awayLeaders=verifiedLeaderGroup(game,details,"away","PTS");
+ const homeLeaders=verifiedLeaderGroup(game,details,"home","PTS");
+ const scoring=awayLeaders.length&&homeLeaders.length?[...awayLeaders,...homeLeaders]:[];
+ const topScore=scoring.length?Math.max(...scoring.map(p=>p.value)):null;
+ const topScorers=scoring.filter(p=>p.value===topScore);
  const won=gameCenterWinner(game);
  const teamClass=side=>"hzv-gc-team "+gameCenterTone(game[side],game)+(won?(won===side?" is-winner":" is-loser"):"");
  const winnerBadge=side=>won===side?'<span class="hzv-winner-badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8v5a4 4 0 0 1-8 0V3Zm0 1H3v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4M10 12v4m-4 1h8"/></svg>'+copy("scheduleWinner")+'</span>':"";
@@ -498,9 +536,9 @@ function detailsMarkup(data,game,packet){
  const right='<div class="hzv-gc-right"><section class="hzv-game-card hzv-gc-xfactor">'+
  '<h2 class="hzv-xfactor-title"><span>ϟ</span> '+copy("scheduleXFactor")+'</h2>'+
  '<div class="hzv-xfactor-body"><div class="hzv-xfactor-player">'+
- (leader?'<span class="hzv-xfactor-avatar '+gameCenterTone(leader.team,game)+'" aria-hidden="true">'+esc(initials(leader.name))+'</span>'+
-  '<strong>'+esc(leader.name)+'</strong><small>'+esc(leader.team)+' · '+copy("scheduleScoringLeader")+'</small>'+
-  '<small>'+leader.pts+' PTS · '+leader.reb+' REB · '+leader.ast+' AST</small>':
+ (topScorers.length?'<span class="hzv-xfactor-avatar '+gameCenterTone(topScorers[0].team,game)+'" aria-hidden="true">'+esc(initials(topScorers[0].name))+'</span>'+
+  '<strong>'+topScorers.map(p=>esc(p.name)).join(" · ")+'</strong><small>'+copy("scheduleScoringLeader")+(topScorers.length>1?' · '+copy("scheduleLeaderTie"):'')+'</small>'+
+  '<small>'+topScore+' PTS</small>':
   '<p class="hzv-history-empty">'+copy("scheduleNoScoringLeader")+'</p>')+
  '</div><div class="hzv-xfactor-chart"><h3>'+(quarters.length?t("scheduleScoringProgress"):t("schedulePointsComparison"))+'</h3>'+
  (quarters.length?quarterGraph(quarters,away,home):scoreFallbackGraph(game))+'</div></div>'+
@@ -511,7 +549,7 @@ function detailsMarkup(data,game,packet){
  '<button type="button" data-hzv-history="recent" class="'+(historyTab==="recent"?"selected":"")+'">'+copy("scheduleRecentGames")+'</button></div>'+
  '<div id="hzv-history-results">'+historyMarkup(data,game)+'</div>'+
  '</section></div>';
- return first+right;
+ return first+right+gameLeadersMarkup(game,details);
 }
 function renderGamePage(){
  const pane=$("schedule-pane"),page=$("hzv-game-page"),content=$("hzv-game-content");
@@ -548,19 +586,33 @@ function render(data,packet,settings=preferences){
  }
  renderBoard(data);
 }
-function openGame(id){
+function openGame(id,fromHero=false){
  if(!lastData)return;const game=selectedGames(lastData).games.find(g=>String(g.id||"")===id);if(!game)return;
+ listReturn={fromHero,board:$("hzs-board")?.scrollTop||0,list:document.querySelector?.("#schedule-pane .hzv-content")?.scrollTop||0,
+  work:$("work")?.scrollTop||0,page:document.scrollingElement?.scrollTop||0};
  selectedGameId=id;historyTab="h2h";toggleCalendar(false);
- saveOpenGame({id,day:selectedDay});
+ saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
  }
  renderGamePage();const page=$("hzv-game-page");if(page)page.scrollTop=0;
+ $("hzv-game-back")?.focus({preventScroll:true});
 }
-function closeGame(){selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);$("schedule-pane")?.classList.remove("hzv-show-game");
- $("hzv-game-page").hidden=true;renderBoard(lastData);$("hzv-featured-button")?.focus({preventScroll:true});}
+function closeGame(){
+ const id=selectedGameId,position=listReturn;
+ selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;saveOpenGame(null);
+ $("schedule-pane")?.classList.remove("hzv-show-game");
+ $("hzv-game-page").hidden=true;renderBoard(lastData);
+ const board=$("hzs-board"),hero=$("hzv-featured-button"),list=document.querySelector?.("#schedule-pane .hzv-content");
+ const card=Array.from(board?.querySelectorAll?.("[data-hzs-game]")||[]).find(el=>el.dataset.hzsGame===id);
+ const restore=(el,key)=>{if(el&&Number.isFinite(position?.[key]))el.scrollTop=Math.max(0,position[key]);};
+ restore(board,"board");restore(list,"list");restore($("work"),"work");restore(document.scrollingElement,"page");
+ const opener=position?.fromHero&&hero?.dataset.hzsGame===id?hero:card;
+ (opener||hero||$("hzv-search"))?.focus({preventScroll:true});
+}
 function init(api){
  callback=api;
+ if($("hzv-search"))$("hzv-search").value=searchText;
  $("hzs-board")?.addEventListener("click",event=>{
   const starBtn=event.target.closest("[data-hzs-star]");
   if(starBtn){const code=starBtn.dataset.hzsStar;if(!VALID.has(code))return;
@@ -572,7 +624,7 @@ function init(api){
   }
   const button=event.target.closest("[data-hzs-game]");if(button)openGame(button.dataset.hzsGame);
  });
- $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame)});
+ $("hzv-hero")?.addEventListener("click",event=>{const btn=event.target.closest("[data-hzs-game]");if(btn)openGame(btn.dataset.hzsGame,true)});
  $("hzv-game-back")?.addEventListener("click",closeGame);
  $("hzv-game-content")?.addEventListener("click",event=>{
   const retry=event.target.closest("[data-hzv-retry-game]");
@@ -625,6 +677,6 @@ function init(api){
 window.HoopzaroSchedule={
  init,render,
  hasRestorableGame:()=>Boolean(readOpenGame()),
- dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);}
+ dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;saveOpenGame(null);}
 };
 })();

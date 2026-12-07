@@ -33,6 +33,15 @@ def payload(day, *, away_score=97, home_score=111, state="final", quarters=None)
         "quarters":copy.deepcopy(PERIODS if quarters is None else quarters),
         "team_stats":[{"label":"Celne z gry %","away":"40.0%","home":"51.0%"}],
         "leaders":{"away":[],"home":[{"name":"Test Scoring Leader","pts":26,"reb":6,"ast":6}]},
+        "id":game["id"],"source":"ESPN",
+        "leaders_by_market":{
+            "away":{"PTS":{"status":"verified","players":[
+                {"athlete_id":"101","name":"Away One","team":"CHA","value":27},
+                {"athlete_id":"102","name":"Away Two","team":"CHA","value":27}]}},
+            "home":{"PTS":{"status":"verified","players":[
+                {"athlete_id":"201","name":"Home One","team":"ATL","value":28}]},
+                "REB":{"status":"verified","players":[
+                {"athlete_id":"202","name":"Home Rebound","team":"ATL","value":12}]}}},
         "history":{"h2h":HISTORY,"recent":{"CHA":[other],"ATL":[HISTORY[0]]}}}}
     return {"home":home,"schedule_game_details":details,"auth":{"role":"guest"}}
 
@@ -73,7 +82,11 @@ def main():
             day=page.locator(".hzs-date.selected").get_attribute("data-hzs-day")
             data=payload(day)
             page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')",data)
-            page.locator('[data-hzs-game="401999001"]').first.click()
+            opener=page.locator('#hzs-board [data-hzs-game="401999001"]')
+            opener.click()
+            expect(page.locator("#hzv-game-back")).to_be_focused()
+            expect(page.locator(".hzv-game-leaders [data-hzv-leader-team=CHA] [data-hzv-leader-market=PTS] li")).to_have_count(2)
+            expect(page.locator(".hzv-game-leaders [data-hzv-leader-team=ATL] [data-hzv-leader-market=REB]")).to_contain_text("Home Rebound")
             expect(page.locator('.hzv-gc-team.is-winner')).to_have_attribute("data-hzv-team","ATL")
             expect(page.locator('.hzv-winner-badge')).to_have_text("ZWYCIĘZCA")
             expect(page.locator('.hzv-quarter-total.is-winner')).to_have_text("111")
@@ -109,10 +122,12 @@ def main():
                 assert page.locator('.hzv-quarter-endpoint').count()==0
             render(page,payload(day,state='live'))
             assert page.locator('.hzv-winner-badge').count()==0
+            expect(page.locator(".hzv-game-leaders li")).to_have_count(0)
             render(page,payload(day,away_score=None,quarters=[]))
             assert page.locator('.hzv-winner-badge').count()==0
             assert 'NaN' not in page.locator('#hzv-game-content').inner_text()
             page.locator('#hzv-game-back').click();expect(page.locator('#hzv-game-page')).to_be_hidden()
+            expect(opener).to_be_focused()
             assert not errors,errors
             report.append({'viewport':[w,h],'winner_home_and_away':True,'club_colors':True,
                 'overtime':True,'safe_fallbacks':True,'geometry':dims,'js_errors':errors})

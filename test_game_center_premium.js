@@ -39,6 +39,21 @@ assert.match(history,/25 października 2026/); // full Warsaw calendar date
 assert.match(history,/hzv-calendar-icon/);
 const recent = api.history(data,selected,packet(selected),"recent");
 assert.equal((recent.match(/hzv-history-row"/g)||[]).length,2);
+const verifiedPacket=packet(selected);
+Object.assign(verifiedPacket.data,{id:selected.id,source:"ESPN",leaders_by_market:{
+ away:{PTS:{status:"verified",players:[{athlete_id:"101",name:"Away One",team:"CHA",value:27},
+ {athlete_id:"102",name:"Away Two",team:"CHA",value:27}]}},
+ home:{REB:{status:"verified",players:[{athlete_id:"201",name:"Home Rebound",team:"ATL",value:12}]},
+ AST:{status:"verified",players:[{athlete_id:"202",name:"Wrong Team",team:"CHA",value:8}]}}
+}});
+const verifiedMarkup=api.render(data,selected,verifiedPacket);
+assert.match(verifiedMarkup,/Away One/);
+assert.match(verifiedMarkup,/Away Two/);
+assert.match(verifiedMarkup,/Home Rebound/);
+assert.match(verifiedMarkup,/ex aequo/);
+assert.doesNotMatch(verifiedMarkup,/Wrong Team/);
+assert.doesNotMatch(api.render(data,{...selected,state:"live"},verifiedPacket),/Away One/);
+assert.doesNotMatch(api.render(data,selected,{...verifiedPacket,data:{...verifiedPacket.data,id:"401999999"}}),/Away One/);
 const home = api.render(data,selected,packet(selected));
 assert.equal((home.match(/ZWYCIĘZCA/g)||[]).length,1);
 assert.match(home,/hzv-quarter-total hzv-tone-violet is-winner/);

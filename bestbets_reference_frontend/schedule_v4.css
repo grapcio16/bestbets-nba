@@ -854,3 +854,24 @@
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-callout{flex-wrap:wrap;gap:5px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-callout b{border-right:0;padding-right:0}
 }
+
+/* Verified market leaders: scoped to Game Center, without changing board geometry. */
+#schedule-pane.hzv4 .hzv-game-leaders{grid-column:1/-1;border-color:#457ec2}
+#schedule-pane.hzv4 .hzv-game-leaders h2{margin:0 0 10px;font-size:16px}
+#schedule-pane.hzv4 .hzv-game-leader-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#schedule-pane.hzv4 .hzv-leader-side{min-width:0;background:#0b1c36;border:1px solid #335c86;border-radius:10px;padding:10px}
+#schedule-pane.hzv4 .hzv-leader-side h3{margin:0 0 6px;color:#c5f3ff;font-size:14px}
+#schedule-pane.hzv4 .hzv-leader-market{padding:7px 0;border-top:1px solid #274460}
+#schedule-pane.hzv4 .hzv-leader-market h4{margin:0 0 5px;color:#a8bed7;font-size:11px}
+#schedule-pane.hzv4 .hzv-leader-market h4 small{color:#d9a7ff}
+#schedule-pane.hzv4 .hzv-leader-market ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+#schedule-pane.hzv4 .hzv-leader-market li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:13px}
+#schedule-pane.hzv4 .hzv-leader-initials{display:grid;place-items:center;width:26px;height:26px;border:1px solid #5094bc;border-radius:50%;background:#102a47;font-size:10px}
+#schedule-pane.hzv4 .hzv-leader-name{overflow-wrap:anywhere;min-width:0}
+#schedule-pane.hzv4 .hzv-leader-market strong{color:#effcff;font-variant-numeric:tabular-nums}
+#schedule-pane.hzv4 .hzv-leader-empty,#schedule-pane.hzv4 .hzv-game-leaders-source{color:#9db6d2;font-size:11px}
+#schedule-pane.hzv4 .hzv-game-leaders-source{margin:8px 0 0}
+#schedule-pane.hzv4 .hzv-xfactor-player strong{overflow-wrap:anywhere}
+@media(max-width:530px){
+ #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-game-leader-teams{grid-template-columns:minmax(0,1fr)}
+}
