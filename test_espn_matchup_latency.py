@@ -204,5 +204,53 @@ class MatchupHistoryLatencyTests(unittest.TestCase):
         fetch.assert_not_called()
 
 
+class TeamFallbackCoverageTests(unittest.TestCase):
+    def test_duplicates_and_other_team_rows_do_not_inflate_coverage(self):
+        from roster_data import team_recent_logs
+
+        history = pd.DataFrame([
+            {"game_id": "401000003", "start_utc": "2020-01-03T00:00:00Z",
+             "status_code": 3, "home": "IND", "away": "BOS"},
+            {"game_id": "401000003", "start_utc": "2020-01-03T00:00:00Z",
+             "status_code": 3, "home": "IND", "away": "BOS"},
+            {"game_id": "401000002", "start_utc": "2020-01-02T00:00:00Z",
+             "status_code": 3, "home": "IND", "away": "NYK"},
+            {"game_id": "401000001", "start_utc": "2020-01-01T00:00:00Z",
+             "status_code": 3, "home": "IND", "away": "PHI"},
+        ])
+        def boxscore(game):
+            eid = game["game_id"]
+            if eid == "401000003":
+                return [{"GAME_ID": eid, "TEAM_ABBREVIATION": "BOS", "PLAYER_ID": "1"}]
+            if eid == "401000002":
+                return [{"GAME_ID": "401999999", "TEAM_ABBREVIATION": "IND", "PLAYER_ID": "2"}]
+            return [{"GAME_ID": eid, "TEAM_ABBREVIATION": "IND", "PLAYER_ID": "3"}]
+
+        with (patch("simulation_sources.historical_espn_results", return_value=(history, "")),
+              patch("roster_data.failure_backoff_active", return_value=False),
+              patch("espn_player_data.fetch_boxscore", side_effect=boxscore) as fetch):
+            data, meta = team_recent_logs("IND", "2019-20", games_per_team=3)
+        self.assertEqual(fetch.call_count, 3)
+        self.assertEqual({call.args[0]["game_id"] for call in fetch.call_args_list},
+                         {"401000001", "401000002", "401000003"})
+        self.assertEqual(data["GAME_ID"].tolist(), ["401000001"])
+        self.assertEqual(meta["coverage"], "1/3 spotkań")
+        self.assertTrue(meta["stale"])
+
+    def test_zero_sample_never_fetches_boxscores(self):
+        from roster_data import team_recent_logs
+
+        history = pd.DataFrame([{
+            "game_id": "401000001", "start_utc": "2020-01-01T00:00:00Z",
+            "status_code": 3, "home": "IND", "away": "PHI",
+        }])
+        with (patch("simulation_sources.historical_espn_results", return_value=(history, "")),
+              patch("espn_player_data.fetch_boxscore") as fetch):
+            data, meta = team_recent_logs("IND", "2019-20", games_per_team=0)
+        fetch.assert_not_called()
+        self.assertTrue(data.empty)
+        self.assertEqual(meta["coverage"], "0/0")
+
+
 if __name__ == "__main__":
     unittest.main()
