@@ -711,6 +711,11 @@ def main() -> None:
             st.session_state["bb10_payload"] = {"player": None, "error": ""}
             st.logout()
         return
+    if event.get("type") == "admin_control_center":
+        if current_role() == "admin":
+            st.query_params["control_center"] = "1"
+            st.rerun()
+        return
     if event.get("type") == "admin_report":
         # Never infer access from event payload or the browser's visible role.
         if current_role() != "admin":
