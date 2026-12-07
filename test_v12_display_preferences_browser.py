@@ -327,6 +327,7 @@ def verify(browser, size, output):
     # comparison metrics must remain intact, and missing history must read neutrally.
     final = {**GAME, "state": "final", "away_score": 97, "home_score": 111}
     details = {"id": GAME["id"], "day": DAY, "data": {
+        "id": GAME["id"], "source": "ESPN",
         "away": GAME["away"], "home": GAME["home"],
         "quarters": [{"period": f"Q{n}", "away": a, "home": h}
                      for n, (a, h) in enumerate([(31, 23), (26, 33), (19, 31), (21, 24)], 1)],

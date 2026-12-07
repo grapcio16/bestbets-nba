@@ -41,7 +41,7 @@ def main():
 
         def game_result(game):
             return {
-                "date": day, "game_id": game["id"], "model_id": "research_form_v74",
+                "date": day, "game_id": game["id"], "model_id": "research_context_v75",
                 "away_points": 111.0, "home_points": 114.0,
                 "total_points": 225.0, "away_win_pct": 45.0,
                 "home_win_pct": 55.0, "distributions": {}, "n_sims": 5000,
@@ -55,7 +55,8 @@ def main():
                 "calendar_games": [first, second],
             },
             "premium_simulation": {
-                "entitled": True, "game": None, "players": None,
+                "entitled": True, "model_ids": ["research_context_v75", "research_form_v74", "legacy_v72"],
+                "game": None, "players": None,
                 "scenario": None, "minute_scenario": None, "backtest": None,
             },
         }
@@ -77,6 +78,7 @@ def main():
             "() => window.__premiumLoadEvents.some(e=>e.type==='premium_sim_game')")
         assert requests("premium_sim_game") == [first["id"]]
         assert requests("premium_sim_players") == []
+        assert page.evaluate("window.__premiumLoadEvents[0].model_id") == "research_context_v75"
 
         # Enter Backtest before any game finished loading. Switching fixtures
         # should never trigger match or player model computations.
@@ -93,9 +95,16 @@ def main():
             "() => window.__premiumLoadEvents.filter(e=>e.type==='premium_sim_game').length===2")
         assert requests("premium_sim_game") == [first["id"], second["id"]]
         assert requests("premium_sim_players") == []
+        # A stale V7.4 result must not unlock projections for the V7.5 fixture.
+        payload["premium_simulation"]["game"] = {**game_result(second), "model_id": "research_form_v74"}
+        push()
+        page.locator("#hzm-lab-tab-players").click()
+        assert page.locator("#hzm-score").inner_text() == "— : —"
+        assert requests("premium_sim_players") == []
+        page.locator("#hzm-lab-tab-comparison").click()
         payload["premium_simulation"]["game"] = game_result(second)
         push()
-        page.locator("#hzm-lab-tab-comparison").click()
+        page.wait_for_function("document.querySelector('#hzm-score').textContent.trim()==='111 : 114'")
         assert requests("premium_sim_players") == []
 
         # Entering Player Simulations fetches the roster exactly once.
