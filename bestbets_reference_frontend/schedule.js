@@ -331,7 +331,7 @@ function gameCenterWinner(game){
  return game.away_score>game.home_score?"away":"home";
 }
 function gameCenterScore(game,selected,separator){
- if(!Number.isInteger(game.away_score)||!Number.isInteger(game.home_score))return esc(score(game));
+ if(!["live","final"].includes(scheduleState(game))||!Number.isInteger(game.away_score)||game.away_score<0||!Number.isInteger(game.home_score)||game.home_score<0)return esc(score(game));
  const won=gameCenterWinner(game);
  return ["away","home"].map(side=>'<span data-hzv-score-team="'+esc(game[side])+'" class="hzv-score-value '+
   gameCenterTone(game[side],selected)+(won?(won===side?' is-winner':' is-loser'):'')+'">'+game[side+"_score"]+'</span>')
@@ -588,7 +588,7 @@ function detailsMarkup(data,game,packet){
  const packetForGame=packet?.id===String(game.id)&&packet?.day===selectedDay?packet:null;
  const details=packetForGame?.data?.away===away&&packetForGame?.data?.home===home?packetForGame.data:null;
  const loading=game.state!=="scheduled"&&!details&&!packetForGame?.error;
- const reportedQuarters=Array.isArray(details?.quarters)&&details.quarters.every((q,i)=>
+ const reportedQuarters=details?.source==="ESPN"&&String(details.id)===String(game.id)&&Array.isArray(details?.quarters)&&details.quarters.every((q,i)=>
   q&&q.period===(i<4?"Q"+(i+1):"OT"+(i-3))&&Number.isInteger(q.away)&&q.away>=0&&Number.isInteger(q.home)&&q.home>=0)?details.quarters:[];
  // Never label a partial/corrected final-game series as its official total.
  // The established final-score fallback remains available without inventing Q3/Q4.

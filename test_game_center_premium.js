@@ -19,7 +19,7 @@ const previous = {id:"401999002",start:"2026-10-24T23:00:00Z",
   away:"ATL",home:"CHA",away_score:128,home_score:81,state:"final"};
 const data = {form_options:[]};
 function packet(game, quarters=periods){
-  return {id:game.id,day:game.day,data:{away:game.away,home:game.home,quarters,
+  return {id:game.id,day:game.day,data:{id:game.id,source:"ESPN",away:game.away,home:game.home,quarters,
     team_stats:[],leaders:{away:[],home:[]},history:{h2h:[previous],recent:{CHA:[previous],ATL:[previous]}}}};
 }
 assert.equal(api.winner(selected),"home");
@@ -82,6 +82,12 @@ const liveMarkup=api.render(data,live,packet(live));
 assert.doesNotMatch(liveMarkup,/hzv-winner-badge|Wynik końcowy|hzv-quarter-endpoint/);
 assert.match(liveMarkup,/Bieżący wynik/);
 assert.doesNotMatch(api.render(data,{...selected,away_score:-1},packet(selected,[])),/hzv-xfactor-final/);
+assert.equal(api.score({...selected,away_score:-1},selected," : "),"—");
+assert.equal(api.score({...selected,state:"canceled"},selected," : "),"—");
+for(const changes of [{id:"401999999"},{source:"unverified"}]){
+  const invalid=packet(selected);Object.assign(invalid.data,changes);
+  assert.doesNotMatch(api.render(data,selected,invalid),/hzv-quarter-endpoint|hzv-quarter-table/);
+}
 const missing={...selected,away_score:null};
 assert.doesNotMatch(api.render(data,missing,packet(missing,[])),/ZWYCIĘZCA|NaN|undefined/);
 assert.match(api.graph(periods,"CHA","ATL"),/stroke="#02e5ef"/);

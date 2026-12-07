@@ -995,7 +995,7 @@
       scheduleFinalScore: "Wynik końcowy {away} {a}, {home} {h}",
       scheduleFinalScoreFallback: "Przebieg kwartowy niedostępny. Wynik końcowy:",
       scheduleLiveScore: "Bieżący wynik {away} {a}, {home} {h}",
-      scheduleLiveScoreFallback: "Bieżący wynik · brak potwierdzonego przebiegu kwart:"
+      scheduleLiveScoreFallback: "Bieżący wynik · brak potwierdzonego przebiegu kwart:",
       schedulePregameRibbon: "✦ NADCHODZĄCY MECZ NBA ✦",
       scheduleGameRibbon: "✦ MECZ NBA ✦",
       scheduleNotStarted: "Mecz jeszcze się nie rozpoczął",
