@@ -10,7 +10,6 @@ from base64 import b64encode
 from pathlib import Path
 from math import isfinite
 from typing import Any
-import os
 import uuid
 import time
 
@@ -28,7 +27,7 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          simulation_models_for_role)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
-from checkout_links import validated_checkout_url, is_test_checkout_url
+from premium_offer_contract import offer_preview
 from streamlit.components.v1 import declare_component
 
 ROOT = Path(__file__).resolve().parent
@@ -38,31 +37,13 @@ SEASON = "2026-27"
 
 
 def premium_checkout_url() -> str:
-    """Only expose a public, explicitly configured Stripe checkout destination.
+    """Fail closed on legacy public Payment Links during #240 migration.
 
-    Stripe secret keys and unverified URLs must never reach the browser.
+    The dedicated tester-only billing sandbox is unaffected. No public
+    checkout is available until the new server-owned plan and fulfillment
+    contract passes the separate launch gates.
     """
-    url = os.environ.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "").strip()
-    if not url:
-        try:
-            url = str(st.secrets.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "")).strip()
-        except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-            return ""
-    url = validated_checkout_url(url)
-    if not url:
-        return ""
-    # A Payment Link alone cannot grant an account access. Until Stripe's
-    # fulfillment/webhook path is verified, only test links may be exposed.
-    if not is_test_checkout_url(url):
-        ready = os.environ.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "").lower()
-        if not ready:
-            try:
-                ready = str(st.secrets.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "")).lower()
-            except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-                return ""
-        if ready not in ("true", "1", "yes"):
-            return ""
-    return url
+    return ""
 
 
 @st.cache_data(ttl=100, show_spinner=False)
@@ -667,6 +648,7 @@ def main() -> None:
         if durable_preferences else None,
         "display_preferences_event": st.session_state.get("bb10_display_preferences_event") if has_account else None,
         "premium_checkout_url": premium_checkout_url(),
+        "premium_offer": offer_preview(),
         "player": st.session_state["bb10_payload"].get("player") if (has_premium or free_result) else None,
         "free_props_enabled": free_enabled,
         "error": st.session_state["bb10_payload"].get("error", ""),
