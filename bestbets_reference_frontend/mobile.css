@@ -408,8 +408,6 @@
   .hz-mobile-props #props-pane .control-box{width:100%;height:auto;min-height:46px}
   .hz-mobile-props #props-pane .control-box :is(button,#line){min-height:44px}
   .hz-mobile-props #props-pane #line-group button{flex-basis:44px}
-  .hz-mobile-props #market-group .market-options{width:min(250px,calc(100vw - 24px))}
-  .hz-mobile-props #market-group [data-market-choice]{min-height:44px}
   .hz-mobile-props #chart-panel{padding:12px 8px;min-height:250px;overflow:hidden}
   .hz-mobile-props .chart-title{position:static;margin-bottom:4px}
   .hz-mobile-props #props-chart-scroll{
@@ -423,7 +421,6 @@
   }
   .hz-mobile-props #props-pane #tabs-group{flex-basis:100%}
   .hz-mobile-props #tabs-group .tab-control{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .hz-mobile-props #market-group .market-options{max-height:min(48dvh,340px);overflow-y:auto}
   .hz-mobile-props .hero-name h1{overflow-wrap:anywhere}
   .hz-mobile-props .chart-placeholder{inset:50% 12px auto}
   .hz-mobile-props #side-stats :is(.rates,.averages){height:auto;gap:6px}

@@ -46,13 +46,18 @@ def main():
         assert page.locator("#footer").is_hidden()
         assert page.locator(".preview").count() == 6
         assert page.locator("#player-name").inner_text() == "Wyszukaj zawodnika"
-        # The OPEN market popup must also be HOOPZARO-themed. Styling a native
-        # select alone leaves Windows/Opera to draw an unthemed options list.
-        market = page.locator("#market")
-        trigger = page.locator("#market-trigger")
-        menu = page.locator("#market-options")
-        assert market.evaluate("e => getComputedStyle(e).opacity") == "0"
-        assert menu.is_hidden()
+        # A single market control: seven native buttons, no duplicate popup.
+        assert page.locator("#market-group, #market-trigger, #market-options").count() == 0
+        markets = page.locator(".tab-control [data-market]")
+        assert markets.count() == 7
+        assert page.locator('.tab-control [data-market="PTS"]').get_attribute("aria-pressed") == "true"
+        rebounds = page.locator('.tab-control [data-market="REB"]')
+        rebounds.focus()
+        rebounds.press("Enter")
+        assert rebounds.get_attribute("aria-pressed") == "true"
+        assert page.locator('.tab-control [data-market="PTS"]').get_attribute("aria-pressed") == "false"
+        page.locator('.tab-control [data-market="PTS"]').click()
+        assert page.locator('.tab-control [data-market="PTS"]').get_attribute("aria-pressed") == "true"
         # Browser/Opera must not draw native grey up/down spinners over the
         # custom neon minus/plus controls around the line threshold.
         line_input = page.locator("#line")

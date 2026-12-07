@@ -85,7 +85,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 .control-box{height:29px;display:flex;align-items:center;background:linear-gradient(#0e263e,#08192f);border:1px solid #3d5778;border-radius:9px;padding:2px 4px}
 .control-group select{height:25px;background:transparent;border:0;color:#eaf6ff;font-weight:800;font-size:13px;width:141px;outline:none}
 .control-group select option{background:#071a31}
-#market-group{width:169px}
 #line-group{width:138px}
 .line-control{display:flex;width:138px}
 .line-control button{width:28px;border:0;color:#cce6ff;background:#11263e;font-weight:900;font-size:19px;border-radius:6px}
@@ -95,11 +94,11 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 .side-control button{flex:1;border:1px solid transparent;border-radius:8px;background:transparent;color:#d7dfeb;font-size:12px;height:24px;font-weight:800}
 .side-control button.on.over{background:linear-gradient(#058d46,#04522b);border-color:#06fa83;box-shadow:0 0 9px #07e66b;color:white}
 .side-control button.on.under{background:#8e232c;border-color:#ff6260;box-shadow:0 0 9px rgba(255,77,84,.6);color:white}
-#tabs-group{width:248px;margin-left:0}
+#tabs-group{width:400px;margin-left:0}
 .tab-control{gap:1px}
 .tab-control button{flex:1;padding:0 3px;background:transparent;color:#c5d6e7;border:1px solid transparent;border-radius:8px;font-weight:800;font-size:12px;height:24px}
 .tab-control button.on{color:#fff;background:linear-gradient(#075d9e,#052a54);border:1px solid #00c0ff;box-shadow:0 0 12px #008de8}
-#period-group{width:257px;margin-left:auto}
+#period-group{width:298px;margin-left:auto}
 .period-control{gap:1px}
 .period-control button{flex:1;padding:0 2px;background:transparent;color:#c3d1df;border:1px solid transparent;border-radius:7px;font-weight:800;font-size:10px;height:24px}
 .period-control button.on{background:linear-gradient(#085a9c,#092a52);border:1px solid #04b9ff;color:#fff;box-shadow:0 0 10px #057de1}
@@ -340,26 +339,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="grade"><small data-i18n="propsKpiGrade">MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
   <section class="controls">
-    <div class="control-group" id="market-group"><label data-i18n="propsMarket">Rynek</label>
-      <div class="control-box market-control">
-        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS" data-i18n="propsPoints">Points</option><option value="REB" data-i18n="propsRebounds">Rebounds</option><option value="AST" data-i18n="propsAssists">Assists</option><option value="FG3M" data-i18n="propsThrees">3-Point Made</option><option value="FG3A" data-i18n="propsAttempts">3-Point Attempts</option><option value="PRA" data-i18n="propsPra">PTS + REB + AST</option><option value="MIN" data-i18n="propsMinutes">Minutes</option></select>
-        <button id="market-trigger" type="button" data-i18n-label="propsSelectMarket" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
-          <span id="market-selected-label">Points</span><span class="market-chevron" aria-hidden="true"></span>
-        </button>
-      </div>
-      <div id="market-options" class="market-options" role="listbox" data-i18n-label="propsMarketList" aria-label="Rynek statystyczny" hidden>
-        <div role="option" tabindex="-1" data-market-choice="PTS" aria-selected="true"><span class="market-short">PTS</span><span class="market-option-name" data-i18n="propsPoints">Points</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name" data-i18n="propsRebounds">Rebounds</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name" data-i18n="propsAssists">Assists</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name" data-i18n="propsThrees">3-Point Made</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="FG3A" aria-selected="false"><span class="market-short">3PA</span><span class="market-option-name" data-i18n="propsAttempts">3-Point Attempts</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name" data-i18n="propsPra">PTS + REB + AST</span><span class="market-check">✓</span></div>
-        <div role="option" tabindex="-1" data-market-choice="MIN" aria-selected="false"><span class="market-short">MIN</span><span class="market-option-name" data-i18n="propsMinutes">Minutes</span><span class="market-check">✓</span></div>
-      </div>
-    </div>
     <div class="control-group" id="line-group"><label data-i18n="propsLine">Linia</label><div class="control-box line-control"><button id="line-minus" type="button" data-i18n-label="propsLineDecrease" aria-label="Zmniejsz linię">−</button><input id="line" data-i18n-label="propsLine" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" data-i18n-label="propsLineIncrease" aria-label="Zwiększ linię">+</button></div></div>
     <div class="control-group" id="side-group"><label data-i18n="propsSide">Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
-    <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
+    <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control" role="group" data-i18n-label="propsMarketList" aria-label="Statistical categories"><button type="button" data-market="PTS" class="on" aria-pressed="true">PTS</button><button type="button" data-market="REB" aria-pressed="false">REB</button><button type="button" data-market="AST" aria-pressed="false">AST</button><button type="button" data-market="FG3M" aria-pressed="false">3PM</button><button type="button" data-market="FG3A" aria-pressed="false">3PA</button><button type="button" data-market="PRA" aria-pressed="false">PRA</button><button type="button" data-market="MIN" aria-pressed="false">MIN</button></div></div>
     <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season" data-i18n="propsSeason">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
@@ -1478,38 +1460,11 @@ window.hzResolveTeamLogo=function(value){
   }
   return "";
 };
-function syncMarketPicker(){
-  $("market").value=state.market;
-  const market=propsMarketLabel(state.market);
-  text("market-selected-label",market);
-  $("market-trigger").setAttribute("aria-label",propsText("propsCurrentMarket",{market}));
-  document.querySelectorAll("[data-market-choice]").forEach(function(option){
-    const active=option.dataset.marketChoice===state.market;
-    option.classList.toggle("selected",active);
-    option.setAttribute("aria-selected",String(active));
-  });
-}
-function setMarketMenuOpen(open,focusSelected){
-  $("market-options").hidden=!open;
-  $("market-trigger").setAttribute("aria-expanded",String(open));
-  $("market-group").classList.toggle("market-open",open);
-  if(open&&focusSelected){
-    const selected=$("market-options").querySelector('[data-market-choice="'+state.market+'"]');
-    if(selected)selected.focus({preventScroll:true});
-  }
-}
 function setPropsHelpOpen(open,restoreFocus){
   $("props-help-panel").hidden=!open;
   $("props-help-trigger").setAttribute("aria-expanded",String(open));
   if(open)$("props-help-close").focus({preventScroll:true});
   else if(restoreFocus)$("props-help-trigger").focus({preventScroll:true});
-}
-function chooseMarket(value){
-  if(!Object.hasOwn(propsMarketKeys,value))return;
-  setMarketMenuOpen(false);
-  $("market").value=value;
-  $("market").dispatchEvent(new Event("change",{bubbles:true}));
-  $("market-trigger").focus({preventScroll:true});
 }
 function premiumRequired(){
   const role=state.payload.auth?.role||"guest";
@@ -1927,9 +1882,15 @@ function renderPlayer(){
     showPremiumPaywall();
   }
   $("loader").style.display=state.loading?"block":"none";
-  syncMarketPicker();
   if(analysisChanged)$("line").value=String(state.line);
-  document.querySelectorAll("[data-market]").forEach(function(el){el.classList.toggle("on",el.dataset.market===state.market)});
+  document.querySelectorAll(".tab-control [data-market]").forEach(function(el){
+    const active=el.dataset.market===state.market;
+    const label=propsMarketLabel(el.dataset.market);
+    el.classList.toggle("on",active);
+    el.setAttribute("aria-pressed",String(active));
+    el.setAttribute("aria-label",el.textContent.trim()+" — "+label);
+    el.title=label;
+  });
   document.querySelectorAll("[data-side]").forEach(function(el){el.classList.toggle("on",el.dataset.side===state.side)});
   document.querySelectorAll("[data-period]").forEach(function(el){el.classList.toggle("on",el.dataset.period===state.period)});
   document.querySelectorAll("[data-venue]").forEach(function(el){
@@ -1957,7 +1918,6 @@ function render(){
   shellPreferences=prefs;
   if(state.paywallOpen)renderPaywall();
   const active=state.page==="props",home=state.page==="home";
-  if(!active)setMarketMenuOpen(false);
   if(!active)setPropsHelpOpen(false);
   const role=state.payload.auth?.role||"guest";
   if(state.page==="admin"&&role!=="admin")state.page="home";
@@ -2469,35 +2429,11 @@ document.addEventListener("keydown",function(e){
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
 });
-document.querySelectorAll("[data-market]").forEach(function(el){el.addEventListener("click",function(){setMarketMenuOpen(false);state.market=el.dataset.market;render()})});
-$("market").addEventListener("change",function(){state.market=this.value;render()});
-$("market-trigger").addEventListener("click",function(){setMarketMenuOpen($("market-options").hidden,true)});
-$("market-trigger").addEventListener("keydown",function(e){
-  if(["ArrowDown","ArrowUp","Enter"," "].includes(e.key)){
-    e.preventDefault();setMarketMenuOpen(true,true);
-  }else if(e.key==="Escape")setMarketMenuOpen(false);
-});
-$("market-options").addEventListener("click",function(e){
-  const option=e.target.closest("[data-market-choice]");
-  if(option)chooseMarket(option.dataset.marketChoice);
-});
-$("market-options").addEventListener("keydown",function(e){
-  const options=Array.from(this.querySelectorAll("[data-market-choice]"));
-  const index=options.indexOf(document.activeElement);
-  if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){
-    e.preventDefault();
-    const next=e.key==="Home"?0:e.key==="End"?options.length-1:
-      (index+(e.key==="ArrowDown"?1:-1)+options.length)%options.length;
-    options[next].focus({preventScroll:true});
-  }else if(e.key==="Enter"||e.key===" "){
-    e.preventDefault();
-    if(index>=0)chooseMarket(options[index].dataset.marketChoice);
-  }else if(e.key==="Escape"){
-    e.preventDefault();setMarketMenuOpen(false);$("market-trigger").focus({preventScroll:true});
-  }else if(e.key==="Tab")setMarketMenuOpen(false);
-});
-document.addEventListener("pointerdown",function(e){
-  if(!$("market-group").contains(e.target))setMarketMenuOpen(false);
+document.querySelectorAll(".tab-control [data-market]").forEach(function(el){
+  el.addEventListener("click",function(){
+    if(!Object.hasOwn(propsMarketKeys,el.dataset.market))return;
+    state.market=el.dataset.market;render();
+  });
 });
 document.querySelectorAll("[data-side]").forEach(function(el){el.addEventListener("click",function(){state.side=el.dataset.side;render()})});
 document.querySelectorAll("[data-period]").forEach(function(el){el.addEventListener("click",function(){state.period=el.dataset.period;render()})});
