@@ -36,3 +36,30 @@ jobs:
         run: python -m py_compile espn_player_data.py roster_data.py global_player_catalog.py test_espn_matchup_latency.py
       - name: Offline cache, matchup and roster regressions
         run: python -m unittest -v test_espn_matchup_latency test_simulation_scoreboard_latency
+
+  integrated-regression:
+    needs: offline-data-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing application and browser dependencies
+        run: |
+          python -m pip install -r requirements.txt 'playwright>=1.58,<2'
+          python -m playwright install --with-deps chromium
+      - name: Run existing application unit and browser discovery suite
+        run: python -m unittest discover -v
+      - name: Verify frontend syntax and existing schedule/simulation contracts
+        run: |
+          node test_frontend_syntax.js
+          node test_game_center_premium.js
+          node test_schedule_board.js
+          node test_simulations_canvas.js
