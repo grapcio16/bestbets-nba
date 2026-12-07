@@ -93,6 +93,8 @@ function render(visible,payload){
  txt("hza-plan",premium?"Premium":logged?"Free":"Gość");
  txt("hza-access",role==="admin"?"Administrator":premium?"Pełny":"Podstawowy");
  txt("hza-profile-name",name);txt("hza-profile-email",logged?String(auth.email||"Brak zweryfikowanego adresu"):"—");txt("hza-profile-role",label);txt("hza-current-plan",label);
+ $("hza-offer-entry").hidden=premium;
+ $("hza-free-props-benefit").hidden=payload?.free_props_enabled!==true;
  txt("hza-billing-state",role==="admin"?"Dostęp bez opłat. Brak wymaganej subskrypcji.":"Płatności produkcyjne nie są uruchomione.");
  txt("hza-plan-explanation",role==="admin"?"Bezpłatny dostęp administracyjny; nie wymaga subskrypcji.":premium?"Dostęp Premium potwierdzony przez serwer.":logged?"Konto podstawowe.":"Zaloguj się, aby sprawdzić uprawnienia.");
  txt("hza-summary-profile",name);txt("hza-summary-plan",premium?"Premium":logged?"Free":"Gość");
@@ -127,6 +129,8 @@ function init(cb){
  document.addEventListener("click",e=>{
   const trigger=e.target.closest("[data-hza-open]");
   if(trigger){open(trigger.dataset.hzaOpen,trigger);return;}
+  const offer=e.target.closest("[data-hza-premium]");
+  if(offer&&!$("hza-offer-entry").hidden){close();callbacks.premium?.($("hz-account"));return;}
   const auth=e.target.closest("[data-hza-auth]");
   if(auth&&!auth.hidden){close();callbacks.auth?.("auth_"+auth.dataset.hzaAuth);}
  });

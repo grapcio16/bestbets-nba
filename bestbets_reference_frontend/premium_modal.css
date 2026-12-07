@@ -61,3 +61,17 @@
   .hz-paywall-benefit p{font-size:12px;margin-top:2px}
   .hz-paywall-backdrop .bc-free-info-foot{font-size:11px;gap:10px}
 }
+
+/* #240: shared prelaunch offer; no active purchase controls. */
+.hz-paywall-backdrop .hz-paywall-dialog{width:min(1360px,calc(100vw - 40px));max-height:calc(100dvh - 32px);overflow:auto}
+.hz-paywall-main{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.12fr);gap:18px}
+.hz-paywall-price-card{min-width:0;min-height:290px;padding:24px 20px}
+.hz-paywall-price{font-size:clamp(28px,3vw,48px);letter-spacing:-.03em;overflow-wrap:anywhere}
+.hz-paywall-price-card ul{padding-left:18px;margin:16px 0;color:#d4e5f8;font-size:14px;line-height:1.55}
+.hz-paywall-price-card>.hz-paywall-buy:disabled{opacity:.67;cursor:not-allowed;box-shadow:none;background:#173650;color:#c7e4f1;border-color:#48778e;font-size:14px}
+.hz-paywall-price-card>.hz-paywall-buy:disabled:hover{filter:none;outline:0}
+.hz-offer-monthly{border-color:#d6ad61;background:radial-gradient(ellipse at 70% 0%,#65327d66,transparent 65%),#151b3d;box-shadow:0 0 25px #caa05a22}
+.hz-offer-monthly .hz-paywall-price-eyebrow{color:#f2ca78}
+.hz-paywall-dialog>#hz-paywall-payment-note{padding:12px;border:1px solid #456a92;border-radius:10px;color:#cbd9ee;font-size:13px}
+@media(max-width:900px){.hz-paywall-main{grid-template-columns:minmax(0,1fr)}.hz-paywall-price-card{min-height:0}.hz-paywall-price-card>.hz-paywall-buy{margin-top:12px}}
+@media(max-width:700px){.hz-paywall-backdrop .hz-paywall-dialog{width:100%;max-height:calc(100dvh - 24px);padding:20px 16px}.hz-paywall-price-card{padding:18px}.hz-paywall-price{font-size:34px}}

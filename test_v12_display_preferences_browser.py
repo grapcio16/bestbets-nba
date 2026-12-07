@@ -189,6 +189,10 @@ def verify(browser, size, output):
             "auth": {"role": role, "logged_in": role != "guest", "session_epoch": epoch},
             "display_preferences": settings,
             "premium_checkout_url": checkout_url,
+            "premium_offer": {"status": "preview", "checkout_enabled": False, "currency": "usd", "plans": [
+                {"key": "weekly", "amount_minor": 599, "recurring": False, "duration_hours": 168},
+                {"key": "monthly", "amount_minor": 1499, "recurring": True, "duration_hours": None},
+            ]},
             "display_preferences_storage": storage,
             "display_preferences_event": event_id,
             "schedule_game_details": details,
@@ -236,22 +240,15 @@ def verify(browser, size, output):
         page.keyboard.press("Escape")
         expect(more).to_be_hidden()
     premium.click()
-    if touch:
-        preview_dialog = frame.locator("#bc-dialog")
-        expect(preview_dialog.locator("#bc-dialog-title")).to_have_text("HOOPZARO Premium — coming soon")
-        expect(preview_dialog.locator(".bc-dialog-close")).to_have_accessible_name("Close")
-        expect(preview_dialog.locator("#bc-dialog-body")).to_contain_text("payments haven’t launched")
-        preview_dialog.get_by_role("button", name="Got it").click()
-        expect(preview_dialog).to_be_hidden()
-        nav.locator('[data-page="props"]').click()
-        query = frame.locator("#query")
-        query.fill("Fixture Player over 25.5 pts")
-        query.press("Enter")
     expect(paywall).to_have_attribute("lang", "en")
     expect(paywall.locator("#hz-paywall-title")).to_have_text("Upgrade to Premium")
     expect(paywall.locator("#hz-paywall-close")).to_have_accessible_name("Close Premium dialog")
-    expect(paywall.locator("#hz-paywall-settings")).to_have_text("Go to Settings ›")
-    expect(paywall.locator("#hz-paywall-checkout")).to_be_hidden()
+    expect(paywall.locator("[data-offer-plan]")).to_have_count(2)
+    expect(paywall.locator("#hz-offer-weekly-price")).to_contain_text("5.99")
+    expect(paywall.locator("#hz-offer-monthly-price")).to_contain_text("14.99")
+    expect(paywall.locator("[data-offer-plan=weekly] button")).to_be_disabled()
+    expect(paywall.locator("[data-offer-plan=monthly] button")).to_be_disabled()
+    expect(paywall.locator("a[href]")).to_have_count(0)
     assert paywall.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
     if output and width in (1672, 390):
         page.screenshot(path=output / f"paywall-en-{width}.jpg", quality=80, animations="disabled")
@@ -262,10 +259,12 @@ def verify(browser, size, output):
     expect(nav.locator('[data-page="home"]')).to_have_text("Centrum")
     expect(paywall).to_have_attribute("lang", "pl")
     expect(paywall.locator("#hz-paywall-title")).to_have_text("Przejdź na Premium")
-    expect(paywall.locator("#hz-paywall-checkout")).to_have_text("Przetestuj zakup Premium ↗")
-    expect(paywall.locator("#hz-paywall-checkout")).to_have_attribute("href", test_checkout_url)
-    expect(paywall.locator("#hz-paywall-payment-note")).to_contain_text("Tryb testowy Stripe")
-    expect(paywall.locator("#hz-paywall-settings")).to_be_hidden()
+    expect(paywall.locator("#hz-offer-weekly-price")).to_contain_text("5,99")
+    expect(paywall.locator("#hz-offer-monthly-price")).to_contain_text("14,99")
+    expect(paywall.locator("#hz-paywall-payment-note")).to_contain_text("Zakup niedostępny")
+    expect(paywall.locator("a[href]")).to_have_count(0)
+    expect(paywall.locator("[data-offer-plan=weekly] button")).to_be_disabled()
+    expect(paywall.locator("[data-offer-plan=monthly] button")).to_be_disabled()
     assert not page.evaluate("events.some(e=>e.type==='search')")
     assert paywall.evaluate("el=>el.scrollWidth<=el.clientWidth+2")
     if output and width in (1672, 390):

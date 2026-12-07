@@ -671,7 +671,7 @@ function showSchedule(){
  });
 }
 function premium(){
- modal(()=>t("premiumPreviewTitle"),()=>t("premiumPreviewBody"),"premium");
+ api?.premium?.(document.activeElement);
 }
 function photoCredits(){
  presentDialog(()=>{
