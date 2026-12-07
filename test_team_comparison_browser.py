@@ -44,7 +44,7 @@ def main():
             "pace": 97.8, "off_rating": 116.0, "def_rating": 111.2,
         }
         model = {
-            "date": day, "game_id": game_id, "model_id": "research_form_v74",
+            "date": day, "game_id": game_id, "model_id": "research_context_v75",
             "away_points": 109.0, "home_points": 113.0,
             "total_points": 222.0, "away_win_pct": 46.0,
             "home_win_pct": 54.0, "distributions": {}, "n_sims": 5000,

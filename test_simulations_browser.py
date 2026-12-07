@@ -45,13 +45,13 @@ def main():
             "home": {"calendar_today": day, "calendar_loaded_days": [day],
                      "calendar_games": fixtures, "calendar_extras": {}},
             "premium_simulation": {
-                "entitled": True, "model_ids": ["research_form_v74"],
+                "entitled": True, "model_ids": ["research_context_v75"],
                 "game": {"date": day, "game_id": "40100000", "away": "NYK", "home": "IND",
-                         "model_id":"research_form_v74", "away_win_pct": 48.1, "home_win_pct": 51.9,
+                         "model_id":"research_context_v75", "away_win_pct": 48.1, "home_win_pct": 51.9,
                          "away_points": 115, "home_points": 116,
                          "total_points": 231, "distributions": distributions,
                          "n_sims": 5000},
-                "players": {"date": day, "game_id": "40100000", "home": "IND", "model_id":"research_form_v74",
+                "players": {"date": day, "game_id": "40100000", "home": "IND", "model_id":"research_context_v75",
                             "players": players},
             },
         }
@@ -93,7 +93,7 @@ def main():
         assert page.locator("#hzv3-inspector").is_visible()
         assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()
         assert "36,9" in page.locator('#hzv3-inspector [data-hzv3-metric="PRA"]').inner_text()
-        assert "V7.4" in page.locator("#hzv3-inspector").inner_text()
+        assert "V7.5" in page.locator("#hzv3-inspector").inner_text()
         page.locator('[data-hzv3-team="away"]').click()
         assert page.locator("#hzv3-roster .hzv3-player").count() == 7
         assert page.locator("#hzv3-count").inner_text() == "7 projekcji · ⚠ warunkowe"

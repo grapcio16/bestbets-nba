@@ -64,8 +64,8 @@ def main():
             page.wait_for_function(
                 "() => document.querySelector('#hzm-score')?.textContent.includes('115 : 116')")
             page.locator("#hzm-lab-tab-players").click()
-            for model in ("research_form_v74", "legacy_v72", "research_context_v75"):
-                if model != "research_form_v74":
+            for model in ("research_context_v75", "legacy_v72", "research_form_v74"):
+                if model != "research_context_v75":
                     page.locator("#hzm-model-trigger").click()
                     page.locator("#hzm-model-option-" + model).click()
                     data["premium_simulation"]["game"]["model_id"] = model
@@ -107,14 +107,14 @@ def main():
             page.screenshot(path=str(OUT / f"injury-safe-{width}.png"),full_page=True)
             # Legacy player payloads may omit injury_watch entirely.
             data["auth"]["role"] = "premium"
-            data["premium_simulation"]["model_ids"] = ["research_form_v74"]
-            data["premium_simulation"]["game"]["model_id"] = "research_form_v74"
-            player_pack["model_id"] = "research_form_v74"
+            data["premium_simulation"]["model_ids"] = ["research_context_v75"]
+            data["premium_simulation"]["game"]["model_id"] = "research_context_v75"
+            player_pack["model_id"] = "research_context_v75"
             player_pack["players"][0]["availability"] = "Out"
             player_pack.pop("injury_watch")
             push()
             assert page.locator("#hzm-model-trigger").is_disabled()
-            assert "V7.4" in page.locator("#hzm-model-current").inner_text()
+            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
             assert page.locator("#hzv3-roster .hzv3-player").count() == 1
             assert "WARUNKOWE" in page.locator("#hzv3-roster").inner_text()
             assert "Test Out Alpha" not in page.locator("#hzv3-roster").inner_text()

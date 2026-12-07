@@ -42,6 +42,8 @@ const MODEL_CHOICES=[
   {id:"legacy_v72",label:"V7.2 · PODSTAWOWY"},
 ];
 function allowsModel(premium,model){
+  // Defense in depth: stale admin model IDs must not survive role/entitlement changes.
+  if(model!==PUBLIC_MODEL&&(state.lastAuth?.role!=="admin"||premium?.entitled!==true))return false;
   const ids=premium?.model_ids;
   return Array.isArray(ids)?ids.includes(model):model===PUBLIC_MODEL;
 }

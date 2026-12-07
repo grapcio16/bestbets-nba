@@ -222,8 +222,10 @@ def main():
             page.locator("#hzm-lab-tab-backtest").wait_for(state="hidden")
             assert page.locator("#hzm-backtest-panel").is_hidden()
             assert page.locator("#hzm-model-trigger").is_disabled()
-            assert "V7.4" in page.locator("#hzm-model-current").inner_text()
-            assert page.locator("#hzm-model-option-research_context_v75").is_hidden()
+            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
+            assert page.locator("#hzm-model-option-research_form_v74").is_hidden()
+            assert page.locator("#hzm-model-select option[value='research_form_v74']").is_disabled()
+            assert not page.locator("#hzm-model-select option[value='research_context_v75']").is_disabled()
             assert page.locator("#hzm-lab-nav [role=tab]:visible").count() == 5
             assert page.locator("#hzm-backtest-games").inner_text() == "—"
             assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"

@@ -159,6 +159,14 @@ elements["hzm-model-select"].on_change({target:{value:"research_form_v74"}});
 assert.equal(elements["hzm-model-select"].value,"research_context_v75");
 assert.equal(requests,0,"Premium must not request the old public model");
 
+// A stale admin ID list must not expand the public model selector.
+app.render(home,{...adminModels,game:fakeGame,players:fakePlayers},{role:"premium"});
+assert.equal(elements["hzm-model-trigger"].disabled,true);
+assert.equal(elements["hzm-model-option-research_form_v74"].hidden,true);
+elements["hzm-model-select"].on_change({target:{value:"research_form_v74"}});
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
+assert.equal(requests,0,"Stale admin model IDs cannot authorize a request");
+
 // Admin research must neither reuse stale V7.5 results nor leak cached athletes.
 app.render(home,{...adminModels,game:fakeGame,players:fakePlayers},admin);
 assert.equal(elements["hzm-model-trigger"].disabled,false);

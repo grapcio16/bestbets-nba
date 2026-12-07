@@ -52,7 +52,7 @@ def main():
                 "premium_simulation": {
                     "entitled": True,
                     "game": {
-                        "date": day, "game_id": game_id, "model_id": "research_form_v74",
+                        "date": day, "game_id": game_id, "model_id": "research_context_v75",
                         "away_points": 111.0, "home_points": 120.0,
                         "total_points": 231.0, "away_win_pct": 28.6,
                         "home_win_pct": 71.4, "distributions": {},
@@ -65,7 +65,7 @@ def main():
                         },
                     },
                     "players": {
-                        "date": day, "game_id": game_id, "model_id": "research_form_v74",
+                        "date": day, "game_id": game_id, "model_id": "research_context_v75",
                         "home": "PHI",
                         "injury_watch": {"fresh": True,
                                          "checked_at": "2026-11-21T11:30:00Z",
@@ -101,7 +101,7 @@ def main():
             assert panel.is_visible()
             assert page.locator(".hzm-hero").is_hidden()
             assert page.locator("#hzv3 .hzv4-eyebrow").is_visible()
-            assert page.locator("#hzv3-model-context").inner_text() == "MODEL V7.4 · PROJEKCJA"
+            assert page.locator("#hzv3-model-context").inner_text() == "MODEL V7.5 · PROJEKCJA"
             assert "5000 symulacji" in page.locator("#hzv3 .hzv3-description").inner_text() or (
                 "Monte Carlo" in page.locator("#hzv3 .hzv3-description").inner_text())
             assert page.locator("#hzv3 img[src^='https://']").count() == 0, (
@@ -120,7 +120,7 @@ def main():
             assert page.locator("#hzv3-inspector").is_visible()
             assert page.locator("#hzv3-analytics").count() == 0  # semantic section uses a class
             assert page.locator("#hzv3 .hzv3-analytics").is_visible()
-            assert page.locator("#hzv3-version").inner_text() == "V7.4"
+            assert page.locator("#hzv3-version").inner_text() == "V7.5"
             assert page.locator("#hzv3-roster .hzv3-player").count() == 2
             assert "Test Guard Alpha" in page.locator("#hzv3-inspector").inner_text()
             assert page.locator("#hzv3-hist svg").count() == 1
