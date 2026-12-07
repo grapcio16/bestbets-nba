@@ -129,11 +129,33 @@ def check_mobile(page, size, width, height, output):
     page.locator("#market-trigger").tap()
     page.locator('[data-market-choice="REB"]').tap()
     expect(page.locator("#market-selected-label")).to_have_text("Zbiórki")
-    assert page.locator("#chart-svg").bounding_box()["width"] <= width
+    page.locator('[data-period="L10"]').tap()
+    expect(page.locator("#chart-svg .bb-plot-bar")).to_have_count(10)
+    scroller = page.locator("#props-chart-scroll")
+    plot = scroller.evaluate("""e => ({
+        visible: e.clientWidth, content: e.scrollWidth, left: e.scrollLeft,
+        viewport: innerWidth, document: document.documentElement.scrollWidth,
+        overflow: getComputedStyle(e).overflowX
+    })""")
+    assert 0 < plot["visible"] <= width + 1, ("chart viewport", plot)
+    assert plot["document"] <= width + 1, ("chart must not widen page", plot)
+    assert plot["overflow"] == "auto", ("chart scroll container", plot)
+    expect(page.locator("#chart-svg .bb-plot-date").first).to_have_attribute("font-size", "12")
+    if plot["content"] > plot["visible"] + 1:
+        scroller.evaluate("e => e.scrollLeft = 0")
+        assert scroller.evaluate("e => e.scrollLeft") == 0, "earliest chart game must be reachable"
+        page.locator("#chart-svg .bb-plot-bar").last.scroll_into_view_if_needed()
+        assert scroller.evaluate("e => e.scrollLeft") > 0, "latest chart game must be reachable"
+        assert page.evaluate("document.documentElement.scrollWidth") <= width + 1, "scroll must remain local"
+    if width <= 430:
+        assert plot["content"] > plot["visible"] + 1, ("narrow L10 chart must scroll", plot)
+    expect(nav).to_be_visible()
+    metrics["props_chart"] = plot
     return metrics
 
 
 def compare_desktop(pages, size, output):
+    comparisons = {}
     for route in ROUTES:
         captures = {}
         for label, page in pages.items():
@@ -149,9 +171,17 @@ def compare_desktop(pages, size, output):
             Image.open(BytesIO(captures[label])).convert("RGB")
             for label in ("baseline", "candidate")
         )
-        delta = ImageChops.difference(baseline, candidate).getbbox()
-        assert delta is None, (route, delta)
-    return dict.fromkeys(ROUTES, "pixel-identical")
+        if baseline.size != candidate.size:
+            comparisons[route] = {"status": "different", "baseline_size": baseline.size,
+                                  "candidate_size": candidate.size}
+            continue
+        diff = ImageChops.difference(baseline, candidate)
+        delta = diff.getbbox()
+        comparisons[route] = {"status": "pixel-identical" if delta is None else "different",
+                              "bbox": delta}
+        if delta is not None:
+            diff.save(output / f"diff-{route}-{size}.png")
+    return comparisons
 
 
 def main():
@@ -194,8 +224,15 @@ def main():
                     compare_desktop(pages, size, args.output)
                 )
                 assert not any(errors.values()), errors
+                if not mobile:
+                    changed = {route: result for route, result in results[size].items()
+                               if result["status"] != "pixel-identical"}
+                    if changed:
+                        failures.append({"viewport": size, "error": "Desktop pixels differ; review required",
+                                         "routes": changed})
             except Exception as error:
-                failures.append({"viewport": size, "error": str(error)})
+                failures.append({"viewport": size, "error": str(error) or repr(error),
+                                 "type": type(error).__name__})
                 for label, page in pages.items():
                     screenshot(page, args.output, f"failure-{label}-{size}")
             finally:
