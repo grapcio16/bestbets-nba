@@ -70,16 +70,24 @@ class PropsFixtureTimeTest(TestCase):
         player = pd.DataFrame([{"Zawodnik": "Test Athlete", "Drużyna": "BOS",
                                 "Występy sezon": 1, "Linia": 10.5}])
         history = pd.DataFrame([{"GAME_DATE": "2026-10-24", "PTS": 16}])
-        fixture = {"start_utc": pd.Timestamp("2026-10-25T01:30:00Z")}
+        fixture = {"start_utc": pd.Timestamp("2026-10-25T01:30:00Z"),
+                   "game_id": "40100001", "provider": "ESPN", "opponent": "UTA", "venue": "home"}
+        expected_fixture = {**fixture, "start_utc": "2026-10-25T01:30:00+00:00",
+                            "simulation_game_id": "40100001"}
         with ExitStack() as stack:
             stack.enter_context(patch("prop_search.parse_prop_batch", return_value=([{}], [])))
             stack.enter_context(patch("screenshot_ui._safe_catalog", return_value=(proposals, {})))
             stack.enter_context(patch("mvp_prop_ui._match_proposals", return_value=proposals))
             research = stack.enter_context(patch("mvp_prop_ui._run_research"))
+            stack.enter_context(patch("mvp_app._zone", return_value="Europe/Warsaw"))
+            stack.enter_context(patch.object(app, "premium_entitled", return_value=False))
+            stack.enter_context(patch.object(app.st, "session_state", {}))
             stack.enter_context(patch("season_props.clean_player_season", return_value=history))
             stack.enter_context(patch("team_logos.logo_data_uri", return_value=""))
             for event, expected, legacy in (
-                (fixture, {"start_utc": "2026-10-25T01:30:00+00:00"}, "25.10 02:30"),
+                (fixture, expected_fixture, "25.10 02:30"),
+                ({**fixture, "provider": None}, None, ""),
+                ({**fixture, "provider": "NBA CDN"}, {**expected_fixture, "provider": "NBA CDN", "simulation_game_id": None}, "25.10 02:30"),
                 ({**fixture, "ambiguous": True}, None, ""),
                 ({"start_utc": "invalid"}, None, ""),
                 (None, None, ""),
@@ -89,6 +97,8 @@ class PropsFixtureTimeTest(TestCase):
                     result = app._research(QUERY)
                     self.assertEqual(result["next_fixture"], expected)
                     self.assertEqual(result["next_game"], legacy)
+                    self.assertEqual(result["matchup_context"], {})
+                    self.assertFalse(research.call_args.kwargs["include_matchup_context"])
 
 
 class FreePropsComponentTest(TestCase):

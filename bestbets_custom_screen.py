@@ -327,11 +327,13 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 def _research(query: str) -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
-    from mvp_app import get_logs, get_schedule
+    from mvp_app import _zone, get_logs
     from mvp_prop_ui import _match_proposals, _run_research
     from prop_search import parse_prop_batch
+    from props_matchup import player_h2h
     from screenshot_ui import _safe_catalog
     from season_props import clean_player_season
+    from sources import schedule
     from team_logos import logo_data_uri
     from teams import TEAM_FULL
 
@@ -357,10 +359,24 @@ def _research(query: str) -> dict:
         logs, meta = get_logs(SEASON, 0)
         return normalize_logs(logs), meta
 
-    today = pd.Timestamp.now(tz="Europe/Warsaw").date()
+    def get_props_schedule(nonce):
+        return schedule(refresh=nonce > 0, preserve_conflicts=True)
+
+    zone = _zone()
+    # Existing V12 preferences govern presentation; never change UTC quota.
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    preferred_zone = (st.session_state.get("bb10_display_preferences") or {}).get("timeZone")
+    if isinstance(preferred_zone, str) and preferred_zone:
+        try:
+            zone = ZoneInfo(preferred_zone)
+        except (ValueError, ZoneInfoNotFoundError):
+            pass
+    today = pd.Timestamp.now(tz=zone).date()
+    show_matchup_context = premium_entitled()
     table, histories, fixtures, notices = _run_research(
-        proposals, SEASON, 0, today, "Europe/Warsaw",
-        get_schedule, get_normalized_logs
+        proposals, SEASON, 0, today, zone,
+        get_props_schedule, get_normalized_logs, nearest_props=True,
+        include_matchup_context=show_matchup_context,
     )
     if table is None or table.empty:
         raise ValueError("Źródło NBA nie zwróciło potwierdzonej analizy.")
@@ -374,11 +390,8 @@ def _research(query: str) -> dict:
     player_id = _plain(row.get("_espn_id"))
     raw = histories.get(norm_name(name))
     event = fixtures.get(team)
-    asof = (
-        event["start_utc"]
-        if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None
-        else pd.Timestamp.now(tz="UTC")
-    )
+    event = event if isinstance(event, dict) and not event.get("ambiguous") else {}
+    asof = event.get("asof_utc") or pd.Timestamp.now(tz="UTC")
     games = clean_player_season(raw, name, SEASON, asof, player_id or None)
     if games.empty:
         raise ValueError("Brak potwierdzonych występów do wyświetlenia.")
@@ -408,7 +421,7 @@ def _research(query: str) -> dict:
     side = _plain(row.get("Wybór")).upper()
     if side not in ("OVER", "UNDER"):
         side = "OVER"
-    opponent = _plain(row.get("Przeciwnik"))
+    opponent = _plain(event.get("opponent"))
     # No player portraits from ESPN/NBA are licensed for HOOPZARO yet.
     # Keep this empty even for valid athlete IDs; the frontend uses its
     # original identity artwork and the separately loaded team logo.
@@ -422,13 +435,26 @@ def _research(query: str) -> dict:
 
     start_label = ""
     next_fixture = None
-    if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
+    if (event.get("start_utc") is not None and opponent in TEAM_FULL
+            and event.get("provider") in ("ESPN", "NBA CDN")
+            and str(event.get("game_id") or "").isdigit()
+            and event.get("venue") in ("home", "away")):
         time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
         if not pd.isna(time):
-            start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
-            next_fixture = {"start_utc": time.isoformat()}
-    defense = _number(row.get("Obrona: stracone pkt/mecz"))
-    defense_recent = _number(row.get("Obrona: L10 stracone"))
+            start_label = time.tz_convert(zone).strftime("%d.%m %H:%M")
+            next_fixture = {
+                "game_id": event["game_id"], "provider": event["provider"],
+                "simulation_game_id": event["game_id"] if event["provider"] == "ESPN" else None,
+                "start_utc": time.isoformat(), "opponent": opponent, "venue": event["venue"],
+            }
+    if next_fixture is None:
+        opponent = ""
+    context = (event.get("defense_context") or {}) if show_matchup_context and next_fixture else {}
+    points = (context.get("markets") or {}).get("PTS") or {}
+    defense = _number(points.get("season"))
+    defense_recent = _number(points.get("last10"))
+    if next_fixture and show_matchup_context:
+        context = {**context, "h2h": player_h2h(raw, player_id, opponent, SEASON, asof)}
     return {
         "name": name,
         "team": team,
@@ -446,6 +472,7 @@ def _research(query: str) -> dict:
         "games": records,
         "defense": defense,
         "defense_recent": defense_recent,
+        "matchup_context": context,
         "source": _plain(row.get("Źródło statystyk")) or "NBA / ESPN",
         "notices": [str(x)[:150] for x in notices[:3]] if notices else [],
     }
