@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 
 from teams import TEAM_FULL
-from sources import memoized_json, read_cache, store_cache, now_utc
+from sources import failure_backoff_active, memoized_json, store_cache, now_utc
 
 ROSTER_API = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{team_id}/roster"
 # Numeric IDs are ESPN team IDs, NOT official NBA franchise IDs.
@@ -114,8 +114,7 @@ def team_recent_logs(team: str, season: str, games_per_team: int = 10):
     covered = 0
     def one(game):
         eid = str(game["game_id"])
-        failure,_ = read_cache("espn-roster-logs-failed-"+eid,20*60)
-        if failure is not None:
+        if failure_backoff_active("espn-roster-logs-failed-"+eid,20*60):
             return []
         try:
             result = fetch_boxscore(game)

@@ -5,6 +5,7 @@ Caches are timestamped; stale data is labeled and not silently presented as live
 """
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from importlib import import_module
@@ -12,6 +13,7 @@ from pathlib import Path
 import os
 import json
 import time
+from tempfile import NamedTemporaryFile
 from threading import Lock, local
 import requests
 import pandas as pd
@@ -62,20 +64,41 @@ def cache_file(key):
     return CACHE / (digest+'.json')
 
 def store_cache(key,obj):
-    fp=cache_file(key)
+    fp = cache_file(key)
+    staged = None
     try:
-        fp.write_text(json.dumps({'at':now_utc().isoformat(),'payload':obj},ensure_ascii=False,default=str),encoding='utf8')
-    except OSError:pass
+        # Readers may run in another worker while this entry is being written.
+        with NamedTemporaryFile(mode='w', encoding='utf8', dir=fp.parent, delete=False) as output:
+            staged = Path(output.name)
+            output.write(json.dumps({'at': now_utc().isoformat(), 'payload': obj},
+                                    ensure_ascii=False, default=str))
+        staged.replace(fp)
+        staged = None
+    except OSError:
+        pass
+    finally:
+        if staged is not None:
+            with suppress(OSError):
+                staged.unlink(missing_ok=True)
 
 def read_cache(key,ttl_seconds=3600):
     fp=cache_file(key)
-    if not fp.exists():return None, None
     try:
         cached=json.loads(fp.read_text(encoding='utf8'))
         at=datetime.fromisoformat(cached['at'])
         age=(now_utc()-at).total_seconds()
+        if age < 0:
+            return None, None
         return cached['payload'], {'timestamp':at.isoformat(),'age_min':round(age/60,1),'stale':age>ttl_seconds}
     except (ValueError,KeyError,TypeError,OSError):return None,None
+
+def failure_backoff_active(key, ttl_seconds):
+    """Suppress retries only while the cached provider failure is fresh."""
+    failure, meta = read_cache(key, ttl_seconds)
+    return failure is not None and meta is not None and not meta['stale']
+
+def _cache_lock(key):
+    return _CACHE_LOCKS[hash(key) % len(_CACHE_LOCKS)]
 
 def http_json(url,params=None,timeout=16):
     # A session per worker thread permits ESPN keep-alive reuse across multiple
@@ -88,49 +111,69 @@ def http_json(url,params=None,timeout=16):
     response.raise_for_status()
     return response.json()
 
-def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16):
+def memoized_json(key,url,params=None,ttl_seconds=1800,refresh=False,request_timeout=16,
+                  *,validate=None,failure_backoff_seconds=0):
     cache,meta=read_cache(key,ttl_seconds)
-    if cache is not None and not refresh and not meta['stale']:
+    if (cache is not None and not refresh and not meta['stale']
+            and (validate is None or validate(cache))):
         return cache, {'source':'cache',**meta}
     # Double-check inside a key-specific lock: another session may have
     # refreshed the same event while this session was waiting.
-    lock = _CACHE_LOCKS[hash(key) % len(_CACHE_LOCKS)]
-    with lock:
+    failure_key = 'json-fetch-failure-' + key
+    with _cache_lock(key):
         cache,meta=read_cache(key,ttl_seconds)
+        if cache is not None and validate is not None and not validate(cache):
+            cache,meta=None,None
         if cache is not None and not refresh and not meta['stale']:
             return cache, {'source':'cache',**meta}
         try:
+            if (failure_backoff_seconds and not refresh
+                    and failure_backoff_active(failure_key, failure_backoff_seconds)):
+                raise RuntimeError('Ponowna próba połączenia ze źródłem została odroczona.')
             data=http_json(url,params=params,timeout=request_timeout)
+            if validate is not None and not validate(data):
+                raise ValueError("Źródło nie zwróciło zweryfikowanej odpowiedzi.")
             store_cache(key,data)
+            if failure_backoff_seconds and refresh:
+                with suppress(OSError):
+                    cache_file(failure_key).unlink(missing_ok=True)
             return data,{'source':'live','timestamp':now_utc().isoformat(),'age_min':0,'stale':False}
         except Exception as exc:
+            if failure_backoff_seconds and isinstance(exc, (requests.RequestException, TimeoutError, ConnectionError)):
+                store_cache(failure_key, {'failed': True})
             if cache is not None:
                 return cache,{'source':'stale cache','warning':str(exc),**meta,'stale':True}
             raise RuntimeError(f'Źródło nie odpowiada: {url} — {exc}') from exc
 
 
 def nba_stats(module, cls, kwargs, cache_key, ttl_seconds=4*3600, refresh=False):
-    cache,meta=read_cache(cache_key,ttl_seconds)
-    if cache is not None and not refresh and not meta['stale']:
-        return pd.DataFrame(cache), {'source':'cache',**meta}
-    # Avoid a 25-second timeout on every rerun when stats.nba.com blocks cloud IPs.
-    failure,_=read_cache('nba-failure-'+cache_key,20*60)
-    if failure is not None and not refresh:
-        if cache is not None:
-            return pd.DataFrame(cache),{'source':'stale cache','warning':'NBA Stats chwilowo niedostępne',**meta,'stale':True}
-        raise RuntimeError('NBA Stats tymczasowo niedostępne z hostingu; ponowna próba po 20 minutach.')
-    try:
-        module_obj=import_module('nba_api.stats.endpoints.'+module)
-        endpoint=getattr(module_obj,cls)(timeout=7,**kwargs)
-        result=endpoint.get_data_frames()[0]
-        if result.empty:raise RuntimeError('Pusty zestaw danych')
-        store_cache(cache_key,result.to_dict(orient='records'))
-        return result,{'source':'NBA Stats','timestamp':now_utc().isoformat(),'age_min':0,'stale':False}
-    except Exception as exc:
-        store_cache('nba-failure-'+cache_key,{'reason':str(exc)[:120]})
-        if cache is not None:
-            return pd.DataFrame(cache),{'source':'stale cache','warning':str(exc),**meta,'stale':True}
-        raise RuntimeError(f'NBA Stats ({cls}) niedostępne: {exc}') from exc
+    if not refresh:
+        cache, meta = read_cache(cache_key, ttl_seconds)
+        if cache is not None and not meta['stale']:
+            return pd.DataFrame(cache), {'source': 'cache', **meta}
+
+    failure_key = 'nba-failure-' + cache_key
+    with _cache_lock(cache_key):
+        cache, meta = read_cache(cache_key, ttl_seconds)
+        if not refresh and cache is not None and not meta['stale']:
+            return pd.DataFrame(cache), {'source': 'cache', **meta}
+        if not refresh and failure_backoff_active(failure_key, 20*60):
+            if cache is not None:
+                return pd.DataFrame(cache), {'source': 'stale cache', 'warning': 'NBA Stats chwilowo niedostępne', **meta, 'stale': True}
+            raise RuntimeError('NBA Stats tymczasowo niedostępne z hostingu; ponowna próba po 20 minutach.')
+        try:
+            module_obj = import_module('nba_api.stats.endpoints.' + module)
+            endpoint = getattr(module_obj, cls)(timeout=7, **kwargs)
+            result = endpoint.get_data_frames()[0]
+            if result.empty:
+                raise RuntimeError('Pusty zestaw danych')
+            store_cache(cache_key, result.to_dict(orient='records'))
+            return result, {'source': 'NBA Stats', 'timestamp': now_utc().isoformat(), 'age_min': 0, 'stale': False}
+        except Exception as exc:
+            store_cache(failure_key, {'reason': str(exc)[:120]})
+            if cache is not None:
+                return pd.DataFrame(cache), {'source': 'stale cache', 'warning': str(exc), **meta, 'stale': True}
+            raise RuntimeError(f'NBA Stats ({cls}) niedostępne: {exc}') from exc
 
 
 def game_logs(season,refresh=False):
@@ -147,8 +190,7 @@ def game_logs(season,refresh=False):
         return partial_cdn_logs(season,max_new_games=10)
     except Exception as exc:
         failures.append('NBA CDN: '+str(exc)[:160])
-    failed,_=read_cache('espn-sample-failed-'+season,10*60)
-    if failed is not None and not refresh:
+    if not refresh and failure_backoff_active('espn-sample-failed-'+season,10*60):
         raise RuntimeError('Historia zawodników chwilowo niedostępna (NBA Stats / NBA CDN / ESPN). Kolejna automatyczna próba za 10 minut.')
     try:
         from espn_player_data import recent_espn_logs
@@ -230,6 +272,23 @@ def next_calendar_month(year,month):
     return (year + (month==12), month%12+1)
 
 
+def espn_day_scoreboard(day, *, ttl_seconds, validate=None):
+    """Share the raw ESPN match-day response across Centrum and Game Center."""
+    return memoized_json(
+        "bb-centre-espn-daily-r2-" + day, ESPN_SCOREBOARD,
+        params={"dates": day, "limit": 100}, ttl_seconds=ttl_seconds,
+        request_timeout=6, validate=validate,
+    )
+
+
+def espn_month_scoreboard(month, *, ttl_seconds=20 * 60, refresh=False):
+    """Reuse the raw monthly response while callers choose their freshness limit."""
+    return memoized_json(
+        "espn-nba-scoreboard-month-" + month, ESPN_SCOREBOARD,
+        params={"dates": month, "limit": 500}, ttl_seconds=ttl_seconds, refresh=refresh,
+    )
+
+
 def espn_schedule(refresh=False):
     """Fallback using the date-filtered ESPN scoreboard (not an official NBA feed).
 
@@ -242,8 +301,7 @@ def espn_schedule(refresh=False):
     for year,month in months:
         ym=f'{year}{month:02d}'
         try:
-            raw,meta=memoized_json('espn-nba-scoreboard-month-'+ym,
-                ESPN_SCOREBOARD,params={'dates':ym,'limit':500},ttl_seconds=20*60,refresh=refresh)
+            raw,meta=espn_month_scoreboard(ym,refresh=refresh)
             parsed=parse_espn_schedule(raw)
             output.append(parsed)
             any_stale|=meta.get('stale',False)
@@ -320,7 +378,7 @@ def injury_rows(payload):
             raw_team=str(team or '').strip()
             if raw_team in TEAM_MAP:raw_team=TEAM_MAP[raw_team]
             aliases={'GS':'GSW','NY':'NYK','SA':'SAS','NO':'NOP',
-                     'PHO':'PHX','WSH':'WAS','BRK':'BKN','UT':'UTA','WS':'WAS'}
+                     'PHO':'PHX','WSH':'WAS','BRK':'BKN','UT':'UTA','UTAH':'UTA','WS':'WAS'}
             team=aliases.get(raw_team.upper(),raw_team.upper())
             if team not in set(TEAM_MAP.values()):team='—'
             details=node.get('details') or {}
