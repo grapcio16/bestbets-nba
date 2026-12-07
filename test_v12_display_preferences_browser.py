@@ -210,7 +210,7 @@ def verify(browser, size, output):
             mobile.click()
             frame.locator('#hz-mobile-more-panel [data-page="settings"]').click()
         else:
-            frame.locator('aside [data-page="settings"]').click()
+            frame.locator('#stage > aside [data-page="settings"]').click()
         frame.locator('.hza-tile[data-hza-open="preferences"]').click()
         expect(dialog).to_be_visible()
 
@@ -220,7 +220,7 @@ def verify(browser, size, output):
         clock.select_option(hour_cycle)
         dialog.locator("#hza-display-save").click()
 
-    nav = frame.locator("#hz-mobile-nav" if touch else "aside")
+    nav = frame.locator("#hz-mobile-nav" if touch else "#stage > aside")
     paywall = frame.locator("#hz-paywall-dialog")
     premium = frame.locator(".hz-mobile-premium" if touch else "#hz-premium")
     settings = {"language": "pl", "timeZone": "", "hourCycle": ""}
@@ -313,7 +313,7 @@ def verify(browser, size, output):
     page.keyboard.press("Escape")
 
     games = frame.locator('#hz-mobile-nav [data-page="games"]')
-    (games if games.is_visible() else frame.locator('aside [data-page="games"]')).click()
+    (games if games.is_visible() else frame.locator('#stage > aside [data-page="games"]')).click()
     expect(frame.locator(".hzs-date.selected")).to_have_attribute("data-hzs-day", DAY)
     expect(frame.locator("#hzs-board .hzs-game").first).to_contain_text("Nov 30")
     score = frame.locator("#hzs-board .hzs-mini-score").first
