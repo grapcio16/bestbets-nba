@@ -98,7 +98,10 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             page.locator(".hzp-player-row").first.click()
             page.locator("#hzp-cta").click()
             self.assertTrue(page.locator("#hz-paywall-dialog").is_visible())
-            self.assertIn("9.99", page.locator("#hz-paywall-dialog").inner_text())
+            self.assertEqual(page.locator("#hz-paywall-dialog [data-offer-plan]").count(), 2)
+            self.assertEqual(page.locator("#hz-paywall-dialog a[href]").count(), 0)
+            self.assertTrue(page.locator("[data-offer-plan=weekly] button").is_disabled())
+            self.assertTrue(page.locator("[data-offer-plan=monthly] button").is_disabled())
             page.locator("#hz-paywall-close").click()
 
             page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",

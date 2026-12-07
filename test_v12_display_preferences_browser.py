@@ -242,7 +242,7 @@ def verify(browser, size, output):
     premium.click()
     expect(paywall).to_have_attribute("lang", "en")
     expect(paywall.locator("#hz-paywall-title")).to_have_text("Upgrade to Premium")
-    expect(paywall.locator("#hz-paywall-close")).to_have_accessible_name("Close Premium dialog")
+    expect(paywall.locator("#hz-paywall-close")).to_have_accessible_name("Back from Premium offer")
     expect(paywall.locator("[data-offer-plan]")).to_have_count(2)
     expect(paywall.locator("#hz-offer-weekly-price")).to_contain_text("5.99")
     expect(paywall.locator("#hz-offer-monthly-price")).to_contain_text("14.99")

@@ -239,5 +239,5 @@ function init(callbacks){
  global.addEventListener("hoopzaro:favorites-changed",()=>render(home,analytics,role));
  global.addEventListener("storage",e=>{if(e.key===FAV_KEY)render(home,analytics,role)});
 }
-global.HoopzaroTeams={init,render,closeModal,resetRequests:()=>ratingPending.clear()};
+global.HoopzaroTeams={init,render,closeModal,reopenModal:openModal,resetRequests:()=>ratingPending.clear()};
 })(window);
