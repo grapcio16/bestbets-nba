@@ -350,17 +350,20 @@ def _recent_matchup_events(history, game, games_per_team):
         (pd.to_numeric(h['status_code'],errors='coerce')==3)&
         (h['start_utc']<asof)&(h['start_utc']>=cutoff)
     ].sort_values('start_utc',ascending=False)
+    if games_per_team <= 0:
+        return {}
     chosen={}
     for code in codes:
         sub=valid[(valid['home']==code)|(valid['away']==code)]
-        n=0
+        seen=set()
         for g in sub.to_dict('records'):
             eid=str(g.get('game_id') or '')
-            # ESPN event IDs, NOT 10-digit NBA IDs.
-            if eid.isdigit() and len(eid)<=10:
-                chosen[eid]=g
-                n+=1
-            if n>=games_per_team:
+            # Count distinct final events per team. Shared H2H games count
+            # toward both teams, but are fetched only once for the matchup.
+            if eid.isascii() and eid.isdigit() and len(eid)<=10 and eid not in seen:
+                chosen.setdefault(eid,g)
+                seen.add(eid)
+            if len(seen)>=games_per_team:
                 break
     return chosen
 
