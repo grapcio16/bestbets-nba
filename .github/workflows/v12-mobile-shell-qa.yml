@@ -64,14 +64,19 @@ jobs:
         if: ${{ !cancelled() && steps.browser.outcome == 'success' && (github.head_ref == 'release/v12-web-global' || github.head_ref == 'release/v12-1-v75-takeover') }}
         working-directory: candidate
         run: python test_v12_free_props_browser.py --browser ${{ matrix.browser }} --output ../evidence/free-props
+      # Collect independent runtime evidence even when the visual comparison fails.
+      # A failed comparison still fails the job; no continue-on-error is used.
       - name: Install app requirements
+        id: app_requirements
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: candidate
         run: pip install -r requirements.txt
       - name: Test display preference validation and session isolation
-        if: (github.head_ref == 'release/v12-web-global' || github.head_ref == 'release/v12-1-v75-takeover') && matrix.browser == 'chromium'
+        if: ${{ !cancelled() && steps.app_requirements.outcome == 'success' && (github.head_ref == 'release/v12-web-global' || github.head_ref == 'release/v12-1-v75-takeover') && matrix.browser == 'chromium' }}
         working-directory: candidate
         run: python -m unittest test_v12_display_preferences test_centre_bootstrap test_access_control
       - name: Test fixed bottom navigation inside the Streamlit iframe
+        if: ${{ !cancelled() && steps.app_requirements.outcome == 'success' }}
         working-directory: candidate
         run: |
           HOOPZARO_V12_MOBILE_FIXTURE=1 python -m streamlit run scripts/v12_streamlit_mobile_fixture.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
