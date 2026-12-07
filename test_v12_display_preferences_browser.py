@@ -253,8 +253,8 @@ def verify(browser, size, output):
     if output and width in (1672, 390):
         page.screenshot(path=output / f"paywall-en-{width}.jpg", quality=80, animations="disabled")
 
-    # Updating account locale while the dialog is open also refreshes its
-    # checkout message. The test URL is never activated.
+    # Updating account locale refreshes the same offer. An injected old
+    # Stripe URL must not create an active checkout link.
     push("free", 2, settings, checkout_url=test_checkout_url)
     expect(nav.locator('[data-page="home"]')).to_have_text("Centrum")
     expect(paywall).to_have_attribute("lang", "pl")
@@ -270,7 +270,9 @@ def verify(browser, size, output):
     if output and width in (1672, 390):
         page.screenshot(path=output / f"paywall-pl-{width}.jpg", quality=80, animations="disabled")
 
-    page.keyboard.press("Escape")
+    # Role elevation closes a public purchase offer without running analysis.
+    push("premium", 3, settings, checkout_url=test_checkout_url)
+    expect(paywall).to_be_hidden()
     push("guest", 1)
     expect(nav.locator('[data-page="home"]')).to_have_text("Home")
     expect(paywall).to_be_hidden()

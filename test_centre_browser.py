@@ -177,11 +177,12 @@ def check_static(page,out):
     # Return to today before other expected fixture interactions.
     page.locator('.bc-calendar-arrow[data-centre-day-dir="-1"]').click()
     page.locator(".bc-premium-top").click()
-    expect(page.locator("#bc-dialog")).to_be_visible()
-    expect(page.locator("#bc-dialog-title")).to_have_text("HOOPZARO Premium — wkrótce")
-    assert "NIE" in page.locator("#bc-dialog-body").inner_text()
-    page.locator("[data-centre-close]").last.click()
-    expect(page.locator("#bc-dialog")).to_be_hidden()
+    expect(page.locator("#hz-paywall-dialog")).to_be_visible()
+    expect(page.locator("#hz-paywall-dialog [data-offer-plan]")).to_have_count(2)
+    expect(page.locator("#hz-paywall-dialog a[href]")).to_have_count(0)
+    page.locator("#hz-paywall-close").click()
+    expect(page.locator("#hz-paywall-dialog")).to_be_hidden()
+    expect(page.locator(".bc-premium-top")).to_be_focused()
     # Free analysis MUST remain inside Centrum and must not run Player Props.
     assert [v.strip() for v in page.locator(".bc-pick-tag").all_inner_texts()] == [
         "PTS","REB","AST"]
@@ -197,7 +198,10 @@ def check_static(page,out):
        "26","7","5","3"]
     assert page.locator("#props-pane").is_hidden()
     page.locator(".bc-free-premium [data-centre-premium]").click()
-    expect(page.locator("#bc-dialog-title")).to_contain_text("Premium")
+    expect(page.locator("#hz-paywall-dialog")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#hz-paywall-dialog")).to_be_hidden()
+    expect(page.locator("#bc-dialog")).to_be_visible()
     page.locator("[data-centre-close]").first.click()
     page.locator('.nav-btn[data-page="props"]').click()
     # Props wrapper has zero intrinsic height (children are absolute);
