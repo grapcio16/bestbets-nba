@@ -1,7 +1,7 @@
 """ESPN availability resilience for the selected upcoming NBA fixture.
 
-Prefer the existing league-wide snapshot; fall back to both team-scoped injury
-endpoints if the league request fails or contains no entries for the matchup.
+Prefer the existing league-wide snapshot and check the team endpoint for
+each side without entries in a fresh league response.
 All results include fetch timestamp and coverage information. Team-roster
 membership and last boxscores never imply that a player is healthy.
 The NBA official report is an independent future provider; do not silently
@@ -10,7 +10,6 @@ claim its verification when only ESPN was queried.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 
 import pandas as pd
 
@@ -54,55 +53,64 @@ def selected_matchup_availability(away: str, home: str, league_fetch=None,
         return pd.DataFrame(), {"stale": True, "available": False,
                                 "source": "Brak potwierdzonego meczu",
                                 "coverage_teams": []}
-    moment = (pd.to_datetime(now, utc=True, errors="coerce")
-              if now is not None else pd.Timestamp.now(tz="UTC"))
     if league_fetch is None:
         from sources import injuries
         league_fetch = lambda: injuries(refresh=True)
     if team_fetch is None:
         team_fetch = _team_fetch
 
-    primary = pd.DataFrame()
-    provider_meta = {}
+    responses, covered = [], set()
+    league_stamp = None
+    league_meta = {}
     try:
         primary, provider_meta = league_fetch()
-        if not isinstance(primary, pd.DataFrame):
-            primary = pd.DataFrame()
-            provider_meta = {"stale": True}
+        moment = (pd.to_datetime(now, utc=True, errors="coerce")
+                  if now is not None else pd.Timestamp.now(tz="UTC"))
         fetched = pd.to_datetime((provider_meta or {}).get("timestamp"),
                                  utc=True, errors="coerce")
         valid = bool(pd.notna(fetched) and pd.notna(moment) and
                      fetched <= moment and
                      (moment - fetched) <= pd.Timedelta(minutes=90) and
                      not (provider_meta or {}).get("stale"))
-        if valid and not primary.empty and {"team", "player", "status"}.issubset(primary.columns):
+        if (valid and isinstance(primary, pd.DataFrame)
+                and {"team", "player", "status"}.issubset(primary.columns)):
             matched = primary[primary["team"].isin(teams)].copy()
             if not matched.empty:
-                return matched, {**(provider_meta or {}), "source": "ESPN liga",
-                                 "coverage_teams": list(teams),
-                                 "available": True, "stale": False}
+                responses.append(matched)
+                covered.update(matched["team"])
+                league_stamp = fetched
+                league_meta = provider_meta
     except (OSError, RuntimeError, ValueError, KeyError, TypeError):
         pass
 
-    responses, covered = [], []
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = {team: pool.submit(team_fetch, team) for team in teams}
-        for team in teams:
-            try:
-                table = jobs[team].result()
-                if not isinstance(table, pd.DataFrame):
+    missing = [team for team in teams if team not in covered]
+    fallback_stamp = None
+    if missing:
+        started = (pd.to_datetime(now, utc=True, errors="coerce")
+                   if now is not None else pd.Timestamp.now(tz="UTC"))
+        with ThreadPoolExecutor(max_workers=len(missing)) as pool:
+            jobs = {team: pool.submit(team_fetch, team) for team in missing}
+            for team, job in jobs.items():
+                try:
+                    table = job.result()
+                    if not isinstance(table, pd.DataFrame):
+                        continue
+                    if not table.empty:
+                        responses.append(table[table["team"] == team].copy())
+                    covered.add(team)
+                    fallback_stamp = started
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError):
                     continue
-                covered.append(team)
-                if not table.empty:
-                    responses.append(table[table["team"] == team].copy())
-            except (OSError, RuntimeError, ValueError, KeyError, TypeError):
-                continue
     if covered:
         result = pd.concat(responses, ignore_index=True) if responses else pd.DataFrame()
-        return result, {"source": "ESPN drużyny",
-                        "timestamp": moment.isoformat(),
+        source = "ESPN liga" if league_stamp is not None else "ESPN drużyny"
+        if league_stamp is not None and fallback_stamp is not None:
+            source = "ESPN liga + drużyny"
+        timestamp = league_stamp if league_stamp is not None else fallback_stamp
+        return result, {**league_meta, "source": source,
+                        "timestamp": timestamp.isoformat(),
                         "available": True, "stale": False,
-                        "coverage_teams": covered,
+                        "coverage_teams": [team for team in teams if team in covered],
                         "partial": len(covered) != 2}
     # Do not carry forward an unverifiable stale OUT snapshot as a fresh
     # medical clearance. The projection layer will label its data conditional.
