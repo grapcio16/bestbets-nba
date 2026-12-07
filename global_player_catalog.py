@@ -89,8 +89,10 @@ def build_global_catalog(roster_fetch=team_roster, max_workers=5, refresh_all=Fa
                             stale.add(team)
                 if team in loaded:
                     missing.discard(team)
-                if team in loaded and len(loaded[team]) >= 8:
-                    sparse.discard(team)
+                    if len(loaded[team]) >= 8:
+                        sparse.discard(team)
+                    else:
+                        sparse.add(team)
 
     catalog=(pd.concat(list(loaded.values()),ignore_index=True)
              if loaded else pd.DataFrame(columns=COLUMNS))
