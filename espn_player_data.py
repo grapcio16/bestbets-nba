@@ -106,11 +106,34 @@ def parse_summary(payload,game):
     return rows
 
 def fetch_boxscore(game):
+    """Reuse only final-summary cache entries with parseable player evidence."""
     from sources import memoized_json
     eid=str(game['game_id'])
+    verified_payload = None
+    verified_rows = []
+
+    def valid(payload):
+        nonlocal verified_payload, verified_rows
+        try:
+            rows = parse_summary(payload, game) if isinstance(payload, dict) else []
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            return False
+        if not rows:
+            return False
+        verified_payload, verified_rows = payload, rows
+        return True
+
+    # An empty/malformed HTTP 200 must not poison the 100-day success
+    # cache. Older invalid cached entries are retried instead of returned.
     payload,_=memoized_json('espn-final-summary-'+eid,ESPN_SUMMARY,
-        params={'event':eid},ttl_seconds=100*86400,request_timeout=6)
-    return parse_summary(payload,game)
+        params={'event':eid},ttl_seconds=100*86400,request_timeout=6,validate=valid)
+    # Reuse the validated rows rather than parsing a cached boxscore twice.
+    # A stale valid fallback may be a different object from the last probe.
+    if payload is not verified_payload and not valid(payload):
+        raise RuntimeError("ESPN nie zwróciło poprawnych statystyk zawodników.")
+    if not verified_rows:
+        raise RuntimeError("ESPN nie zwróciło poprawnych statystyk zawodników.")
+    return verified_rows
 
 def recent_espn_logs(season,max_games=18):
     """Use a limited recent sample for the player index, not all-season statistics."""
