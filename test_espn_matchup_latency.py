@@ -252,5 +252,47 @@ class TeamFallbackCoverageTests(unittest.TestCase):
         self.assertEqual(meta["coverage"], "0/0")
 
 
+class GlobalCatalogEvidenceTests(unittest.TestCase):
+    @staticmethod
+    def roster(ids):
+        return pd.DataFrame([{"PLAYER_ID": str(i), "PLAYER_NAME": f"Test Athlete {i}",
+                              "TEAM_ABBREVIATION": "IND"} for i in ids])
+
+    def build(self, first, retry):
+        from global_player_catalog import build_global_catalog
+        fetch = Mock(side_effect=[first, retry])
+        with patch("global_player_catalog.ESPN_TEAM_IDS", {"IND": 11}):
+            catalog, meta = build_global_catalog(roster_fetch=fetch, max_workers=1)
+        self.assertEqual(fetch.call_count, 2)
+        return catalog, meta
+
+    def test_equal_size_fresh_retry_replaces_stale_athlete_assignments(self):
+        catalog, meta = self.build(
+            (self.roster(range(1, 8)), {"stale": True}),
+            (self.roster(range(2, 9)), {"stale": False}),
+        )
+        self.assertEqual(set(catalog["PLAYER_ID"]), {str(i) for i in range(2, 9)})
+        self.assertEqual(meta["stale_teams"], [])
+        self.assertEqual(meta["sparse_teams"], ["IND"])
+
+    def test_duplicate_roster_rows_do_not_hide_short_squad(self):
+        catalog, meta = self.build(
+            (self.roster([1, 1, 2, 3, 4, 5, 6, 7]), {"stale": False}),
+            (self.roster(range(1, 9)), {"stale": False}),
+        )
+        self.assertEqual(len(catalog), 8)
+        self.assertEqual(meta["team_counts"], {"IND": 8})
+        self.assertEqual(meta["sparse_teams"], [])
+
+    def test_larger_stale_retry_does_not_replace_fresh_roster(self):
+        catalog, meta = self.build(
+            (self.roster(range(1, 8)), {"stale": False}),
+            (self.roster(range(2, 10)), {"stale": True}),
+        )
+        self.assertEqual(set(catalog["PLAYER_ID"]), {str(i) for i in range(1, 8)})
+        self.assertEqual(meta["stale_teams"], [])
+        self.assertEqual(meta["sparse_teams"], ["IND"])
+
+
 if __name__ == "__main__":
     unittest.main()
