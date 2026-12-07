@@ -144,9 +144,13 @@ def main():
         assert "Synthetic Guard" not in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
         assert page.locator("#hzm-model-trigger").is_disabled()
-        assert "V7.4" in page.locator("#hzm-model-current").inner_text()
-        assert page.locator("#hzm-availability-home-impact").inner_text() == (
-            "Wybrany model nie uwzględnia statusów kontuzji.")
+        assert "V7.5" in page.locator("#hzm-model-current").inner_text()
+        assert page.locator("#hzm-model-select").input_value() == "research_context_v75"
+        assert page.locator("#hzm-model-option-research_form_v74").is_hidden()
+        assert page.locator("#hzm-model-option-legacy_v72").is_hidden()
+        assert page.locator("#hzm-availability-home-impact").inner_text() == "Korekta modelu V7.5: —"
+        assert page.locator("#hzm-availability-home-count").inner_text() == "—"
+        assert page.locator("#hzm-score").inner_text() == "— : —"
         assert not errors, errors
         browser.close()
         print("Injury Watch: source freshness, cross-model display, V7.5 context, Premium access OK")

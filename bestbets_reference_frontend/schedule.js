@@ -516,11 +516,13 @@ function teamComparisonMarkup(metrics,data,away,home,game){
  '<span><i class="hzv-dot-home"></i>'+esc(home)+'</span></div></section>';
 }
 function scoreFallbackGraph(game){
- if(!Number.isInteger(game.away_score)||!Number.isInteger(game.home_score))
+ const live=scheduleState(game)==="live";
+ if((!live&&!gameCenterWinner(game))||!Number.isInteger(game.away_score)||game.away_score<0||
+    !Number.isInteger(game.home_score)||game.home_score<0)
   return '<p class="hzv-history-empty">'+copy("scheduleNoQuarterGraph")+'</p>';
  const a=game.away_score,h=game.home_score,max=Math.max(a,h,1);
- return '<div class="hzv-xfactor-final" role="img" aria-label="'+copy("scheduleFinalScore",{away:game.away,a,home:game.home,h})+'">'+
-  '<p>'+copy("scheduleFinalScoreFallback")+'</p>'+
+ return '<div class="hzv-xfactor-final" role="img" aria-label="'+copy(live?"scheduleLiveScore":"scheduleFinalScore",{away:game.away,a,home:game.home,h})+'">'+
+  '<p>'+copy(live?"scheduleLiveScoreFallback":"scheduleFinalScoreFallback")+'</p>'+
   '<div class="hzv-xfactor-final-row"><b>'+esc(game.away)+'</b><div class="hzv-xfactor-final-track"><i class="hzv-xfactor-final-away" style="width:'+(100*a/max).toFixed(1)+'%"></i></div><strong>'+a+'</strong></div>'+
   '<div class="hzv-xfactor-final-row"><b>'+esc(game.home)+'</b><div class="hzv-xfactor-final-track"><i class="hzv-xfactor-final-home" style="width:'+(100*h/max).toFixed(1)+'%"></i></div><strong>'+h+'</strong></div>'+
  '</div>';

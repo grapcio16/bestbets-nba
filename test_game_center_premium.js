@@ -78,7 +78,10 @@ for(const quarters of [[],periods.slice(0,2),periods.map(q=>({...q,home:q.home+1
   assert.doesNotMatch(fallback,/hzv-quarter-table/);
 }
 const live={...selected,state:"live"};
-assert.doesNotMatch(api.render(data,live,packet(live)),/hzv-winner-badge/);
+const liveMarkup=api.render(data,live,packet(live));
+assert.doesNotMatch(liveMarkup,/hzv-winner-badge|Wynik końcowy|hzv-quarter-endpoint/);
+assert.match(liveMarkup,/Bieżący wynik/);
+assert.doesNotMatch(api.render(data,{...selected,away_score:-1},packet(selected,[])),/hzv-xfactor-final/);
 const missing={...selected,away_score:null};
 assert.doesNotMatch(api.render(data,missing,packet(missing,[])),/ZWYCIĘZCA|NaN|undefined/);
 assert.match(api.graph(periods,"CHA","ATL"),/stroke="#02e5ef"/);

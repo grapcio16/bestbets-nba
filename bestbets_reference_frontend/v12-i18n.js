@@ -454,6 +454,8 @@
       scheduleNoQuarterGraph: "The verified ESPN quarter chart is unavailable.",
       scheduleFinalScore: "Final score: {away} {a}, {home} {h}",
       scheduleFinalScoreFallback: "Quarter scores unavailable. Final score:",
+      scheduleLiveScore: "Current score: {away} {a}, {home} {h}",
+      scheduleLiveScoreFallback: "Current score · quarter history not verified:",
       schedulePregameRibbon: "✦ UPCOMING NBA GAME ✦",
       scheduleGameRibbon: "✦ NBA GAME ✦",
       scheduleNotStarted: "The game has not started",
@@ -992,6 +994,8 @@
       scheduleNoQuarterGraph: "Brak potwierdzonego wykresu kwartowego ESPN.",
       scheduleFinalScore: "Wynik końcowy {away} {a}, {home} {h}",
       scheduleFinalScoreFallback: "Przebieg kwartowy niedostępny. Wynik końcowy:",
+      scheduleLiveScore: "Bieżący wynik {away} {a}, {home} {h}",
+      scheduleLiveScoreFallback: "Bieżący wynik · brak potwierdzonego przebiegu kwart:"
       schedulePregameRibbon: "✦ NADCHODZĄCY MECZ NBA ✦",
       scheduleGameRibbon: "✦ MECZ NBA ✦",
       scheduleNotStarted: "Mecz jeszcze się nie rozpoczął",
