@@ -1,0 +1,80 @@
+/* Props only. Keep the existing desktop and native touch layouts independent. */
+#props-pane .hero-name{min-width:0}
+#props-pane .hero-name h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#props-pane .hero-meta{min-width:0;overflow:hidden}
+#props-pane .hero-kpis{flex-shrink:0}
+#props-pane .grade-arc[data-rank="unavailable"]{
+  border-color:#6a8097;color:#bdcad8;text-shadow:none;box-shadow:none
+}
+
+html:has(.hz-props-native),body:has(.hz-props-native){
+  height:auto!important;min-height:100%;overflow-x:clip!important;overflow-y:visible!important;
+  scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))
+}
+#app-shell.hz-props-native #stage,
+#app-shell.hz-props-native #work{
+  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;overflow:visible!important
+}
+#app-shell.hz-props-native #stage{min-height:100dvh;transform:none!important}
+#app-shell.hz-props-native #work{
+  padding:0 max(12px,env(safe-area-inset-right)) calc(82px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
+}
+.hz-props-native #stage > :is(aside,.top-orange,#footer,#attribution){display:none!important}
+.hz-props-native #work > :is(#props-heading,#notice,#loader),
+#app-shell.hz-props-native #stage .topsearch,
+#app-shell.hz-props-native #stage .suggestions,
+.hz-props-native #props-pane > section{
+  position:relative;inset:auto;width:100%;height:auto;min-width:0;margin:10px 0;
+}
+.hz-props-native #props-heading{padding:10px;overflow:hidden}
+.hz-props-native #props-heading h1{font-size:clamp(25px,7vw,36px)}
+.hz-props-native #props-heading > div:not(.props-orbit){position:relative;z-index:1}
+.hz-props-native .props-orbit{right:-40px;opacity:.35}
+#app-shell.hz-props-native #stage .topsearch{min-height:48px}
+#app-shell.hz-props-native .topsearch :is(#props-help-trigger,#search-btn){min-height:44px;min-width:44px}
+#app-shell.hz-props-native #stage .suggestions{flex-wrap:wrap}
+.hz-props-native .suggestions button{
+  flex:1 1 44%;height:auto;min-height:44px;white-space:normal;padding:4px;
+}
+.hz-props-native #props-help-panel{
+  inset:12px max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));
+  position:fixed;width:auto;max-height:calc(100dvh - 100px);overflow:auto;
+}
+.hz-props-native .props-help-close{min-width:44px;min-height:44px}
+.hz-props-native #hero{display:flex;flex-wrap:wrap;align-items:center;padding:8px;gap:6px}
+.hz-props-native #hero .hero-photo{flex:0 0 105px}
+.hz-props-native #hero .hz-hero-avatar{left:18px}
+.hz-props-native .hero-name{flex:1 1 140px;min-width:0}
+.hz-props-native .hero-name h1{white-space:normal;overflow-wrap:anywhere;font-size:clamp(23px,5vw,32px)}
+.hz-props-native :is(.hero-meta,.hero-sub){white-space:normal;flex-wrap:wrap}
+.hz-props-native .hero-kpis{order:1;flex:1 1 100%;height:auto;margin:0}
+.hz-props-native .hero-kpis > div{width:auto;flex:1;min-width:0}
+.hz-props-native .grade{width:88px;margin:0;height:auto;min-height:66px}
+.hz-props-native .controls{display:flex;flex-wrap:wrap;gap:8px}
+.hz-props-native #props-pane .control-group{flex:1 1 135px;width:auto;height:auto;min-width:0;margin:0}
+.hz-props-native #props-pane #tabs-group{flex-basis:100%}
+.hz-props-native #props-pane #period-group{flex-basis:220px}
+.hz-props-native #props-pane .control-box{width:100%;height:auto;min-height:46px}
+.hz-props-native #props-pane .control-box :is(button,#line){min-height:44px}
+.hz-props-native #props-pane #line-group button{flex-basis:44px}
+.hz-props-native #market-group .market-options{
+  width:min(250px,calc(100vw - 24px));max-height:min(48dvh,340px);overflow:auto
+}
+.hz-props-native #market-group [data-market-choice]{min-height:44px}
+.hz-props-native #chart-panel{padding:12px 8px;min-height:230px}
+.hz-props-native .chart-title{position:static;margin-bottom:4px}
+.hz-props-native #props-chart-scroll{
+  max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
+  overscroll-behavior-inline:contain;touch-action:pan-x pan-y
+}
+.hz-props-native #props-chart-scroll:focus-visible{outline:2px solid #79edff;outline-offset:-2px}
+.hz-props-native #chart-svg{
+  position:static;display:block;width:min(100%,660px);min-width:var(--props-plot-width,310px);height:auto
+}
+.hz-props-native .chart-placeholder{inset:50% 12px auto}
+.hz-props-native #side-stats :is(.rates,.averages){height:auto;gap:6px}
+.hz-props-native .averages button{min-height:44px}
+.hz-props-native .defense-box{position:relative;min-height:82px;height:auto}
+.hz-props-native .defense-heading{top:6px}
+.hz-props-native #take{align-items:stretch;flex-direction:column;padding:10px}
+.hz-props-native #take > :is(.take-title,.take-text){flex:auto;width:auto;border:0;padding:3px}

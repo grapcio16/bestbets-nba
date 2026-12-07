@@ -107,7 +107,8 @@ function openFromProps(ctx,home){
    unique.set(String(g.id),{...g,day});
  }
  const games=[...unique.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
- const game=games.find(g=>g.id===state.gameId)||games[0];
+ const game=ctx.fixtureId?games.find(g=>String(g.id)===String(ctx.fixtureId)):
+   games.find(g=>g.id===state.gameId)||games[0];
  if(!game)return {ok:false,message:"Brak potwierdzonego nadchodzącego meczu "+team+
    " w pobranym terminarzu. Możesz wybrać datę w Simulation Lab."};
  state.day=game.day;state.localDayIntent=true;state.gameId=String(game.id);
