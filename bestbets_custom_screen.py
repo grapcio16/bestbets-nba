@@ -1076,6 +1076,8 @@ def main() -> None:
             return
         try:
             details = _cached_free_details(leader)
+            if details.get("stale"):
+                _cached_free_details.clear(leader)
             st.session_state["bb10_free_leader_details"] = {
                 "key": key, "data": details, "error": "",
             }
@@ -1144,6 +1146,9 @@ def main() -> None:
                 fetch = (_cached_schedule_details_live if game["state"] == "live"
                          else _cached_schedule_details_final)
                 details = fetch(game_id, away, home)
+                # Let the next click retry the provider under its own backoff.
+                if game["state"] == "final" and details.get("stale"):
+                    _cached_schedule_details_final.clear(game_id, away, home)
             st.session_state["bb10_schedule_game_details"] = {
                 "id": game_id, "day": day, "data": details, "error": ""
             }

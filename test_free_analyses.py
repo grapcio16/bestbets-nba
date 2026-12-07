@@ -2,6 +2,11 @@
 import copy
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
 from unittest.mock import patch
 import pandas as pd
 from bestbets_free_analyses import (extract_free_leaders, get_free_leader_boxscore,
@@ -137,11 +142,132 @@ class FreeAnalysesTest(unittest.TestCase):
 
     def test_verified_single_game_boxscore(self):
         leader=self.leader()
-        with patch('sources.memoized_json',return_value=(summary(leader),{'stale':False})) as fetch:
+        payload = summary(leader)
+        payload["plays"] = [{"description": "Example play"}]
+        previous = copy.deepcopy(payload)
+        with patch('sources.memoized_json',return_value=(payload,{'stale':False})) as fetch:
             out=get_free_leader_boxscore(leader)
         self.assertEqual([out[k] for k in ('PTS','REB','AST','3PM')],[26,7,5,3])
         self.assertTrue(out['verified']);self.assertEqual(fetch.call_args.kwargs['params'],{'event':'401234567'})
         self.assertEqual(fetch.call_args.kwargs['ttl_seconds'],120)
+        self.assertEqual(payload, previous)
+
+    def test_final_summary_shared_in_both_directions_with_independent_ttls(self):
+        import sources
+        from bestbets_schedule_details import load_game_details
+
+        leader = self.leader()
+        game_id = leader["game_id"]
+        payload = summary(leader)
+        clock = datetime(2026, 11, 30, tzinfo=timezone.utc)
+
+        def read_card():
+            self.assertTrue(get_free_leader_boxscore(leader)["verified"])
+
+        def read_game():
+            self.assertEqual(load_game_details(game_id, "NYK", "BOS", "final")["id"], game_id)
+
+        for readers in ((read_card, read_game), (read_game, read_card)):
+            with self.subTest(first=readers[0].__name__), TemporaryDirectory() as directory, \
+                 patch.object(sources, "CACHE", Path(directory)), \
+                 patch.object(sources, "http_json", return_value=payload) as provider, \
+                 patch.object(sources, "now_utc", return_value=clock) as now, \
+                 patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
+                 patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
+                for read in readers:
+                    read()
+                self.assertEqual(provider.call_count, 1)
+                now.return_value = clock + timedelta(seconds=121)
+                read_game()
+                self.assertEqual(provider.call_count, 1)
+                read_card()
+                self.assertEqual(provider.call_count, 2)
+
+    def test_unverified_summary_cannot_pollute_shared_final_cache(self):
+        import sources
+        from bestbets_schedule_details import load_game_details
+
+        leader = self.leader()
+        game_id = leader["game_id"]
+        final = summary(leader)
+        live = copy.deepcopy(final)
+        live["header"]["competitions"][0]["status"]["type"] = {"completed": False, "state": "in"}
+        wrong = copy.deepcopy(final)
+        wrong["header"]["competitions"][0]["competitors"][0]["team"]["abbreviation"] = "LAL"
+        with TemporaryDirectory() as directory, patch.object(sources, "CACHE", Path(directory)), \
+             patch.object(sources, "http_json", side_effect=[live, live, wrong, final]) as provider, \
+             patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
+             patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
+            load_game_details(game_id, "NYK", "BOS", "live")
+            for _ in range(2):
+                with self.assertRaises(RuntimeError):
+                    load_game_details(game_id, "NYK", "BOS", "final")
+                self.assertIsNone(sources.read_cache("bb-free-final-summary-v1-" + game_id)[0])
+            load_game_details(game_id, "NYK", "BOS", "final")
+            self.assertTrue(get_free_leader_boxscore(leader)["verified"])
+            self.assertEqual(provider.call_count, 4)
+
+    def test_verified_legacy_final_remains_available_during_outage(self):
+        import sources
+        from bestbets_schedule_details import load_game_details
+
+        leader = self.leader()
+        game_id = leader["game_id"]
+        with TemporaryDirectory() as directory, patch.object(sources, "CACHE", Path(directory)), \
+             patch.object(sources, "http_json", side_effect=TimeoutError) as provider, \
+             patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
+             patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
+            sources.store_cache("bb-free-schedule-summary-v1-" + game_id, summary(leader))
+            self.assertTrue(load_game_details(game_id, "NYK", "BOS", "final")["stale"])
+            self.assertTrue(get_free_leader_boxscore(leader)["stale"])
+            self.assertEqual(provider.call_count, 1)
+
+    def test_final_summary_transport_outage_coalesces_and_recovers(self):
+        import sources
+        from bestbets_schedule_details import load_game_details
+
+        leader = self.leader()
+        game_id = leader["game_id"]
+        payload = summary(leader)
+        clock = datetime(2026, 11, 30, tzinfo=timezone.utc)
+
+        def read(index):
+            if index % 2:
+                return get_free_leader_boxscore(leader)
+            return load_game_details(game_id, "NYK", "BOS", "final")
+
+        for seed in (False, True):
+            with self.subTest(stale_cache=seed), TemporaryDirectory() as directory, \
+                 patch.object(sources, "CACHE", Path(directory)), \
+                 patch.object(sources, "http_json", side_effect=TimeoutError) as provider, \
+                 patch.object(sources, "now_utc", return_value=clock - timedelta(hours=2)) as now, \
+                 patch("bestbets_schedule_details.fetch_game_history", return_value={}), \
+                 patch("bestbets_schedule_details._verified_scoreboard_quarters", return_value=[]):
+                if seed:
+                    sources.store_cache("bb-free-final-summary-v1-" + game_id, payload)
+                now.return_value = clock
+                start = Barrier(8)
+
+                def read_during_outage(index):
+                    start.wait(timeout=3)
+                    if seed:
+                        return read(index)["stale"]
+                    with self.assertRaises(RuntimeError):
+                        read(index)
+                    return True
+
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    self.assertTrue(all(pool.map(read_during_outage, range(8))))
+                self.assertEqual(provider.call_count, 1)
+
+                provider.side_effect = None
+                provider.return_value = payload
+                self.assertFalse(load_game_details(game_id, "NYK", "BOS", "live")["stale"])
+                self.assertEqual(provider.call_count, 2)
+                now.return_value = clock + timedelta(seconds=16)
+                self.assertFalse(read(1)["stale"])
+                self.assertFalse(read(0)["stale"])
+                self.assertEqual(provider.call_count, 3)
 
     def test_inconsistent_header_identity_stats_fail_closed(self):
         leader=self.leader();good=summary(leader)
@@ -173,5 +299,35 @@ class FreeAnalysesTest(unittest.TestCase):
             research.assert_not_called()
             if forged:fetch.assert_not_called();self.assertTrue(session['bb10_free_leader_details']['error'])
             else:fetch.assert_called_once_with(leader)
+
+    def test_final_detail_events_retry_after_stale_result_and_cache_recovery(self):
+        import bestbets_custom_screen as app
+
+        leader = self.leader()
+        game_id, day = leader["game_id"], leader["date"]
+        game = {"id": game_id, "day": day, "away": "NYK", "home": "BOS", "state": "final"}
+        snapshot = {"games": [], "ticker": [], "calendar_games": [game], **self.rows()}
+        scenarios = (
+            ({"type": "free_leader_details", "key": leader["detail_key"]},
+             "bb10_free_leader_details", "bestbets_free_analyses.get_free_leader_boxscore",
+             app._cached_free_details, (leader,)),
+            ({"type": "schedule_game_details", "game_id": game_id, "date": day},
+             "bb10_schedule_game_details", "bestbets_schedule_details.load_game_details",
+             app._cached_schedule_details_final, (game_id, "NYK", "BOS")),
+        )
+        for event, state, adapter, cache, cache_args in scenarios:
+            with self.subTest(view=event["type"]):
+                cache.clear(*cache_args)
+                self.addCleanup(cache.clear, *cache_args)
+                session = {"bb10_centre_data": snapshot}
+                with patch.object(app.st, "session_state", session), patch.object(app.st, "markdown"), \
+                     patch.object(app.st, "rerun"), patch.object(app, "_cached_brand", return_value=""), \
+                     patch.object(app, "COMPONENT") as component, \
+                     patch(adapter, side_effect=[{"stale": True}, {"stale": False}]) as backend:
+                    for index, stale in enumerate((True, False, False)):
+                        component.return_value = {**event, "id": f"retry-final-{index}"}
+                        app.main()
+                        self.assertEqual(session[state]["data"], {"stale": stale})
+                    self.assertEqual(backend.call_count, 2)
 
 if __name__=='__main__':unittest.main()
