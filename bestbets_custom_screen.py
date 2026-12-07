@@ -540,6 +540,8 @@ def main() -> None:
         st.session_state.pop("bb10_premium_scenario", None)
         st.session_state.pop("bb10_premium_minute_scenario", None)
         st.session_state.pop("bb10_premium_backtest", None)
+        st.session_state.pop("bb10_admin_backtest", None)
+        st.session_state.pop("bb10_admin_backtest_event", None)
         st.session_state.pop("bb10_premium_flow_saved", None)
         st.session_state.pop("bb10_premium_flow_saves", None)
         st.session_state.pop("bb10_premium_flow_pdf", None)
@@ -617,8 +619,10 @@ def main() -> None:
                 name: value for name, value in result.items()
                 if name not in ("flow", "baseline_flow", "scenario_flow")
             }
+    # Retire the old simulation payload even in an existing admin session.
+    st.session_state.pop("bb10_premium_backtest", None)
     if not is_admin:
-        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+        for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_admin_backtest", "bb10_admin_backtest_event"):
             st.session_state.pop(key, None)
         st.session_state.pop("bb10_premium_flow_saves", None)
     free_enabled = role == "free" and account_registry.free_props_enabled()
@@ -681,16 +685,13 @@ def main() -> None:
         "team_recent_results": st.session_state.get("bb10_team_recent_results"),
         # This is intentionally absent for all non-admin identities.
         "admin_report": st.session_state.get("bb10_admin_report") if is_admin else None,
+        "admin_backtest": st.session_state.get("bb10_admin_backtest") if is_admin else None,
+        "admin_backtest_event": st.session_state.get("bb10_admin_backtest_event") if is_admin else None,
         # Never serialize premium model output into a guest's iframe.
         "premium_simulation": {
             "entitled": has_premium,
             "model_ids": simulation_model_ids,
-            # Snapshot is available only to the verified admin account.
-            # No DATABASE_URL, raw forecasts or unpublished model inputs
-            # leave Streamlit. The snapshot is cached to avoid frequent reads.
-            "tracker_snapshot": _cached_admin_tracker_snapshot(SEASON) if is_admin else None,
             **simulation_results,
-            "backtest": st.session_state.get("bb10_premium_backtest") if is_admin else None,
         },
     }
     event = COMPONENT(payload=payload, default=None, key="bb10_reference_canvas")
@@ -752,7 +753,8 @@ def main() -> None:
             st.session_state.pop("bb10_display_preferences_event", None)
             st.session_state.pop("bb10_free_props_day", None)
             st.session_state["bb10_payload"] = {"player": None, "error": ""}
-            for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_premium_backtest"):
+            for key in ("bb10_admin_report", "bb10_admin_report_at", "bb10_admin_backtest",
+                        "bb10_admin_backtest_event", "bb10_premium_backtest"):
                 st.session_state.pop(key, None)
             st.logout()
         return
@@ -761,7 +763,10 @@ def main() -> None:
             st.query_params["control_center"] = "1"
             st.rerun()
         return
-    if event.get("type") in ("admin_report", "premium_sim_backtest"):
+    # The retired Simulation Lab route must never execute, even for an admin.
+    if event.get("type") == "premium_sim_backtest":
+        return
+    if event.get("type") in ("admin_report", "admin_model_backtest"):
         # Authorization is server-owned; the epoch rejects prior-session events.
         epoch = event.get("session_epoch")
         if (not is_admin or current_role() != "admin" or type(epoch) is not int
@@ -915,11 +920,10 @@ def main() -> None:
         st.session_state["bb10_premium_team_analytics"] = {**current, "teams": teams}
         st.rerun()
         return
-    if event.get("type") == "premium_sim_backtest":
-        # The server chooses the season, window, models and source history.
-        if not is_admin:
-            return
-        st.session_state["bb10_premium_backtest"] = measured("backtest", backtest_for_entitled_user)
+    if event.get("type") == "admin_model_backtest":
+        # Server-owned season, window, models and source history.
+        st.session_state["bb10_admin_backtest"] = measured("backtest", backtest_for_entitled_user)
+        st.session_state["bb10_admin_backtest_event"] = event_id
         st.rerun()
         return
     if event.get("type") in ("premium_sim_flow_save", "premium_sim_flow_export"):

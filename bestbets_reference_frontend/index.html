@@ -593,7 +593,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
            Keep the research DOM/engine for isolated QA; do not advertise it. -->
       <button type="button" id="hzm-lab-tab-flow" role="tab" data-hzm-view="flow" aria-controls="hzm-lab-main" aria-selected="false" aria-hidden="true" tabindex="-1" hidden disabled><span aria-hidden="true">⌁</span> Flow meczu</button>
       <button type="button" id="hzm-lab-tab-comparison" role="tab" data-hzm-view="comparison" aria-controls="hzm-lab-main" aria-selected="false"><span aria-hidden="true">⇄</span> Porównanie drużyn</button>
-      <button type="button" id="hzm-lab-tab-backtest" role="tab" data-hzm-view="backtest" aria-controls="hzm-lab-main" aria-selected="false" hidden><span aria-hidden="true">▤</span> Model &amp; Backtest</button>
     </nav>
     <div class="hzm-content">
       <section id="hzm-match-list" class="hzm-match-list" aria-label="Wybierz spotkanie" hidden><h2>Wybierz mecz</h2><div id="hzm-matches" class="hzm-matches"></div></section>
@@ -1162,32 +1161,10 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </div><!-- /hzm-compare-v2-grid -->
           <footer id="hzm-compare-disclaimer" class="hzm-compare-disclaimer">Statystyki historyczne, nie przewidywany wynik. Tempo i ratingi tylko przy kompletnych danych NBA Advanced dla obu drużyn. Brak danych oznaczamy kreską.</footer>
         </section>
-        <section id="hzm-backtest-panel" class="hzm-backtest-panel" aria-label="Model & Backtest — historia błędów prognoz" hidden>
-          <header class="hzm-backtest-head">
-            <div><small>HOOPZARO · WALK-FORWARD VALIDATION</small><h2>Model &amp; Backtest</h2><p>Rzetelność prognoz — wyniki historyczne, bez spojrzenia w przyszłość.</p></div>
-            <button type="button" id="hzm-backtest-run">Uruchom test historyczny</button>
-          </header>
-          <p id="hzm-backtest-status" role="status" class="hzm-backtest-status">Kliknij „Uruchom test historyczny”. Analiza wykonuje się na żądanie, nie podczas startu aplikacji.</p>
-          <div class="hzm-backtest-summary">
-            <div><small>Sezon NBA</small><strong id="hzm-backtest-season">—</strong></div>
-            <div><small>Próba ocenianych meczów</small><strong id="hzm-backtest-games">—</strong></div>
-            <div><small>Okres ocenianych spotkań (UTC)</small><strong id="hzm-backtest-range">—</strong></div>
-          </div>
-          <div class="hzm-backtest-metrics-head"><span>MODEL HISTORYCZNY</span><span>MAE SUMY PTS</span><span>MAE DRUŻYNY</span><span>TRAFNOŚĆ W/L</span><span>BRIER</span></div>
-          <div id="hzm-backtest-results" class="hzm-backtest-results">
-            <div class="hzm-backtest-model" data-hzm-backtest-model="old"><strong>Baseline historyczny</strong><b id="hzm-backtest-old-total">—</b><b id="hzm-backtest-old-team">—</b><b id="hzm-backtest-old-accuracy">—</b><b id="hzm-backtest-old-brier">—</b></div>
-            <div class="hzm-backtest-model" data-hzm-backtest-model="new"><strong>Forma ważona</strong><b id="hzm-backtest-new-total">—</b><b id="hzm-backtest-new-team">—</b><b id="hzm-backtest-new-accuracy">—</b><b id="hzm-backtest-new-brier">—</b></div>
-            <div class="hzm-backtest-model" data-hzm-backtest-model="enriched"><strong>V7.4 · rdzeń offline</strong><b id="hzm-backtest-enriched-total">—</b><b id="hzm-backtest-enriched-team">—</b><b id="hzm-backtest-enriched-accuracy">—</b><b id="hzm-backtest-enriched-brier">—</b></div>
-            <div class="hzm-backtest-model" data-hzm-backtest-model="v75"><strong>V7.5 · rdzeń offline</strong><b id="hzm-backtest-v75-total">—</b><b id="hzm-backtest-v75-team">—</b><b id="hzm-backtest-v75-accuracy">—</b><b id="hzm-backtest-v75-brier">—</b></div>
-          </div>
-          <div class="hzm-backtest-metric-notes">MAE = średni bezwzględny błąd punktowy (niżej = lepiej). Brier = błąd prognozy prawdopodobieństwa zwycięstwa (niżej = lepiej). Trafność W/L to odsetek poprawnie wskazanych zwycięzców — nie ROI.</div>
-          <div class="hzm-backtest-roi"><strong>ROI / kursy bukmacherskie</strong><span>Brak wiarygodnego archiwum kursów — wynik niedostępny.</span></div>
-          <p id="hzm-backtest-caveat" class="hzm-backtest-caveat">Ten test nie odtwarza historycznych raportów kontuzji ani danych NBA Advanced. Dlatego nie jest pełnym backtestem aktualnego modelu produkcyjnego.</p>
-        </section>
       </div>
     </div>
 
-    <section id="hzm-reference-dashboard" class="hzm-reference-dashboard" aria-label="Skrót scenariuszy i wyników badań modelu">
+    <section id="hzm-reference-dashboard" class="hzm-reference-dashboard" aria-label="Skrót scenariuszy i wniosków modelu">
       <article class="hzm-ref-card" aria-label="Scenariusz meczu">
         <h3><span aria-hidden="true">☷</span> Scenariusz meczu <button type="button" class="hzm-help-trigger" data-hzm-help="scenario" aria-label="Wyjaśnij scenariusze meczu" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak działają scenariusze meczu?">ⓘ</button></h3>
         <div class="hzm-mini-slider"><label for="hzm-mini-pace">Tempo gry</label><input type="range" id="hzm-mini-pace" min="-5" max="5" value="0" step="1" aria-label="Hipotetyczna zmiana tempa w procentach"><output id="hzm-mini-pace-output" for="hzm-mini-pace">0%</output></div>
@@ -1204,16 +1181,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <li class="hzm-insight-form"><span class="hzm-insight-copy"><b>Atak kontra obrona</b><span id="hzm-mini-finding-form">Historyczna forma wymaga zweryfikowanych spotkań.</span></span></li>
           <li class="hzm-insight-risk"><span class="hzm-insight-copy"><b>Ryzyko prognozy</b><span id="hzm-mini-finding-tempo">Przedział wyników i ograniczenia modelu pojawią się po analizie.</span></span></li>
         </ul>
-      </article>
-      <article class="hzm-ref-card" aria-label="Ostatnie wyniki testów modelu">
-        <h3><span aria-hidden="true">▥</span> Skuteczność modelu · Tracker <button type="button" class="hzm-help-trigger" data-hzm-help="tracker" aria-label="Wyjaśnij metryki Trackera" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak interpretować trafność, próbę i ROI?">ⓘ</button></h3>
-        <div class="hzm-recent-kpis">
-          <div title="Procent trafnie wskazanych zwycięzców w zakończonych spotkaniach z Trackera"><small>Trafność zwycięzcy</small><strong id="hzm-recent-accuracy">—</strong></div>
-          <div><small>ROI</small><strong id="hzm-recent-roi">N/D</strong></div>
-          <div><small>Próba meczów</small><strong id="hzm-recent-sample">—</strong></div>
-        </div>
-        <p class="hzm-recent-note" id="hzm-recent-note">Historia wyników modelu jest dostępna administratorowi.</p>
-        <button type="button" id="hzm-mini-backtest" class="hzm-mini-action" hidden>Przejdź do Model &amp; Backtest ›</button>
       </article>
     </section>
     <div id="hzm-insights" class="hzm-insights"><div class="hzm-insight-title">DANE MODELU <span>I OGRANICZENIA</span></div><div><span class="hzm-insight-icon">↗</span><strong>Forma drużyn</strong><small id="hzm-evidence-form">Ostatnie potwierdzone mecze</small></div><div><span class="hzm-insight-icon">◷</span><strong>Tempo i zmienność</strong><small id="hzm-evidence-pace">Heurystyczna zmienność punktów</small></div><div><span class="hzm-insight-icon">▣</span><strong>Odpoczynek i składy</strong><small id="hzm-evidence-rest">Kontuzje wymagają potwierdzenia</small></div></div>
@@ -1263,6 +1230,31 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   </section>
   <section id="hz-admin-pane" class="hz-admin-pane" hidden aria-label="Administrator: skuteczność modeli">
     <div class="hz-admin-head"><div><span class="hz-admin-kicker">HOOPZARO · TYLKO ADMINISTRATOR</span><h1>Model <em>Performance</em></h1><p>Ocena prognoz zapisanych przed meczem. Wyniki wyłącznie po oficjalnym zakończeniu spotkań.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="hz-admin-control-center">Control Center ↗</button><button type="button" id="hz-admin-refresh">↻ Odśwież</button></div></div>
+    <div id="hz-admin-backtest"></div>
+    <template id="hz-admin-backtest-template">
+        <section id="hzm-backtest-panel" class="hzm-backtest-panel" aria-label="Model & Backtest — historia błędów prognoz">
+          <header class="hzm-backtest-head">
+            <div><small>HOOPZARO · WALK-FORWARD VALIDATION</small><h2>Model &amp; Backtest</h2><p>Rzetelność prognoz — wyniki historyczne, bez spojrzenia w przyszłość.</p></div>
+            <button type="button" id="hzm-backtest-run">Uruchom test historyczny</button>
+          </header>
+          <p id="hzm-backtest-status" role="status" class="hzm-backtest-status">Kliknij „Uruchom test historyczny”. Analiza wykonuje się na żądanie, nie podczas startu aplikacji.</p>
+          <div class="hzm-backtest-summary">
+            <div><small>Sezon NBA</small><strong id="hzm-backtest-season">—</strong></div>
+            <div><small>Próba ocenianych meczów</small><strong id="hzm-backtest-games">—</strong></div>
+            <div><small>Okres ocenianych spotkań (UTC)</small><strong id="hzm-backtest-range">—</strong></div>
+          </div>
+          <div class="hzm-backtest-metrics-head"><span>MODEL HISTORYCZNY</span><span>MAE SUMY PTS</span><span>MAE DRUŻYNY</span><span>TRAFNOŚĆ W/L</span><span>BRIER</span></div>
+          <div id="hzm-backtest-results" class="hzm-backtest-results">
+            <div class="hzm-backtest-model" data-hzm-backtest-model="old"><strong>Baseline historyczny</strong><b id="hzm-backtest-old-total">—</b><b id="hzm-backtest-old-team">—</b><b id="hzm-backtest-old-accuracy">—</b><b id="hzm-backtest-old-brier">—</b></div>
+            <div class="hzm-backtest-model" data-hzm-backtest-model="new"><strong>Forma ważona</strong><b id="hzm-backtest-new-total">—</b><b id="hzm-backtest-new-team">—</b><b id="hzm-backtest-new-accuracy">—</b><b id="hzm-backtest-new-brier">—</b></div>
+            <div class="hzm-backtest-model" data-hzm-backtest-model="enriched"><strong>V7.4 · rdzeń offline</strong><b id="hzm-backtest-enriched-total">—</b><b id="hzm-backtest-enriched-team">—</b><b id="hzm-backtest-enriched-accuracy">—</b><b id="hzm-backtest-enriched-brier">—</b></div>
+            <div class="hzm-backtest-model" data-hzm-backtest-model="v75"><strong>V7.5 · rdzeń offline</strong><b id="hzm-backtest-v75-total">—</b><b id="hzm-backtest-v75-team">—</b><b id="hzm-backtest-v75-accuracy">—</b><b id="hzm-backtest-v75-brier">—</b></div>
+          </div>
+          <div class="hzm-backtest-metric-notes">MAE = średni bezwzględny błąd punktowy (niżej = lepiej). Brier = błąd prognozy prawdopodobieństwa zwycięstwa (niżej = lepiej). Trafność W/L to odsetek poprawnie wskazanych zwycięzców — nie ROI.</div>
+          <div class="hzm-backtest-roi"><strong>ROI / kursy bukmacherskie</strong><span>Brak wiarygodnego archiwum kursów — wynik niedostępny.</span></div>
+          <p id="hzm-backtest-caveat" class="hzm-backtest-caveat">Ten test nie odtwarza historycznych raportów kontuzji ani danych NBA Advanced. Dlatego nie jest pełnym backtestem aktualnego modelu produkcyjnego.</p>
+        </section>
+    </template>
     <div id="hz-admin-dashboard" class="hz-admin-dashboard" aria-live="polite"><div class="hz-admin-empty">Otwórz raport, aby pobrać dane z PostgreSQL…</div></div>
   </section>
 </div>
@@ -1414,7 +1406,7 @@ const pageLabels={home:"navHome",props:"navProps",games:"navSchedule",simulation
   players:"navPlayers",teams:"navTeams",settings:"navSettings",shortcuts:"navShortcuts",admin:"navAdmin"};
 const i18n=window.HoopzaroI18n;
 let shellPreferences;
-const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
+const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,adminBacktestPending:"",playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
 let guestDisplaySettings=window.HoopzaroI18n.readGuestSettings();
 let guestDisplayStored=guestDisplaySettings!==null;
@@ -1542,7 +1534,7 @@ function resize(){
   const viewportWidth=Math.max(320,document.documentElement.clientWidth||window.innerWidth||1231);
   const mobileLayout=mobileViewport.matches;
   shell.classList.toggle("hz-mobile-layout",mobileLayout);
-  shell.classList.toggle("hza-mobile",mobileLayout && state.page==="settings");
+  shell.classList.toggle("hza-mobile",mobileLayout && ["settings","admin"].includes(state.page));
   shell.classList.toggle("hz-mobile-intelligence",mobileLayout && state.page==="simulations");
   shell.classList.toggle("hz-mobile-centre",mobileLayout && state.page==="home");
   shell.classList.toggle("hz-mobile-schedule",mobileLayout && state.page==="games");
@@ -1985,7 +1977,10 @@ function render(){
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);
-  if(admin&&window.HoopzaroAdmin)window.HoopzaroAdmin.render(state.payload.admin_report||null,state.adminLoading);
+  if(admin&&window.HoopzaroAdmin){
+    window.HoopzaroAdmin.render(state.payload.admin_report||null,state.adminLoading);
+    window.HoopzaroAdmin.renderBacktest(state.payload.admin_backtest||null,Boolean(state.adminBacktestPending),requestAdminBacktest);
+  }
   if(active)renderPlayer();
   hzQueuePage();
   resize();
@@ -2027,6 +2022,16 @@ function renderAccount(){
 function sendAuth(action){
   notify("streamlit:setComponentValue",{dataType:"json",value:{
     type:action,id:String(Date.now())+"-auth-"+Math.random().toString(36).slice(2)
+  }});
+}
+function requestAdminBacktest(){
+  const auth=state.payload.auth;
+  if(state.page!=="admin"||auth?.role!=="admin"||!Number.isInteger(auth.session_epoch)||state.adminBacktestPending)return;
+  const id=String(Date.now())+"-admin-backtest-"+Math.random().toString(36).slice(2);
+  state.adminBacktestPending=id;
+  window.HoopzaroAdmin.renderBacktest(state.payload.admin_backtest||null,true,requestAdminBacktest);
+  notify("streamlit:setComponentValue",{dataType:"json",value:{
+    type:"admin_model_backtest",session_epoch:auth.session_epoch,id
   }});
 }
 function requestAdminReport(){
@@ -2296,15 +2301,6 @@ if(window.HoopzaroSimulations){
         id:String(Date.now())+"-flow-pdf-"+id+"-"+Math.random().toString(36).slice(2)
       }});
     },
-    loadBacktest:function(){
-      const auth=state.payload.auth;
-      if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
-         auth?.role!=="admin"||!Number.isInteger(auth.session_epoch))return;
-      notify("streamlit:setComponentValue",{dataType:"json",value:{
-        type:"premium_sim_backtest",session_epoch:auth.session_epoch,
-        id:String(Date.now())+"-walk-forward-"+Math.random().toString(36).slice(2)
-      }});
-    },
     loadMinuteScenario:function(args){
       const a=args||{};
       if(state.page!=="simulations"||!state.payload.premium_simulation?.entitled||
@@ -2487,15 +2483,22 @@ window.addEventListener("message",function(event){
   const role=state.payload.auth?.role||"guest";
   const allowed=role==="premium"||role==="admin";
   const privilegeChanged=Boolean(previousAuth)&&previousAuth.role!==role;
+  // Do not retain retired private fields inside Simulation Lab state.
+  if(state.payload.premium_simulation){
+    const {backtest,tracker_snapshot,...publicSimulation}=state.payload.premium_simulation;
+    state.payload.premium_simulation=publicSimulation;
+  }
   if(role!=="admin"){
     state.payload.admin_report=null;
-    if(state.payload.premium_simulation){
-      state.payload.premium_simulation={...state.payload.premium_simulation,backtest:null,tracker_snapshot:null};
-    }
+    state.payload.admin_backtest=null;
+    state.payload.admin_backtest_event=null;
   }
   if(identityChanged||privilegeChanged||role!=="admin"){
-    state.adminLastRequest=0;state.adminLoading=false;
+    state.adminLastRequest=0;state.adminLoading=false;state.adminBacktestPending="";
     window.HoopzaroAdmin?.clear?.();
+  }
+  if(state.adminBacktestPending&&state.payload.admin_backtest_event===state.adminBacktestPending){
+    state.adminBacktestPending="";
   }
   // Do not retain paid simulation data from an unauthorized packet.
   if(!allowed&&state.payload.premium_simulation)state.payload.premium_simulation=null;

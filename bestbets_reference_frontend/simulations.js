@@ -34,7 +34,7 @@ function withinRange(day){
   return Math.abs(Math.round((new Date(day+"T12:00:00Z")-new Date(localDay(new Date().toISOString())+"T12:00:00Z"))/86400000))<=366;
 }
 const PUBLIC_MODEL="research_context_v75";
-const state={day:"",gameId:"",model:PUBLIC_MODEL,chart:"match",chartLine:{match:null,away:null,home:null},intervalWidth:20,view:"results",resultTeam:"all",playerMarket:"PTS",playerHistoryWindow:5,comparisonWindow:10,backtestPending:false,expanded:false,playerTeam:"all",playerQuery:"",playerIndex:-1,fromProps:null,scenarioPct:0,offAwayPct:0,offHomePct:0,scenarioPending:"",scenarioOuLine:null,scenarioOuContext:"",minuteIndex:-1,minuteDelta:0,minutePending:"",minuteMenuOpen:false,minuteQuery:"",minuteTeam:"all",minuteUnavailable:null,requestedDay:"",localDayIntent:false,gamePending:"",playersPending:"",lastHome:null,lastPremium:null,lastAuth:null};
+const state={day:"",gameId:"",model:PUBLIC_MODEL,chart:"match",chartLine:{match:null,away:null,home:null},intervalWidth:20,view:"results",resultTeam:"all",playerMarket:"PTS",playerHistoryWindow:5,comparisonWindow:10,expanded:false,playerTeam:"all",playerQuery:"",playerIndex:-1,fromProps:null,scenarioPct:0,offAwayPct:0,offHomePct:0,scenarioPending:"",scenarioOuLine:null,scenarioOuContext:"",minuteIndex:-1,minuteDelta:0,minutePending:"",minuteMenuOpen:false,minuteQuery:"",minuteTeam:"all",minuteUnavailable:null,requestedDay:"",localDayIntent:false,gamePending:"",playersPending:"",lastHome:null,lastPremium:null,lastAuth:null};
 let callbacks=null;
 const MODEL_CHOICES=[
   {id:"research_context_v75",label:"V7.5 · PEŁNY KONTEKST"},
@@ -47,7 +47,6 @@ function allowsModel(premium,model){
   const ids=premium?.model_ids;
   return Array.isArray(ids)?ids.includes(model):model===PUBLIC_MODEL;
 }
-const canOpenBacktest=()=>state.lastAuth?.role==="admin"&&state.lastPremium?.entitled===true;
 function syncModelDropdown(){
   const select=$("hzm-model-select"),trigger=$("hzm-model-trigger");
   const canChoose=MODEL_CHOICES.filter(item=>allowsModel(state.lastPremium,item.id)).length>1;
@@ -95,12 +94,11 @@ function toggleMatchPicker(open){
  trigger.setAttribute("aria-expanded",String(visible));
 }
 function chooseView(view){
- if(!["results","players","scenario","intelligence","flow","comparison","backtest"].includes(view)||view===state.view)return;
+ if(!["results","players","scenario","intelligence","flow","comparison"].includes(view)||view===state.view)return;
  // Flow is research-only until independently backtested. Never route public
  // users into its unreliably modeled timelines, including delegated clicks.
  // In isolated Chromium research QA the hidden/disabled button is explicitly
  // unlocked by the test harness. This is a UX gate, NOT an auth boundary.
- if(view==="backtest"&&!canOpenBacktest())return;
  if(view==="flow"){
    const researchTab=$("hzm-lab-tab-flow");
    if(!researchTab||researchTab.hidden||researchTab.disabled)return;
@@ -165,17 +163,12 @@ function bridgeToHistory(market){
 function syncLabView(){
  const pane=$("simulations-pane");
  if(pane)pane.dataset.hzmView=state.view;
- for(const id of ["hzm-lab-tab-backtest","hzm-mini-backtest"]){
-   const control=$(id);
-   if(control)control.hidden=!canOpenBacktest();
- }
- if($("hzm-detail-grid"))$("hzm-detail-grid").hidden=["players","scenario","intelligence","flow","comparison","backtest"].includes(state.view);
+ if($("hzm-detail-grid"))$("hzm-detail-grid").hidden=["players","scenario","intelligence","flow","comparison"].includes(state.view);
  if($("hzv3"))$("hzv3").hidden=state.view!=="players";
  if($("hzm-scenario-panel"))$("hzm-scenario-panel").hidden=state.view!=="scenario";
  if($("hzm-intel-panel"))$("hzm-intel-panel").hidden=state.view!=="intelligence";
  if($("hzm-flow-panel"))$("hzm-flow-panel").hidden=state.view!=="flow";
  if($("hzm-compare-panel"))$("hzm-compare-panel").hidden=state.view!=="comparison";
- if($("hzm-backtest-panel"))$("hzm-backtest-panel").hidden=state.view!=="backtest";
  const nav=$("hzm-lab-nav");
  if(nav)nav.querySelectorAll("[data-hzm-view]").forEach(tab=>{
    const active=tab.dataset.hzmView===state.view;
@@ -684,44 +677,7 @@ function showResultsDashboard(game,sim,premium){
    const element=$(id);
    if(element){element.textContent=findings[key];element.title=findings[key];}
  }
- // Tracker accuracy is measured on stored pre-tipoff forecasts, not on
- // the currently selected live 5,000-draw result. Admin-only server data;
- // never derive historical success from the current matchup.
- const tracker=canOpenBacktest()?premium?.tracker_snapshot:null;
- const modelStats=tracker?.status==="ready"?tracker?.models?.[state.model]:null;
- const trackerValid=modelStats&&Number.isInteger(modelStats.games)&&
-   modelStats.games>0&&modelStats.games<=1500&&
-   Number.isFinite(Number(modelStats.winner_accuracy_pct))&&
-   Number(modelStats.winner_accuracy_pct)>=0&&Number(modelStats.winner_accuracy_pct)<=100;
- const report=canOpenBacktest()?premium?.backtest:null;
- const key=state.model==="legacy_v72"?"old":state.model==="research_form_v74"?"enriched":"v75";
- const tested=report&&!report.error&&Array.isArray(report.models)?
-   report.models.find(row=>row?.key===key):null;
- const testedValid=Number.isInteger(report?.games)&&report.games>0&&report.games<=40&&
-   tested&&Number.isFinite(Number(tested.winner_accuracy_pct))&&
-   Number(tested.winner_accuracy_pct)>=0&&Number(tested.winner_accuracy_pct)<=100;
- set("hzm-recent-accuracy",trackerValid?percent(modelStats.winner_accuracy_pct):
-   testedValid?percent(tested.winner_accuracy_pct):"—");
- set("hzm-recent-roi","N/D");
- set("hzm-recent-sample",trackerValid?String(modelStats.games):
-   testedValid?String(report.games):"—");
- const trackerStatus=tracker?.status;
- const statusNote=trackerStatus==="setup_required"?
-   "Brak TRACKER_DATABASE_URL w Streamlit Secrets — połącz serwer z Neon, aby pokazać wyniki.":
-   trackerStatus==="connection_issue"?
-   "Nie udało się odczytać Neon. Sprawdź połączenie serwera z bazą danych.":
-   trackerStatus==="invalid_archive"?
-   "Archiwum prognoz ma niekompletny schemat; wyników nie można zweryfikować.":
-   trackerStatus==="no_results"?
-   "Brak rozliczonych prognoz z tego sezonu w podłączonym archiwum Neon.":
-   canOpenBacktest()?"Uruchom Model & Backtest, aby zobaczyć historię. ROI wymaga kursów.":
-   "Historia wyników modelu jest dostępna administratorowi.";
- set("hzm-recent-note",trackerValid?
-   "Tracker "+String(tracker.season||"")+
-   " · "+modelStats.games+" rozliczonych meczów · prognozy zapisane przed meczem. ROI: brak kursów.":
-   testedValid?
-   "Backtest offline, "+report.games+" meczów · nie oznacza skuteczności produkcyjnej. ROI: brak kursów.":
-   statusNote);
+
 }
 
 
@@ -880,18 +836,6 @@ const LAB_HELP_CONTENT=Object.freeze({
    ["Ryzyko prognozy","Wskazuje szerokość rozkładu wyników, przedział 80% oraz brakujące dane, np. niepotwierdzony raport kontuzji czy małą próbę."]
   ],
   note:"Są to interpretacje statystyk i założeń modelu, a nie udowodniony wpływ pojedynczego czynnika na zwycięstwo. Prawdopodobieństwa modelu nie są jeszcze skalibrowane."
- },
- tracker:{
-  kicker:"TRACKER · ROZLICZONE PROGNOZY",
-  title:"Co pokazuje skuteczność modelu?",
-  lead:"Ten panel mierzy wyniki wcześniej zapisanych prognoz, rozliczonych dopiero po zakończeniu rzeczywistych meczów NBA.",
-  points:[
-   ["Trafność zwycięzcy","Odsetek spotkań, w których model wskazał faktycznego zwycięzcę. Liczymy tylko prognozy zapisane przed rozpoczęciem meczu, z potwierdzonym wynikiem końcowym."],
-   ["Próba meczów","Liczba zakończonych i kwalifikujących się do rozliczenia spotkań dla wybranego wariantu. Większa próba poprawia ocenę stabilności wyników, ale nie gwarantuje trafności."],
-   ["ROI — N/D","Zwrot z inwestycji wymaga historycznych kursów, stawek i zdefiniowanego sposobu zawierania zakładów. Bez tych danych nie da się uczciwie obliczyć ROI."],
-   ["Porównywanie modeli","Warianty mogą mieć różną liczbę ocenionych spotkań. Rzetelne bezpośrednie porównanie wymaga tych samych meczów i zasad oceny."]
-  ],
-  note:"To historyczna skuteczność wskazań zwycięzcy, nie skuteczność OVER/UNDER ani gwarantowany wynik w przyszłości. Dane pochodzą z archiwum Trackera."
  },
  "player-history":{
   kicker:"ZAWODNICY · RZECZYWISTA HISTORIA",
@@ -1436,10 +1380,8 @@ function showPlayers(premium,players,game){
 
 function maybeLoadPaid(game,premium,sim,players){
   if(!premium?.entitled||!game||!["scheduled","final"].includes(game.state))return;
-  // The Backtest panel has its own server endpoint and needs no selected-game
-  // simulation. Match Intelligence / Team Comparison need team-level results,
+  // Match Intelligence / Team Comparison need team-level results,
   // but must not trigger expensive player-roster projections.
-  if(state.view==="backtest")return;
   const key=state.day+"|"+game.id+"|"+state.model;
   if(!sim&&state.gamePending!==key){
     state.gamePending=key;
@@ -2287,72 +2229,10 @@ function showTeamComparison(game,sim,premium){
    " Średnie punktów straconych to nie DEFRTG; żadna z tych statystyk nie gwarantuje wyniku.";
 }
 
-function showModelBacktest(premium){
- const status=$("hzm-backtest-status"),run=$("hzm-backtest-run"),note=$("hzm-backtest-caveat");
- if(!status||!run||!note)return;
- const canOpen=canOpenBacktest();
- const report=canOpen?premium.backtest:null;
- for(const key of ["old","new","enriched","v75"])
-   for(const metric of ["total","team","accuracy","brier"])
-     $("hzm-backtest-"+key+"-"+metric).textContent="—";
- for(const metric of ["games","season","range"])$("hzm-backtest-"+metric).textContent="—";
- note.textContent="Walk-forward (tylko zweryfikowane wcześniejsze mecze). Raport offline nie odtwarza dostępności NBA Advanced ani dawnych raportów kontuzji ESPN — nie przedstawia pełnej skuteczności produkcyjnego V7.5.";
- if(!canOpen){
-   state.backtestPending=false;run.disabled=true;
-   status.textContent="Model & Backtest jest dostępny wyłącznie dla administratora.";
-   return;
- }
- if(report)state.backtestPending=false;
- run.disabled=state.backtestPending;
- if(!report){
-   status.textContent=state.backtestPending?"Analizowanie maks. 40 meczów walk-forward…":
-     "Uruchom test historyczny. Dane nie są pobierane przy otwieraniu aplikacji.";
-   return;
- }
- if(report.error){
-   status.textContent=String(report.error).slice(0,180);return;
- }
- if(!/^\d{4}-\d{2}$/.test(String(report.season||""))||
-    !Number.isInteger(report.games)||report.games<1||report.games>40||
-    !Array.isArray(report.models)){
-   status.textContent="Niekompletny raport walidacyjny.";return;
- }
- $("hzm-backtest-season").textContent=report.season;
- $("hzm-backtest-games").textContent=String(report.games)+" / "+String(report.max_games||40);
- if(/^\d{4}-\d{2}-\d{2}$/.test(String(report.first_game||""))&&
-    /^\d{4}-\d{2}-\d{2}$/.test(String(report.last_game||"")))
-    $("hzm-backtest-range").textContent=report.first_game+" – "+report.last_game;
- const keys=new Set(["old","new","enriched","v75"]);
- let shown=0;
- for(const row of report.models){
-   if(!row||!keys.has(row.key))continue;
-   const n=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
-   const total=n(row.total_mae),team=n(row.team_mae),acc=n(row.winner_accuracy_pct),brier=n(row.brier);
-   if([total,team,acc,brier].some(v=>v===null)||total<0||team<0||
-      acc<0||acc>100||brier<0||brier>1)continue;
-   $("hzm-backtest-"+row.key+"-total").textContent=fmt(total);
-   $("hzm-backtest-"+row.key+"-team").textContent=fmt(team);
-   $("hzm-backtest-"+row.key+"-accuracy").textContent=fmt(acc)+"%";
-   $("hzm-backtest-"+row.key+"-brier").textContent=brier.toFixed(4).replace(".",",");
-   shown++;
- }
- if(shown!==4){
-   status.textContent="Wyniki nie wszystkich metod są dostępne; brakujące metryki pozostają puste.";
- }else{
-   const stamped=Date.parse(String(report.as_of_utc||""));
-   const when=Number.isFinite(stamped)?new Date(stamped).toISOString().slice(0,16).replace("T"," ")+" UTC":"brak godziny";
-   status.textContent="Walk-forward gotowy: "+report.games+" ukończonych spotkań. Opracowano: "+when+
-      ". Próbka ograniczona do maks. 40 ostatnich ocenionych meczów.";
- }
- if(typeof report.limitation==="string")note.textContent=report.limitation.slice(0,320)+
-   " Bez kursów historycznych ROI pozostaje niedostępne.";
-}
 function render(home,premium,auth,{passive=false}={}){
-  const backtestWasAllowed=canOpenBacktest();
   state.lastHome=home;state.lastPremium=premium;
   if(auth&&typeof auth==="object")state.lastAuth=auth;
   if(!allowsModel(premium,state.model))resetModel(PUBLIC_MODEL);
-  if(state.view==="backtest"&&!canOpenBacktest())state.view="results";
   syncModelDropdown();
   syncLabView();
   // Streamlit may deliver its first payload after the user opens the tab.
@@ -2484,17 +2364,16 @@ function render(home,premium,auth,{passive=false}={}){
   });
   if(revoking||state.view==="intelligence")showMatchIntelligence(game,sim,premium);
   if(revoking||state.view==="comparison")showTeamComparison(game,sim,premium);
-  if(revoking||(backtestWasAllowed&&!canOpenBacktest())||state.view==="backtest")showModelBacktest(premium);
   if(!passive)maybeLoadPaid(game,premium,sim,players);
 }
 // Remove private in-memory state and hidden DOM immediately, without
 // starting a calendar request or simulation for an inactive route.
 function clearPrivate(home,auth){
   resetModel(PUBLIC_MODEL);
-  state.fromProps=null;state.backtestPending=false;state.scenarioOuLine=null;state.scenarioOuContext="";
+  state.fromProps=null;state.scenarioOuLine=null;state.scenarioOuContext="";
   state.resultTeam="all";state.expanded=false;
   // Public navigation state is not a paid result. Keep the chosen module;
-  // render() independently blocks admin-only Backtest and paid content.
+  // render() independently blocks paid content.
   window.HoopzaroPlayerV3?.clear();
   render(home,null,auth,{passive:true});
 }
@@ -2897,19 +2776,6 @@ function init(api){
     if(event.target.closest("#hzm-mini-minutes")){
       chooseView("scenario");
       $("hzm-minute-player")?.focus();return;
-    }
-    if(event.target.closest("#hzm-mini-backtest")){
-      chooseView("backtest");
-      if(canOpenBacktest())$("hzm-backtest-run")?.click();
-      return;
-    }
-    if(event.target.closest("#hzm-backtest-run")){
-      if(canOpenBacktest()&&!state.backtestPending){
-        state.backtestPending=true;
-        showModelBacktest(state.lastPremium);
-        callbacks?.loadBacktest?.();
-      }
-      return;
     }
     const marketButton=event.target.closest("[data-hzm-player-market]");
     if(marketButton){

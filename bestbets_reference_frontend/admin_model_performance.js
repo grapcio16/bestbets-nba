@@ -243,7 +243,7 @@
    }
    const options=models.map((m,index)=>'<option value="'+index+'">'+escapeHtml(m.label||m.id)+'</option>').join("");
    root.innerHTML='<div class="hz-admin-meta"><span>Sezon '+escapeHtml(report.season)+'</span><span>Aktualizacja '+escapeHtml(String(report.as_of_utc||"").slice(0,16).replace("T"," "))+' UTC</span>'+
-     '<span>Dokładność liczona wyłącznie dla zapisów sprzed rozpoczęcia meczów.</span></div>'+
+     '<span>Trafność dotyczy rozliczonych prognoz zapisanych przed meczem. ROI niedostępne bez wiarygodnych kursów.</span></div>'+
      trackerMonitor(report.tracker_monitor)+
      '<div class="hz-admin-models">'+models.map(modelCard).join("")+'</div>'+
      pairedAudit(report.paired_comparison)+
@@ -264,7 +264,71 @@
  }
  function clear(){
    target()?.replaceChildren();
+   document.getElementById("hz-admin-backtest")?.replaceChildren();
    playerSearch="";playerMarket="pts";playerOrder="recent";
  }
- window.HoopzaroAdmin={render,clear};
+ function renderBacktest(report, pending, request){
+  const root=document.getElementById("hz-admin-backtest");
+  if(!root)return;
+  if(!root.firstElementChild){
+    root.append(document.getElementById("hz-admin-backtest-template").content.cloneNode(true));
+    root.querySelector("#hzm-backtest-run").addEventListener("click",request);
+  }
+  const $=id=>root.querySelector("#"+id);
+  const fmt=value=>value.toFixed(1).replace(".",",");
+  const status=$("hzm-backtest-status"),run=$("hzm-backtest-run"),note=$("hzm-backtest-caveat");
+  if(!status||!run||!note)return;
+  for(const key of ["old","new","enriched","v75"])
+    for(const metric of ["total","team","accuracy","brier"])
+      $("hzm-backtest-"+key+"-"+metric).textContent="—";
+  for(const metric of ["games","season","range"])$("hzm-backtest-"+metric).textContent="—";
+  note.textContent="Walk-forward (tylko zweryfikowane wcześniejsze mecze). Raport offline nie odtwarza dostępności NBA Advanced ani dawnych raportów kontuzji ESPN — nie przedstawia pełnej skuteczności produkcyjnego V7.5.";
+  run.disabled=pending;
+  if(pending){
+    status.textContent="Analizowanie maks. 40 meczów walk-forward…";
+    return;
+  }
+  if(!report){
+    status.textContent="Uruchom test historyczny. Dane nie są pobierane przy otwieraniu aplikacji.";
+    return;
+  }
+  if(report.error){
+    status.textContent=String(report.error).slice(0,180);return;
+  }
+  if(!/^\d{4}-\d{2}$/.test(String(report.season||""))||
+     !Number.isInteger(report.games)||report.games<1||report.games>40||
+     !Array.isArray(report.models)){
+    status.textContent="Niekompletny raport walidacyjny.";return;
+  }
+  $("hzm-backtest-season").textContent=report.season;
+  $("hzm-backtest-games").textContent=String(report.games)+" / "+String(report.max_games||40);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(String(report.first_game||""))&&
+     /^\d{4}-\d{2}-\d{2}$/.test(String(report.last_game||"")))
+     $("hzm-backtest-range").textContent=report.first_game+" – "+report.last_game;
+  const keys=new Set(["old","new","enriched","v75"]);
+  let shown=0;
+  for(const row of report.models){
+    if(!row||!keys.has(row.key))continue;
+    const n=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+    const total=n(row.total_mae),team=n(row.team_mae),acc=n(row.winner_accuracy_pct),brier=n(row.brier);
+    if([total,team,acc,brier].some(v=>v===null)||total<0||team<0||
+       acc<0||acc>100||brier<0||brier>1)continue;
+    $("hzm-backtest-"+row.key+"-total").textContent=fmt(total);
+    $("hzm-backtest-"+row.key+"-team").textContent=fmt(team);
+    $("hzm-backtest-"+row.key+"-accuracy").textContent=fmt(acc)+"%";
+    $("hzm-backtest-"+row.key+"-brier").textContent=brier.toFixed(4).replace(".",",");
+    shown++;
+  }
+  if(shown!==4){
+    status.textContent="Wyniki nie wszystkich metod są dostępne; brakujące metryki pozostają puste.";
+  }else{
+    const stamped=Date.parse(String(report.as_of_utc||""));
+    const when=Number.isFinite(stamped)?new Date(stamped).toISOString().slice(0,16).replace("T"," ")+" UTC":"brak godziny";
+    status.textContent="Walk-forward gotowy: "+report.games+" ukończonych spotkań. Opracowano: "+when+
+       ". Próbka ograniczona do maks. 40 ostatnich ocenionych meczów.";
+  }
+  if(typeof report.limitation==="string")note.textContent=report.limitation.slice(0,320)+
+    " Bez kursów historycznych ROI pozostaje niedostępne.";
+ }
+ window.HoopzaroAdmin={render,renderBacktest,clear};
 })();
