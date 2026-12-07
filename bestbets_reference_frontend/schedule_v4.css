@@ -906,7 +906,7 @@
 #schedule-pane.hzv4 .hzs-live .hzs-status{border-color:#36e7a3;color:#8bffd4}
 
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4:not(.hzv-show-game){
- left:8px;width:1040px;height:max(430px,calc(var(--hz-split-height,691px) - 26px));
+ /* Preserve the accepted application frame; only the internal layout changes. */
  padding:6px 7px 8px
 }
 #app-shell:not(.hz-mobile-schedule) #schedule-pane.hzv4:not(.hzv-show-game) .hzv-head{

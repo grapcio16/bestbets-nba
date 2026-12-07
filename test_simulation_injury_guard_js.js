@@ -5,10 +5,12 @@ const fs=require("node:fs");
 const vm=require("node:vm");
 const path=require("node:path");
 const source=fs.readFileSync(path.join(__dirname,"bestbets_reference_frontend/simulations.js"),"utf8");
-const anchor="window.HoopzaroSimulations={init,render,openFromProps,clearBridge,allowsModel};";
-assert.equal(source.split(anchor).length,2);
+// Instrument the end of the actual module, independent of public API additions.
+const anchor=/\n\}\)\(\);\s*$/;
+assert.match(source,anchor,"Expected the Simulation Lab IIFE terminator");
+assert.match(source,/window\.HoopzaroSimulations\s*=\s*\{/);
 const context={window:{},Date};
-vm.runInNewContext(source.replace(anchor,anchor+"window.__qa={trustedPlayers,state};"),context);
+vm.runInNewContext(source.replace(anchor,tail=>"\nwindow.__qa={trustedPlayers,state};"+tail),context);
 const {trustedPlayers,state}=context.window.__qa;
 state.day="2026-11-27";state.model="research_context_v75";
 const game={id:"401000123",state:"scheduled"};
