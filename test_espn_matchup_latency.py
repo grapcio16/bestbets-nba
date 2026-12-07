@@ -311,7 +311,14 @@ class FinalSummaryCacheEvidenceTests(unittest.TestCase):
 
     @staticmethod
     def valid_payload():
-        return {"boxscore": {"players": [{
+        return {"header": {"id": "401999999", "competitions": [{
+            "id": "401999999", "date": "2026-11-15T00:00:00Z",
+            "status": {"type": {"completed": True, "state": "post"}},
+            "competitors": [
+                {"homeAway": "away", "team": {"abbreviation": "IND"}},
+                {"homeAway": "home", "team": {"abbreviation": "PHI"}},
+            ],
+        }]}, "boxscore": {"players": [{
             "team": {"abbreviation": "IND"},
             "statistics": [{"labels": ["MIN", "PTS", "REB", "AST", "3PT"],
                             "athletes": [{"athlete": {"id": "123", "displayName": "Test Guard"},
@@ -337,6 +344,33 @@ class FinalSummaryCacheEvidenceTests(unittest.TestCase):
             cached, meta = sources.read_cache(self.KEY, 100*86400)
             self.assertEqual(cached, payload)
             self.assertFalse(meta["stale"])
+
+    def test_wrong_game_date_side_or_nonfinal_summary_is_rejected(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import sources
+        from espn_player_data import fetch_boxscore
+
+        def wrong_header(p):
+            p["header"]["id"] = "401111111"
+        def wrong_competition(p):
+            p["header"]["competitions"][0]["id"] = "401111111"
+        def wrong_date(p):
+            p["header"]["competitions"][0]["date"] = "2026-11-16T00:00:00Z"
+        def wrong_side(p):
+            p["header"]["competitions"][0]["competitors"][0]["team"]["abbreviation"] = "BOS"
+        def live_game(p):
+            p["header"]["competitions"][0]["status"]["type"] = {"completed": False, "state": "in"}
+
+        for mutate in (wrong_header, wrong_competition, wrong_date, wrong_side, live_game):
+            with (self.subTest(case=mutate.__name__), TemporaryDirectory() as directory,
+                  patch.object(sources, "CACHE", Path(directory))):
+                payload = self.valid_payload()
+                mutate(payload)
+                with patch.object(sources, "http_json", return_value=payload):
+                    with self.assertRaises(RuntimeError):
+                        fetch_boxscore(self.GAME)
+                self.assertEqual(sources.read_cache(self.KEY, 100*86400), (None, None))
 
     def test_invalid_live_payload_does_not_poison_success_cache(self):
         from pathlib import Path
