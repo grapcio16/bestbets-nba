@@ -13,8 +13,8 @@ import pandas as pd
 import streamlit as st
 from access_control import current_role, premium_entitled as _verified_entitlement
 
-PUBLIC_SIMULATION_MODEL = "research_form_v74"
-ADMIN_SIMULATION_MODELS = (PUBLIC_SIMULATION_MODEL, "legacy_v72", "research_context_v75")
+PUBLIC_SIMULATION_MODEL = "research_context_v75"
+ADMIN_SIMULATION_MODELS = (PUBLIC_SIMULATION_MODEL, "legacy_v72", "research_form_v74")
 
 
 def simulation_models_for_role(role: str) -> tuple[str, ...]:

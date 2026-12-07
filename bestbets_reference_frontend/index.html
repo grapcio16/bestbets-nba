@@ -549,13 +549,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <div class="hzm-model-choice">
         <span class="hzm-model-caption" id="hzm-model-caption">MODEL</span>
         <div class="hzm-model-dropdown">
-          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false" disabled><span id="hzm-model-current">V7.4 · FORMA + KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true" hidden></span></button>
+          <button type="button" class="hzm-model-trigger" id="hzm-model-trigger" aria-labelledby="hzm-model-caption hzm-model-current" aria-haspopup="listbox" aria-controls="hzm-model-options" aria-expanded="false" disabled><span id="hzm-model-current">V7.5 · PEŁNY KONTEKST</span><span class="hzm-model-chevron" aria-hidden="true" hidden></span></button>
           <div class="hzm-model-options" id="hzm-model-options" role="listbox" aria-label="Wybierz model symulacji" hidden>
-            <button type="button" class="hzm-model-option" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Tryb badawczy · pełne czynniki</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
-            <button type="button" class="hzm-model-option selected" id="hzm-model-option-research_form_v74" role="option" data-hzm-model="research_form_v74" aria-selected="true"><span class="hzm-model-option-copy"><strong>V7.4 · FORMA + KONTEKST</strong><small>Forma i kontekst meczu</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option selected" id="hzm-model-option-research_context_v75" role="option" data-hzm-model="research_context_v75" aria-selected="true"><span class="hzm-model-option-copy"><strong>V7.5 · PEŁNY KONTEKST</strong><small>Pełny kontekst · korekty niekalibrowane</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
+            <button type="button" class="hzm-model-option" id="hzm-model-option-research_form_v74" role="option" data-hzm-model="research_form_v74" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.4 · FORMA + KONTEKST</strong><small>Forma i kontekst meczu</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
             <button type="button" class="hzm-model-option" id="hzm-model-option-legacy_v72" role="option" data-hzm-model="legacy_v72" aria-selected="false" hidden><span class="hzm-model-option-copy"><strong>V7.2 · PODSTAWOWY</strong><small>Model bazowy</small></span><span class="hzm-model-check" aria-hidden="true">✓</span></button>
           </div>
-          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75" hidden disabled>V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74">V7.4 · FORMA + KONTEKST</option><option value="legacy_v72" hidden disabled>V7.2 · PODSTAWOWY</option></select>
+          <select id="hzm-model-select" class="hzm-model-native" aria-hidden="true" tabindex="-1"><option value="research_context_v75" selected>V7.5 · PEŁNY KONTEKST</option><option value="research_form_v74" hidden disabled>V7.4 · FORMA + KONTEKST</option><option value="legacy_v72" hidden disabled>V7.2 · PODSTAWOWY</option></select>
         </div>
       </div>
       <div class="hzm-simulation-count" title="Model wykonuje 5 000 symulacji. Zmiana liczby losowań nie jest obecnie dostępna." aria-label="Liczba symulacji: 5 000, ustawienie stałe"><small>LICZBA SYMULACJI</small><strong id="hzm-simulation-count-value">5 000</strong></div>
@@ -620,7 +620,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               <button type="button" data-hzv3-market="AST" aria-pressed="false">AST</button>
               <button type="button" data-hzv3-market="PRA" aria-pressed="false">PRA</button>
             </div>
-            <span id="hzv3-model-context" class="hzv3-model-selector" title="To oznaczenie metody. Model zmieniasz w prawdziwym selektorze nad kartą.">MODEL V7.4 · PROJEKCJA</span>
+            <span id="hzv3-model-context" class="hzv3-model-selector" title="To oznaczenie metody. Model zmieniasz w prawdziwym selektorze nad kartą.">MODEL V7.5 · PROJEKCJA</span>
           </header>
           <p class="hzv3-description"><strong>Projekcja meczu</strong> = wynik wybranego modelu. <strong>Histogram, forma i over</strong> = wyłącznie wcześniejsze, zweryfikowane występy ESPN. To nie są losowania zawodnika w Monte Carlo. PRA = suma prognoz PTS + REB + AST.</p>
           <div class="hzv3-toolbar">
@@ -707,7 +707,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </section>
           <section id="hzm-players-panel" class="hzm-players-panel" aria-label="Player Simulations — projekcje modelu">
             <header>
-              <h2>Projekcje zawodników <span class="hzm-player-version" id="hzm-player-version">V7.4</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">ALL</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
+              <h2>Projekcje zawodników <span class="hzm-player-version" id="hzm-player-version">V7.5</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">ALL</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
               <div id="hzm-player-headings" class="hzm-player-headings"><span>PTS</span><span>REB</span><span>AST</span></div>
               <div class="hzm-player-focus-controls">
                 <div class="hzm-player-market-switch" role="group" aria-label="Wybierz statystykę projekcji zawodników">

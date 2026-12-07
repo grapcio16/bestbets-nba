@@ -66,9 +66,9 @@ const day="2026-11-14",game={id:"401000123",day,away:"NYK",home:"IND",state:"sch
 const home={calendar_today:day,calendar_loaded_days:[day],calendar_games:[game]};
 const bins=Array.from({length:10},(_,i)=>({x:90+i*5,p:i<5?i*2:(10-i)*2}));
 const dist={bins,average:116.8,p10:102,p90:131,threshold:110,over_pct:68};
-const fakeGame={date:day,game_id:game.id,model_id:"research_form_v74",away:"NYK",home:"IND",away_win_pct:59,home_win_pct:41,
+const fakeGame={date:day,game_id:game.id,model_id:"research_context_v75",away:"NYK",home:"IND",away_win_pct:59,home_win_pct:41,
   away_points:116.8,home_points:111.6,total_points:228.4,distributions:{match:dist,away:dist,home:dist}};
-const fakePlayers={date:day,game_id:game.id,model_id:"research_form_v74",players:Array.from({length:14},(_,i)=>({
+const fakePlayers={date:day,game_id:game.id,model_id:"research_context_v75",players:Array.from({length:14},(_,i)=>({
   name:"Test Athlete "+(i+1),team:i%2?"IND":"NYK",pts:27-i,reb:5.1,ast:7.1
 }))};
 
@@ -152,11 +152,14 @@ elements["simulations-pane"].on_click({target:{closest(selector){
 assert.equal(elements["hzm-model-trigger"].disabled,true);
 assert.equal(chevron.hidden,true);
 elements["hzm-model-select"].on_change({target:{value:"legacy_v72"}});
-assert.equal(elements["hzm-model-select"].value,"research_form_v74");
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
 assert.equal(elements["hzm-score"].textContent,"117 : 112");
 assert.equal(requests,0);
+elements["hzm-model-select"].on_change({target:{value:"research_form_v74"}});
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
+assert.equal(requests,0,"Premium must not request the old public model");
 
-// Admin research must neither reuse stale V7.4 results nor leak cached athletes.
+// Admin research must neither reuse stale V7.5 results nor leak cached athletes.
 app.render(home,{...adminModels,game:fakeGame,players:fakePlayers},admin);
 assert.equal(elements["hzm-model-trigger"].disabled,false);
 assert.equal(chevron.hidden,false);
@@ -214,7 +217,7 @@ assert.equal(elements["hzm-score"].textContent,"— : —","Premium expiry insta
 assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/Test Athlete/);
 assert.doesNotMatch(elements["hzm-player-inspector"].innerHTML,/Sample Star|Test Athlete/,
   "Player inspector must clear immediately when Premium expires");
-assert.equal(elements["hzm-model-select"].value,"research_form_v74");
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
 assert.equal(elements["hzm-model-trigger"].disabled,true);
 elements["hzm-model-trigger"].on_click({stopPropagation(){}});
 assert.equal(elements["hzm-model-options"].hidden,true);
@@ -226,24 +229,24 @@ elements["simulations-pane"].on_click({target:{closest(selector){
 assert.equal(elements["hzm-model-options"].hidden,false);
 assert.equal(elements["hzm-model-trigger"].attributes["aria-expanded"],"true");
 elements["simulations-pane"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-model]"?{dataset:{hzmModel:"research_form_v74"}}:null;
+  return selector==="[data-hzm-model]"?{dataset:{hzmModel:"research_context_v75"}}:null;
 }}});
 assert.equal(elements["hzm-model-options"].hidden,true);
 assert.equal(elements["hzm-model-trigger"].attributes["aria-expanded"],"false");
-assert.equal(elements["hzm-model-select"].value,"research_form_v74");
-assert.equal(elements["hzm-model-current"].textContent,"V7.4 · FORMA + KONTEKST");
-assert.equal(elements["hzm-model-option-research_form_v74"].attributes["aria-selected"],"true");
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
+assert.equal(elements["hzm-model-current"].textContent,"V7.5 · PEŁNY KONTEKST");
+assert.equal(elements["hzm-model-option-research_context_v75"].attributes["aria-selected"],"true");
 elements["hzm-model-trigger"].on_click({stopPropagation(){}});
 assert.equal(elements["hzm-model-options"].hidden,false,
   "Direct dropdown trigger works independently of pane delegation");
 elements["hzm-model-option-legacy_v72"].on_click({stopPropagation(){}});
 assert.equal(elements["hzm-model-options"].hidden,true);
 assert.equal(elements["hzm-model-select"].value,"legacy_v72");
-// The research-form fixture is authorized only for research_form_v74.
+// The context fixture is authorized only for research_context_v75.
 // Restore that model before checking its 14-player list; showing it under
 // V7.2 would be a serious Premium projection data-integrity regression.
-elements["hzm-model-option-research_form_v74"].on_click({stopPropagation(){}});
-assert.equal(elements["hzm-model-select"].value,"research_form_v74");
+elements["hzm-model-option-research_context_v75"].on_click({stopPropagation(){}});
+assert.equal(elements["hzm-model-select"].value,"research_context_v75");
 
 // Simulation Lab 2.0: working tabs and match selector, not empty UI controls.
 app.render(home,{entitled:true,game:fakeGame,players:fakePlayers},{role:"premium"});

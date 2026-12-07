@@ -122,9 +122,9 @@ class InitialHomePayloadTest(unittest.TestCase):
         self.assertEqual(sent[0]["payload"]["player"],player)
         self.assertEqual(session["bb10_identity_epoch"],3)
 
-    def test_premium_session_keeps_v74_and_discards_prior_admin_results(self):
-        stable = {"model_id": "research_form_v74"}
-        research = {"model_id": "research_context_v75"}
+    def test_premium_session_keeps_v75_and_discards_prior_admin_results(self):
+        stable = {"model_id": "research_context_v75"}
+        research = {"model_id": "research_form_v74"}
         fields = {
             "game": "bb10_premium_game", "players": "bb10_premium_players",
             "scenario": "bb10_premium_scenario", "minute_scenario": "bb10_premium_minute_scenario",
@@ -163,14 +163,14 @@ class InitialHomePayloadTest(unittest.TestCase):
             for index, event in enumerate(events):
                 with self.subTest(event=event):
                     component.return_value = {
-                        "type": event, "id": str(index), "model_id": "research_context_v75",
+                        "type": event, "id": str(index), "model_id": "research_form_v74",
                         "date": "2026-12-06", "game_id": "401123456", "variant": "base",
                         "player_name": "Sample Starter", "team": "BOS", "minute_delta": 1,
                         "pace_pct": 1, "role": "admin",
                     }
                     module.main()
                     payload = component.call_args.kwargs["payload"]["premium_simulation"]
-                    self.assertEqual(payload["model_ids"], ("research_form_v74",))
+                    self.assertEqual(payload["model_ids"], ("research_context_v75",))
                     self.assertEqual(payload["game"], stable)
                     for key in fields.keys() - {"game"} | {"backtest", "tracker_snapshot"}:
                         self.assertIsNone(payload[key], key)
@@ -179,7 +179,7 @@ class InitialHomePayloadTest(unittest.TestCase):
         self.assertNotIn("bb10_premium_flow_saves", session)
 
     def test_only_admin_receives_flow_or_can_save_and_export_it(self):
-        model = "research_form_v74"
+        model = "research_context_v75"
         identity = {"date": "2026-12-06", "game_id": "401123456", "model_id": model}
         flow = {"available": True, "n_sims": 5000}
         summary = {"away_points": 111, "home_points": 109}

@@ -34,7 +34,7 @@ class ModelChoiceTests(unittest.TestCase):
             patch.object(canvas, "_game_players") as players,
             patch.object(canvas, "_day_for_simulations") as fixtures,
         ):
-            for model in ("legacy_v72", "research_context_v75"):
+            for model in ("legacy_v72", "research_form_v74"):
                 with self.subTest(model=model):
                     self.assertIn("error", canvas.simulation_for_entitled_user(
                         "2026-11-19", "401123456", model_id=model))
@@ -49,7 +49,11 @@ class ModelChoiceTests(unittest.TestCase):
             fixtures.assert_not_called()
             result = canvas.simulation_for_entitled_user("2026-11-19", "401123456")
             self.assertEqual(result["home_points"], 111)
-            calculate.assert_called_once_with("2026-11-19", "401123456", "research_form_v74")
+            calculate.assert_called_once_with("2026-11-19", "401123456", "research_context_v75")
+            explicit = canvas.simulation_for_entitled_user(
+                "2026-11-19", "401123456", model_id="research_context_v75")
+            self.assertEqual(explicit["home_points"], 111)
+            self.assertEqual(calculate.call_count, 2)
 
     def test_unknown_model_never_reaches_simulation(self):
         with patch.object(canvas, "premium_entitled", return_value=True), \
