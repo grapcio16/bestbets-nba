@@ -363,7 +363,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season" data-i18n="propsSeason">Season</button></div></div>
   </section>
   <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
-    <svg id="chart-svg" viewBox="0 0 581 185" role="img" data-i18n-label="propsChartLabel" aria-label="Wykres statystyk zawodnika"></svg>
+    <div id="props-chart-scroll" tabindex="-1" role="region" data-i18n-label="propsChartScroll" aria-label="Przewijany wykres statystyk">
+      <svg id="chart-svg" viewBox="0 0 581 185" role="img" data-i18n-label="propsChartLabel" aria-label="Wykres statystyk zawodnika"></svg>
+    </div>
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
@@ -1589,6 +1591,10 @@ function resize(){
   shell.classList.toggle("hz-mobile-centre",mobileLayout && state.page==="home");
   shell.classList.toggle("hz-mobile-schedule",mobileLayout && state.page==="games");
   shell.classList.toggle("hz-mobile-props",mobileLayout && state.page==="props");
+  if(state.page==="props"){
+    $("props-chart-scroll").tabIndex=mobileLayout?0:-1;
+    if(lastChartMobile!==mobileLayout)renderChart(state.payload.player);
+  }
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
   const visibleHeight=window.innerHeight||document.documentElement.clientHeight||700;
   if(mobileLayout){
@@ -1675,10 +1681,19 @@ function setImage(id,url,alternate){
 function escapeHtml(raw){
   return String(raw==null?"":raw).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
 }
+let lastChartMobile=null;
+function chartGeometry(count){
+  const mobile=mobileViewport.matches;
+  return {mobile,width:mobile?Math.max(310,count*48+55):581,height:mobile?220:185};
+}
 function chartMarkup(games){
   if(!games.length)return "";
-  const padLeft=37,padRight=9,top=11,bottom=44;
-  const w=581-padLeft-padRight,h=185-top-bottom;
+  const {mobile,width,height}=chartGeometry(games.length);
+  const padLeft=mobile?46:37,padRight=9,top=mobile?16:11,bottom=mobile?59:44;
+  const w=width-padLeft-padRight,h=height-top-bottom;
+  const baseline=height-bottom;
+  const dateY=baseline+(mobile?16:12),opponentY=baseline+(mobile?30:22);
+  const badgeY=baseline+(mobile?36:27),badgeHeight=mobile?16:13;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
   const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
@@ -1690,32 +1705,43 @@ function chartMarkup(games){
   for(let i=0;i<=4;i++){
     const v=max*i/4,y=Y(v);
     svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+y+'" y2="'+y+'" stroke="#23405f" stroke-width=".6"/>';
-    svg+='<text x="'+(padLeft-8)+'" y="'+(y+3)+'" fill="#a8bed6" font-size="9" text-anchor="end">'+Math.round(v)+'</text>';
+    svg+='<text x="'+(padLeft-8)+'" y="'+(y+3)+'" fill="#a8bed6" font-size="'+(mobile?12:9)+'" text-anchor="end">'+Math.round(v)+'</text>';
   }
   const lineY=Y(state.line);
   svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+lineY+'" y2="'+lineY+'" stroke="#dbf6ff" stroke-width="1.1" stroke-dasharray="5,4"/>';
-  svg+='<rect x="1" y="'+(lineY-10)+'" width="34" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="18" y="'+(lineY+2)+'" text-anchor="middle" font-size="10" font-weight="bold" fill="white">'+lineLabel()+'</text>';
+  svg+='<rect x="1" y="'+(lineY-10)+'" width="'+(mobile?43:34)+'" height="18" rx="9" fill="#182b42" stroke="#dff4ff" stroke-width="1"/><text x="'+(mobile?22:18)+'" y="'+(lineY+2)+'" text-anchor="middle" font-size="'+(mobile?12:10)+'" font-weight="bold" fill="white">'+lineLabel()+'</text>';
   games.forEach(function(g,i){
     const v=values[i], x=padLeft+step*i+(step-bar)/2,y=Y(v),bh=Math.max(0.8,h*v/max);
     const hit=state.side==="UNDER"?v<state.line:v>state.line;
     const color=v===state.line?"#ffac41":hit?"#00ec79":"#ff514b";
     svg+='<rect class="bb-plot-bar" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:state.market==="MIN"?2:1)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(mobile?13:n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:state.market==="MIN"?2:1)+'</text>';
     const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
-    svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" class="bb-plot-date" y="'+dateY+'" fill="#b5c8e0" font-size="'+(mobile?12:n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
+    svg+='<text x="'+(x+bar/2).toFixed(1)+'" class="bb-plot-opponent" y="'+opponentY+'" fill="#abc6e3" font-size="'+(mobile?12:n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
     if(venue){
-      const center=x+bar/2, badgeWidth=14;
-      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
-      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="177.7" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
+      const center=x+bar/2, badgeWidth=mobile?18:14;
+      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="'+badgeY+'" width="'+badgeWidth+'" height="'+badgeHeight+'" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
+      svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="'+(mobile?badgeY+badgeHeight*.75:177.7)+'" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="'+(mobile?11:9)+'" text-anchor="middle">'+venue+'</text>';
     }
   });
   return svg+"</g>";
 }
 function renderChart(p){
-  const svg=$("chart-svg"),placeholder=$("chart-placeholder");
+  const svg=$("chart-svg"),placeholder=$("chart-placeholder"),scroller=$("props-chart-scroll");
+  const mobile=mobileViewport.matches;
+  const wasMobile=lastChartMobile;
+  lastChartMobile=mobile;
+  const oldWidth=svg.getAttribute("viewBox");
+  function applyGeometry(count){
+    const geometry=chartGeometry(count);
+    svg.setAttribute("viewBox","0 0 "+geometry.width+" "+geometry.height);
+    svg.style.setProperty("--props-plot-width",geometry.width+"px");
+  }
   if(!p||!Array.isArray(p.games)){
+    applyGeometry(0);
+    scroller.scrollLeft=0;
     svg.innerHTML="";
     placeholder.textContent=propsText("propsChartEmpty");
     placeholder.style.display="block";
@@ -1726,7 +1752,8 @@ function renderChart(p){
   else if(state.period==="L10")rows=rows.slice(-10);
   else if(state.period==="L15")rows=rows.slice(-15);
   else if(state.period==="2026")rows=rows.filter(function(g){return String(g.date||"").startsWith("2026")});
-  if(rows.length>20)rows=rows.slice(-20);
+  if(!mobile&&rows.length>20)rows=rows.slice(-20);
+  applyGeometry(rows.length);
   placeholder.style.display=rows.length?"none":"block";
   if(!rows.length){
     svg.innerHTML="";
@@ -1734,6 +1761,10 @@ function renderChart(p){
     return;
   }
   svg.innerHTML=chartMarkup(rows);
+  if(mobile&&(wasMobile!==mobile||oldWidth!==svg.getAttribute("viewBox"))){
+    // Scroll only the plot, never the document or bottom navigation.
+    requestAnimationFrame(()=>{if(mobileViewport.matches)scroller.scrollLeft=scroller.scrollWidth;});
+  }else if(!mobile)scroller.scrollLeft=0;
 }
 const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",FG3A:"3PA",PRA:"PRA",MIN:"MIN"};
 function lineLabel(){return Number.isInteger(state.line)?fmt(state.line,1):String(state.line)}
@@ -1885,7 +1916,7 @@ function renderPlayer(){
   else if(m&&m.season.n){
     const context=propsText(state.venue==="HOME"?"propsSampleHome":state.venue==="AWAY"?"propsSampleAway":"propsSampleAll");
     const result=propsText("propsInsightResult",{player:p.name,wins:m.season.wins,count:m.season.n,context,rate:m.season.label});
-    take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(propsMarketLabel(state.market,true))+"</span> — "+escapeHtml(result);
+    take.innerHTML="<span class='green'>"+state.side+" "+lineLabel()+" "+escapeHtml(propsMarketLabel(state.market,true))+"</span> — "+escapeHtml(result);
   }else take.textContent=propsText(state.venue==="HOME"?"propsNoHomeInsight":state.venue==="AWAY"?"propsNoAwayInsight":"propsNoInsight");
   const premiumError=String(state.payload.error||"").startsWith("Player Props wymaga konta Premium");
   text("notice",premiumError?"":localizedPropsError(state.payload.error));

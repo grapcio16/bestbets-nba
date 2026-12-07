@@ -313,7 +313,13 @@ const futureHome={
 };
 link=app.openFromProps({name:"Test Athlete 1",team:"LAL",market:"PTS"},futureHome);
 assert.equal(link.ok,false,"Other-team matches cannot be linked");
-link=app.openFromProps({name:"Test Athlete 1",team:"NYK",market:"PTS"},futureHome);
+const verifiedLink={name:"Test Athlete 1",team:"NYK",market:"PTS",fixtureId:futureGame.id,
+ fixtureOpponent:"BOS",fixtureStart:futureStart,fixtureVenue:"away"};
+assert.equal(app.openFromProps({name:"Test Athlete 1",team:"NYK",market:"PTS"},futureHome).ok,false);
+assert.equal(app.openFromProps({...verifiedLink,fixtureOpponent:"LAL"},futureHome).ok,false);
+assert.equal(app.openFromProps({...verifiedLink,fixtureStart:new Date(Date.parse(futureStart)+60000).toISOString()},futureHome).ok,false);
+assert.equal(app.openFromProps({...verifiedLink,fixtureVenue:"home"},futureHome).ok,false);
+link=app.openFromProps(verifiedLink,futureHome);
 assert.equal(link.ok,true);
 assert.equal(link.gameId,futureGame.id);
 app.render(futureHome,{entitled:false,game:fakeGame,players:fakePlayers});

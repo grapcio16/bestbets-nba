@@ -2,6 +2,7 @@
 
 import argparse
 from functools import lru_cache
+from datetime import date, timedelta
 import mimetypes
 from pathlib import Path
 import subprocess
@@ -102,6 +103,10 @@ def verify(browser, size, output):
     expect(page.locator("#defense-title")).to_have_attribute("title", "Następny mecz u siebie")
     chart = page.locator("#chart-svg")
     expect(chart.locator(".bb-plot-bar")).to_have_count(3)
+    if mobile:
+        expect(chart.locator(".bb-plot-date").first).to_have_attribute("font-size","12")
+        expect(chart.locator(".bb-venue-label")).to_have_count(3)
+        assert chart.bounding_box()["height"] >= 219
     name = page.locator("#player-name")
     expect(name).to_have_text(player["name"])
     if output:
@@ -153,6 +158,27 @@ def verify(browser, size, output):
         expect(grade).to_have_attribute("data-rank", "unavailable")
         expect(details).not_to_contain_text("113,25")
 
+    if mobile and width==360:
+        extended_games = [
+            {**player["games"][i%3], "date": (date(2026,10,1)+timedelta(days=i)).isoformat(),
+             "venue": "HOME" if i%2 else "AWAY", "matchup": "BOS vs CHA" if i%2 else "BOS @ CHA"}
+            for i in range(25)
+        ]
+        push("premium", {**player, "games": extended_games}, 5)
+        page.locator('[data-period="Season"]').click()
+        expect(chart.locator(".bb-plot-date")).to_have_count(25)
+        expect(chart.locator(".bb-venue-label")).to_have_count(25)
+        scroller=page.locator("#props-chart-scroll")
+        assert scroller.evaluate("e=>e.scrollWidth>e.clientWidth+300")
+        scroller.evaluate("e=>e.scrollLeft=0")
+        chart.locator(".bb-plot-date").last.scroll_into_view_if_needed()
+        assert scroller.evaluate("e=>e.scrollLeft>0")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.locator('[data-period="L10"]').click()
+        expect(chart.locator(".bb-plot-date")).to_have_count(10)
+        if output:
+            chart.scroll_into_view_if_needed()
+            page.screenshot(path=output / f"{width}x{height}-mobile-chart.png", animations="disabled")
     push("premium", {**player, "next_fixture": None}, 5)
     expect(details).to_contain_text("Rywal do potwierdzenia")
     expect(action).to_be_hidden()
