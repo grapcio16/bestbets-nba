@@ -140,8 +140,8 @@ def main():
         assert page.locator("#hzs-board .hzs-game").first.evaluate("e=>e.tagName") == "BUTTON"
         assert "MECZ DNIA" in page.locator("#hzv-hero").inner_text()
         assert page.locator("#hzs-match-count").inner_text() == "3 mecze"
-        # Compact Terminarz: controls precede a shorter hero, with cards
-        # visible immediately on the initial desktop screen.
+        # V12.1 desktop list: larger featured game and one full-width card per row.
+        # Preserve visibility of the first match and its caption.
         controls_box = page.locator(".hzv-controls").bounding_box()
         hero_box = page.locator("#hzv-hero").bounding_box()
         board_box = page.locator("#hzs-board").bounding_box()
@@ -152,7 +152,10 @@ def main():
             controls_box, hero_box, board_box)
         assert controls_box["y"] - pane_box["y"] < 100, (
             "Controls should begin immediately below schedule title", controls_box, pane_box)
-        assert 100 <= hero_box["height"] <= 125, hero_box
+        assert 150 <= hero_box["height"] <= 180, hero_box
+        assert page.locator("#hzv-visible-month").is_visible()
+        assert page.locator("#hzs-board .hzv-schedule-name").first.is_visible()
+        assert page.locator("#hzs-board .hzv-schedule-record").first.is_visible()
         assert first_game_box["y"] + first_game_box["height"] < pane_box["y"] + pane_box["height"] - 15, (
             first_game_box, pane_box)
         # Never cut off the match's starting time / result caption.
@@ -166,7 +169,7 @@ def main():
         assert page.locator("#hzv-search").is_visible()
         assert page.locator("#hzs-today").is_visible()
         assert len(page.locator("#hzs-board .hzs-rows").first.evaluate(
-            "e => getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean)")) == 3
+            "e => getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean)")) == 1
         assert page.locator("#hzv-east .hzv-stand-row").count() == 3
         assert page.locator("#hzv-west .hzv-stand-row").count() == 3
         assert "Celtics" in page.locator("#hzv-east").inner_text()

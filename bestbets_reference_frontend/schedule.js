@@ -149,15 +149,28 @@ function badge(g){
 }
 function isFinal(g){return scheduleState(g)==="final"&&Number.isInteger(g.away_score)&&g.away_score>=0&&Number.isInteger(g.home_score)&&g.home_score>=0}
 function winner(g,side){return isFinal(g)&&g.away_score!==g.home_score&&g[side+"_score"]>g[(side==="home"?"away":"home")+"_score"]}
+function scheduleTeamRecord(data,code){
+ const row=verified(data,code);
+ return '<small class="hzv-schedule-record">'+(row?row.wins+"–"+row.losses+" W–L":"—")+
+  (row&&typeof row.ppg==="number"&&Number.isFinite(row.ppg)&&row.ppg>0?" · "+esc(new Intl.NumberFormat(preferences.locale,{minimumFractionDigits:1,maximumFractionDigits:1}).format(row.ppg))+" PPG":"")+'</small>';
+}
+function scheduleTeamCopy(data,game,side,hero=false){
+ const code=game[side];
+ const name=codeLabel(data,code);
+ const content='<strong'+(winner(game,side)?' style="color:#70ffd5"':'')+'>'+esc(code)+'</strong>'+
+  '<small class="hzv-schedule-name">'+esc(name)+'</small>'+scheduleTeamRecord(data,code);
+ return '<span class="'+(hero?"hzv-featured-team":"hzs-mini-team")+'">'+teamLogo(data,code,game,side)+
+  (hero?content:'<span class="hzv-schedule-team-copy">'+content+'</span>')+'</span>';
+}
 function heroMarkup(game,data){
  if(!game)return '<div class="hzv-skeleton">'+copy("scheduleHeroEmpty")+'</div>';
  const away=String(game.away||""),home=String(game.home||""),day=safeDay(game.day)?game.day:localDay(game.start);
  const upcoming=day!==selectedDay;
  return '<button type="button" id="hzv-featured-button" class="hzv-featured-button" data-hzs-game="'+esc(game.id)+'" data-hzs-hero-day="'+esc(day)+'" aria-label="'+copy("scheduleDetailsPair",{away,home})+'">'+
- '<span class="hzv-featured-team">'+teamLogo(data,away,game,"away")+'<strong>'+esc(away)+'</strong></span>'+
+ scheduleTeamCopy(data,game,"away",true)+
  '<span class="hzv-featured-center"><span class="hzv-featured-label">'+(upcoming?copy("scheduleNextKnown"):copy("scheduleGameOfDay"))+'</span>'+
  '<strong class="hzv-featured-score">'+esc(score(game))+'</strong><span class="hzv-featured-status">'+(upcoming?esc(fullDate(day))+" · ":"")+esc(badge(game))+'</span></span>'+
- '<span class="hzv-featured-team">'+teamLogo(data,home,game,"home")+'<strong>'+esc(home)+'</strong></span>'+
+ scheduleTeamCopy(data,game,"home",true)+
  '</button><div class="hzv-hero-foot" aria-hidden="true"><span></span><span></span><span></span><span></span></div>';
 }
 function card(game,data){
@@ -166,21 +179,23 @@ function card(game,data){
  '<button type="button" class="hzs-game hzs-'+state+'" data-hzs-game="'+esc(id)+
  '" aria-label="'+copy("scheduleOpenGame",{away:codeLabel(data,a),home:codeLabel(data,h)})+'">'+
  '<span class="hzs-mini-top"><span>🏀 NBA</span><span class="hzs-status">'+esc(badge(game))+'</span></span>'+
- '<span class="hzs-mini-middle"><span class="hzs-mini-team">'+teamLogo(data,a,game,"away")+
- '<strong'+(winner(game,"away")?' style="color:#70ffd5"':'')+'>'+esc(a)+'</strong></span>'+
+ '<span class="hzs-mini-middle">'+scheduleTeamCopy(data,game,"away")+
  '<strong class="hzs-mini-score">'+esc(score(game))+'</strong>'+
- '<span class="hzs-mini-team">'+teamLogo(data,h,game,"home")+
- '<strong'+(winner(game,"home")?' style="color:#70ffd5"':'')+'>'+esc(h)+'</strong></span></span>'+
+ scheduleTeamCopy(data,game,"home")+'<span class="hzv-game-chevron" aria-hidden="true">›</span></span>'+
  '<span class="hzs-mini-bottom">'+(state==="scheduled"?copy("scheduleTipoff",{time:localTime(game.start)}):
  ["live","final"].includes(state)?copy("scheduleCardResult",{date:shortDate(game.day||selectedDay)}):esc(fullDate(game.day||selectedDay)))+'</span></button>'+
  star(a,id,"away")+star(h,id,"home")+'</div>';
 }
 function dateNavigation(){
  const date=$("hzv-day-title");if(date)date.textContent=displayDate(selectedDay);
+ const month=$("hzv-visible-month");if(month){
+  const d=noon(selectedDay);
+  month.textContent=preferences.language==="pl"?MONTH_CAP[d.getUTCMonth()]+" "+d.getUTCFullYear():formatEnglishDay(selectedDay,{month:"long",year:"numeric"});
+ }
  const strip=$("hzs-date-strip");if(strip){
   const names=WEEKDAYS[preferences.language];
   strip.innerHTML=Array.from({length:7},(_,i)=>{
-   const day=shiftDay(selectedDay,i-3),d=noon(day);
+   const day=shiftDay(selectedDay,i-(noon(selectedDay).getUTCDay()+6)%7),d=noon(day);
    const selected=day===selectedDay;
    return '<button type="button" class="hzs-date'+(selected?' selected':'')+'" data-hzs-day="'+day+
      '" aria-label="'+copy("scheduleShowDay",{day})+'" aria-pressed="'+String(selected)+'"'+(!withinRange(day)?' disabled':'')+

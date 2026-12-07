@@ -2492,7 +2492,9 @@ function render(home,premium,auth,{passive=false}={}){
 function clearPrivate(home,auth){
   resetModel(PUBLIC_MODEL);
   state.fromProps=null;state.backtestPending=false;state.scenarioOuLine=null;state.scenarioOuContext="";
-  state.resultTeam="all";state.expanded=false;state.view="results";
+  state.resultTeam="all";state.expanded=false;
+  // Public navigation state is not a paid result. Keep the chosen module;
+  // render() independently blocks admin-only Backtest and paid content.
   window.HoopzaroPlayerV3?.clear();
   render(home,null,auth,{passive:true});
 }
