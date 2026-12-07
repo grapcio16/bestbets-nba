@@ -127,6 +127,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 .defense-heading .shield{color:#ff902a}
 .defense-details{font-size:10px;line-height:1.5;color:#dbe5ef;margin-top:13px}
 .defense-details div:before{content:"●";font-size:8px;color:#04f47c;margin-right:8px}
+.defense-details .is-missing:before{color:#8ea6bf}
+.grade-arc[data-rank="available"]{border-color:#70cbe3;color:#c6f5ff;text-shadow:none}
+.grade-arc[data-rank="unavailable"]{border-color:#66829f;color:#afc5dd;text-shadow:none}
 #take{position:absolute;left:17px;top:449px;width:1027px;height:45px;border:1px solid #f58b2c;border-radius:12px;display:flex;align-items:center;overflow:hidden;background:radial-gradient(ellipse 42% 140% at 100% 145%,rgba(0,180,248,.45),transparent 80%),linear-gradient(100deg,#17192b,#061528 52%,#0a2a4b);box-shadow:0 0 13px rgba(255,112,26,.16)}
 #take:before{content:"";position:absolute;pointer-events:none;right:-27px;bottom:-29px;width:240px;height:62px;border-top:2px solid #00d5ff;border-radius:50%;transform:rotate(-9deg);box-shadow:0 -3px 15px rgba(0,191,255,.18)}
 #take .take-title{font-size:17px;font-weight:950;width:206px;flex:0 0 206px;padding:0 18px;border-right:1px solid #6687a2;z-index:1}
@@ -332,7 +335,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em data-i18n="propsKpiSeason">sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em data-i18n="propsKpiLine">Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em data-i18n="propsKpiDefense">pkt tracone</em></div></div>
+    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em data-i18n="propsKpiSeason">sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em data-i18n="propsKpiLine">Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em id="hero-defense-unit" data-i18n="propsKpiDefense">pkt tracone</em></div></div>
     <div class="grade"><small data-i18n="propsKpiGrade">MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
   <section class="controls">
@@ -1406,6 +1409,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <script src="portraits.js"></script>
 <script src="centrum.js"></script>
 <script src="player_picker.js"></script>
+<script src="props-matchup.js"></script>
 <script src="schedule.js"></script>
 <script src="player_simulations_v3.js"></script>
 <script src="flow_match.js"></script>
@@ -1777,6 +1781,40 @@ function localizedPropsError(error){
   return parserRow?propsText("propsParserRow",{row:parserRow[1],message}):message;
 }
 let lastPlayerRenderSignature=null,lastPlayerLanguage="";
+function renderPropMatchup(player){
+  // The backend owns entitlement and verified observations. Old cached or
+  // free/guest packets cannot supply a paid opponent profile.
+  const paid=!premiumRequired();
+  const valid=paid && player && player.matchup_context?.version===1;
+  const context=valid?window.HoopzaroPropsMatchup.view(player,{
+    market:state.market,line:state.line,side:state.side,
+    language:shellPreferences.language,loading:state.loading
+  }):{
+    opponent:"",value:"—",grade:"—",unit:"—",rows:[
+      {text:propsText("propsDefenseMissing"),muted:true},
+      {text:propsText("propsDefenseNoRank"),muted:true},
+      {text:propsText("propsDefenseHistorical"),muted:true}
+    ]
+  };
+  text("hero-defense",context.value);
+  const unit=$("hero-defense-unit");
+  unit.removeAttribute("data-i18n");
+  text("hero-defense-unit",context.unit);
+  const grade=$("hero-grade");
+  grade.textContent=context.grade;
+  grade.dataset.rank=context.gradeTitle?"available":"unavailable";
+  grade.title=context.gradeTitle||"";
+  text("defense-title",context.opponent?propsText("propsOpponentDefense",{team:context.opponent}):propsText("propsMatchupDefense"));
+  $("defense-title").title=context.venue||"";
+  text("defense-logo",context.opponent||"◈");
+  $("defense-details").replaceChildren(...context.rows.map(row=>{
+    const item=document.createElement("div");
+    item.textContent=row.text;
+    if(row.title){item.title=row.title;item.setAttribute("aria-description",row.title)}
+    if(row.muted)item.classList.add("is-missing");
+    return item;
+  }));
+}
 function renderPlayer(){
   // An unrelated Streamlit refresh (scores, account panel, team data) must
   // not rebuild the Props SVG or restart its visual transitions.
@@ -1795,7 +1833,8 @@ function renderPlayer(){
   lastPlayerLanguage=shellPreferences.language;
   const m=p?measures(p):null;
   const simLink=$("hz-props-open-simulation");
-  if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||"")));
+  const fixtureId=window.HoopzaroPropsMatchup.simulationFixtureId(p?.next_fixture);
+  if(simLink)simLink.hidden=!(p&&typeof p.name==="string"&&/^[A-Z]{3}$/.test(String(p.team||""))&&fixtureId&&state.payload.auth?.role!=="guest");
   const bridgeNote=$("hz-props-bridge-note");
   if(bridgeNote){
     const note=state.propsBridgeNote;
@@ -1822,8 +1861,7 @@ function renderPlayer(){
   text("hero-line",p?fmt(state.line):"—");
   text("hero-rate",m?m.l10.label:"—");
   text("hero-rate-sample",m?("L10 "+(state.venue==="ALL"?"":state.venue==="HOME"?"H ":"A ")+"("+m.l10.wins+"/"+m.l10.n+")"):"L10");
-  text("hero-defense",p&&finite(p.defense)?fmt(p.defense):"—");
-  text("hero-grade","—");
+  renderPropMatchup(p);
   const sample=state.period.match(/^L(5|10|15)$/);
   const caption=sample?propsText("propsRecentGames",{count:sample[1]}):state.period==="2026"?propsText("propsCalendarGames"):propsText("propsSeasonGames");
   const venue=state.venue==="HOME"?propsText("propsVenueHome"):state.venue==="AWAY"?propsText("propsVenueAway"):"";
@@ -1837,19 +1875,6 @@ function renderPlayer(){
     box.classList.toggle("selected",i===(state.venue==="HOME"?1:state.venue==="AWAY"?2:0));
     box.disabled=!p;
   });
-  text("defense-title",p&&p.opponent?propsText("propsOpponentDefense",{team:p.opponent}):propsText("propsMatchupDefense"));
-  const defense=$("defense-details");
-  const defenseRows=p&&finite(p.defense)?[
-    propsText("propsDefenseValue",{value:fmt(p.defense)}),
-    propsText("propsDefenseRecent",{value:fmt(p.defense_recent)}),
-    propsText("propsDefenseTeam")
-  ]:[
-    propsText("propsDefenseMissing"),
-    propsText("propsDefenseNoRank"),
-    propsText("propsDefenseHistorical")
-  ];
-  defense.innerHTML=defenseRows.map(row=>"<div>"+escapeHtml(row)+"</div>").join("");
-  text("defense-logo",p&&p.opponent?p.opponent:"◈");
   const take=$("take-text");
   if(!p)take.textContent=propsText("propsInsightPrompt");
   else if(m&&m.season.n){
@@ -2038,8 +2063,12 @@ function openSimulationForProp(){
   const p=state.payload.player;
   if(!p||!p.name||!/^[A-Z]{3}$/.test(String(p.team||"")))return;
   if(premiumRequired()){showPremiumPaywall();return;}
+  const fixtureId=window.HoopzaroPropsMatchup.simulationFixtureId(p.next_fixture);
+  if(!fixtureId)return;
   const result=window.HoopzaroSimulations?.openFromProps?.({
-    name:String(p.name),team:String(p.team),market:state.market
+    name:String(p.name),team:String(p.team),market:state.market,
+    fixtureId,fixtureOpponent:p.next_fixture.opponent,
+    fixtureStart:p.next_fixture.start_utc,fixtureVenue:p.next_fixture.venue
   },state.payload.home||null);
   if(!result?.ok){
     const invalid=result?.message==="Nieprawidłowy zawodnik lub rynek Player Props.";

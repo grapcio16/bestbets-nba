@@ -77,7 +77,7 @@
       propsKpiSeason: "season",
       propsKpiLine: "Your line",
       propsKpiDefense: "points allowed",
-      propsKpiGrade: "MATCHUP GRADE",
+      propsKpiGrade: "DEFENSE RANK",
       propsMarket: "Market",
       propsLine: "Line",
       propsSide: "Side",

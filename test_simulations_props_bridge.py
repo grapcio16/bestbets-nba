@@ -53,7 +53,7 @@ def main():
                 }
             }
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "premium", "logged_in": True},
             "display_preferences": {"language": "en", "timeZone": "Europe/Warsaw", "hourCycle": "h24"},
             "home": home, "premium_simulation": premium_for(final_game, day)
         }
@@ -97,7 +97,10 @@ def main():
         payload["player"] = {
             "name": "Test Player 0", "team": "IND", "market": "PTS",
             "line": 26.5, "side": "OVER", "position": "PG",
-            "games": [], "season": "2026-27"
+            "games": [], "season": "2026-27",
+            "next_fixture": {"game_id": future_game["id"], "simulation_game_id": future_game["id"],
+                             "provider": "ESPN", "opponent": "BOS", "venue": "away",
+                             "start_utc": future_game["start"]}
         }
         page.evaluate(
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
@@ -130,7 +133,7 @@ def main():
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Role downgrade must not trigger a new paid run via the bridge.
-        payload["auth"] = {"role": "free"}
+        payload["auth"] = {"role": "free", "logged_in": True}
         # Keep stale model data in the test packet to verify entitlement,
         # not just the absence of data, prevents rendering after downgrade.
         payload["premium_simulation"] = {**premium_for(future_game, future_day), "entitled": False}

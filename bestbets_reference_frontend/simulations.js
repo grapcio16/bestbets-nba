@@ -130,7 +130,12 @@ function openFromProps(ctx,home){
    unique.set(String(g.id),{...g,day});
  }
  const games=[...unique.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
- const game=games.find(g=>g.id===state.gameId)||games[0];
+ // A verified Props fixture must match the provider ID, opponent, tipoff
+ // and venue. Never substitute another game when the schedule disagrees.
+ const game=ctx.fixtureId?games.find(g=>String(g.id)===String(ctx.fixtureId)&&
+   (ctx.fixtureVenue==="home"?g.home===team&&g.away===ctx.fixtureOpponent:
+    ctx.fixtureVenue==="away"?g.away===team&&g.home===ctx.fixtureOpponent:false)&&
+   Date.parse(g.start)===Date.parse(ctx.fixtureStart)):null;
  if(!game)return {ok:false,message:"Brak potwierdzonego nadchodzącego meczu "+team+
    " w pobranym terminarzu. Możesz wybrać datę w Simulation Lab."};
  state.day=game.day;state.localDayIntent=true;state.gameId=String(game.id);
