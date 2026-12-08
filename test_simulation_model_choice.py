@@ -49,7 +49,7 @@ class ModelChoiceTests(unittest.TestCase):
             fixtures.assert_not_called()
             result = canvas.simulation_for_entitled_user("2026-11-19", "401123456")
             self.assertEqual(result["home_points"], 111)
-            calculate.assert_called_once_with("2026-11-19", "401123456", "research_context_v75")
+            calculate.assert_called_once_with("2026-11-19", "401123456", "research_context_v75", include_flow=False)
             explicit = canvas.simulation_for_entitled_user(
                 "2026-11-19", "401123456", model_id="research_context_v75")
             self.assertEqual(explicit["home_points"], 111)
