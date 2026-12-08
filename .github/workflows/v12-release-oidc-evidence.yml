@@ -1,0 +1,144 @@
+name: V12.1 actual Streamlit OIDC release evidence
+on:
+  push:
+    branches: ['qa/v12-1-release-oidc-evidence']
+    paths: ['.github/workflows/v12-release-oidc-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  signed-session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ed88c0f07a82bd02833fd340a084dcba8532032c
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 807ee3cb2393f342542680499d389c2d011b33c1
+          path: existing-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r candidate/requirements.txt playwright==1.65.2
+      - run: python -m playwright install chromium
+      - name: Configure private loopback identity fixture and real app entry
+        shell: bash
+        run: |
+          mkdir -p evidence
+          cd candidate
+          test "$(git rev-parse HEAD)" = ed88c0f07a82bd02833fd340a084dcba8532032c
+          mkdir -p .streamlit
+          test ! -f .streamlit/secrets.toml
+          python ../existing-fixture/tests/self_host_oidc_app.py --write-secrets .streamlit/secrets.toml --app-url http://127.0.0.1:8764 --issuer http://127.0.0.1:8403
+          chmod 600 .streamlit/secrets.toml
+          cat > scripts/release_oidc_entry.py <<'PY'
+          import runpy
+          from pathlib import Path
+          import bestbets_custom_screen as screen
+          from v12_mobile_qa import fixture
+          home = fixture()["home"]
+          game = home["calendar_games"][0]
+          screen._safe_centre_live = lambda: {**home, "games": [game], "ticker": [game], "free_schema": screen.SCHEMA, "source": "synthetic OIDC fixture"}
+          screen._cached_team_recent_results = lambda: {"teams": {}, "coverage": "unavailable"}
+          # Real access_control, st.login, st.user, st.logout and browser payload.
+          # Only the public sports data provider and team-history query are mocked.
+          runpy.run_path(str(Path.cwd() / "app.py"), run_name="__main__")
+          PY
+          python ../existing-fixture/tests/self_host_oidc_provider.py --issuer http://127.0.0.1:8403 --secrets .streamlit/secrets.toml > "$RUNNER_TEMP/oidc-provider.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/oidc.pid"
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8403/.well-known/openid-configuration > /dev/null
+          unset HOOPZARO_ACCOUNT_DATABASE_URL TRACKER_DATABASE_URL HOOPZARO_PREMIUM_CHECKOUT_URL
+          export HOOPZARO_ACCOUNT_REGISTRY_ENABLED=false HOOPZARO_FREE_PROPS_ENABLED=false
+          PYTHONPATH="$PWD:$PWD/scripts" python -m streamlit run scripts/release_oidc_entry.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > "$RUNNER_TEMP/oidc-app.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/oidc-app.pid"
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+      - name: Verify actual signed guest, free, admin and logout transitions
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          from playwright.sync_api import sync_playwright, expect
+          url = "http://127.0.0.1:8764/"
+          frame_selector = '[data-testid="stMain"] iframe'
+          allowed = {"127.0.0.1:8764", "127.0.0.1:8403"}
+          observe = """window.addEventListener('message', e => {
+             if(e.data?.type==='streamlit:render') window.releasePayload=e.data.args?.payload;
+          });"""
+          results = []
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              context = browser.new_context(viewport={"width":1231,"height":780})
+              other = browser.new_context(viewport={"width":1231,"height":780})
+              for c in (context, other):
+                  c.add_init_script(observe)
+                  c.route("**/*", lambda route: route.continue_() if urlsplit(route.request.url).netloc in allowed else route.abort())
+              page = context.new_page()
+              guest = other.new_page()
+              def account(pg, role):
+                  iframe = pg.locator(frame_selector).first
+                  expect(iframe).to_be_visible(timeout=60000)
+                  frame = iframe.element_handle().content_frame()
+                  frame.wait_for_function("role => window.releasePayload?.auth?.role===role", arg=role, timeout=60000)
+                  data = frame.evaluate("""() => {
+                      const p = window.releasePayload;
+                      return {role:p.auth.role, entitled:p.premium_simulation.entitled,
+                        models:p.premium_simulation.model_ids,
+                        checkout:p.premium_checkout_url,
+                        player:p.player, report:p.admin_report,
+                        game:p.premium_simulation.game, players:p.premium_simulation.players};
+                  }""")
+                  assert data["entitled"] == (role=="admin"), data
+                  assert not data["checkout"], data
+                  assert all(data[k] is None for k in ("player","report","game","players")), data
+                  if role=="admin":
+                      assert "research_context_v75" in data["models"] and len(data["models"])>=3, data
+                  else:
+                      assert data["models"]==["research_context_v75"], data
+                  frame.locator('aside [data-page="settings"]').click()
+                  expect(frame.locator("#hz-account")).to_have_attribute("data-role", role)
+                  results.append({"role":role, "premium":data["entitled"],"checkout_closed":True,"paid_payload_empty":True})
+                  return frame
+              def login(frame, label):
+                  frame.locator("#hz-account-login").click()
+                  page.wait_for_url("http://127.0.0.1:8403/authorize**", timeout=60000)
+                  expect(page.get_by_role("button", name=label)).to_be_visible()
+                  page.get_by_role("button", name=label).click()
+                  page.wait_for_url(url, timeout=60000)
+              def logout(frame):
+                  frame.locator("#hz-account-logout").click()
+                  page.wait_for_url(url, timeout=60000)
+              page.goto(url, wait_until="domcontentloaded")
+              guest.goto(url, wait_until="domcontentloaded")
+              login(account(page,"guest"),"Staging Free")
+              free=account(page,"free")
+              logout(free)
+              login(account(page,"guest"),"Staging Admin")
+              admin=account(page,"admin")
+              account(guest,"guest")
+              page.reload(wait_until="domcontentloaded")
+              admin=account(page,"admin")
+              logout(admin)
+              account(page,"guest")
+              account(guest,"guest")
+              browser.close()
+          Path("evidence/oidc-session.json").write_text(json.dumps({"synthetic_idp":True,"candidate":"ed88c0f07a82bd02833fd340a084dcba8532032c","results":results},indent=2))
+          print("Actual Streamlit OIDC callbacks, role gates, independent guest, reload and logout PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-release-oidc-evidence
+          path: evidence/
+      - if: always()
+        shell: bash
+        run: |
+          for f in "$RUNNER_TEMP/oidc.pid" "$RUNNER_TEMP/oidc-app.pid"; do
+            if test -f "$f"; then kill "$(cat "$f")" || true; fi
+          done
+          rm -f candidate/.streamlit/secrets.toml
