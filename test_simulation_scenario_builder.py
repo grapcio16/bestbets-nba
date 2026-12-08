@@ -14,7 +14,8 @@ def test_scenario_builder_permissions_and_assumptions():
     calls = []
 
     def fake_model(day_in, id_in, model_id, pace_pct=0,
-                   off_away_pct=0, off_home_pct=0):
+                   off_away_pct=0, off_home_pct=0, *, include_flow=True):
+        assert include_flow is False, "Public scenario must not calculate private Flow"
         calls.append((pace_pct, off_away_pct, off_home_pct))
         away = 113.0 + pace_pct + off_away_pct
         home = 117.0 + pace_pct + off_home_pct
