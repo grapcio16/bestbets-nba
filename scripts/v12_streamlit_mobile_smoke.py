@@ -98,10 +98,16 @@ def smoke(browser, url, size, output):
             document.querySelector('#qa-cloud-badge').getBoundingClientRect().top"""), size
         shell = frame.locator("#app-shell")
         assert shell.evaluate("node => node.scrollHeight > node.clientHeight"), size
-        # Use browser input rather than only scrollTop assignments.
-        box = iframe.bounding_box()
-        page.mouse.move(box["x"] + width / 2, box["y"] + box["height"] / 2)
-        page.mouse.wheel(0, 650)
+        # Playwright supports real wheel input on Chromium mobile, but its
+        # mobile WebKit protocol explicitly rejects Mouse.wheel. Check actual
+        # scroll geometry there and keep physical touch swipe as a device gate.
+        if browser.browser_type.name == "webkit":
+            shell.evaluate("node => node.scrollBy(0, 650)")
+            print(f"WebKit {width}x{height}: programmatic scroll; physical swipe pending")
+        else:
+            box = iframe.bounding_box()
+            page.mouse.move(box["x"] + width / 2, box["y"] + box["height"] / 2)
+            page.mouse.wheel(0, 650)
         page.wait_for_function("""el => el.contentDocument.querySelector('#app-shell').scrollTop > 0""",
                                arg=iframe.element_handle(), timeout=5000)
         nav.locator("#hz-mobile-more-trigger").tap()
