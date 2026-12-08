@@ -1,0 +1,136 @@
+name: V12.1 isolated concurrent Props and V7.5 engine workload
+on:
+  push:
+    branches: ['qa/v12-1-release-load-evidence']
+    paths: ['.github/workflows/v12-release-engine-load.yml']
+permissions:
+  contents: read
+jobs:
+  engine-load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a317cb43abe2838d7b46a07801b173ee17d0c01
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Concurrent workload on real engines with synthetic inputs
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = 8a317cb43abe2838d7b46a07801b173ee17d0c01
+          mkdir -p evidence
+          python - <<'PY'
+          import json, math, os, resource
+          from concurrent.futures import ThreadPoolExecutor
+          from contextlib import ExitStack
+          from pathlib import Path
+          from threading import Barrier
+          from time import perf_counter
+          from unittest.mock import patch
+          import pandas as pd
+          import bestbets_custom_screen as screen
+          import bestbets_simulations_canvas as canvas
+          from core import normalize_logs
+          from test_simulation_context_v75 import fixtures
+
+          N = 10
+          athlete = "Ivo Fixture"
+          pid = "9100000001"
+          catalog = pd.DataFrame([{"PLAYER_ID": pid, "PLAYER_NAME": athlete,
+                                  "TEAM_ABBREVIATION": "BOS", "POSITION": "PG"}])
+          logs = normalize_logs(pd.DataFrame([
+              {"PLAYER_ID": pid, "PLAYER_NAME": athlete, "TEAM_ABBREVIATION": "BOS",
+               "GAME_ID": str(9200000000+i), "GAME_DATE": f"2026-10-{20+i:02d}",
+               "MIN": "32:30", "PTS": 20+i, "REB": 5, "AST": 4, "FG3M": 2,
+               "MATCHUP": "BOS vs. ATL"} for i in range(12)]))
+          history = fixtures()
+          day = "2026-11-10"
+          games = [{"id": str(401999530+i), "home": "BOS", "away": "NYK",
+                    "state": "final", "start": day+"T00:00:00Z"} for i in range(N)]
+          barrier = Barrier(N*2+1, timeout=30)
+
+          def props(i):
+              result = screen._research(f"{athlete} over {20.5+i} points")
+              assert result["market"] == "PTS" and result["name"] == athlete
+              assert len(result["games"]) == 12 and result["line"] == 20.5+i
+              assert [r["PTS"] for r in result["games"]] == [float(j) for j in range(20,32)] or sorted(r["PTS"] for r in result["games"]) == list(range(20,32))
+              return {"observations": len(result["games"]), "line": result["line"]}
+
+          def simulation(i):
+              result = canvas.simulation_for_entitled_user(day, games[i]["id"])
+              assert "error" not in result, result.get("error")
+              assert result["n_sims"] == 5000 and result["flow"] is None
+              assert result["model_id"] == "research_context_v75"
+              assert result["game_id"] == games[i]["id"]
+              for dist in result["distributions"].values():
+                  assert sum(row[1] for row in dist["score_counts"]) == 5000
+              return {"draws": result["n_sims"], "game_id": result["game_id"]}
+
+          def timed(kind, operation, i):
+              barrier.wait()
+              t = perf_counter()
+              try:
+                  result = operation(i)
+                  return {"kind": kind, "index": i, "ms": (perf_counter()-t)*1000, "result": result}
+              except Exception as exc:
+                  return {"kind": kind, "index": i, "ms": (perf_counter()-t)*1000,
+                          "error": type(exc).__name__+": "+str(exc)[:400]}
+
+          def stats(rows):
+              times = sorted(r["ms"] for r in rows if "error" not in r)
+              return {"n": len(times), "errors": sum("error" in r for r in rows),
+                      "p50_ms": round(times[math.ceil(.5*len(times))-1],2) if times else None,
+                      "p95_ms": round(times[math.ceil(.95*len(times))-1],2) if times else None}
+
+          with ExitStack() as stack:
+              feeds = {
+                  "screenshot_ui._safe_catalog": lambda *_a, **_kw: (catalog.copy(), {}),
+                  "screenshot_ui._cached_espn_player_season": lambda *_a, **_kw: (logs.copy(), {"source":"synthetic fixture"}),
+                  "sources.schedule": lambda *_a, **_kw: (pd.DataFrame(), {}),
+                  "mvp_app.get_logs": lambda *_a, **_kw: (logs.copy(), {}),
+                  "mvp_app._zone": lambda: "Europe/Warsaw",
+                  "mvp_prop_ui.historical_espn_results": lambda *_a, **_kw: (pd.DataFrame(), []),
+                  "simulation_sources.historical_espn_results": lambda *_a, **_kw: (pd.DataFrame(), []),
+                  "team_logos.logo_data_uri": lambda *_a, **_kw: "",
+                  "espn_player_data.prefetch_matchup_boxscores": lambda *_a, **_kw: 0,
+              }
+              for name, supplier in feeds.items():
+                  stack.enter_context(patch(name, side_effect=supplier))
+              stack.enter_context(patch.object(screen.st, "session_state", {}))
+              stack.enter_context(patch.object(screen, "premium_entitled", return_value=True))
+              stack.enter_context(patch.object(canvas, "premium_entitled", return_value=True))
+              stack.enter_context(patch.object(canvas, "current_role", return_value="premium"))
+              stack.enter_context(patch.object(canvas, "_day_for_simulations", return_value={"games": games}))
+              stack.enter_context(patch.object(canvas, "_history_for_simulations", side_effect=lambda *_: (history.copy(), "")))
+              # Fail closed if a provider is unexpectedly requested.
+              stack.enter_context(patch("socket.socket.connect", side_effect=AssertionError("Network disabled in fixture workload")))
+              canvas._game_simulation.clear()
+              with ThreadPoolExecutor(max_workers=N*2) as pool:
+                  futures = [pool.submit(timed, kind, op, i) for kind, op in (("props", props), ("v75", simulation)) for i in range(N)]
+                  t = perf_counter()
+                  barrier.wait()
+                  rows = [f.result(timeout=90) for f in futures]
+                  elapsed = (perf_counter()-t)*1000
+          report = {"candidate_sha":"8a317cb43abe2838d7b46a07801b173ee17d0c01",
+                    "environment":"offline synthetic inputs, process-level engine workload, no browser or data fetch",
+                    "cpu_count":os.cpu_count(), "elapsed_ms":round(elapsed,2),
+                    "process_peak_rss_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                    "props":stats([r for r in rows if r["kind"]=="props"]),
+                    "v75":stats([r for r in rows if r["kind"]=="v75"]), "runs":rows}
+          Path("evidence/engines.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          assert not any("error" in r for r in rows), "Engine workload failed"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-engine-load
+          path: evidence/engines.json
