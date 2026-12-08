@@ -104,10 +104,15 @@ jobs:
                               await page.goto(URL, wait_until="domcontentloaded", timeout=60000)
                               frame = page.frame_locator('[data-testid="stMain"] iframe').first
                               await frame.locator("#bestbets-centre").wait_for(state="visible", timeout=60000)
-                              await frame.locator("#bc-day-label").wait_for(state="visible", timeout=60000)
+                              await frame.locator("#bc-selected-day").wait_for(state="visible", timeout=60000)
+                              await frame.locator("#bc-ticker-games .bc-ticker-loading").wait_for(state="hidden", timeout=60000)
                               record["initial_ms"] = (perf_counter()-start)*1000
                           except Exception as exc:
-                              record["errors"].append("initial: " + type(exc).__name__)
+                              record["errors"].append("initial: " + str(exc)[:700])
+                              try:
+                                  await page.screenshot(path=f"evidence/initial-failure-{i+1}.png", timeout=5000)
+                              except Exception:
+                                  pass
 
                       await asyncio.gather(*(open_session(i) for i in range(N)))
 
@@ -123,7 +128,7 @@ jobs:
                                   await frame.locator(panel).wait_for(state="visible", timeout=30000)
                                   record[route+"_ms"] = (perf_counter()-start)*1000
                           except Exception as exc:
-                              record["errors"].append("navigation: " + type(exc).__name__)
+                              record["errors"].append("navigation: " + str(exc)[:700])
 
                       await asyncio.gather(*(navigation(i) for i in range(N)))
                       for i, record in enumerate(records):
@@ -157,6 +162,7 @@ jobs:
           path: |
             evidence/load.json
             evidence/streamlit.log
+            evidence/initial-failure-*.png
       - if: always()
         run: |
           if test -f evidence/server.pid; then kill "$(cat evidence/server.pid)" || true; fi
