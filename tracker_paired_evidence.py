@@ -62,6 +62,8 @@ def paired_cutoff_report(frame, *, min_lead_minutes=15):
     if not accepted:
         return {**empty, "rejected_games": rejected}
     cohort = pd.concat(accepted, ignore_index=True)
+    if cohort.duplicated(["model_id", "game_id"]).any():
+        return {**empty, "rejected_games": rejected + len(accepted)}
     models = []
     for model, evidence_id in PAIRED_MODEL_IDS.items():
         _, metrics = performance_metrics(cohort[cohort["model_id"] == evidence_id])
