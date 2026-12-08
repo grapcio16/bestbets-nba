@@ -8,6 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 
 from v12_mobile_qa import MOBILE
 
+HOST_SHELF = 60
+
 
 def wait_for_bottom_navigation(page, iframe, height):
     # Streamlit can briefly show an execution placeholder above the iframe.
@@ -16,7 +18,7 @@ def wait_for_bottom_navigation(page, iframe, height):
         const nav = frame.contentDocument?.getElementById("hz-mobile-nav");
         if (!nav || !nav.getClientRects().length) return false;
         return Math.abs(frame.getBoundingClientRect().top + nav.getBoundingClientRect().bottom - height) <= 2;
-    }""", arg=[iframe.element_handle(), height], timeout=10000)
+    }""", arg=[iframe.element_handle(), height - HOST_SHELF], timeout=10000)
 
 
 def check_breakpoint_transition(page, frame, iframe, nav, height, output):
@@ -56,19 +58,16 @@ def check_guest_navigation(page, frame, iframe, nav, size, output):
     expect(frame.locator("#hz-account-role")).to_have_text("GOŚĆ")
 
     shell = frame.locator("#app-shell")
-    shell.evaluate("""node => {
-        const doc = node.ownerDocument;
-        doc.defaultView.scrollTo(0, doc.documentElement.scrollHeight);
-    }""")
+    shell.evaluate("node => node.scrollTop = node.scrollHeight")
     support = frame.locator(".hza-support")
     expect(support).to_be_in_viewport()
-    assert shell.evaluate("node => node.ownerDocument.defaultView.scrollY > 0")
+    assert shell.evaluate("node => node.scrollTop > 0")
     assert shell.evaluate("node => node.ownerDocument.documentElement.scrollWidth === innerWidth")
     wait_for_bottom_navigation(page, iframe, height)
     page.screenshot(path=output / f"streamlit-settings-bottom-{width}x{height}.png")
     nav.locator("[data-page=home]").tap()
     expect(frame.locator("#bestbets-centre")).to_be_visible()
-    assert shell.evaluate("node => node.ownerDocument.defaultView.scrollY === 0")
+    assert shell.evaluate("node => node.scrollTop === 0")
 
 
 def smoke(browser, url, size, output):
@@ -85,12 +84,37 @@ def smoke(browser, url, size, output):
         expect(nav).to_be_visible(timeout=45000)
         iframe = page.locator('[data-testid="stMain"] iframe').first
         wait_for_bottom_navigation(page, iframe, height)
-        assert iframe.evaluate("""el => document.elementFromPoint(
-            innerWidth/2, innerHeight-10) === el"""), size
+        assert iframe.evaluate("""(el, shelf) => document.elementFromPoint(
+            innerWidth/2, innerHeight-shelf-10) === el""", HOST_SHELF), size
+        # Simulate provider-owned controls in the reserved shelf; do not hide them.
+        page.evaluate("""() => {
+            const badge = document.createElement('div');
+            badge.id = 'qa-cloud-badge';
+            badge.style.cssText = 'position:fixed;right:0;bottom:0;width:120px;height:52px;z-index:999999;background:#f44';
+            badge.textContent = 'Hosting controls';
+            document.body.appendChild(badge);
+        }""")
+        assert iframe.evaluate("""el => el.getBoundingClientRect().bottom <=
+            document.querySelector('#qa-cloud-badge').getBoundingClientRect().top"""), size
+        shell = frame.locator("#app-shell")
+        assert shell.evaluate("node => node.scrollHeight > node.clientHeight"), size
+        # Use browser input rather than only scrollTop assignments.
+        box = iframe.bounding_box()
+        page.mouse.move(box["x"] + width / 2, box["y"] + box["height"] / 2)
+        page.mouse.wheel(0, 650)
+        page.wait_for_function("""el => el.contentDocument.querySelector('#app-shell').scrollTop > 0""",
+                               arg=iframe.element_handle(), timeout=5000)
+        nav.locator("#hz-mobile-more-trigger").tap()
+        expect(frame.locator("#hz-mobile-more-panel")).to_be_visible()
+        nav.locator("#hz-mobile-more-trigger").tap()
+        expect(frame.locator("#hz-mobile-more-panel")).to_be_hidden()
+        nav.locator("[data-page=home]").tap()
+        assert shell.evaluate("node => node.scrollTop === 0"), size
+        page.evaluate("document.getElementById('qa-cloud-badge').remove()")
         page.screenshot(path=output / f"streamlit-home-{width}x{height}.png")
         nav.locator("[data-page=props]").tap()
         expect(frame.locator("#hero")).to_be_visible()
-        frame.locator("#query").evaluate("el => el.ownerDocument.defaultView.scrollTo(0,10000)")
+        frame.locator("#app-shell").evaluate("node => node.scrollTop = node.scrollHeight")
         box = frame.locator("#take").bounding_box()
         assert 0 <= box["y"] < height, (size, box)
         page.screenshot(path=output / f"streamlit-props-bottom-{width}x{height}.png")
