@@ -1,0 +1,172 @@
+name: V12.1 bounded live-source coverage evidence
+on:
+  push:
+    branches: ['qa/v12-1-live-source-coverage']
+    paths: ['.github/workflows/v12-live-source-coverage.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ed88c0f07a82bd02833fd340a084dcba8532032c
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r candidate/requirements.txt
+      - name: Measure seven fixed ESPN source dates and regular-season standings
+        working-directory: candidate
+        shell: bash
+        run: |
+          mkdir -p ../evidence
+          python - <<'PY'
+          import json, math
+          from collections import Counter
+          from datetime import date, timedelta
+          from pathlib import Path
+          import pandas as pd
+          from sources import espn_day_scoreboard, parse_espn_schedule, memoized_json
+          from teams import TEAM_MAP, TEAM_FULL
+          from bestbets_centre_standings import STANDINGS_URL, SEASON_YEAR, parse_season_standings
+
+          # Fixed seven completed source dates, not a result-selected sample.
+          # Only eight application source lookups; no DB, secrets, or uploads of raw feeds.
+          report = {"candidate":"ed88c0f07a82bd02833fd340a084dcba8532032c",
+                    "source":"existing ESPN endpoints", "days":[], "issues":[],
+                    "standings_teams":0, "standings_ids":0}
+          issues = report["issues"]
+          official_ids = {}
+          try:
+              raw, meta = memoized_json("bb-centre-espn-season-standings-"+str(SEASON_YEAR),
+                  STANDINGS_URL, params={"season":SEASON_YEAR,"seasontype":2,"type":0},
+                  ttl_seconds=900, request_timeout=5)
+              standings = parse_season_standings(raw)
+              report["standings_teams"] = len(standings)
+              report["standings_stale"] = bool(meta.get("stale"))
+              pending = [raw]
+              while pending:
+                  node = pending.pop()
+                  if not isinstance(node, dict):
+                      continue
+                  pending.extend(node.get("children") or [])
+                  for entry in (node.get("standings") or {}).get("entries",[]):
+                      team = entry.get("team") or {}
+                      code = TEAM_MAP.get(str(team.get("displayName") or ""))
+                      tid = str(team.get("id") or "")
+                      if code and tid.isdigit():
+                          if code in official_ids and official_ids[code] != tid:
+                              issues.append("standings_team_id_conflict:"+code)
+                          official_ids[code] = tid
+              report["standings_ids"] = len(official_ids)
+              if len(set(official_ids.values())) != len(official_ids):
+                  issues.append("duplicate_standings_provider_id")
+          except Exception as exc:
+              issues.append("standings:"+type(exc).__name__)
+
+          def integer(value):
+              try:
+                  number = float(value)
+                  if not isinstance(value,bool) and math.isfinite(number) and number.is_integer() and number >= 0:
+                      return int(number)
+              except (ValueError,TypeError,OverflowError):
+                  pass
+              return None
+
+          seen = {}
+          completed = {}
+          period_ok = set()
+          leader_ok = set()
+          score_ok = set()
+          for offset in range(7):
+              day = (date(2026,12,1)+timedelta(days=offset)).strftime("%Y%m%d")
+              entry = {"day":day,"available":False,"events":0}
+              report["days"].append(entry)
+              try:
+                  raw, meta = espn_day_scoreboard(day,ttl_seconds=7200)
+                  events = raw.get("events")
+                  if not isinstance(events,list):
+                      raise ValueError("unrecognized events")
+                  entry.update(available=True,events=len(events),stale=bool(meta.get("stale")))
+                  parsed = parse_espn_schedule(raw,preserve_conflicts=True)
+                  by_id = {}
+                  for _, row in parsed.iterrows():
+                      by_id.setdefault(str(row["game_id"]),[]).append(row)
+                  for event in events:
+                      gid = str(event.get("id") or "")
+                      comps = event.get("competitions") or []
+                      if not gid.isdigit() or len(comps)!=1:
+                          issues.append("invalid_game_identity:"+day)
+                          continue
+                      comp = comps[0]
+                      sides = {c.get("homeAway"):c for c in comp.get("competitors",[])}
+                      if set(sides)!={"home","away"} or len(comp.get("competitors",[]))!=2:
+                          issues.append("invalid_sides:"+gid)
+                          continue
+                      codes = {}
+                      for side, obj in sides.items():
+                          team = obj.get("team") or {}
+                          code = TEAM_MAP.get(str(team.get("displayName") or ""))
+                          tid = str(team.get("id") or "")
+                          if code not in TEAM_FULL or official_ids.get(code)!=tid:
+                              issues.append("team_identity:"+gid+":"+side)
+                          codes[side] = code
+                      if codes["away"]==codes["home"]:
+                          issues.append("same_team:"+gid)
+                      stamp = pd.to_datetime(event.get("date") or comp.get("date"),utc=True,errors="coerce")
+                      identity = (codes["away"],codes["home"],str(stamp))
+                      if gid in seen and seen[gid]!=identity:
+                          issues.append("conflicting_fixture:"+gid)
+                      seen[gid] = identity
+                      rows = by_id.get(gid,[])
+                      if len(rows)!=1:
+                          issues.append("parser_game_count:"+gid)
+                          continue
+                      row = rows[0]
+                      if (row["away"],row["home"],row["start_utc"])!=(codes["away"],codes["home"],stamp):
+                          issues.append("parser_identity:"+gid)
+                      status = (comp.get("status") or event.get("status") or {}).get("type") or {}
+                      if not status.get("completed"):
+                          continue
+                      scores = {side:integer(obj.get("score")) for side,obj in sides.items()}
+                      completed[gid] = scores
+                      if (row["status_code"]==3 and None not in scores.values()
+                            and scores["away"]!=scores["home"]
+                            and all(integer(row[side+"_score"])==scores[side] for side in sides)):
+                          score_ok.add(gid)
+                      else:
+                          issues.append("final_score:"+gid)
+                      periods = {side:[integer(p.get("value")) for p in (obj.get("linescores") or [])]
+                                 for side,obj in sides.items()}
+                      if (len(periods["home"])>=4 and len(periods["home"])==len(periods["away"])
+                            and all(None not in values and sum(values)==scores[side] for side,values in periods.items())):
+                          period_ok.add(gid)
+                      if all(any(group.get("leaders") for group in (obj.get("leaders") or [])) for obj in sides.values()):
+                          leader_ok.add(gid)
+              except Exception as exc:
+                  issues.append("day:"+day+":"+type(exc).__name__)
+          n = len(completed)
+          report.update(unique_fixtures=len(seen),completed_games=n,verified_final_scores=len(score_ok),
+                        scoreboard_period_totals_verified=len(period_ok),
+                        scoreboard_both_teams_leaders=len(leader_ok),
+                        period_coverage_pct=round(100*len(period_ok)/n,2) if n else None,
+                        leaders_coverage_pct=round(100*len(leader_ok)/n,2) if n else None)
+          report["identity_and_final_score_gate"] = (report["standings_teams"]==30
+              and report["standings_ids"]==30 and not report.get("standings_stale")
+              and all(d["available"] and not d.get("stale") for d in report["days"])
+              and n>0 and len(score_ok)==n and not issues)
+          report["scope_limit"] = "One bounded source check; scoreboard period/leader coverage is not full Game Center or per-player history coverage, and no independent source truth or production SLA is claimed."
+          Path("../evidence/source-coverage.json").write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          if not report["identity_and_final_score_gate"]:
+              raise SystemExit("Identity/final-score evidence incomplete or inconsistent")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-live-source-coverage
+          path: evidence/
