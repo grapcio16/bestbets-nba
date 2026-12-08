@@ -1,0 +1,88 @@
+name: V12.1 narrow WebKit navigation diagnostics
+on:
+  push:
+    branches: ['qa/v12-1-webkit-narrow-navigation']
+    paths: ['.github/workflows/v12-webkit-narrow-navigation.yml']
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ed88c0f07a82bd02833fd340a084dcba8532032c
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2 'Pillow>=13,<14'
+      - run: python -m playwright install --with-deps webkit
+      - name: Repeat unchanged narrow viewport checks and retain diagnostics
+        shell: bash
+        run: |
+          mkdir -p evidence
+          PYTHONPATH="$PWD:$PWD/scripts" python - <<'PY'
+          import json, time
+          from functools import partial
+          from http.server import ThreadingHTTPServer
+          from pathlib import Path
+          from threading import Thread
+          from playwright.sync_api import sync_playwright
+          import v12_mobile_qa as qa
+
+          server = ThreadingHTTPServer(("127.0.0.1",0),partial(qa.RequestHandler,directory=qa.ROOT))
+          Thread(target=server.serve_forever,daemon=True).start()
+          url = f"http://127.0.0.1:{server.server_port}/"
+          results = []
+          with sync_playwright() as pw:
+              browser = pw.webkit.launch()
+              for trial in range(1,4):
+                  context = browser.new_context(viewport={"width":360,"height":800},
+                      has_touch=True,is_mobile=True,reduced_motion="reduce",locale="pl-PL")
+                  directory = Path("evidence")/str(trial)
+                  directory.mkdir()
+                  page = None
+                  start = time.monotonic()
+                  report = {"trial":trial,"viewport":"360x800","default_timeout_ms":4000}
+                  try:
+                      page, errors = qa.open_frontend(context,url,qa.fixture())
+                      report["metrics"] = qa.check_mobile(page,"360x800",360,800,directory)
+                      assert not errors, errors
+                      report["passed"] = True
+                  except Exception as exc:
+                      report.update(passed=False,error=str(exc))
+                      if page:
+                          try:
+                              report["dom"] = page.evaluate("""() => {
+                                  const b = document.querySelector('#hz-mobile-more-trigger');
+                                  const n = document.querySelector('#hz-mobile-nav');
+                                  if (!b || !n) return {missing:true};
+                                  const r = b.getBoundingClientRect();
+                                  const hit = document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                                  const s = getComputedStyle(b);
+                                  return {rect:r.toJSON(),nav:n.getBoundingClientRect().toJSON(),
+                                      display:s.display,visibility:s.visibility,pointerEvents:s.pointerEvents,
+                                      hitId:hit?.id,hitTag:hit?.tagName,hitWithinButton:b.contains(hit),
+                                      viewport:{width:innerWidth,height:innerHeight},
+                                      scrollY,animations:b.getAnimations().map(a=>a.playState)};
+                              }""")
+                              page.screenshot(path=directory/"failure.png",animations="disabled",timeout=5000)
+                          except Exception as diagnostic:
+                              report["diagnostic_error"] = str(diagnostic)
+                  finally:
+                      report["seconds"] = round(time.monotonic()-start,2)
+                      results.append(report)
+                      print(json.dumps(report),flush=True)
+                      context.close()
+              browser.close()
+          Path("evidence/report.json").write_text(json.dumps(results,indent=2))
+          if not all(r["passed"] for r in results):
+              raise SystemExit("Narrow WebKit failure remains; do not waive visual/mobile gate.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-webkit-narrow-evidence
+          path: evidence/
