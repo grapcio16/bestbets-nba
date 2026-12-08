@@ -1,0 +1,144 @@
+name: V12.1 hardened emergency fallback QA
+on:
+  push:
+    branches: ['release/v12-1-hardened-rollback']
+    paths: ['.github/workflows/v12-hardened-rollback-qa.yml']
+permissions:
+  contents: read
+jobs:
+  fallback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 5fb15bf5139ef41dde0e2013e1c8d459fe0a4fac
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and audit isolated fallback dependencies
+        run: |
+          mkdir -p evidence
+          python -m venv "$RUNNER_TEMP/fallback"
+          py="$RUNNER_TEMP/fallback/bin/python"
+          "$py" -m pip install -r candidate/requirements.txt
+          "$py" -m pip check
+          "$py" -m pip freeze > evidence/runtime.txt
+          "$py" -c 'import PIL; assert int(PIL.__version__.split(".")[0]) == 13; print(PIL.__version__)'
+          python -m pip install 'pip-audit>=2.7,<3' playwright==1.65.2
+          pip-audit --strict --disable-pip --no-deps -r evidence/runtime.txt -f json -o evidence/audit.json
+          python -m playwright install chromium
+      - name: Verify configured checkout links remain closed
+        working-directory: candidate
+        run: |
+          "$RUNNER_TEMP/fallback/bin/python" -m unittest -v test_premium_checkout
+          "$RUNNER_TEMP/fallback/bin/python" - <<'PY'
+          from unittest.mock import patch
+          import os
+          import bestbets_custom_screen as screen
+          for url in ("https://buy.stripe.com/test_abc123", "https://buy.stripe.com/live123"):
+              with patch.dict(os.environ, {"HOOPZARO_PREMIUM_CHECKOUT_URL": url, "HOOPZARO_PREMIUM_FULFILLMENT_READY":"true"}):
+                  assert screen.premium_checkout_url() == ""
+          print("Configured test and live payment links suppressed")
+          PY
+      - name: Build hermetic fixture entry and browser smoke
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/rollback_entry.py" <<'PY'
+          import os
+          import runpy
+          from pathlib import Path
+          from unittest.mock import patch
+          import requests
+          import bestbets_custom_screen as screen
+
+          def deny(*args, **kwargs):
+              raise RuntimeError("External HTTP disabled for local-only smoke")
+          requests.sessions.Session.request = deny
+
+          # Do not mock checkout: inspect the actual config contract of both
+          # revisions. A legacy rollback can re-expose a configured test link.
+          assert not screen.premium_checkout_url(), "Public checkout must be absent in fixture"
+          with patch.dict(os.environ, {"HOOPZARO_PREMIUM_CHECKOUT_URL": "https://buy.stripe.com/test_abc123",
+                                      "HOOPZARO_PREMIUM_FULFILLMENT_READY": "false"}):
+              legacy_visible = bool(screen.premium_checkout_url())
+          assert not legacy_visible, "Emergency fallback must suppress configured test checkout"
+          with patch.dict(os.environ, {"HOOPZARO_PREMIUM_CHECKOUT_URL": "https://buy.stripe.com/live123", "HOOPZARO_PREMIUM_FULFILLMENT_READY": "true"}):
+              assert not screen.premium_checkout_url(), "Emergency fallback must suppress live checkout"
+          print("EMERGENCY_CHECKOUT closed for both test and live links", flush=True)
+
+          game = {"id": "401999531", "day": "2026-11-23", "away": "NYK", "home": "BOS",
+                  "state": "scheduled", "start": "2026-11-23T01:00:00Z"}
+          scoreboard = {"games": [game], "all_games": [game], "ticker": [game],
+                        "calendar_games": [game], "calendar_today": "2026-11-23",
+                        "calendar_loaded_days": ["2026-11-23"], "finals": [],
+                        "form": [], "players": [], "free_leaders": [],
+                        "free_schema": screen.SCHEMA, "source": "synthetic rollback fixture"}
+          screen._safe_centre_live = lambda: scoreboard
+          screen.auth_context = lambda: {"role": "guest", "configured": False, "logged_in": False}
+          screen.current_role = lambda: "guest"
+          screen.current_principal = lambda: "guest"
+          screen.premium_entitled = lambda: False
+          if hasattr(screen, "_cached_team_recent_results"):
+              screen._cached_team_recent_results = lambda: {"teams": {}, "coverage": "unavailable"}
+          runpy.run_path(str(Path.cwd() / "app.py"), run_name="__main__")
+          PY
+          cat > "$RUNNER_TEMP/rollback_smoke.py" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from urllib.parse import urlparse
+          from playwright.sync_api import sync_playwright
+          label, output = sys.argv[1:]
+          report = {"revision": label, "errors": []}
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch()
+              context = browser.new_context(viewport={"width": 1231, "height": 691}, locale="pl-PL")
+              context.route("**/*", lambda route: route.continue_() if
+                            urlparse(route.request.url).netloc == "127.0.0.1:8764" else route.abort())
+              page = context.new_page()
+              page.on("pageerror", lambda exc: report["errors"].append(str(exc)))
+              try:
+                  page.goto("http://127.0.0.1:8764", wait_until="domcontentloaded", timeout=60000)
+                  frame = page.frame_locator('[data-testid="stMain"] iframe').first
+                  frame.locator("#bestbets-centre").wait_for(state="visible", timeout=60000)
+                  card = frame.locator("#bc-ticker-games .bc-ticker-card").first
+                  card.wait_for(state="visible", timeout=60000)
+                  text = card.inner_text()
+                  assert "NYK" in text and "BOS" in text, text
+                  report["home"] = True
+                  frame.locator('aside button[data-page="settings"]').click()
+                  frame.locator("#hz-account").wait_for(state="visible")
+                  report["settings"] = True
+                  frame.locator('aside button[data-page="home"]').click()
+                  frame.locator("#bestbets-centre").wait_for(state="visible")
+                  report["return_home"] = True
+                  page.screenshot(path=f"{output}/{label}.png")
+              except Exception as exc:
+                  report["errors"].append(str(exc)[:800])
+              finally:
+                  browser.close()
+                  Path(f"{output}/{label}.json").write_text(json.dumps(report, indent=2))
+                  print(json.dumps(report, indent=2))
+              if report["errors"]:
+                  raise SystemExit("Local smoke detected errors")
+          PY
+      - name: Exercise fallback guest navigation
+        shell: bash
+        run: |
+          cd candidate
+          export PYTHONPATH="$PWD"
+          unset HOOPZARO_PREMIUM_CHECKOUT_URL TRACKER_DATABASE_URL HOOPZARO_ACCOUNT_DATABASE_URL
+          export HOOPZARO_PREMIUM_FULFILLMENT_READY=false
+          "$RUNNER_TEMP/fallback/bin/python" -m streamlit run "$RUNNER_TEMP/rollback_entry.py" --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > "$GITHUB_WORKSPACE/evidence/fallback.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+          python "$RUNNER_TEMP/rollback_smoke.py" fallback "$GITHUB_WORKSPACE/evidence"
+          grep 'EMERGENCY_CHECKOUT' "$GITHUB_WORKSPACE/evidence/fallback.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-hardened-fallback-evidence
+          path: evidence/
