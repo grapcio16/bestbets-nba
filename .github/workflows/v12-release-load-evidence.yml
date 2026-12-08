@@ -1,0 +1,162 @@
+name: V12.1 isolated 20-session release load evidence
+on:
+  push:
+    branches: ['qa/v12-1-release-load-evidence']
+    paths: ['.github/workflows/v12-release-load-evidence.yml']
+permissions:
+  contents: read
+jobs:
+  guest-load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r candidate/requirements.txt playwright==1.65.2 Pillow
+      - run: python -m playwright install --with-deps chromium
+      - name: Run exact candidate with isolated synthetic guest scoreboard
+        shell: bash
+        run: |
+          mkdir -p evidence
+          cd candidate
+          test "$(git rev-parse HEAD)" = fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b
+          # Stable process-wide fixture: avoid overlapping mock context managers
+          # in concurrent Streamlit sessions. No production config or secrets.
+          cat > scripts/release_load_support.py <<'PY'
+          from v12_mobile_qa import ROOT, fixture
+          import bestbets_custom_screen as screen
+
+          scoreboard = {**fixture()["home"], "free_schema": screen.SCHEMA,
+                        "source": "synthetic release load fixture"}
+          screen._safe_centre_live = lambda: scoreboard
+          screen._cached_team_recent_results = lambda: {"teams": {}, "coverage": "unavailable"}
+          screen.auth_context = lambda: {"role": "guest", "configured": False, "logged_in": False}
+          screen.current_role = lambda: "guest"
+          screen.current_principal = lambda: "guest"
+          screen.premium_entitled = lambda: False
+          screen.premium_checkout_url = lambda: ""
+          PY
+          cat > scripts/release_load_entry.py <<'PY'
+          import runpy
+          from release_load_support import ROOT
+          runpy.run_path(str(ROOT / "app.py"), run_name="__main__")
+          PY
+          PYTHONPATH="$PWD:$PWD/scripts" python -m streamlit run scripts/release_load_entry.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
+          echo "$!" > ../evidence/server.pid
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+      - name: Measure 20 concurrent isolated browser sessions
+        shell: bash
+        run: |
+          python - <<'PY'
+          import asyncio
+          import json
+          import math
+          import platform
+          from pathlib import Path
+          from time import perf_counter
+          from urllib.parse import urlparse
+          from playwright.async_api import async_playwright
+
+          URL = "http://127.0.0.1:8764"
+          N = 20
+          SHA = "fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b"
+
+          def summary(values):
+              values = sorted(values)
+              if not values:
+                  return {"n": 0}
+              return {"n": len(values),
+                      "p50_ms": round(values[math.ceil(len(values)*.5)-1], 2),
+                      "p95_ms": round(values[math.ceil(len(values)*.95)-1], 2),
+                      "max_ms": round(values[-1], 2)}
+
+          async def main():
+              records = [{"session": i+1, "errors": []} for i in range(N)]
+              async with async_playwright() as pw:
+                  browser = await pw.chromium.launch()
+                  contexts = []
+                  sockets = [[] for _ in range(N)]
+                  try:
+                      for _ in range(N):
+                          context = await browser.new_context(viewport={"width": 1231, "height": 691}, locale="pl-PL")
+                          contexts.append(context)
+                          async def local_only(route):
+                              if urlparse(route.request.url).netloc == "127.0.0.1:8764":
+                                  await route.continue_()
+                              else:
+                                  await route.abort()
+                          await context.route("**/*", local_only)
+                      pages = await asyncio.gather(*(context.new_page() for context in contexts))
+                      for i, page in enumerate(pages):
+                          page.on("pageerror", lambda exc, i=i: records[i]["errors"].append(str(exc)[:300]))
+                          page.on("websocket", lambda ws, i=i: sockets[i].append(ws) if urlparse(ws.url).path == "/_stcore/stream" else None)
+
+                      async def open_session(i):
+                          page, record = pages[i], records[i]
+                          start = perf_counter()
+                          try:
+                              await page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+                              frame = page.frame_locator('[data-testid="stMain"] iframe').first
+                              await frame.locator("#bestbets-centre").wait_for(state="visible", timeout=60000)
+                              await frame.locator("#bc-day-label").wait_for(state="visible", timeout=60000)
+                              record["initial_ms"] = (perf_counter()-start)*1000
+                          except Exception as exc:
+                              record["errors"].append("initial: " + type(exc).__name__)
+
+                      await asyncio.gather(*(open_session(i) for i in range(N)))
+
+                      async def navigation(i):
+                          record = records[i]
+                          if "initial_ms" not in record:
+                              return
+                          frame = pages[i].frame_locator('[data-testid="stMain"] iframe').first
+                          try:
+                              for route, panel in (("settings", "#hz-account"), ("home", "#bestbets-centre")):
+                                  start = perf_counter()
+                                  await frame.locator(f'aside button[data-page="{route}"]').click(timeout=30000)
+                                  await frame.locator(panel).wait_for(state="visible", timeout=30000)
+                                  record[route+"_ms"] = (perf_counter()-start)*1000
+                          except Exception as exc:
+                              record["errors"].append("navigation: " + type(exc).__name__)
+
+                      await asyncio.gather(*(navigation(i) for i in range(N)))
+                      for i, record in enumerate(records):
+                          record["websocket_open"] = any(not ws.is_closed() for ws in sockets[i])
+                          if not record["websocket_open"]:
+                              record["errors"].append("no open Streamlit websocket")
+                  finally:
+                      await browser.close()
+
+              report = {"candidate_sha": SHA, "environment": "CI loopback / synthetic guest fixture",
+                        "platform": platform.platform(), "sessions_requested": N,
+                        "sessions_without_errors": sum(not r["errors"] for r in records),
+                        "sessions": records}
+              for key in ("initial_ms", "settings_ms", "home_ms"):
+                  report[key] = summary([r[key] for r in records if key in r])
+              report["target_observations"] = {
+                  "initial_p95_le_5000": report["initial_ms"].get("p95_ms", math.inf) <= 5000,
+                  "settings_p95_le_2000": report["settings_ms"].get("p95_ms", math.inf) <= 2000,
+                  "home_p95_le_2000": report["home_ms"].get("p95_ms", math.inf) <= 2000}
+              Path("evidence/load.json").write_text(json.dumps(report, indent=2))
+              print(json.dumps(report, indent=2))
+              if report["sessions_without_errors"] != N or any(report[k]["n"] != N for k in ("initial_ms", "settings_ms", "home_ms")):
+                  raise SystemExit("Incomplete or failed guest session workload")
+
+          asyncio.run(main())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-guest-load-evidence
+          path: |
+            evidence/load.json
+            evidence/streamlit.log
+      - if: always()
+        run: |
+          if test -f evidence/server.pid; then kill "$(cat evidence/server.pid)" || true; fi
