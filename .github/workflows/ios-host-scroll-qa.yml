@@ -1,0 +1,54 @@
+name: iOS hosted scroll QA
+on:
+  push:
+    branches:
+      - fix/v12-1-ios-host-scroll
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 84aa2ae9603d37d7862d6a51cad7a55fab7607b6
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: candidate
+        run: |
+          pip install -r requirements.txt
+          pip install playwright==1.65.2
+          python -m unittest test_mobile_centrum_static test_tracker_monitor_payload
+          node --test test_frontend_syntax.js test_schedule_board.js
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: All routes on mobile and desktop compared to pre-fix release
+        working-directory: candidate
+        run: python scripts/v12_mobile_qa.py --browser ${{ matrix.browser }} --baseline ../baseline --output ../evidence/static
+      - name: Hosted Streamlit iframe scroll and provider badge clearance
+        if: ${{ !cancelled() }}
+        working-directory: candidate
+        run: |
+          mkdir -p ../evidence
+          HOOPZARO_V12_MOBILE_FIXTURE=1 python -m streamlit run scripts/v12_streamlit_mobile_fixture.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
+          python scripts/v12_streamlit_mobile_smoke.py --browser ${{ matrix.browser }} --url http://127.0.0.1:8764 --output ../evidence/hosted
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-host-scroll-${{ matrix.browser }}
+          path: evidence/
