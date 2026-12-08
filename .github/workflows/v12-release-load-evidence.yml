@@ -8,7 +8,7 @@ permissions:
 jobs:
   guest-load:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,8 +29,11 @@ jobs:
           # Stable process-wide fixture: avoid overlapping mock context managers
           # in concurrent Streamlit sessions. No production config or secrets.
           cat > scripts/release_load_support.py <<'PY'
+          import time
+          started = time.perf_counter()
           from v12_mobile_qa import ROOT, fixture
           import bestbets_custom_screen as screen
+          print(f"RELEASE_PROFILE imports_ms={(time.perf_counter()-started)*1000:.2f}", flush=True)
 
           home = fixture()["home"]
           game = home["calendar_games"][0]
@@ -38,6 +41,13 @@ jobs:
                         "free_schema": screen.SCHEMA,
                         "source": "synthetic release load fixture"}
           screen._safe_centre_live = lambda: scoreboard
+          original_component = screen.COMPONENT
+          def profiled_component(*args, **kwargs):
+              import json
+              payload = kwargs.get("payload") or {}
+              print(f"RELEASE_PROFILE payload_bytes={len(json.dumps(payload, default=str).encode())}", flush=True)
+              return original_component(*args, **kwargs)
+          screen.COMPONENT = profiled_component
           screen._cached_team_recent_results = lambda: {"teams": {}, "coverage": "unavailable"}
           screen.auth_context = lambda: {"role": "guest", "configured": False, "logged_in": False}
           screen.current_role = lambda: "guest"
@@ -58,6 +68,7 @@ jobs:
         run: |
           python - <<'PY'
           import asyncio
+          import os
           import json
           import math
           import platform
@@ -67,7 +78,6 @@ jobs:
           from playwright.async_api import async_playwright
 
           URL = "http://127.0.0.1:8764"
-          N = 20
           SHA = "fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b"
 
           def summary(values):
@@ -79,9 +89,9 @@ jobs:
                       "p95_ms": round(values[math.ceil(len(values)*.95)-1], 2),
                       "max_ms": round(values[-1], 2)}
 
-          async def main():
+          async def run_wave(pw, N, label):
               records = [{"session": i+1, "errors": []} for i in range(N)]
-              async with async_playwright() as pw:
+              if True:
                   browser = await pw.chromium.launch()
                   contexts = []
                   sockets = [[] for _ in range(N)]
@@ -105,8 +115,12 @@ jobs:
                           start = perf_counter()
                           try:
                               await page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+                              record["document_ms"] = (perf_counter()-start)*1000
+                              await page.locator('[data-testid="stMain"] iframe').first.wait_for(state="attached", timeout=60000)
+                              record["iframe_attached_ms"] = (perf_counter()-start)*1000
                               frame = page.frame_locator('[data-testid="stMain"] iframe').first
                               await frame.locator("#bestbets-centre").wait_for(state="visible", timeout=60000)
+                              record["centre_visible_ms"] = (perf_counter()-start)*1000
                               await frame.locator("#bc-selected-day").wait_for(state="visible", timeout=60000)
                               await frame.locator("#bc-ticker-games .bc-ticker-card").wait_for(state="visible", timeout=60000)
                               card = frame.locator("#bc-ticker-games .bc-ticker-card").first
@@ -117,7 +131,7 @@ jobs:
                           except Exception as exc:
                               record["errors"].append("initial: " + str(exc)[:700])
                               try:
-                                  await page.screenshot(path=f"evidence/initial-failure-{i+1}.png", timeout=5000)
+                                  await page.screenshot(path=f"evidence/initial-failure-{label}-{i+1}.png", timeout=5000)
                               except Exception:
                                   pass
 
@@ -146,18 +160,27 @@ jobs:
                       await browser.close()
 
               report = {"candidate_sha": SHA, "environment": "CI loopback / synthetic guest fixture",
-                        "platform": platform.platform(), "sessions_requested": N,
+                        "platform": platform.platform(), "wave": label, "runner_logical_cpus": os.cpu_count(),
+                        "sessions_requested": N,
                         "sessions_without_errors": sum(not r["errors"] for r in records),
                         "sessions": records}
-              for key in ("initial_ms", "settings_ms", "home_ms"):
+              for key in ("document_ms", "iframe_attached_ms", "centre_visible_ms", "initial_ms", "settings_ms", "home_ms"):
                   report[key] = summary([r[key] for r in records if key in r])
               report["target_observations"] = {
                   "initial_p95_le_5000": report["initial_ms"].get("p95_ms", math.inf) <= 5000,
                   "settings_p95_le_2000": report["settings_ms"].get("p95_ms", math.inf) <= 2000,
                   "home_p95_le_2000": report["home_ms"].get("p95_ms", math.inf) <= 2000}
-              Path("evidence/load.json").write_text(json.dumps(report, indent=2))
+              Path(f"evidence/load-{label}.json").write_text(json.dumps(report, indent=2))
               print(json.dumps(report, indent=2))
-              if report["sessions_without_errors"] != N or any(report[k]["n"] != N for k in ("initial_ms", "settings_ms", "home_ms")):
+              return report
+
+          async def main():
+              reports = []
+              async with async_playwright() as pw:
+                  for n, label in ((20, "cold20"), (1, "warm1"), (5, "warm5"), (20, "warm20")):
+                      reports.append(await run_wave(pw, n, label))
+              Path("evidence/load.json").write_text(json.dumps(reports, indent=2))
+              if any(r["sessions_without_errors"] != r["sessions_requested"] or any(r[k]["n"] != r["sessions_requested"] for k in ("initial_ms", "settings_ms", "home_ms")) for r in reports):
                   raise SystemExit("Incomplete or failed guest session workload")
 
           asyncio.run(main())
@@ -167,7 +190,7 @@ jobs:
         with:
           name: v12-1-guest-load-evidence
           path: |
-            evidence/load.json
+            evidence/load*.json
             evidence/streamlit.log
             evidence/initial-failure-*.png
       - if: always()
