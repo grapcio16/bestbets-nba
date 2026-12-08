@@ -686,7 +686,7 @@ function render(data,packet,settings=preferences,form=teamRecentResults){
 function openGame(id,fromHero=false,day=selectedDay){
  if(!lastData||!withinRange(day))return;const game=selectedGames(lastData,day).games.find(g=>String(g.id||"")===id);if(!game)return;
  listReturn={day:selectedDay,fromHero,board:$("hzs-board")?.scrollTop||0,list:document.querySelector?.("#schedule-pane .hzv-content")?.scrollTop||0,
-  work:$("work")?.scrollTop||0,page:document.scrollingElement?.scrollTop||0};
+  work:$("work")?.scrollTop||0,page:(document.querySelector("#app-shell.hz-mobile-layout")||document.scrollingElement)?.scrollTop||0};
  selectedDay=day;selectedGameId=id;historyTab="h2h";chartMode="score";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay,filter:selectedFilter,query:searchText,listReturn});
  if(["scheduled","live","final"].includes(scheduleState(game))&&(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay)){
@@ -705,7 +705,7 @@ function closeGame(){
  const board=$("hzs-board"),hero=$("hzv-featured-button"),list=document.querySelector?.("#schedule-pane .hzv-content");
  const card=Array.from(board?.querySelectorAll?.("[data-hzs-game]")||[]).find(el=>el.dataset.hzsGame===id);
  const restore=(el,key)=>{if(el&&Number.isFinite(position?.[key]))el.scrollTop=Math.max(0,position[key]);};
- restore(board,"board");restore(list,"list");restore($("work"),"work");restore(document.scrollingElement,"page");
+ restore(board,"board");restore(list,"list");restore($("work"),"work");restore(document.querySelector("#app-shell.hz-mobile-layout")||document.scrollingElement,"page");
  const opener=position?.fromHero&&hero?.dataset.hzsGame===id?hero:card;
  (opener||hero||$("hzv-search"))?.focus({preventScroll:true});
 }
