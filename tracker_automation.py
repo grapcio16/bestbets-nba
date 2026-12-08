@@ -30,11 +30,7 @@ UNIFIED_V75_MODEL_ID = "auto_context_full_v75"
 
 # Evidence-only copies of the three models from one worker cycle. Separate
 # immutable IDs ensure early historical snapshots are never overwritten.
-PAIRED_MODEL_IDS = {
-    "auto_legacy_v72": "auto_paired_legacy_v72",
-    "auto_research_form_v74": "auto_paired_research_form_v74",
-    UNIFIED_V75_MODEL_ID: "auto_paired_context_full_v75",
-}
+from tracker_paired_evidence import PAIRED_MODEL_IDS
 
 AUTO_MODELS = (
     ("auto_legacy_v72", legacy_matchup_means),
