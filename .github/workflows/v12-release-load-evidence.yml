@@ -32,7 +32,10 @@ jobs:
           from v12_mobile_qa import ROOT, fixture
           import bestbets_custom_screen as screen
 
-          scoreboard = {**fixture()["home"], "free_schema": screen.SCHEMA,
+          home = fixture()["home"]
+          game = home["calendar_games"][0]
+          scoreboard = {**home, "games": [game], "ticker": [game],
+                        "free_schema": screen.SCHEMA,
                         "source": "synthetic release load fixture"}
           screen._safe_centre_live = lambda: scoreboard
           screen._cached_team_recent_results = lambda: {"teams": {}, "coverage": "unavailable"}
@@ -105,7 +108,11 @@ jobs:
                               frame = page.frame_locator('[data-testid="stMain"] iframe').first
                               await frame.locator("#bestbets-centre").wait_for(state="visible", timeout=60000)
                               await frame.locator("#bc-selected-day").wait_for(state="visible", timeout=60000)
-                              await frame.locator("#bc-ticker-games .bc-ticker-loading").wait_for(state="hidden", timeout=60000)
+                              await frame.locator("#bc-ticker-games .bc-ticker-card").wait_for(state="visible", timeout=60000)
+                              card = frame.locator("#bc-ticker-games .bc-ticker-card").first
+                              text = await card.inner_text(timeout=5000)
+                              if "NYK" not in text or "BOS" not in text:
+                                  raise AssertionError("Synthetic matchup missing from ticker")
                               record["initial_ms"] = (perf_counter()-start)*1000
                           except Exception as exc:
                               record["errors"].append("initial: " + str(exc)[:700])
