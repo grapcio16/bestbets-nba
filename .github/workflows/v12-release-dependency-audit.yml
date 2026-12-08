@@ -1,0 +1,77 @@
+name: V12.1 dependency security audit
+on:
+  push:
+    branches: ['qa/v12-1-release-dependency-audit']
+    paths: ['.github/workflows/v12-release-dependency-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b96b4e7eb3de5e1b2912527e81dd2fad9bd15b1e
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Resolve actual application requirements in a clean virtual environment
+        shell: bash
+        run: |
+          test "$(git -C candidate rev-parse HEAD)" = b96b4e7eb3de5e1b2912527e81dd2fad9bd15b1e
+          mkdir -p evidence
+          python -m venv "$RUNNER_TEMP/application"
+          "$RUNNER_TEMP/application/bin/python" -m pip install -r candidate/requirements.txt
+          "$RUNNER_TEMP/application/bin/python" -m pip check | tee evidence/pip-check.txt
+          "$RUNNER_TEMP/application/bin/python" -m pip freeze > evidence/resolved-requirements.txt
+          "$RUNNER_TEMP/application/bin/python" --version > evidence/python.txt
+          test -s evidence/resolved-requirements.txt
+      - name: Audit the resolved dependency set, including transitive packages
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/auditor"
+          "$RUNNER_TEMP/auditor/bin/python" -m pip install 'pip-audit>=2.7,<3'
+          "$RUNNER_TEMP/auditor/bin/pip-audit" --version | tee evidence/auditor.txt
+          "$RUNNER_TEMP/auditor/bin/pip-audit" --strict --disable-pip --no-deps -r evidence/resolved-requirements.txt -f json -o evidence/audit.json
+      - name: Report discovered advisories or audit limitations
+        if: always()
+        shell: bash
+        run: |
+          if [ ! -s evidence/audit.json ]; then
+            echo "No advisory JSON; audit incomplete. Do not interpret as clean."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("evidence/audit.json").read_text())
+          dependencies = report["dependencies"]
+          print("Resolved packages in audit:", len(dependencies))
+          findings = []
+          skipped = []
+          for item in dependencies:
+              if item.get("skip_reason"):
+                  skipped.append((item["name"], item["skip_reason"]))
+              for vulnerability in item.get("vulns", []):
+                  findings.append((item["name"], item.get("version"), vulnerability["id"], vulnerability.get("fix_versions", [])))
+          print("Known advisories:", len(findings))
+          for finding in findings:
+              print(finding)
+          print("Skipped packages:", len(skipped))
+          for item in skipped:
+              print(item)
+          if skipped:
+              raise SystemExit("Some resolved dependencies were not audited")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v12-1-dependency-audit-py${{ matrix.python }}
+          path: evidence/
