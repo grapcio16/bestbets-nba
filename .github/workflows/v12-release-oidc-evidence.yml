@@ -35,6 +35,17 @@ jobs:
           test ! -f .streamlit/secrets.toml
           python ../existing-fixture/tests/self_host_oidc_app.py --write-secrets .streamlit/secrets.toml --app-url http://127.0.0.1:8764 --issuer http://127.0.0.1:8403
           chmod 600 .streamlit/secrets.toml
+          printf '\npremium_subjects = ["http://127.0.0.1:8403|fixture-premium"]\n' >> .streamlit/secrets.toml
+          cp ../existing-fixture/tests/self_host_oidc_provider.py "$RUNNER_TEMP/release_oidc_provider.py"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ['RUNNER_TEMP']) / 'release_oidc_provider.py'
+          source = path.read_text()
+          marker = 'ACCOUNTS = {\n'
+          assert source.count(marker) == 1
+          path.write_text(source.replace(marker, marker+'    "premium": {"sub": "fixture-premium", "name": "Staging Premium", "email": "premium@example.invalid"},\n',1))
+          PY
           cat > scripts/release_oidc_entry.py <<'PY'
           import runpy
           from pathlib import Path
@@ -48,7 +59,7 @@ jobs:
           # Only the public sports data provider and team-history query are mocked.
           runpy.run_path(str(Path.cwd() / "app.py"), run_name="__main__")
           PY
-          python ../existing-fixture/tests/self_host_oidc_provider.py --issuer http://127.0.0.1:8403 --secrets .streamlit/secrets.toml > "$RUNNER_TEMP/oidc-provider.log" 2>&1 &
+          python "$RUNNER_TEMP/release_oidc_provider.py" --issuer http://127.0.0.1:8403 --secrets .streamlit/secrets.toml > "$RUNNER_TEMP/oidc-provider.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/oidc.pid"
           curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8403/.well-known/openid-configuration > /dev/null
           unset HOOPZARO_ACCOUNT_DATABASE_URL TRACKER_DATABASE_URL HOOPZARO_PREMIUM_CHECKOUT_URL
@@ -56,7 +67,7 @@ jobs:
           PYTHONPATH="$PWD:$PWD/scripts" python -m streamlit run scripts/release_oidc_entry.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > "$RUNNER_TEMP/oidc-app.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/oidc-app.pid"
           curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
-      - name: Verify actual signed guest, free, admin and logout transitions
+      - name: Verify actual signed guest, free, premium, admin and logout transitions
         shell: bash
         run: |
           python - <<'PY'
@@ -68,7 +79,7 @@ jobs:
           frame_selector = '[data-testid="stMain"] iframe'
           allowed = {"127.0.0.1:8764", "127.0.0.1:8403"}
           observe = """window.addEventListener('message', e => {
-             if(e.data?.type==='streamlit:render') window.releasePayload=e.data.args?.payload;
+             if(e.data?.type==='streamlit:render') window.releasePayload=structuredClone(e.data.args?.payload);
           });"""
           results = []
           with sync_playwright() as p:
@@ -93,7 +104,7 @@ jobs:
                         player:p.player, report:p.admin_report,
                         game:p.premium_simulation.game, players:p.premium_simulation.players};
                   }""")
-                  assert data["entitled"] == (role=="admin"), data
+                  assert data["entitled"] == (role in ("admin","premium")), data
                   assert not data["checkout"], data
                   assert all(data[k] is None for k in ("player","report","game","players")), data
                   if role=="admin":
@@ -118,6 +129,10 @@ jobs:
               login(account(page,"guest"),"Staging Free")
               free=account(page,"free")
               logout(free)
+              login(account(page,"guest"),"Staging Premium")
+              premium=account(page,"premium")
+              account(guest,"guest")
+              logout(premium)
               login(account(page,"guest"),"Staging Admin")
               admin=account(page,"admin")
               account(guest,"guest")
