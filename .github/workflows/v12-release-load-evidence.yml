@@ -1,4 +1,4 @@
-name: V12.1 isolated 20-session release load evidence
+name: V12.1 CPU-separated 20-session release load evidence
 on:
   push:
     branches: ['qa/v12-1-release-load-evidence']
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b
+          ref: b96b4e7eb3de5e1b2912527e81dd2fad9bd15b1e
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -24,8 +24,20 @@ jobs:
         shell: bash
         run: |
           mkdir -p evidence
+          python - <<'PY'
+          import os, json
+          from pathlib import Path
+          cpus = sorted(os.sched_getaffinity(0))
+          if len(cpus) < 4:
+              raise SystemExit("Need at least four logical CPUs for split measurement")
+          split = len(cpus)//2
+          config = {"server": cpus[:split], "browser": cpus[split:]}
+          Path("evidence/affinity.json").write_text(json.dumps(config))
+          print("Logical CPU partition:", config)
+          PY
+          SERVER_CPUS=$(python -c 'import json; print(",".join(map(str,json.load(open("evidence/affinity.json"))["server"])))')
           cd candidate
-          test "$(git rev-parse HEAD)" = fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b
+          test "$(git rev-parse HEAD)" = b96b4e7eb3de5e1b2912527e81dd2fad9bd15b1e
           # Stable process-wide fixture: avoid overlapping mock context managers
           # in concurrent Streamlit sessions. No production config or secrets.
           cat > scripts/release_load_support.py <<'PY'
@@ -60,13 +72,14 @@ jobs:
           from release_load_support import ROOT
           runpy.run_path(str(ROOT / "app.py"), run_name="__main__")
           PY
-          PYTHONPATH="$PWD:$PWD/scripts" python -m streamlit run scripts/release_load_entry.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
+          PYTHONPATH="$PWD:$PWD/scripts" taskset -c "$SERVER_CPUS" python -m streamlit run scripts/release_load_entry.py --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > ../evidence/streamlit.log 2>&1 &
           echo "$!" > ../evidence/server.pid
           curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
       - name: Measure 20 concurrent isolated browser sessions
         shell: bash
         run: |
-          python - <<'PY'
+          BROWSER_CPUS=$(python -c 'import json; print(",".join(map(str,json.load(open("evidence/affinity.json"))["browser"])))')
+          taskset -c "$BROWSER_CPUS" python - <<'PY'
           import asyncio
           import os
           import json
@@ -78,7 +91,7 @@ jobs:
           from playwright.async_api import async_playwright
 
           URL = "http://127.0.0.1:8764"
-          SHA = "fc2aa3529552ee78f13bdb1b3fcae6ff43d3010b"
+          SHA = "b96b4e7eb3de5e1b2912527e81dd2fad9bd15b1e"
 
           def summary(values):
               values = sorted(values)
@@ -89,7 +102,22 @@ jobs:
                       "p95_ms": round(values[math.ceil(len(values)*.95)-1], 2),
                       "max_ms": round(values[-1], 2)}
 
+          server_pid = int(Path("evidence/server.pid").read_text())
+          partition = json.loads(Path("evidence/affinity.json").read_text())
+          assert set(os.sched_getaffinity(0)) == set(partition["browser"])
+          assert set(os.sched_getaffinity(server_pid)) == set(partition["server"])
+
+          def server_stats():
+              # Main process CPU time across threads, plus RSS. Process CPU
+              # accounting is not end-user latency or a hosted-server SLO.
+              stat = Path(f"/proc/{server_pid}/stat").read_text().rsplit(")", 1)[1].split()
+              clock = os.sysconf("SC_CLK_TCK")
+              rss = int(stat[21]) * os.sysconf("SC_PAGE_SIZE")
+              return {"cpu_seconds": (int(stat[11])+int(stat[12]))/clock, "rss_bytes": rss}
+
           async def run_wave(pw, N, label):
+              before = server_stats()
+              wall_start = perf_counter()
               records = [{"session": i+1, "errors": []} for i in range(N)]
               if True:
                   browser = await pw.chromium.launch()
@@ -159,7 +187,13 @@ jobs:
                   finally:
                       await browser.close()
 
-              report = {"candidate_sha": SHA, "environment": "CI loopback / synthetic guest fixture",
+              after = server_stats()
+              elapsed = perf_counter()-wall_start
+              cpu_s = after["cpu_seconds"]-before["cpu_seconds"]
+              report = {"server_cpu_seconds": round(cpu_s, 3), "wave_elapsed_seconds": round(elapsed, 3),
+                        "server_cpu_percent_of_partition": round(100*cpu_s/elapsed/len(partition["server"]), 2),
+                        "server_rss_end_bytes": after["rss_bytes"], "cpu_affinity": partition,
+                        "candidate_sha": SHA, "environment": "CI loopback / synthetic guest fixture / logical CPU affinity split; shared physical host",
                         "platform": platform.platform(), "wave": label, "runner_logical_cpus": os.cpu_count(),
                         "sessions_requested": N,
                         "sessions_without_errors": sum(not r["errors"] for r in records),
@@ -191,6 +225,7 @@ jobs:
           name: v12-1-guest-load-evidence
           path: |
             evidence/load*.json
+            evidence/affinity.json
             evidence/streamlit.log
             evidence/initial-failure-*.png
       - if: always()
