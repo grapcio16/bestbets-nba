@@ -1500,13 +1500,13 @@ function renderPaywall(){
 function showPremiumPaywall(trigger){
   if(!premiumRequired()||state.paywallOpen)return;
   offerReturn={page:state.page,focus:trigger instanceof HTMLElement?trigger:document.activeElement,
-    scroll:$("work").scrollTop,mobileScroll:window.scrollY,
+    scroll:$("work").scrollTop,mobileScroll:shell.scrollTop,
     team:state.page==="teams"&&!$("hzt-modal-backdrop").hidden?$("hzt-modal-code").textContent:""};
   state.paywallOpen=true;state.page="offer";
   offerHistoryToken=String(Date.now())+"-"+Math.random().toString(36).slice(2);
   try{history.pushState({...history.state,hzOffer:offerHistoryToken},"");}catch(_){offerHistoryToken=null;}
   render();
-  $("work").scrollTop=0;window.scrollTo(0,0);
+  $("work").scrollTop=0;shell.scrollTop=0;
   $("hz-paywall-close").focus({preventScroll:true});
 }
 function closePremiumPaywall(restore=true,fromHistory=false,skipRender=false){
@@ -1519,7 +1519,7 @@ function closePremiumPaywall(restore=true,fromHistory=false,skipRender=false){
   if(skipRender)return;
   render();
   if(!restore)return;
-  $("work").scrollTop=back?.scroll||0;window.scrollTo(0,back?.mobileScroll||0);
+  $("work").scrollTop=back?.scroll||0;shell.scrollTop=back?.mobileScroll||0;
   if(back?.team&&state.page==="teams"){window.HoopzaroTeams?.reopenModal?.(back.team);return;}
   if(back?.focus?.isConnected&&back.focus.getClientRects().length)back.focus.focus({preventScroll:true});
   else if(state.page==="home"&&!$("bc-dialog").hidden)$("bc-dialog").querySelector(".bc-dialog-close")?.focus({preventScroll:true});
@@ -1593,9 +1593,9 @@ function resize(){
     root.style.height="";
     shell.style.removeProperty("--hz-split-height");
     shell.style.width="100%";
-    shell.style.height="auto";
-    document.documentElement.style.overflowY="";
-    document.body.style.overflowY="";
+    shell.style.height="100%";
+    document.documentElement.style.overflowY="hidden";
+    document.body.style.overflowY="hidden";
     notify("streamlit:setFrameHeight",{height:Math.ceil(visibleHeight)});
     return;
   }
@@ -2431,7 +2431,7 @@ document.querySelectorAll("[data-page]").forEach(function(el){el.addEventListene
   if(state.page==="games"&&el.dataset.page!=="games")window.HoopzaroSchedule?.dismissOnNavigation?.();
   state.page=el.dataset.page;state.payload.error="";render();
   if(shell.classList.contains("hz-independent-scroll"))$("work").scrollTop=0;
-  else window.scrollTo(0,0);
+  else shell.scrollTop=0;
   if(state.page==="admin"&&!state.payload.admin_report)requestAdminReport();
   if(state.page==="players")requestPlayersData();
   if(state.page==="teams")requestTeamsData();
