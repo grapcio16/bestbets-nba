@@ -163,7 +163,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
 def _game_simulation(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_MODEL,
                      pace_pct: int = 0, off_away_pct: int = 0,
-                     off_home_pct: int = 0):
+                     off_home_pct: int = 0, *, include_flow: bool = True):
     """Future model, or clearly labeled retrospective model for a final game."""
     from espn_player_data import prefetch_matchup_boxscores
     from simulation_engine import (advanced_ratings, completed_team_scores,
@@ -232,11 +232,17 @@ def _game_simulation(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_M
     summary, _, home_scores, away_scores = simulate_game(
         game, means, score_noise=(context["score_noise"]
                                  if model_id != "legacy_v72" else None))
-    from simulation_flow import conditional_flow
-    from simulation_quarter_model import pregame_quarter_evidence
-    quarters = pregame_quarter_evidence(historical, game)
-    flow = conditional_flow(away_scores, home_scores, game_id=game_id,
-                            model_id=model_id, quarter_evidence=quarters)
+    # Public Premium does not expose research Flow. Skip its independent
+    # allocation entirely; the already-computed 5,000 final score draws,
+    # win probabilities and public distributions are unchanged. The cache
+    # key includes include_flow, keeping Admin research results separate.
+    flow = None
+    if include_flow:
+        from simulation_flow import conditional_flow
+        from simulation_quarter_model import pregame_quarter_evidence
+        quarters = pregame_quarter_evidence(historical, game)
+        flow = conditional_flow(away_scores, home_scores, game_id=game_id,
+                                model_id=model_id, quarter_evidence=quarters)
     return {
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,
         "away_win_pct": summary["away_win_pct"],
@@ -772,7 +778,9 @@ def simulation_for_entitled_user(day: str, game_id: str, players: bool = False,
                             "Brak aktualnego raportu: prognozy warunkowe, "
                             "nie potwierdzenie występu zawodników.")}
             return pack
-        return _game_simulation(day, game_id, model_id)
+        if current_role() == "admin":
+            return _game_simulation(day, game_id, model_id)
+        return _game_simulation(day, game_id, model_id, include_flow=False)
     except (ValueError, TypeError, KeyError, RuntimeError) as exc:
         import logging
         logging.getLogger(__name__).warning("Premium simulation unavailable: %s", type(exc).__name__)
@@ -813,12 +821,13 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
         start = pd.to_datetime(fixture.get("start"), utc=True, errors="coerce")
         if pd.isna(start) or start <= now:
             return {"error": "Mecz już się rozpoczął lub brak potwierdzonego terminu."}
-        baseline = _game_simulation(day, game_id, model_id)
+        flow_options = {} if current_role() == "admin" else {"include_flow": False}
+        baseline = _game_simulation(day, game_id, model_id, **flow_options)
         if baseline.get("error"):
             return {"error": baseline["error"]}
         modified = (_game_simulation(
             day, game_id, model_id, pace_pct=pace_pct,
-            off_away_pct=off_away_pct, off_home_pct=off_home_pct)
+            off_away_pct=off_away_pct, off_home_pct=off_home_pct, **flow_options)
             if any((pace_pct, off_away_pct, off_home_pct)) else baseline)
         if modified.get("error"):
             return {"error": modified["error"]}
