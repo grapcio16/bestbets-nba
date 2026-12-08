@@ -114,16 +114,22 @@ jobs:
                   frame.locator('aside [data-page="settings"]').click()
                   expect(frame.locator("#hz-account")).to_have_attribute("data-role", role)
                   results.append({"role":role, "premium":data["entitled"],"checkout_closed":True,"paid_payload_empty":True})
+                  print("Verified role:", role, flush=True)
                   return frame
               def login(frame, label):
                   frame.locator("#hz-account-login").click()
                   page.wait_for_url("http://127.0.0.1:8403/authorize**", timeout=60000)
                   expect(page.get_by_role("button", name=label)).to_be_visible()
-                  page.get_by_role("button", name=label).click()
-                  page.wait_for_url(url, timeout=60000)
+                  with page.expect_response(lambda response: urlsplit(response.url).path == "/oauth2callback", timeout=60000) as response:
+                      page.get_by_role("button", name=label).click()
+                  assert response.value.status in (302,303), response.value.status
+                  page.wait_for_url(url, wait_until="domcontentloaded", timeout=60000)
               def logout(frame):
-                  frame.locator("#hz-account-logout").click()
-                  page.wait_for_url(url, timeout=60000)
+                  with page.expect_response(lambda response: urlsplit(response.url).path == "/auth/logout", timeout=60000) as response:
+                      frame.locator("#hz-account-logout").click()
+                  assert response.value.status in (302,303), response.value.status
+                  page.wait_for_url(url, wait_until="domcontentloaded", timeout=60000)
+                  expect(page.locator(frame_selector).first).to_be_visible(timeout=60000)
               page.goto(url, wait_until="domcontentloaded")
               guest.goto(url, wait_until="domcontentloaded")
               login(account(page,"guest"),"Staging Free")
