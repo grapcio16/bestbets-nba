@@ -8,10 +8,10 @@ permissions:
 jobs:
   rollback:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       BASE: 4efcb64586948d5f5ff4ed1dea9a355c8020c2f3
-      CANDIDATE: 8a317cb43abe2838d7b46a07801b173ee17d0c01
+      CANDIDATE: ed88c0f07a82bd02833fd340a084dcba8532032c
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,11 +39,22 @@ jobs:
           test "$(git status --porcelain)" = ""
           echo "Revert restores exact original main tree" | tee -a "$GITHUB_WORKSPACE/evidence/git.txt"
           git rev-parse HEAD | tee -a "$GITHUB_WORKSPACE/evidence/git.txt"
-          cmp requirements.txt "$RUNNER_TEMP/release-forward/requirements.txt"
-      - name: Install unchanged application dependencies
+          diff -u requirements.txt "$RUNNER_TEMP/release-forward/requirements.txt" > "$GITHUB_WORKSPACE/evidence/requirements.diff" || test "$?" -eq 1
+      - name: Resolve distinct forward and reverted application environments
+        shell: bash
         run: |
-          python -m pip install -r "$RUNNER_TEMP/release-forward/requirements.txt" playwright==1.65.2
-          python -m playwright install --with-deps chromium
+          for label in forward rehearsal; do
+            python -m venv "$RUNNER_TEMP/venv-$label"
+            py="$RUNNER_TEMP/venv-$label/bin/python"
+            "$py" -m pip install -r "$RUNNER_TEMP/release-$label/requirements.txt"
+            "$py" -m pip check
+            "$py" -m pip freeze > "evidence/$label-resolved.txt"
+            "$py" -c 'import PIL; print("Pillow:", PIL.__version__)' | tee "evidence/$label-pillow.txt"
+          done
+          "$RUNNER_TEMP/venv-forward/bin/python" -c 'import PIL; assert int(PIL.__version__.split(".")[0]) == 13'
+          "$RUNNER_TEMP/venv-rehearsal/bin/python" -c 'import PIL; assert int(PIL.__version__.split(".")[0]) < 13'
+          python -m pip install playwright==1.65.2
+          python -m playwright install chromium
       - name: Build hermetic fixture entry and browser smoke
         shell: bash
         run: |
@@ -133,7 +144,7 @@ jobs:
               unset HOOPZARO_PREMIUM_CHECKOUT_URL TRACKER_DATABASE_URL HOOPZARO_ACCOUNT_DATABASE_URL
               export HOOPZARO_PREMIUM_FULFILLMENT_READY=false
               export PYTHONPATH="$PWD"
-              python -m streamlit run "$RUNNER_TEMP/rollback_entry.py" --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > "$GITHUB_WORKSPACE/evidence/$label.log" 2>&1 &
+              "$RUNNER_TEMP/venv-$label/bin/python" -m streamlit run "$RUNNER_TEMP/rollback_entry.py" --server.headless true --server.address 127.0.0.1 --server.port 8764 --browser.gatherUsageStats false > "$GITHUB_WORKSPACE/evidence/$label.log" 2>&1 &
               pid=$!
               trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
               curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8764/_stcore/health
