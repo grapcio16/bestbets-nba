@@ -759,7 +759,7 @@ def main() -> None:
         if now - st.session_state.get("bb10_admin_report_at", 0.0) < 30:
             return
         try:
-            from tracker_storage import tracker_backend, read, read_players, read_quarters
+            from tracker_storage import tracker_backend, read, read_players, read_quarters, tracker_status
             from admin_model_performance import build_model_report, build_quarter_report
             from player_simulation_tracker import player_model_report
             backend = tracker_backend()
@@ -770,6 +770,14 @@ def main() -> None:
                 result = {"season": SEASON, "models": [], "status": "setup_required"}
             else:
                 result = build_model_report(read(season=SEASON, config=backend), season=SEASON)
+                try:
+                    result["tracker_monitor"] = tracker_status(season=SEASON, config=backend)
+                except Exception as exc:
+                    import logging
+                    logging.getLogger(__name__).warning(
+                        "Admin tracker monitor temporarily unavailable: %s", type(exc).__name__)
+                    result["tracker_monitor"] = {
+                        "error": "Nie udało się odczytać monitoringu Trackera."}
                 try:
                     result["player_tracking"] = player_model_report(
                         read_players(season=SEASON, config=backend), season=SEASON)
