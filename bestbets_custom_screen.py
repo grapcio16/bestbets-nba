@@ -35,32 +35,8 @@ SEASON = "2026-27"
 
 
 def premium_checkout_url() -> str:
-    """Only expose a public, explicitly configured Stripe checkout destination.
-
-    Stripe secret keys and unverified URLs must never reach the browser.
-    """
-    url = os.environ.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "").strip()
-    if not url:
-        try:
-            url = str(st.secrets.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "")).strip()
-        except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-            return ""
-    url = validated_checkout_url(url)
-    if not url:
-        return ""
-    # A Payment Link alone cannot grant an account access. Until Stripe's
-    # fulfillment/webhook path is verified, only test links may be exposed.
-    if not is_test_checkout_url(url):
-        ready = os.environ.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "").lower()
-        if not ready:
-            try:
-                ready = str(st.secrets.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "")).lower()
-            except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-                return ""
-        if ready not in ("true", "1", "yes"):
-            return ""
-    return url
-
+    """Emergency fallback: keep public checkout closed until fulfillment is verified."""
+    return ""
 
 @st.cache_data(ttl=100, show_spinner=False)
 def _cached_centre_live() -> dict:
