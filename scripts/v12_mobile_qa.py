@@ -105,9 +105,10 @@ def check_mobile(page, size, width, height, output):
         position = page.evaluate("""selector => {
             const target = document.querySelector(selector);
             const nav = document.querySelector('#hz-mobile-nav');
-            const {scrollWidth:width, scrollHeight:height} = document.documentElement;
-            window.scrollTo(0,height);
-            const y = window.scrollY;
+            const scroller = document.querySelector('#app-shell');
+            const {scrollWidth:width, scrollHeight:height} = scroller;
+            scroller.scrollTop=height;
+            const y = scroller.scrollTop;
             target.scrollIntoView({block:"center"});
             const rect = target.getBoundingClientRect();
             return {width,height,y,
@@ -117,8 +118,8 @@ def check_mobile(page, size, width, height, output):
         assert position["reachable"], (route, position)
         if position["height"] > height + 1:
             assert position["y"] > 0, (route, position)
-        page.evaluate("window.scrollTo(0,0)")
-        assert page.evaluate("window.scrollY") == 0, route
+        page.evaluate("document.querySelector('#app-shell').scrollTop=0")
+        assert page.evaluate("document.querySelector('#app-shell').scrollTop") == 0, route
         metrics[route] = position
 
     navigate(page, "props", mobile=True)
