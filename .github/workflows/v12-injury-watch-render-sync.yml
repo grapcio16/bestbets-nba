@@ -1,0 +1,28 @@
+name: V12.1 Injury Watch render synchronization
+on:
+  push:
+    branches: ['qa/v12-1-injury-watch-render-sync']
+    paths:
+      - 'test_availability_watch_browser.py'
+      - '.github/workflows/v12-injury-watch-render-sync.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium
+      - name: Repeat actual browser transitions with fixed synthetic report
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "Injury Watch browser trial $i"
+            python test_availability_watch_browser.py
+          done
