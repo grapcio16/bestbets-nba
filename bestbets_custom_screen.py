@@ -495,8 +495,10 @@ def main() -> None:
                 min-height:100dvh!important
             }
             [data-testid="stMain"] iframe{
-                height:100vh!important;
-                height:100dvh!important
+                /* Keep the Cloud viewer controls below, not over our nav.
+                   Reserve a host-owned shelf; never hide provider controls. */
+                height:calc(100vh - 60px)!important;
+                height:calc(100dvh - 60px - env(safe-area-inset-bottom, 0px))!important
             }
         }
         .stApp{background:#020713!important}
