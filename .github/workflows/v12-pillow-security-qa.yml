@@ -33,6 +33,10 @@ jobs:
           "$RUNNER_TEMP/application/bin/python" -m pip freeze > evidence/resolved-requirements.txt
           "$RUNNER_TEMP/application/bin/python" --version > evidence/python.txt
           test -s evidence/resolved-requirements.txt
+      - name: Install test-only browser dependencies after recording runtime requirements
+        run: |
+          "$RUNNER_TEMP/application/bin/python" -m pip install playwright==1.65.2
+          "$RUNNER_TEMP/application/bin/python" -m playwright install --with-deps chromium
       - name: Run existing application regression and image/PDF smoke
         working-directory: candidate
         shell: bash
@@ -64,6 +68,7 @@ jobs:
           print("Image/PDF compatibility PASS")
           PY
       - name: Audit the resolved dependency set, including transitive packages
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/auditor"
