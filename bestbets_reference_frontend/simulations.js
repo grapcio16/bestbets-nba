@@ -2868,5 +2868,17 @@ function init(api){
     else event.target.value=state.day; // reject invalid or out-of-range dates
   });
 }
-window.HoopzaroSimulations={init,render,openFromProps,clearBridge,clearPrivate,allowsModel};
+function selectFromCentre(game,home){
+ const helper=window.HoopzaroCentreDesktop;
+ if(!helper||!helper.complete(home,game?.day)||!helper.upcoming(game,Date.now())||!withinRange(game.day))return false;
+ const verified=helper.games(home,game.day).find(g=>String(g.id)===String(game.id)&&
+  g.away===game.away&&g.home===game.home&&g.start===game.start&&helper.upcoming(g,Date.now()));
+ if(!verified)return false;
+ resetModel(state.model);
+ state.day=verified.day;state.localDayIntent=true;state.requestedDay="";state.gameId=String(verified.id);
+ state.view="results";state.expanded=false;state.fromProps=null;state.chart="match";state.resultTeam="all";
+ state.scenarioOuLine=null;state.scenarioOuContext="";
+ return true;
+}
+window.HoopzaroSimulations={init,render,openFromProps,clearBridge,clearPrivate,allowsModel,selectFromCentre};
 })();
