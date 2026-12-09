@@ -1,0 +1,74 @@
+name: Centrum WWW public Streamlit smoke
+on:
+  push:
+    branches: [qa/centrum-www-public-smoke]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.65.2
+      - run: python -m playwright install --with-deps chromium
+      - name: Confirm actual deployed guest Centre
+        run: |
+          python - <<'PY'
+          import json, time, re
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright, expect
+          out=Path("evidence");out.mkdir()
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              context=browser.new_context(viewport={"width":1440,"height":900},locale="pl-PL")
+              page=context.new_page()
+              errors=[]
+              page.on("pageerror",lambda e:errors.append(str(e)))
+              frame=None
+              for trial in range(1,5):
+                  try:
+                      response=page.goto("https://hoopzaro.streamlit.app",wait_until="domcontentloaded",timeout=45000)
+                      print("HTTP",trial,response.status if response else None,flush=True)
+                      wake=page.get_by_role("button",name=re.compile("get this app back up",re.I))
+                      if wake.is_visible():wake.click(timeout=5000)
+                      page.locator('iframe[title*="bestbets_reference_canvas_v10"]').wait_for(timeout=45000)
+                      candidate=page.frame_locator('iframe[title*="bestbets_reference_canvas_v10"]')
+                      expect(candidate.locator("#bc-desktop-date")).to_be_visible(timeout=30000)
+                      expect(candidate.locator("#bc-desktop-summary")).to_contain_text("Mecze dzisiaj",timeout=30000)
+                      frame=candidate
+                      break
+                  except Exception as exc:
+                      print("Attempt",trial,type(exc).__name__,str(exc)[:400],flush=True)
+                      if trial<4:time.sleep(12)
+              page.screenshot(path=out/"public-centre.png",animations="disabled")
+              if frame is None:
+                  print("Public UI unavailable or new deployment not yet visible",flush=True)
+                  raise SystemExit(1)
+              expect(frame.locator("#bestbets-centre .bc-bottom")).to_be_hidden()
+              expect(frame.locator("#bc-desktop-analysis")).to_be_visible()
+              expect(frame.locator("#bc-desktop-injury-team")).to_be_visible()
+              expect(frame.locator("#hz-admin-nav")).to_be_hidden()
+              expect(frame.locator("#bc-data-meta")).not_to_contain_text("Ładowanie",timeout=30000)
+              summary=frame.locator("#bc-desktop-summary").inner_text()
+              form=frame.locator("#bc-forms").inner_text()
+              source=frame.locator("#bc-data-meta").inner_text()
+              watch=frame.locator(".bc-watch").inner_text()
+              expect(frame.locator(".bc-desktop-form-outcomes").first).to_be_visible(timeout=45000)
+              page.screenshot(path=out/"public-centre.png",animations="disabled")
+              report={"verified_url":"https://hoopzaro.streamlit.app","new_desktop_controls":True,
+                "guest_admin_hidden":True,"duplicate_navigation_hidden":True,
+                "summary":summary,"form":frame.locator("#bc-forms").inner_text(),
+                "source":source,"watch":frame.locator(".bc-watch").inner_text(),"page_errors":len(errors)}
+              print(json.dumps(report,ensure_ascii=False,indent=2))
+              (out/"public-summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+              assert not errors,errors[:3]
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: centrum-www-public-smoke
+          path: evidence/
