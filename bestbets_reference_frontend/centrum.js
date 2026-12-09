@@ -4,7 +4,7 @@
 "use strict";
 let api=null,homeData=null,selectedDay="",pendingDay="";
 let preferences={language:"pl",locale:"pl-PL"};
-const desktop=()=>!window.matchMedia("(max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches;
+const desktop=()=>typeof window.matchMedia==="function"&&!window.matchMedia("(max-width:768px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches;
 const dc=(pl,en)=>preferences.language==="en"?en:pl;
 let desktopFormPacket=null,desktopAnalysis=null,injuryTeam="",injuryTone="";
 function teamRecord(code){
@@ -48,6 +48,7 @@ function renderDesktopAnalysis(data){
   (next?'<button type="button" class="bc-desktop-button" data-centre-next-fixture>'+dc("Najbliższy dostępny: ","Next available: ")+escapeHtml(next.away+" – "+next.home+" · "+displayDay(next.day))+'</button>':'')+'</div>';
 }
 function desktopFormMarkup(team){
+ if(!window.HoopzaroCentreDesktop)return "";
  const form=window.HoopzaroCentreDesktop.recentForm(desktopFormPacket,team);
  if(!form)return '<span class="bc-desktop-only bc-desktop-form">'+dc("L5: brak danych","L5: unavailable")+'</span>';
  const number=v=>new Intl.NumberFormat(preferences.locale,{minimumFractionDigits:1,maximumFractionDigits:1}).format(v);
@@ -61,7 +62,8 @@ function updateDesktopForm(packet){
  desktopFormPacket=packet||null;if(homeData)renderForm(homeData);
 }
 function initDesktop(){
- const centre=$("bestbets-centre"),hero=centre.querySelector(".bc-hero");
+ const centre=$("bestbets-centre"),hero=centre?.querySelector(".bc-hero");
+ if(!window.HoopzaroCentreDesktop||!hero||!centre.querySelector(".bc-calendar-nav")||!centre.querySelector(".bc-injury-panel .bc-small-head"))return;
  const summary=document.createElement("div");summary.id="bc-desktop-summary";summary.className="bc-desktop-only bc-desktop-summary";hero.insertBefore(summary,hero.querySelector(".bc-hero-art"));
  const nav=centre.querySelector(".bc-calendar-nav"),label=$("bc-selected-day");
  const picker=document.createElement("input");picker.id="bc-desktop-date";picker.type="date";picker.className="bc-desktop-only bc-desktop-date";nav.insertBefore(picker,label);
@@ -150,7 +152,8 @@ function loadedGames(data,day){
  let renderedDayRows=[];
  function changeDay(direction){selectCentreDay(offsetDay(selectedDay,direction));}
 function selectCentreDay(next){
- if(!homeData||!window.HoopzaroCentreDesktop.dayValid(next)||next===selectedDay)return;
+ if(!homeData||!/^\d{4}-\d{2}-\d{2}$/.test(next||"")||
+    (window.HoopzaroCentreDesktop&&!window.HoopzaroCentreDesktop.dayValid(next))||next===selectedDay)return;
  const today=homeData.calendar_today||selectedDay;
  const diff=Math.round((Date.parse(next+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/86400000);
  if(!Number.isFinite(diff)||Math.abs(diff)>366)return;
@@ -195,6 +198,8 @@ function localTime(iso){
 function status(g){
  if(g.state==="live")return '<b class="bc-gstatus live">'+copy("scheduleLiveBadge")+'</b>';
  if(g.state==="final")return '<span class="bc-gstatus">'+copy("scheduleFinalBadge")+'</span>';
+ if(desktop()&&g.state==="postponed")return '<span class="bc-gstatus">'+dc("Przełożony","Postponed")+'</span>';
+ if(desktop()&&g.state==="canceled")return '<span class="bc-gstatus">'+dc("Odwołany","Canceled")+'</span>';
  return '<span class="bc-gstatus">'+escapeHtml(localTime(g.start))+'</span>';
 }
 function scoreboard(g) {
@@ -328,7 +333,7 @@ function renderGames(data){
    const result=scored
      ?'<span class="bc-row-score'+(g.state==="live"?' live':'')+'" title="'+copy("centreScoreLabel",{away:g.away,home:g.home})+'">'+
         (valid?escapeHtml(String(g.away_score)+" : "+String(g.home_score)):"—")+'</span>'
-     :'<span class="bc-mini-btn">'+copy("centreGamePreview")+'</span>';
+     :'<span class="bc-mini-btn">'+(desktop()&&(g.state==="canceled"||g.state==="postponed")?dc("Szczegóły ›","Details ›"):copy("centreGamePreview"))+'</span>';
    return '<button class="bc-game" type="button" data-centre-row="'+i+'">'+
     (desktop()?desktopTeam(g.away,g.away_logo,g.state==="final"&&valid&&g.away_score>g.home_score):'<span class="bc-gteam">'+shortTeam(g.away,g.away_logo)+'</span>')+
     (desktop()?desktopTeam(g.home,g.home_logo,g.state==="final"&&valid&&g.home_score>g.away_score):'<span class="bc-gteam">'+shortTeam(g.home,g.home_logo)+'</span>')+
