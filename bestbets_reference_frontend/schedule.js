@@ -68,12 +68,12 @@ function star(code,id,side){if(!VALID.has(code))return "";
   '" data-hzs-star="'+esc(code)+'" data-hzs-star-game="'+esc(id)+'" aria-label="'+esc(title)+
   '" aria-pressed="'+String(is)+'" title="'+esc(title)+'">'+(is?'★':'☆')+'</button>';
 }
-function selectedGames(data){
- const extra=data?.calendar_extras?.[selectedDay];
+function selectedGames(data,day=selectedDay){
+ const extra=data?.calendar_extras?.[day];
  if(extra&&typeof extra==="object")return {games:Array.isArray(extra.games)?extra.games:[],known:true,error:String(extra.error||"")};
  const all=Array.isArray(data?.calendar_games)?data.calendar_games:Array.isArray(data?.games)?data.games:[];
- const games=all.filter(g=>(g.day||localDay(g.start))===selectedDay);
- return {games,known:(data?.calendar_loaded_days||[]).includes(selectedDay)||games.length>0,error:String(data?.error||"")};
+ const games=all.filter(g=>(g.day||localDay(g.start))===day);
+ return {games,known:(data?.calendar_loaded_days||[]).includes(day)||games.length>0,error:String(data?.error||"")};
 }
 function allKnownGames(data){
  const list=[...(data?.calendar_games||[])];
@@ -509,9 +509,9 @@ function render(data,packet){
  }
  renderBoard(data);
 }
-function openGame(id){
- if(!lastData)return;const game=selectedGames(lastData).games.find(g=>String(g.id||"")===id);if(!game)return;
- selectedGameId=id;historyTab="h2h";toggleCalendar(false);
+function openGame(id,day=selectedDay){
+ if(!lastData||!withinRange(day))return;const game=selectedGames(lastData,day).games.find(g=>String(g.id||"")===id);if(!game)return;
+ selectedDay=day;selectedGameId=id;historyTab="h2h";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
   if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
@@ -583,8 +583,14 @@ function init(api){
   else if(event.key==="Escape"&&selectedGameId&&$("schedule-pane")&&!$("schedule-pane").hidden)closeGame();
  });
 }
+function canOpenFromCentre(game,data){
+ const id=String(game?.id||""),day=game?.day;
+ if(!/^\d{6,15}$/.test(id)||!withinRange(day))return false;
+ return selectedGames(data,day).games.some(g=>String(g.id)===id&&g.away===game.away&&g.home===game.home&&g.start===game.start);
+}
 window.HoopzaroSchedule={
- init,render,
+ init,render,canOpenFromCentre,
+ openFromCentre:game=>{if(canOpenFromCentre(game,lastData))openGame(String(game.id),game.day);},
  hasRestorableGame:()=>Boolean(readOpenGame()),
  dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);}
 };
