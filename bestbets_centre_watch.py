@@ -14,7 +14,9 @@ def watch_targets(ids, catalog, leaders):
         return []
     allowed = {}
     players = (catalog or {}).get("players", []) if isinstance(catalog, dict) else []
-    for row in [*(leaders or []), *players]:
+    leaders = leaders if isinstance(leaders, list) else []
+    players = players if isinstance(players, list) else []
+    for row in [*leaders, *players]:
         if not isinstance(row, dict):
             continue
         pid = str(row.get("id") or row.get("athlete_id") or "")
