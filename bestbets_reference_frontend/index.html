@@ -1956,10 +1956,13 @@ function requestCentreExtras(){
     const ids=window.BestBetsCentre.watchTargets?.()||[];
     const current=(state.payload.centre_watch?.ids||[]).slice().sort();
     const needsForm=!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000;
-    const needsWatch=ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||Date.now()-centreWatchRequestAt>=300000);
+    const stamp=Date.parse(state.payload.centre_watch?.as_of_utc||"");
+    const needsWatch=ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||!Number.isFinite(stamp)||Date.now()-stamp>=300000);
     if(!needsForm&&!needsWatch)return;
-    if(needsWatch&&Date.now()-centreWatchRequestAt<16000){
-      centreExtrasTimer=setTimeout(requestCentreExtras,16000-(Date.now()-centreWatchRequestAt));return;
+    const retry=Date.parse(state.payload.centre_watch?.retry_after_utc||"");
+    const remaining=Math.max(0,16000-(Date.now()-centreWatchRequestAt),Number.isFinite(retry)?retry-Date.now():0);
+    if(needsWatch&&remaining>0){
+      centreExtrasTimer=setTimeout(requestCentreExtras,Math.min(remaining+100,60000));return;
     }
     if(needsForm)scheduleFormRequestedAt=Date.now();
     if(needsWatch)centreWatchRequestAt=Date.now();
