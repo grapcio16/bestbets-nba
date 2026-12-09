@@ -14,7 +14,8 @@ def main():
         executable = which("chromium") or which("google-chrome")
         options = {"executable_path": executable} if executable else {}
         browser = tool.chromium.launch(headless=True, args=["--no-sandbox"], **options)
-        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": 1231, "height": 691}, device_scale_factor=1,
+                                locale="en-US", timezone_id="Europe/Warsaw")
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.clock.set_fixed_time("2026-11-14T12:00:00Z")
@@ -40,19 +41,20 @@ def main():
             return {
                 "entitled": True,
                 "game": {
-                    "date": which_day, "game_id": which["id"], "model_id": "research_form_v74",
+                    "date": which_day, "game_id": which["id"], "model_id": "research_context_v75",
                     "away": which["away"], "home": which["home"],
                     "away_points": 115.0, "home_points": 116.0, "total_points": 231.0,
                     "away_win_pct": 49.2, "home_win_pct": 50.8,
                     "distributions": {}
                 },
                 "players": {
-                    "date": which_day, "game_id": which["id"], "model_id": "research_form_v74",
+                    "date": which_day, "game_id": which["id"], "model_id": "research_context_v75",
                     "home": which["home"], "players": [player]
                 }
             }
         payload = {
-            "brand": "", "auth": {"role": "premium"},
+            "brand": "", "auth": {"role": "premium", "logged_in": True},
+            "display_preferences": {"language": "en", "timeZone": "Europe/Warsaw", "hourCycle": "h24"},
             "home": home, "premium_simulation": premium_for(final_game, day)
         }
         page.evaluate(
@@ -60,8 +62,22 @@ def main():
             payload
         )
         page.wait_for_function("document.querySelector('#hzm-score')?.textContent==='115 : 116'")
+        # A stale V7.4 packet is not the public V7.5 result, even for Premium.
+        stale = premium_for(final_game, day)
+        stale["game"]["model_id"] = stale["players"]["model_id"] = "research_form_v74"
+        page.evaluate(
+            "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
+            {**payload, "premium_simulation": stale}
+        )
+        page.wait_for_function("document.querySelector('#hzm-score')?.textContent==='— : —'")
         page.locator("#hzm-lab-tab-players").click()
-        assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()
+        assert "Test Player 0" not in page.locator("#hzv3-inspector").inner_text()
+        page.evaluate(
+            "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
+            payload
+        )
+        page.wait_for_function("document.querySelector('#hzm-score')?.textContent==='115 : 116'")
+        page.wait_for_function("document.querySelector('#hzv3-inspector')?.textContent.includes('Test Player 0')")
         # From model forecast to the historical analysis, with a visibly
         # hypothetical editable half-point starting line.
         page.locator('[data-hzv3-props="PTS"]').click()
@@ -70,20 +86,27 @@ def main():
         assert page.locator("#hero").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
         assert page.locator("#query").input_value() == "Test Player 0 over 26.5 points"
-        assert "nie jest kursem" in page.locator("#hz-props-bridge-note").inner_text()
+        note = page.locator("#hz-props-bridge-note")
+        note.wait_for(state="visible")
+        assert "editable starting point" in note.inner_text()
+        assert "does not represent a bookmaker line" in note.inner_text()
+        assert "26.5" in note.inner_text()
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Streamlit's trusted response for that same athlete's Player Props.
         payload["player"] = {
             "name": "Test Player 0", "team": "IND", "market": "PTS",
             "line": 26.5, "side": "OVER", "position": "PG",
-            "games": [], "season": "2026-27"
+            "games": [], "season": "2026-27",
+            "next_fixture": {"game_id": future_game["id"], "simulation_game_id": future_game["id"],
+                             "provider": "ESPN", "opponent": "BOS", "venue": "away",
+                             "start_utc": future_game["start"]}
         }
         page.evaluate(
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload
         )
-        assert page.locator("#hz-props-open-simulation").is_visible()
+        page.locator("#hz-props-open-simulation").wait_for(state="visible")
         # Props -> nearest confirmed UPCOMING match for IND (not the final
         # game where this player previously appeared, nor an unrelated fixture).
         page.locator("#hz-props-open-simulation").click()
@@ -100,22 +123,37 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload
         )
-        assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()
+        page.wait_for_function("document.querySelector('#hzv3-inspector')?.textContent.includes('Test Player 0')")
         assert page.locator("[data-hzv3-return]").is_visible()
         page.locator("[data-hzv3-return]").click()
         assert page.locator("#hero").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
         assert page.locator("#query").input_value() == "Test Player 0 over 26.5 points"
-        assert page.locator("#hero-line").inner_text() == "26.5"
+        page.wait_for_function("document.querySelector('#hero-line')?.textContent==='26.5'")
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Role downgrade must not trigger a new paid run via the bridge.
-        payload["auth"] = {"role": "free"}
-        payload["premium_simulation"] = {"entitled": False, "game": None, "players": None}
+        page.evaluate("""() => {
+            window.__revocationRequests=[];
+            window.addEventListener('message',e=>{
+                if(e.data?.type==='streamlit:setComponentValue')
+                    window.__revocationRequests.push(e.data.value);
+            });
+        }""")
+        payload["auth"] = {"role": "free", "logged_in": True}
+        # Keep stale model data in the test packet to verify entitlement,
+        # not just the absence of data, prevents rendering after downgrade.
+        payload["premium_simulation"] = {**premium_for(future_game, future_day), "entitled": False}
         page.evaluate(
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload
         )
+        page.wait_for_function("document.querySelector('#hzm-score')?.textContent==='— : —'")
+        assert "Test Player 0" not in page.locator("#hzv3-inspector").inner_text()
+        assert page.locator("#hzm-hero-away-points").inner_text()=="—"
+        assert page.locator("#hzm-hero-home-points").inner_text()=="—"
+        assert page.locator("#simulations-pane").is_hidden()
+        assert not page.evaluate("window.__revocationRequests.some(v=>/simulat|premium_game|home_date/i.test(String(v?.type)))")
         page.locator("#hz-props-open-simulation").click()
         assert page.locator("#hz-paywall-backdrop").is_visible()
         assert page.locator("#simulations-pane").is_hidden()

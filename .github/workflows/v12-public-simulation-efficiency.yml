@@ -1,0 +1,52 @@
+name: V12.1 public simulation efficiency QA
+on:
+  push:
+    branches: ['release/v12-1-public-simulation-efficiency']
+    paths:
+      - 'bestbets_simulations_canvas.py'
+      - 'test_simulation_model_choice.py'
+      - 'test_simulation_scenario_builder.py'
+      - 'test_public_simulation_efficiency.py'
+      - '.github/workflows/v12-public-simulation-efficiency.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v test_public_simulation_efficiency test_simulation_model_choice test_centre_bootstrap
+      - run: python test_simulation_scenario_builder.py
+  integrated:
+    needs: focused
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing application and browser dependencies
+        run: |
+          python -m pip install -r requirements.txt 'playwright>=1.58,<2'
+          python -m playwright install --with-deps chromium
+      - name: Run existing application unit and browser discovery suite
+        run: python -m unittest discover -v
+      - name: Verify frontend syntax and existing schedule/simulation contracts
+        run: |
+          node test_frontend_syntax.js
+          node test_game_center_premium.js
+          node test_schedule_board.js
+          node test_simulations_canvas.js

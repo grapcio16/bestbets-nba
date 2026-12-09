@@ -1,0 +1,42 @@
+name: Tracker read-only regression
+on:
+  push:
+    branches:
+      - fix/v12-1-tracker-readonly-report
+  pull_request:
+    paths:
+      - tracker_postgres.py
+      - test_tracker_readonly_postgres.py
+      - .github/workflows/tracker-readonly-qa.yml
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa_owner
+          POSTGRES_PASSWORD: owner_test_only
+          POSTGRES_DB: tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      HOOPZARO_TRACKER_QA_WRITER: postgresql://qa_owner:owner_test_only@localhost:5432/tracker_qa
+      HOOPZARO_TRACKER_QA_READER: postgresql://qa_tracker_reader:reader_test_only@localhost:5432/tracker_qa
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v test_tracker_readonly_postgres

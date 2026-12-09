@@ -244,7 +244,7 @@
   #simulations-pane .hzm-compare-v2-grid{grid-template-columns:minmax(0,1fr)}
   #simulations-pane .hzm-compare-v2-chart{max-height:none}
 }
-@media(max-width:767px){
+@media(max-width:768px){
   #simulations-pane #hzm-compare-panel{padding:12px 10px;gap:9px}
   #simulations-pane .hzm-compare-v2-grid{grid-template-columns:minmax(0,1fr)}
   #simulations-pane .hzm-compare-v2-chart{max-height:none}
@@ -258,7 +258,7 @@
 
 /* Native-width phone route shared with the approved Match Intelligence.
    Parent stage, controls and tab strip are unscaled by its shared mobile CSS. */
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   #app-shell.hz-mobile-intelligence #simulations-pane #hzm-compare-panel{
     width:100%;padding:15px 11px 13px;gap:11px;border-radius:13px;
   }

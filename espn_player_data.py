@@ -45,12 +45,11 @@ def verified_threes(data):
     return made,attempted
 
 def minutes(v):
-    if ':' in str(v or ''):
-        try:
-            m,s=str(v).split(':',1)
-            return float(m)+float(s)/60
-        except (ValueError,TypeError):return None
-    return num(v)
+    from core import minute_value
+
+    parsed = minute_value(v)
+    return float(parsed) if math.isfinite(parsed) else None
+
 
 def parse_summary(payload,game):
     rows=[]
@@ -107,11 +106,46 @@ def parse_summary(payload,game):
     return rows
 
 def fetch_boxscore(game):
+    """Require the final event's identity, date and usable player evidence."""
     from sources import memoized_json
+    from bestbets_free_analyses import _final_start
     eid=str(game['game_id'])
+    start = pd.to_datetime(game.get('start_utc'), utc=True, errors='coerce')
+    away, home = str(game.get('away') or ''), str(game.get('home') or '')
+    if (not eid.isascii() or not eid.isdigit() or len(eid)>10
+            or not away or not home or away==home or not isinstance(start, pd.Timestamp)
+            or pd.isna(start)):
+        raise ValueError("Niepotwierdzona tożsamość meczu ESPN.")
+    verified_payload = None
+    verified_rows = []
+
+    def valid(payload):
+        nonlocal verified_payload, verified_rows
+        try:
+            # The parser stamps rows with the requested ID; independently
+            # verify the provider's final header first, as in Game Center.
+            when = _final_start(payload, eid, away, home)
+            if when is None or when != start:
+                return False
+            rows = parse_summary(payload, game)
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            return False
+        if not rows:
+            return False
+        verified_payload, verified_rows = payload, rows
+        return True
+
+    # An empty/malformed HTTP 200 must not poison the 100-day success
+    # cache. Older invalid cached entries are retried instead of returned.
     payload,_=memoized_json('espn-final-summary-'+eid,ESPN_SUMMARY,
-        params={'event':eid},ttl_seconds=100*86400,request_timeout=6)
-    return parse_summary(payload,game)
+        params={'event':eid},ttl_seconds=100*86400,request_timeout=6,validate=valid)
+    # Reuse the validated rows rather than parsing a cached boxscore twice.
+    # A stale valid fallback may be a different object from the last probe.
+    if payload is not verified_payload and not valid(payload):
+        raise RuntimeError("ESPN nie zwróciło poprawnych statystyk zawodników.")
+    if not verified_rows:
+        raise RuntimeError("ESPN nie zwróciło poprawnych statystyk zawodników.")
+    return verified_rows
 
 def recent_espn_logs(season,max_games=18):
     """Use a limited recent sample for the player index, not all-season statistics."""
@@ -351,17 +385,20 @@ def _recent_matchup_events(history, game, games_per_team):
         (pd.to_numeric(h['status_code'],errors='coerce')==3)&
         (h['start_utc']<asof)&(h['start_utc']>=cutoff)
     ].sort_values('start_utc',ascending=False)
+    if games_per_team <= 0:
+        return {}
     chosen={}
     for code in codes:
         sub=valid[(valid['home']==code)|(valid['away']==code)]
-        n=0
+        seen=set()
         for g in sub.to_dict('records'):
             eid=str(g.get('game_id') or '')
-            # ESPN event IDs, NOT 10-digit NBA IDs.
-            if eid.isdigit() and len(eid)<=10:
-                chosen[eid]=g
-                n+=1
-            if n>=games_per_team:
+            # Count distinct final events per team. Shared H2H games count
+            # toward both teams, but are fetched only once for the matchup.
+            if eid.isascii() and eid.isdigit() and len(eid)<=10 and eid not in seen:
+                chosen.setdefault(eid,g)
+                seen.add(eid)
+            if len(seen)>=games_per_team:
                 break
     return chosen
 

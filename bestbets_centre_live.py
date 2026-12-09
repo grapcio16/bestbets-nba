@@ -81,7 +81,7 @@ def get_centre_live_data(now=None):
     preserve source failures, and never synthesize missing matches.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    from sources import (ESPN_SCOREBOARD, NBA_CDN_SCHEDULE, memoized_json,
+    from sources import (NBA_CDN_SCHEDULE, espn_day_scoreboard, memoized_json,
                          parse_espn_schedule, parse_nba_schedule)
     from team_logos import logo_data_uri
     from bestbets_centre_data import build_centre_snapshot
@@ -102,11 +102,7 @@ def get_centre_live_data(now=None):
 
     def fetch_day(offset, day):
         ttl=120 if offset in (-1,0,1) else 7200 if offset < -1 else 1800
-        raw,meta=memoized_json(
-            "bb-centre-espn-daily-r2-"+day,ESPN_SCOREBOARD,
-            params={"dates":day,"limit":100},
-            ttl_seconds=ttl,request_timeout=6,
-        )
+        raw,meta=espn_day_scoreboard(day,ttl_seconds=ttl)
         if not isinstance(raw,dict) or not isinstance(raw.get("events"),list):
             raise ValueError("ESPN nie zwróciło rozpoznawalnej listy spotkań")
         return day,raw["events"],meta
@@ -241,7 +237,7 @@ def get_centre_day_data(day):
     """
     from datetime import date
     from concurrent.futures import ThreadPoolExecutor
-    from sources import ESPN_SCOREBOARD, memoized_json, parse_espn_schedule
+    from sources import espn_day_scoreboard, parse_espn_schedule
     from bestbets_centre_data import build_centre_snapshot
     from team_logos import logo_data_uri
     chosen=date.fromisoformat(str(day))
@@ -251,22 +247,21 @@ def get_centre_day_data(day):
     source_days=[(chosen-timedelta(days=1)).strftime("%Y%m%d"),
                  chosen.strftime("%Y%m%d")]
     def get_day(source_day):
-        raw,meta=memoized_json(
-            "bb-centre-espn-daily-r2-"+source_day,ESPN_SCOREBOARD,
-            params={"dates":source_day,"limit":100},
-            ttl_seconds=180 if abs((chosen-today).days)<2 else 3600,
-            request_timeout=6,
+        raw,meta=espn_day_scoreboard(
+            source_day,ttl_seconds=180 if abs((chosen-today).days)<2 else 3600,
         )
         if not isinstance(raw,dict) or not isinstance(raw.get("events"),list):
             raise ValueError("Niepoprawna odpowiedź ESPN")
         return raw["events"],meta
     errors=[]
     events={}
+    stale=False
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures=[pool.submit(get_day,d) for d in source_days]
         for task in futures:
             try:
-                rows,_=task.result()
+                rows,meta=task.result()
+                stale |= bool(meta.get("stale"))
                 for game in rows:
                     if isinstance(game,dict) and game.get("id"):
                         events[str(game["id"])]=game
@@ -286,6 +281,7 @@ def get_centre_day_data(day):
             code: uri for code, uri in snapshot.get("team_logos", {}).items()
             if any(code in (game["away"], game["home"]) for game in day_games)
         },
-        "error":"Niepełne dane z ESPN. Spróbuj odświeżyć." if errors else "",
-        "complete":not errors,
+        "error":"Niepełne dane z ESPN. Spróbuj odświeżyć." if errors else ("Dane ESPN są opóźnione." if stale else ""),
+        "stale":stale,
+        "complete":not errors and not stale,
     }

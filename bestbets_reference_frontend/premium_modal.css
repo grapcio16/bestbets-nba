@@ -1,63 +1,86 @@
-/* Premium conversion dialog uses the same full-viewport, unscaled layer as the NBA glossary. */
-.hz-paywall-backdrop[hidden],.hz-paywall-backdrop [hidden]{display:none!important}
-.hz-paywall-backdrop{z-index:2147483647}
-.hz-paywall-backdrop .hz-paywall-dialog{
-  width:min(1000px,calc(100vw - 40px));min-height:0;
-  padding:38px 42px 28px;
-  background:radial-gradient(ellipse at 92% 4%,rgba(123,43,209,.30),transparent 54%),
-    linear-gradient(130deg,#26144c,#081b3a 83%)
-}
-.hz-paywall-backdrop .bc-free-info-heading{margin-bottom:25px}
-.hz-paywall-backdrop .bc-free-info-heading strong em{
-  font-style:normal;color:#24e4ff;text-shadow:0 0 22px rgba(0,220,255,.25)
-}
-.hz-paywall-main{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.hz-paywall-price-card{
-  display:flex;flex-direction:column;align-items:flex-start;
-  min-height:320px;padding:30px 28px;border:1px solid rgba(54,237,254,.8);border-radius:20px;
-  background:linear-gradient(150deg,rgba(0,111,143,.20),rgba(19,20,64,.63));
-  box-shadow:inset 0 1px rgba(255,255,255,.13),0 0 28px rgba(0,220,255,.11)
-}
-.hz-paywall-price-eyebrow{color:#35f1cd;letter-spacing:.15em;font-size:14px;font-weight:900}
-.hz-paywall-price{margin:8px 0 4px;color:#fff;font-size:60px;font-weight:950;letter-spacing:-.05em;line-height:1.1}
-.hz-paywall-price>span{color:#3cf5ce;font-size:33px;vertical-align:top;letter-spacing:0}
-.hz-paywall-price small{display:block;font-size:17px;font-weight:650;color:#c8daf3;letter-spacing:0;margin-top:4px}
-.hz-paywall-price-card>p{color:#b8cae6;font-size:16px;line-height:1.5;margin:17px 0 0}
-.hz-paywall-price-card>.hz-paywall-buy{
-  display:flex;justify-content:space-between;align-items:center;gap:14px;
-  width:100%;min-height:53px;margin-top:auto;padding:12px 19px;border:1px solid #0ef6de;border-radius:12px;
-  color:#021a25;background:linear-gradient(110deg,#22ecff,#24ffb9);font:850 17px Inter,Arial,sans-serif;
-  text-decoration:none;cursor:pointer;box-shadow:0 0 22px rgba(20,255,217,.26)
-}
-.hz-paywall-price-card>.hz-paywall-buy:hover,.hz-paywall-price-card>.hz-paywall-buy:focus-visible{
-  filter:brightness(1.1);outline:2px solid #f3edff;outline-offset:2px
-}
-.hz-paywall-price-card>.hz-paywall-payment-note{font-size:12px;line-height:1.35;color:#a6bedc;margin-top:14px}
-.hz-paywall-benefits{display:flex;flex-direction:column;gap:12px}
-.hz-paywall-benefit{
-  display:flex;align-items:center;gap:17px;flex:1;min-height:99px;padding:19px 21px;
-  background:linear-gradient(135deg,rgba(22,62,95,.75),rgba(17,17,57,.75));
-  border:1px solid #496d9d;border-radius:17px
-}
-.hz-paywall-symbol{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border:1px solid #57bffa;border-radius:16px;color:#34e7ff;font-size:33px;background:rgba(6,51,93,.65)}
-.hz-paywall-benefit:nth-child(2) .hz-paywall-symbol{border-color:#c276ff;color:#c276ff}
-.hz-paywall-benefit:nth-child(3) .hz-paywall-symbol{border-color:#32f4be;color:#32f4be}
-.hz-paywall-benefit strong{color:#fff;font-size:19px;font-weight:850}
-.hz-paywall-benefit p{color:#bad0ea;font-size:15px;line-height:1.4;margin:6px 0 0}
-.hz-paywall-backdrop .bc-free-info-foot{margin-top:25px;padding-top:17px;font-size:13px}
-@media(max-width:700px){
-  .hz-paywall-backdrop .hz-paywall-dialog{width:100%;max-height:calc(100dvh - 24px);padding:24px 19px}
-  .hz-paywall-backdrop .bc-free-info-heading{margin-bottom:19px}
-  .hz-paywall-backdrop .bc-free-info-heading strong{font-size:27px}
-  .hz-paywall-backdrop .bc-free-info-heading p{font-size:14px}
-  .hz-paywall-main{grid-template-columns:1fr;gap:12px}
-  .hz-paywall-price-card{min-height:0;padding:22px 20px}
-  .hz-paywall-price{font-size:45px}
-  .hz-paywall-price-card>.hz-paywall-buy{margin-top:20px}
-  .hz-paywall-benefits{gap:9px}
-  .hz-paywall-benefit{min-height:0;padding:12px 14px}
-  .hz-paywall-symbol{flex-basis:39px;width:39px;height:39px;font-size:24px}
-  .hz-paywall-benefit strong{font-size:15px}
-  .hz-paywall-benefit p{font-size:12px;margin-top:2px}
-  .hz-paywall-backdrop .bc-free-info-foot{font-size:11px;gap:10px}
-}
+/* #240 — dedicated offer page within the protected Hoopzaro shell.
+   Geometry follows D-PREMIUM-OFFER-V12 at the shell's 1231px design width.
+   All purchase controls remain disabled before verified fulfillment. */
+.hz-offer-pane[hidden],.hz-offer-pane [hidden]{display:none!important}
+.hz-offer-pane{position:relative;display:block;min-width:0;margin:5px 12px 22px 18px;color:#f5f7ff}
+.hz-offer-content{display:grid;min-width:0;gap:18px}
+.hz-offer-hero{position:relative;isolation:isolate;overflow:hidden;padding:18px 19px 14px;border:1px solid #5b9cde;border-radius:16px;background:radial-gradient(ellipse at 68% -45%,#5f208e 0%,transparent 60%),linear-gradient(125deg,#07344c,#21144a 65%,#0a142d);box-shadow:inset 0 0 24px #2c58a228,0 0 20px #2356c128}
+.hz-offer-hero:before{content:"";position:absolute;z-index:-1;inset:-150px 20% 58px -20%;border-radius:0 0 70% 50%;background:linear-gradient(130deg,#072a49,#36206c);box-shadow:0 3px 14px #b53af588;transform:rotate(-8deg)}
+.hz-offer-art{position:absolute;right:4px;top:-7px;width:210px;height:135px;z-index:-1;filter:drop-shadow(0 0 11px #1acdfb77)}
+.hz-offer-heading{display:flex;align-items:flex-start;gap:17px;min-width:0;position:relative;padding-right:42px}
+.hz-offer-crown{flex:0 0 64px;height:64px;display:grid;place-items:center;border:1.5px solid #ffdc80;border-radius:15px;background:radial-gradient(#edab3c29,#161c30);color:#ffe28d;box-shadow:0 0 19px #e6b85155,inset 0 0 10px #e4b85e28}
+.hz-offer-crown svg{width:37px;height:37px;filter:drop-shadow(0 0 5px #f4c65688)}
+.hz-offer-title{min-width:0;max-width:calc(100% - 155px)}
+.hz-offer-title small{display:block;color:#24e5f8;letter-spacing:1.1px;font-size:12px;font-weight:850}
+.hz-offer-title h1{margin:2px 0 3px;font-size:36px;font-weight:950;line-height:1.1;letter-spacing:-.7px;color:#f9f8ff}
+.hz-offer-title h1 em{color:#ffdc80;font-style:normal;text-shadow:0 0 15px #e5b34a44}
+.hz-offer-title p{margin:5px 0 0;font-size:13px;line-height:1.4;color:#d9e8ff}
+#hz-paywall-close{position:absolute;right:0;top:0;padding:7px 10px;border:1px solid #7890b9;border-radius:9px;background:#0a1a36;color:#e5f4ff;font-family:inherit;font-size:11px;font-weight:750;cursor:pointer}
+#hz-paywall-close:focus-visible,#hz-mobile-offer:focus-visible{outline:2px solid #bff9ff;outline-offset:3px}
+.hz-offer-hero-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:19px}
+.hz-offer-hero-pills>span{display:flex;align-items:center;justify-content:center;gap:10px;min-height:39px;padding:7px 9px;border:1px solid #6d79d0;border-radius:12px;background:linear-gradient(120deg,#10264b,#161c48);font-size:13px;font-weight:780;text-align:center}
+.hz-offer-hero-pills b{font-size:19px;color:#c7caff}
+.hz-paywall-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr) minmax(0,1.12fr);gap:13px;align-items:stretch}
+.hz-paywall-price-card,.hz-paywall-benefits{min-width:0;border:1.5px solid #3cc5f1;border-radius:17px;background:radial-gradient(ellipse at 0% 0%,#07556b80,transparent 58%),linear-gradient(145deg,#071d35,#101735 70%,#1d1550);box-shadow:0 0 18px #25c9ff26,inset 0 0 14px #1a86c344;padding:17px 18px 13px}
+.hz-paywall-price-card{display:flex;flex-direction:column}
+.hz-offer-monthly{border-color:#f5d17b;background:radial-gradient(ellipse at 0% 0%,#75503359,transparent 60%),linear-gradient(145deg,#17182c,#27153f 65%,#311845);box-shadow:0 0 18px #edc56436,inset 0 0 15px #dbac5359}
+.hz-offer-plan-head{display:flex;align-items:center;gap:9px;min-height:54px}
+.hz-offer-plan-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:39px;color:#36ecf5;font-size:34px;text-shadow:0 0 10px #12e7ff66}
+.hz-offer-plan-icon svg{width:32px;height:32px}
+.hz-offer-monthly .hz-offer-plan-icon{color:#ffdd79}
+.hz-offer-plan-head h2{color:#22e6f4;font-size:18px;font-weight:950;letter-spacing:-.2px;margin:0 0 4px;line-height:1.12}
+.hz-offer-monthly h2{color:#ffda80}
+.hz-offer-plan-head p{font-size:12px;margin:0;color:#d9e5ff;line-height:1.35}
+.hz-offer-price-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:12px 0 3px;color:#f8f6ff}
+.hz-offer-price-row strong{font-size:37px;font-weight:950;line-height:1;letter-spacing:-1.3px;white-space:nowrap}
+.hz-offer-price-row small{font-size:12px;color:#d1dcf0}
+.hz-offer-plan-space{height:25px;display:flex;align-items:center;justify-content:center;margin:3px 0}
+#hz-offer-saving{padding:4px 8px;border:1px solid #ffce63;border-radius:999px;color:#ffe088;font-size:10px;font-weight:850;background:#67481e66;text-align:center}
+.hz-offer-checklist{list-style:none;padding:11px 0 12px;margin:3px 0 10px;border-top:1px solid #53749b99;display:grid;gap:8px;font-size:12px;line-height:1.25;color:#eff4ff}
+.hz-offer-checklist li{display:flex;gap:10px;align-items:flex-start}
+.hz-offer-checklist li:before{content:"✓";font-size:17px;color:#36e9f4;font-weight:900;line-height:1}
+.hz-offer-monthly .hz-offer-checklist li:before{color:#ffdd82}
+.hz-paywall-buy{width:100%;margin-top:auto;min-height:39px;padding:9px;border:1px solid #29e5f0;border-radius:10px;background:linear-gradient(120deg,#13c7e4,#24e1ec);color:#061b29;font-weight:900;font-size:13px}
+.hz-offer-monthly .hz-paywall-buy{border-color:#ffe08c;background:linear-gradient(120deg,#edba55,#ffe38c)}
+.hz-paywall-buy:disabled{opacity:.68;cursor:not-allowed;box-shadow:none}
+.hz-offer-plan-term{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:36px;margin:8px 0 0;font-size:11px;color:#dbe5f6;line-height:1.3}
+.hz-offer-plan-term>span:first-child{font-size:20px;color:#cce9fc}
+.hz-paywall-benefits{border-color:#b382e8;background:radial-gradient(ellipse at 100% 100%,#4a246c44,transparent 60%),#0d1530;box-shadow:inset 0 0 16px #8454b733,0 0 18px #a36cf320;padding:13px 15px}
+.hz-paywall-benefits h2{font-size:18px;font-weight:900;line-height:1.15;margin:0 0 8px}
+.hz-paywall-benefits h2>span:first-child{color:#d790ff;margin-right:6px}
+.hz-paywall-benefit{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 0;border-top:1px solid #6876ab66}
+.hz-paywall-symbol{flex:0 0 41px;height:37px;display:grid;place-items:center;font-size:24px;color:#71e8ff;border:1px solid #4b9fc2;border-radius:11px;background:linear-gradient(135deg,#102d48,#151c3c)}
+.hz-paywall-benefit:nth-child(even) .hz-paywall-symbol{color:#caa1ff;border-color:#9673ce}
+.hz-paywall-benefit strong{font-size:13px;font-weight:850;line-height:1.15}
+.hz-paywall-benefit p{margin:3px 0 0;color:#cad9ef;font-size:10.5px;line-height:1.3}
+.hz-offer-free-note{color:#c9d8ee;font-size:10.5px;line-height:1.4;margin:8px 0 0}
+.hz-offer-footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:center;border:1px solid #6c78cf;border-radius:15px;background:linear-gradient(135deg,#122340,#181637);padding:11px 7px;box-shadow:0 0 16px #5c61d022}
+.hz-offer-footer>div{display:flex;align-items:center;gap:9px;padding:0 10px;border-right:1px solid #6876a9;min-width:0}
+.hz-offer-footer>div:last-child{border:0}
+.hz-offer-footer b{color:#23e5ef;font-size:26px;line-height:1}
+.hz-offer-footer strong,.hz-offer-footer small{display:block;line-height:1.25}
+.hz-offer-footer strong{font-size:12px;color:#f8f9ff}
+.hz-offer-footer small{font-size:10px;color:#c5d6ef;margin-top:3px}
+.hz-paywall-payment-note,.hz-offer-disclaimer{margin:-7px 0 0;font-size:11px;line-height:1.4;color:#c4d6ee;text-align:center}
+.hz-offer-disclaimer{color:#98b1d0;font-size:10px}
+#app-shell.hz-mobile-layout .hz-offer-pane{margin:12px 10px 24px}
+#app-shell.hz-mobile-layout .hz-offer-content{gap:12px}
+#app-shell.hz-mobile-layout .hz-offer-hero{padding:15px 13px}
+#app-shell.hz-mobile-layout .hz-offer-heading{gap:9px;padding:34px 0 0}
+#app-shell.hz-mobile-layout .hz-offer-crown{flex-basis:44px;height:44px;border-radius:10px}
+#app-shell.hz-mobile-layout .hz-offer-crown svg{width:26px;height:26px}
+#app-shell.hz-mobile-layout .hz-offer-title{max-width:none}
+#app-shell.hz-mobile-layout .hz-offer-title h1{font-size:27px}
+#app-shell.hz-mobile-layout .hz-offer-title small{font-size:10px}
+#app-shell.hz-mobile-layout .hz-offer-title p{font-size:12px}
+#app-shell.hz-mobile-layout .hz-offer-art{right:-70px;opacity:.24}
+#app-shell.hz-mobile-layout .hz-offer-hero-pills{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:13px}
+#app-shell.hz-mobile-layout .hz-offer-hero-pills>span{min-height:34px;font-size:12px}
+#app-shell.hz-mobile-layout .hz-paywall-main{grid-template-columns:minmax(0,1fr);gap:12px}
+#app-shell.hz-mobile-layout .hz-paywall-price-card{padding:16px}
+#app-shell.hz-mobile-layout .hz-offer-price-row strong{font-size:36px}
+#app-shell.hz-mobile-layout .hz-offer-checklist{font-size:13px}
+#app-shell.hz-mobile-layout .hz-paywall-buy{min-height:44px}
+#app-shell.hz-mobile-layout #hz-paywall-close{min-height:34px}
+#app-shell.hz-mobile-layout .hz-offer-footer{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#app-shell.hz-mobile-layout .hz-offer-footer>div{border:0}

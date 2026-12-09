@@ -21,11 +21,13 @@ class MobileCentrumStaticTests(unittest.TestCase):
         self.assertIn('root.style.transform="scale("+scale+")";', HTML)
 
     def test_mobile_fluid_mode_and_orientation(self):
-        self.assertIn("viewportWidth<=767", HTML)
-        self.assertIn("viewportWidth<=1200 && window.innerHeight<=500", HTML)
+        self.assertIn('window.matchMedia("(max-width:768px)', HTML)
+        self.assertIn("(max-width:1200px) and (max-height:500px) and (orientation:landscape)", HTML)
         self.assertIn('root.style.transform="none";', HTML)
         self.assertIn('shell.style.width="100%";', HTML)
-        self.assertIn('shell.style.height="auto";', HTML)
+        self.assertIn('shell.style.height="100%";', HTML)
+        self.assertIn("overflow-y:auto!important", CSS)
+        self.assertIn("-webkit-overflow-scrolling:touch", CSS)
         self.assertIn("#stage.bb-home-active #bestbets-centre", CSS)
         self.assertIn("flex-direction:column", CSS)
         self.assertRegex(CSS, r"@media\s*\(min-width:768px\).*max-height:500px")
@@ -83,7 +85,7 @@ class MobileCentrumStaticTests(unittest.TestCase):
     def test_stylesheet_loaded_after_desktop_styles(self):
         self.assertLess(HTML.index('href="teams.css"'),
                         HTML.index('href="mobile.css"'))
-        self.assertRegex(CSS, r"@media\s*\(max-width:767px\)")
+        self.assertRegex(CSS, r"@media\s*\(max-width:768px\)")
         self.assertIn("#bestbets-centre .bc-bottom{display:none!important}", CSS)
 
     def test_team_icons_have_offline_fallbacks(self):

@@ -37,7 +37,11 @@ def main() -> None:
     with sync_playwright() as tool:
         browser = tool.chromium.launch(headless=True)
         for width, height in [(1800, 900), (1366, 768), (390, 844)]:
-            page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+            page = browser.new_page(
+                viewport={"width": width, "height": height},
+                device_scale_factor=1,
+                locale="pl-PL",
+            )
             errors: list[str] = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(DOCUMENT, wait_until="load")

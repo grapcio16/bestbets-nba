@@ -16,14 +16,44 @@ import bestbets_simulations_canvas as canvas
 
 
 class ModelChoiceTests(unittest.TestCase):
-    def test_three_modes_are_accepted_and_passed_to_model(self):
+    def test_admin_can_calculate_all_three_models(self):
         with patch.object(canvas, "premium_entitled", return_value=True), \
+             patch.object(canvas, "current_role", return_value="admin"), \
              patch.object(canvas, "_game_simulation", return_value={"home_points": 111}) as calculate:
             for model_id in ("legacy_v72", "research_form_v74", "research_context_v75"):
                 result = canvas.simulation_for_entitled_user(
                     "2026-11-19", "401123456", model_id=model_id)
                 self.assertEqual(result["home_points"], 111)
                 calculate.assert_called_with("2026-11-19", "401123456", model_id)
+
+    def test_premium_rejects_research_models_before_data_access(self):
+        with (
+            patch.object(canvas, "premium_entitled", return_value=True),
+            patch.object(canvas, "current_role", return_value="premium"),
+            patch.object(canvas, "_game_simulation", return_value={"home_points": 111}) as calculate,
+            patch.object(canvas, "_game_players") as players,
+            patch.object(canvas, "_day_for_simulations") as fixtures,
+        ):
+            for model in ("legacy_v72", "research_form_v74"):
+                with self.subTest(model=model):
+                    self.assertIn("error", canvas.simulation_for_entitled_user(
+                        "2026-11-19", "401123456", model_id=model))
+                    self.assertIn("error", canvas.simulation_for_entitled_user(
+                        "2026-11-19", "401123456", players=True, model_id=model))
+                    self.assertIn("error", canvas.scenario_for_entitled_user(
+                        "2026-11-19", "401123456", model, 2))
+                    self.assertIn("error", canvas.player_minutes_scenario_for_entitled_user(
+                        "2026-11-19", "401123456", model, "Sample Starter", "BOS", 2))
+            calculate.assert_not_called()
+            players.assert_not_called()
+            fixtures.assert_not_called()
+            result = canvas.simulation_for_entitled_user("2026-11-19", "401123456")
+            self.assertEqual(result["home_points"], 111)
+            calculate.assert_called_once_with("2026-11-19", "401123456", "research_context_v75", include_flow=False)
+            explicit = canvas.simulation_for_entitled_user(
+                "2026-11-19", "401123456", model_id="research_context_v75")
+            self.assertEqual(explicit["home_points"], 111)
+            self.assertEqual(calculate.call_count, 2)
 
     def test_unknown_model_never_reaches_simulation(self):
         with patch.object(canvas, "premium_entitled", return_value=True), \

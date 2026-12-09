@@ -19,7 +19,6 @@ VIEWS = [
     ("scenario", "#hzm-scenario-panel", "#hzm-availability-panel"),
     ("intelligence", "#hzm-intel-panel", "#hzm-intel-caveat"),
     ("comparison", "#hzm-compare-panel", "#hzm-compare-disclaimer"),
-    ("backtest", "#hzm-backtest-panel", "#hzm-backtest-caveat"),
 ]
 
 
@@ -73,13 +72,8 @@ def payload():
             ("match", 185, 270, 230), ("home", 80, 145, 116),
             ("away", 80, 145, 114))
     }
-    methods = [
-        {"key": key, "total_mae": 13.4, "team_mae": 9.3,
-         "winner_accuracy_pct": 61.0, "brier": .2321}
-        for key in ("old", "new", "enriched", "v75")
-    ]
     return {
-        "brand": "", "auth": {"role": "premium"},
+        "brand": "", "auth": {"role": "admin"},
         "home": {
             "calendar_today": day,
             "calendar_loaded_days": [day],
@@ -89,6 +83,7 @@ def payload():
             }],
         },
         "premium_simulation": {
+            "model_ids": ["research_form_v74", "research_context_v75", "legacy_v72"],
             "entitled": True,
             "game": {
                 "date": day, "game_id": game_id,
@@ -105,13 +100,6 @@ def payload():
                 "injury_report_fresh": False,
             },
             "scenario": None, "minute_scenario": None,
-            "backtest": {
-                "season": "2026-27", "games": 35, "max_games": 40,
-                "first_game": "2026-10-25", "last_game": "2026-11-20",
-                "as_of_utc": "2026-11-21T13:00:00+00:00",
-                "models": methods,
-                "limitation": "Historical offline model only",
-            },
         },
     }
 
@@ -143,7 +131,8 @@ def check(page, width, height):
     # Research-only Flow remains in source for model QA, not public Premium.
     assert page.locator("#hzm-lab-tab-flow").is_hidden()
     assert page.locator("#hzm-lab-tab-flow").is_disabled()
-    assert page.locator("#hzm-lab-nav button:visible").count() == 6
+    assert page.locator("#hzm-lab-nav button:visible").count() == len(VIEWS)
+    assert page.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy").count() == 0
     assert page.locator("#hzm-lab-nav button:disabled:visible").count() == 0
     page.evaluate("""() => document.getElementById('hzm-lab-tab-flow')
       .dispatchEvent(new MouseEvent('click',{bubbles:true}))""")
@@ -189,7 +178,7 @@ def main():
             finally:
                 page.close()
         browser.close()
-    print("Simulation Lab: 6 public tabs x 3 viewports; Flow research hidden and guarded")
+    print("Simulation Lab: 5 public tabs x 3 viewports; Flow research hidden and guarded")
 
 
 if __name__ == "__main__":

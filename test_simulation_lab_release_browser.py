@@ -21,7 +21,6 @@ SCREENS = {
     "scenario": "#hzm-scenario-panel",
     "intelligence": "#hzm-intel-panel",
     "comparison": "#hzm-compare-panel",
-    "backtest": "#hzm-backtest-panel",
 }
 CSS_FILES = [
     "match_intelligence_premium.css",
@@ -55,6 +54,8 @@ def check_visitor_gate(page, data):
             }],
         },
     }
+    data["admin_backtest"] = data["premium_simulation"]["backtest"]
+    data["admin_report"] = {"private": "synthetic-tracker"}
     data["auth"] = {"role": "free", "configured": True}
     page.evaluate(
         "payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
@@ -67,8 +68,11 @@ def check_visitor_gate(page, data):
     assert page.locator("#hzm-hero-home-points").inner_text() == "—"
     assert page.locator("#hzm-lab-tab-flow").is_hidden()
     assert page.locator("#hzm-lab-tab-flow").is_disabled()
+    assert page.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy,#hzm-backtest-panel").count() == 0
+    assert page.locator("#hz-admin-pane").is_hidden()
     for view, panel in SCREENS.items():
-        page.locator(f"#hzm-lab-tab-{view}").click()
+        tab = page.locator(f"#hzm-lab-tab-{view}")
+        tab.click()
         assert page.locator(panel).is_visible(), view
         if view == "results":
             assert page.locator("#hzm-plot svg").count() == 0
@@ -82,10 +86,6 @@ def check_visitor_gate(page, data):
             assert page.locator("#hzm-intel-away-scored").inner_text() == "—"
         elif view == "comparison":
             assert page.locator("#hzm-compare-away-pace").inner_text() == "—"
-        elif view == "backtest":
-            assert page.locator("#hzm-backtest-games").inner_text() == "—"
-            assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
-            assert page.locator("#hzm-backtest-run").is_disabled()
 
 
 def run():
@@ -123,7 +123,8 @@ def run():
             else:
                 page.locator('.nav-btn[data-page="simulations"]').click()
             data = fixture()
-            data["premium_simulation"]["backtest"] = None
+            data["auth"]["role"] = "admin"
+            data["premium_simulation"]["model_ids"] = ["research_form_v74", "research_context_v75", "legacy_v72"]
             data["home"]["calendar_games"].append({
                 "id": "401000002", "day": "2026-11-23", "away": "BOS",
                 "home": "MIA", "state": "scheduled",
@@ -137,7 +138,8 @@ def run():
                 "() => document.querySelector('#hzm-score')?.textContent.includes('115 : 116')"
             )
             tabs = page.locator('#hzm-lab-nav [role="tab"]')
-            assert tabs.count() == 7  # Six released modules + hidden research Flow.
+            assert tabs.count() == 6  # Five released modules + hidden research Flow.
+            assert page.locator("#hzm-lab-tab-backtest,#hzm-recent-accuracy").count() == 0
             assert page.locator("#hzm-lab-tab-flow").is_hidden()
             assert page.locator("#hzm-lab-tab-flow").is_disabled()
 
@@ -226,11 +228,6 @@ def run():
                     assert page.locator("#hzm-compare-away-pace").inner_text() == "—", (
                         "Unverified NBA Advanced must stay unavailable", label,
                     )
-                elif view == "backtest":
-                    assert page.locator("#hzm-backtest-games").inner_text() == "—"
-                    assert "niedostępny" in page.locator(
-                        ".hzm-backtest-roi"
-                    ).inner_text().lower()
                 page.evaluate("window.scrollTo(0,0)")
                 page.screenshot(path=str(OUT / f"{label}-{view}.png"), full_page=True)
 
@@ -241,7 +238,7 @@ def run():
             )
             assert page.locator("#simulations-pane").get_attribute(
                 "data-hzm-view"
-            ) == "backtest"
+            ) == "comparison"
 
             # A different scheduled fixture cannot reuse the first game's
             # paid projections or players when the server has not supplied it.
@@ -259,11 +256,12 @@ def run():
             page.locator('#hzm-matches [data-hzm-game="401000001"]').click()
             assert page.locator("#hzm-score").inner_text() == "115 : 116"
             page.locator("#hzm-model-trigger").click()
-            page.locator("#hzm-model-option-research_context_v75").click()
-            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
+            page.locator("#hzm-model-option-research_form_v74").click()
+            assert "V7.4" in page.locator("#hzm-model-current").inner_text()
             assert page.locator("#hzm-score").inner_text() == "— : —"
             page.locator("#hzm-model-trigger").click()
-            page.locator("#hzm-model-option-research_form_v74").click()
+            page.locator("#hzm-model-option-research_context_v75").click()
+            assert "V7.5" in page.locator("#hzm-model-current").inner_text()
             assert page.locator("#hzm-score").inner_text() == "115 : 116"
 
             # Even a malformed packet with 'entitled:false' and fake premium
@@ -272,7 +270,7 @@ def run():
             assert not errors, (label, errors)
             page.close()
         browser.close()
-        print("Simulation Lab final integration: 6 modules x 4 viewports, "
+        print("Simulation Lab final integration: 5 modules x 4 viewports, "
               "data isolation, hidden Flow and Premium gate OK")
 
 

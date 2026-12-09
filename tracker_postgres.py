@@ -246,7 +246,8 @@ def _report_frame(records):
 def remote_read(url,season=None):
     from psycopg.rows import dict_row
     with connect(url) as conn:
-        init_remote(conn)
+        # Schema initialization and legacy backfill belong to tracker writers only.
+        conn.execute("SET TRANSACTION READ ONLY")
         with conn.cursor(row_factory=dict_row) as cur:
             if season:
                 cur.execute("""SELECT * FROM bestbets_forecasts_by_model WHERE season=%s
@@ -391,7 +392,8 @@ def remote_read_players(url, season=None):
     from psycopg.rows import dict_row
 
     with connect(url) as conn:
-        init_remote(conn)
+        # Schema initialization and legacy backfill belong to tracker writers only.
+        conn.execute("SET TRANSACTION READ ONLY")
         with conn.cursor(row_factory=dict_row) as cur:
             if season:
                 cur.execute("""SELECT * FROM bestbets_player_forecasts
@@ -435,7 +437,8 @@ def remote_record_tracker_run(url, summary):
 def remote_tracker_status(url, season):
     """Read-only summary for the admin panel; counts are forecast ROWS."""
     with connect(url) as conn:
-        init_remote(conn)
+        # Schema initialization and legacy backfill belong to tracker writers only.
+        conn.execute("SET TRANSACTION READ ONLY")
         last = conn.execute("""SELECT finished_at_utc,team_new,team_settled,
             player_new,player_settled,player_games_checked,
             player_games_projected,player_status
@@ -593,7 +596,8 @@ def remote_read_quarters(url, season=None):
     from psycopg.rows import dict_row
 
     with connect(url) as conn:
-        init_remote(conn)
+        # Schema initialization and legacy backfill belong to tracker writers only.
+        conn.execute("SET TRANSACTION READ ONLY")
         with conn.cursor(row_factory=dict_row) as cur:
             if season is not None:
                 cur.execute("""SELECT * FROM bestbets_quarter_forecasts

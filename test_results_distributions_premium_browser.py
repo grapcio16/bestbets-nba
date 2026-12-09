@@ -29,7 +29,7 @@ def fixture():
         "premium_simulation": {
             "entitled": True,
             "game": {
-                "date": day, "game_id": "401000001", "model_id": "research_form_v74",
+                "date": day, "game_id": "401000001", "model_id": "research_context_v75",
                 "away_points": 115, "home_points": 116, "total_points": 231,
                 "away_win_pct": 48.1, "home_win_pct": 51.9,
                 "n_sims": 5000,
@@ -40,7 +40,7 @@ def fixture():
                 },
             },
             "players": {
-                "date": day, "game_id": "401000001", "model_id": "research_form_v74",
+                "date": day, "game_id": "401000001", "model_id": "research_context_v75",
                 "home": "IND",
                 "injury_watch": {"fresh": True,
                                  "checked_at": "2026-11-23T11:30:00Z",

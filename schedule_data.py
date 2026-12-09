@@ -3,12 +3,14 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from sources import ESPN_SCOREBOARD, memoized_json, parse_espn_schedule
+from sources import espn_month_scoreboard, parse_espn_schedule
 from viewer_time import games_on_day, local_day_start_end
 
 
 def required_utc_months(day, zone):
     start, end = local_day_start_end(day, zone)
+    if start == end:
+        return []
     # Subtract a microsecond from the exclusive end to avoid an unnecessary next month.
     return sorted({start.strftime("%Y%m"), (end - pd.Timedelta(microseconds=1)).strftime("%Y%m")})
 
@@ -24,11 +26,7 @@ def missing_archive_months(day, zone, current_utc=None):
 
 def fetch_month(month, nonce=0):
     """ESPN monthly archive, cached independently by requested month."""
-    payload, meta = memoized_json(
-        "espn-nba-scoreboard-month-" + month,
-        ESPN_SCOREBOARD, params={"dates":month, "limit":500},
-        ttl_seconds=20 * 60, refresh=nonce > 0
-    )
+    payload, meta = espn_month_scoreboard(month, refresh=nonce > 0)
     return parse_espn_schedule(payload), meta
 
 

@@ -1,6 +1,9 @@
 """Deterministic tests for free on-demand ESPN schedule details."""
 from __future__ import annotations
 import unittest
+from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from bestbets_schedule_details import (
@@ -43,6 +46,27 @@ def sample():
     }}
 
 
+def complete_boxscore():
+    payload = sample()
+    comp = payload["header"]["competitions"][0]
+    comp["status"] = {"type": {"completed": True, "state": "post"}}
+    for index, (competitor, team, players) in enumerate(zip(
+            comp["competitors"], payload["boxscore"]["teams"], payload["boxscore"]["players"])):
+        points = [21 + index, 21 + index, 20, 19, 18]
+        rebounds = [4, 7, 9, 9, 2]
+        assists = [8, 2, 3, 8, 5]
+        competitor["score"] = str(sum(points))
+        competitor["linescores"] = [{"value": value} for value in (25, 25, 25, sum(points) - 75)]
+        team["statistics"][2]["displayValue"] = str(sum(rebounds))
+        team["statistics"][3]["displayValue"] = str(sum(assists))
+        players["statistics"][0]["athletes"] = [
+            {"athlete": {"id": str(20 + index * 10 - offset), "displayName": f"Player {index}-{offset}"},
+             "stats": ["48", "4-10", "0-0", str(reb), str(ast), str(pts)]}
+            for offset, (pts, reb, ast) in enumerate(zip(points, rebounds, assists))
+        ]
+    return payload
+
+
 class ScheduleDetailsTests(unittest.TestCase):
     def test_quarters_team_stats_and_players_from_verified_summary(self):
         result = parse_game_details(sample(),EVENT,"NYK","BOS")
@@ -55,6 +79,67 @@ class ScheduleDetailsTests(unittest.TestCase):
         self.assertEqual(result["leaders"]["away"][0]["pts"],22)
         self.assertEqual(result["leaders"]["away"][0]["reb"],7)
 
+    def test_final_leaders_per_team_and_market_preserve_all_ties_and_ids(self):
+        result = parse_game_details(complete_boxscore(), EVENT, "NYK", "BOS")
+        expected = {"home": {"PTS": (21, ["19", "20"]), "REB": (9, ["17", "18"]), "AST": (8, ["17", "20"])},
+                    "away": {"PTS": (22, ["29", "30"]), "REB": (9, ["27", "28"]), "AST": (8, ["27", "30"])}}
+        for side, markets in expected.items():
+            for market, (value, ids) in markets.items():
+                with self.subTest(side=side, market=market):
+                    rank = result["leaders_by_market"][side][market]
+                    self.assertEqual(rank["status"], "verified")
+                    self.assertEqual([p["athlete_id"] for p in rank["players"]], ids)
+                    self.assertTrue(all(p["value"] == value and p["team"] == result[side] and p["name"]
+                                        for p in rank["players"]))
+
+    def test_missing_or_unreconciled_totals_only_withhold_affected_markets(self):
+        payload = complete_boxscore()
+        payload["boxscore"]["teams"][0]["statistics"][2]["displayValue"] = "31.01"
+        del payload["boxscore"]["teams"][0]["statistics"][3]
+        leaders = parse_game_details(payload, EVENT, "NYK", "BOS")["leaders_by_market"]
+        self.assertEqual(leaders["home"]["PTS"]["status"], "verified")
+        for market in ("REB", "AST"):
+            self.assertEqual(leaders["home"][market], {"status": "unavailable", "players": []})
+        self.assertTrue(all(rank["status"] == "verified" for rank in leaders["away"].values()))
+
+    def test_unparsed_appearance_blocks_only_its_team_while_confirmed_dnps_are_ignored(self):
+        payload = complete_boxscore()
+        group = payload["boxscore"]["players"][0]["statistics"][0]
+        group["athletes"].extend([
+            {"athlete": {"id": "7"}, "didNotPlay": True},
+            {"athlete": {"id": "8"}, "didNotPlay": False, "reason": "COACH'S DECISION",
+             "stats": ["0", "0-0", "0-0", "0", "0", "0"]},
+        ])
+        leaders = parse_game_details(payload, EVENT, "NYK", "BOS")["leaders_by_market"]
+        self.assertEqual(leaders["home"]["AST"]["status"], "verified")
+        group["athletes"][-1]["reason"] = ""
+        leaders = parse_game_details(payload, EVENT, "NYK", "BOS")["leaders_by_market"]
+        self.assertTrue(all(rank["status"] == "unavailable" for rank in leaders["home"].values()))
+        self.assertEqual(leaders["away"]["AST"]["status"], "verified")
+
+    def test_invalid_final_score_or_cross_team_id_blocks_rankings(self):
+        for invalid_evidence in ("score", "identity"):
+            with self.subTest(invalid_evidence=invalid_evidence):
+                payload = complete_boxscore()
+                if invalid_evidence == "score":
+                    payload["header"]["competitions"][0]["competitors"][0].pop("score")
+                else:
+                    payload["boxscore"]["players"][1]["statistics"][0]["athletes"][0]["athlete"]["id"] = "20"
+                leaders = parse_game_details(payload, EVENT, "NYK", "BOS")["leaders_by_market"]
+                self.assertTrue(all(rank["status"] == "unavailable" for side in leaders.values()
+                                    for rank in side.values()))
+
+    def test_live_and_scheduled_details_do_not_claim_final_leaders(self):
+        payload = complete_boxscore()
+        payload["header"]["competitions"][0]["status"]["type"] = {"completed": False, "state": "in"}
+        live = parse_game_details(payload, EVENT, "NYK", "BOS")
+        self.assertTrue(live["leaders"]["away"])
+        with patch("bestbets_schedule_details.fetch_game_history", return_value={}):
+            scheduled = load_scheduled_game_history(EVENT, "NYK", "BOS", "2026-11-21T01:00:00Z")
+        self.assertEqual(live["leaders_by_market"], scheduled["leaders_by_market"])
+        self.assertTrue(all(rank == {"status": "not_final", "players": []}
+                            for side in scheduled["leaders_by_market"].values() for rank in side.values()))
+
     def test_rejects_mismatched_id_and_teams(self):
         wrong=sample()
         wrong["header"]["id"]="4018999999"
@@ -62,6 +147,23 @@ class ScheduleDetailsTests(unittest.TestCase):
             parse_game_details(wrong,EVENT,"NYK","BOS")
         with self.assertRaises(ValueError):
             parse_game_details(sample(),EVENT,"BOS","NYK")
+
+    def test_espn_utah_aliases_keep_verified_details_on_either_side(self):
+        for code in ("UTAH", "UT"):
+            for index, side, away, home in ((0, "home", "NYK", "UTA"), (1, "away", "UTA", "BOS")):
+                with self.subTest(code=code, side=side):
+                    raw = sample()
+                    competitors = raw["header"]["competitions"][0]["competitors"]
+                    competitors[index]["team"]["abbreviation"] = code
+                    for key in ("teams", "players"):
+                        raw["boxscore"][key][index]["team"]["abbreviation"] = code
+
+                    result = parse_game_details(raw, EVENT, away, home)
+
+                    self.assertEqual(result[side], "UTA")
+                    self.assertEqual(len(result["quarters"]), 2)
+                    self.assertTrue(result["team_stats"])
+                    self.assertTrue(result["leaders"][side])
 
     def test_absent_details_are_not_invented(self):
         src=sample()
@@ -82,10 +184,11 @@ class ScheduleDetailsTests(unittest.TestCase):
 
     def test_single_cached_summary_request_for_verified_game(self):
         with patch("bestbets_schedule_details.fetch_game_history",return_value={"h2h":[],"recent":{},"coverage":[],"error":""}), \
-             patch("sources.memoized_json",return_value=(sample(),{"stale":False})) as fetch:
+             patch("sources.memoized_json",return_value=(complete_boxscore(),{"stale":False})) as fetch:
             result=load_game_details(EVENT,"NYK","BOS","final")
         self.assertEqual(result["id"],EVENT)
         self.assertFalse(result["stale"])
+        self.assertEqual(result["leaders_by_market"]["away"]["REB"]["status"], "verified")
         self.assertEqual(fetch.call_count,1)
         self.assertEqual(fetch.call_args.kwargs["params"],{"event":EVENT})
 
@@ -113,6 +216,47 @@ class ScheduleDetailsTests(unittest.TestCase):
             {"period":"Q1","away":26,"home":29},
             {"period":"Q2","away":28,"home":33},
         ])
+
+    def test_final_disagrees_with_plays_or_partial_linescores(self):
+        raw = sample()
+        comp = raw["header"]["competitions"][0]
+        comp["status"] = {"type": {"completed": True, "state": "post"}}
+        for row, total in zip(comp["competitors"], (120, 104)):
+            row["score"] = str(total)
+        raw["plays"] = [{"period": i, "awayScore": 26 * i, "homeScore": 30 * i}
+                        for i in range(1, 4)]
+        self.assertEqual(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"], [])
+        raw["plays"].append({"period": 4, "awayScore": 103, "homeScore": 120})
+        self.assertEqual(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"], [])
+        raw["plays"][-1]["awayScore"] = 104
+        self.assertEqual(len(parse_game_details(raw, EVENT, "NYK", "BOS")["quarters"]), 4)
+
+    def test_game_center_revalidates_a_shared_pregame_scoreboard(self):
+        import sources
+
+        summary = sample()
+        comp = summary["header"]["competitions"][0]
+        comp["status"] = {"type": {"completed": True, "state": "post"}}
+        for row, total in zip(comp["competitors"], (120, 104)):
+            row["score"] = str(total)
+            row.pop("linescores")
+        scoreboard = {"events": [{"id": EVENT, "competitions": [deepcopy(comp)]}]}
+        pregame = deepcopy(scoreboard)
+        pregame["events"][0]["competitions"][0]["status"]["type"] = {"completed": False, "state": "pre"}
+        for row, points in zip(scoreboard["events"][0]["competitions"][0]["competitors"], (30, 26)):
+            row["linescores"] = [{"value": points} for _ in range(4)]
+
+        with TemporaryDirectory() as directory, patch.object(sources, "CACHE", Path(directory)), \
+             patch.object(sources, "http_json", side_effect=[pregame, summary, scoreboard]) as fetch, \
+             patch("bestbets_schedule_details.fetch_game_history", return_value={}):
+            daily, _ = sources.espn_day_scoreboard("20261120", ttl_seconds=120)
+            self.assertEqual(daily, pregame)
+            result = load_game_details(EVENT, "NYK", "BOS", "final")
+            self.assertEqual(len(result["quarters"]), 4)
+            self.assertEqual(fetch.call_count, 3)
+            daily, _ = sources.espn_day_scoreboard("20261120", ttl_seconds=120)
+            self.assertEqual(daily, scoreboard)
+            self.assertEqual(fetch.call_count, 3)
 
     def test_scoreboard_fallback_requires_same_event_and_both_teams(self):
         raw={"events":[

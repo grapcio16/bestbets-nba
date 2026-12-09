@@ -50,14 +50,14 @@ def flow():
 def fixture(entitled=True):
     date, game_id = "2026-11-23", "401999555"
     base = {"date": date, "game_id": game_id,
-            "model_id": "research_form_v74",
+            "model_id": "research_context_v75",
             "away": "NYK", "home": "BOS", "n_sims": 5000,
             "away_points": 112.0, "home_points": 114.5,
             "total_points": 226.5, "away_win_pct": 45.0,
             "home_win_pct": 55.0, "distributions": {},
             "model_context": {}, "flow": flow()}
     player = {"date": date, "game_id": game_id,
-              "model_id": "research_form_v74", "home": "BOS",
+              "model_id": "research_context_v75", "home": "BOS",
               "players": [
                   {"name": "Synthetic Away", "team": "NYK", "minutes": 32.0,
                    "minutes_sample": 5, "availability": "Unknown",
@@ -167,7 +167,7 @@ def check(page):
     scenario_flow["quarters"][0]["away_mean"] = 30.1
     data["premium_simulation"]["scenario"] = {
         "date": "2026-11-23", "game_id": "401999555",
-        "model_id": "research_form_v74", "pace_pct": 0,
+        "model_id": "research_context_v75", "pace_pct": 0,
         "off_away_pct": 0, "off_home_pct": 0,
         "scenario_flow": scenario_flow,
         "scenario": {"away_points": 116.0, "home_points": 120.0,
@@ -191,7 +191,7 @@ def check(page):
 
     data["premium_simulation"]["flow_pdf"] = {
         "date": "2026-11-23", "game_id": "401999555",
-        "model_id": "research_form_v74", "variant": "scenario",
+        "model_id": "research_context_v75", "variant": "scenario",
         "content_base64": "A" * 120,
     }
     page.evaluate(

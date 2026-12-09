@@ -25,7 +25,7 @@ def run():
     with sync_playwright() as p:
         browser=p.chromium.launch()
         for width,height in [(1672,941),(390,844)]:
-            page=browser.new_page(viewport={"width":width,"height":height})
+            page=browser.new_page(viewport={"width":width,"height":height},locale="pl-PL")
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(URL)

@@ -1,7 +1,7 @@
 """Regression QA: public V10 UI fills width but its iframe still boots.
 
-We intentionally DO NOT change CSS on the Streamlit iframe or remove
-streamlit:setFrameHeight; doing that caused an actual blank production page.
+Keep the Streamlit frame-height handshake and verify the existing
+width-scaled desktop canvas with its independent content scroller.
 
     python test_v10_width_only_runtime.py --url http://127.0.0.1:8501
 """
@@ -18,16 +18,17 @@ def source_safety():
     html=(ROOT / "bestbets_reference_frontend" / "index.html").read_text(encoding="utf-8")
     py=(ROOT / "bestbets_custom_screen.py").read_text(encoding="utf-8")
     assert "const scale=viewportWidth/1231;" in html
-    assert 'notify("streamlit:setFrameHeight",{height:Math.ceil(691*scale)+2});' in html
+    assert 'notify("streamlit:setFrameHeight",{height:desktopHeight});' in html
     assert "height:calc(100dvh - 4px)!important;" in py
-    assert "height:max(calc(100dvh - 4px), 56.1332vw)!important;" in py
+    assert 'notify("streamlit:setFrameHeight",{height:Math.ceil(visibleHeight)});' in html
+    assert "height:100dvh!important" in py
     assert "aspect-ratio:1231 / 691!important" not in py
     assert "componentReady" in html
 
 
 def smoke(browser, url, width, height, out):
     context=browser.new_context(viewport={"width":width,"height":height},
-                                device_scale_factor=1, reduced_motion="reduce")
+                                device_scale_factor=1, reduced_motion="reduce", locale="pl-PL")
     page=context.new_page()
     errors=[]
     page.on("pageerror", lambda exc:errors.append(str(exc)))

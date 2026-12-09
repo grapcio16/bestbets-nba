@@ -8,16 +8,20 @@ from __future__ import annotations
 import math
 import re
 
+from bestbets_free_analyses import completed, load_verified_final_summary
+from espn_player_data import ALIASES
 from teams import TEAM_FULL
 
-_ALIASES = {"GS":"GSW", "NY":"NYK", "SA":"SAS", "NO":"NOP",
-            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN"}
+
+_REBOUND_NAMES = ("totalRebounds", "rebounds", "REB")
+_ASSIST_NAMES = ("assists", "AST")
+_LEADER_MARKETS = ("PTS", "REB", "AST")
 
 
 def _code(competitor):
     team = competitor.get("team") or {}
     name = str(team.get("abbreviation") or "").upper()
-    return _ALIASES.get(name, name)
+    return ALIASES.get(name, name)
 
 
 def _integer(value, max_value=300):
@@ -32,7 +36,7 @@ def _stat_key(value):
     return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
 
 
-def _stat_value(block, names, *, percent=False):
+def _stat_value(block, names, *, percent=False, count=False):
     allowed = {_stat_key(name) for name in names}
     for item in (block.get("statistics") or []):
         if not isinstance(item, dict):
@@ -41,6 +45,8 @@ def _stat_value(block, names, *, percent=False):
         if not (keys & allowed):
             continue
         raw = item.get("displayValue", item.get("value"))
+        if count:
+            return _integer(raw)
         try:
             value = float(str(raw).strip().rstrip("%"))
         except (TypeError, ValueError, OverflowError):
@@ -98,8 +104,7 @@ def _periods_from_plays(payload):
     """Derive quarter deltas from ESPN-confirmed cumulative play scores only.
 
     A play's raw running totals are never interpreted as points *in* a quarter.
-    For final games require their last play to match the official boxscore totals
-    when both are known. Incomplete period data is not charted as a full period.
+    The caller checks final periods against the official boxscore totals.
     """
     raw=payload.get("plays") if isinstance(payload,dict) else None
     if isinstance(raw,dict):
@@ -139,11 +144,29 @@ def _periods_from_plays(payload):
     return out
 
 
-def _verified_scoreboard_quarters(game_id, away, home, game_start):
+def _team_score(competitor):
+    value = competitor.get("score")
+    if isinstance(value, dict):
+        value = value.get("value", value.get("displayValue"))
+    return _integer(value, 300)
+
+
+def _verified_periods(periods, final_scores):
+    if final_scores is None:
+        return periods
+    if len(periods) < 4 or any(
+        total is not None and sum(period[side] for period in periods) != total
+        for side, total in final_scores.items()
+    ):
+        return []
+    return periods
+
+
+def _verified_scoreboard_quarters(game_id, away, home, game_start, *, final_scores=None):
     """One cached on-demand ESPN scoreboard date, anchored in US/Eastern."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    from sources import ESPN_SCOREBOARD, memoized_json
+    from sources import espn_day_scoreboard, read_cache
     if not isinstance(game_start,str) or not game_start:
         return []
     try:
@@ -153,19 +176,37 @@ def _verified_scoreboard_quarters(game_id, away, home, game_start):
         day=when.astimezone(ZoneInfo("America/New_York")).strftime("%Y%m%d")
     except (ValueError,TypeError):
         return []
-    payload,_=memoized_json("bb-free-game-scoreboard-quarters-v1-"+day,
-                             ESPN_SCOREBOARD,params={"dates":day,"limit":100},
-                             ttl_seconds=180 if day == datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d") else 86400,
-                             request_timeout=6)
-    for event in (payload.get("events") or []) if isinstance(payload,dict) else []:
-        if not isinstance(event,dict) or str(event.get("id") or "")!=game_id:
-            continue
-        for comp in event.get("competitions") or []:
-            if isinstance(comp,dict) and str(comp.get("id") or game_id)==game_id:
-                matched=_team_sides(comp,away,home)
-                if matched:
+    def quarters(payload):
+        events = payload.get("events") if isinstance(payload, dict) else None
+        for event in events if isinstance(events, list) else []:
+            if not isinstance(event, dict) or str(event.get("id") or "") != game_id:
+                continue
+            competitions = event.get("competitions")
+            for comp in competitions if isinstance(competitions, list) else []:
+                if not isinstance(comp, dict) or str(comp.get("id") or game_id) != game_id:
+                    continue
+                matched = _team_sides(comp, away, home)
+                if not matched:
+                    continue
+                if final_scores is None:
                     return _periods_from_sides(matched)
-    return []
+                if not completed(event, comp):
+                    continue
+                scores = {side: total if total is not None else _team_score(matched[side])
+                          for side, total in final_scores.items()}
+                periods = _verified_periods(_periods_from_sides(matched), scores)
+                if periods:
+                    return periods
+        return []
+
+    ttl = 180 if day == datetime.now(ZoneInfo("America/New_York")).strftime("%Y%m%d") else 86400
+    try:
+        # A shared cache may contain the pregame snapshot of an already finished game.
+        payload, _ = espn_day_scoreboard(day, ttl_seconds=ttl,
+                                         validate=quarters if final_scores is not None else None)
+    except RuntimeError:
+        payload, _ = read_cache("bb-free-game-scoreboard-quarters-v1-" + day, ttl)
+    return quarters(payload)
 
 
 def _verified_schedule_event(event):
@@ -188,12 +229,7 @@ def _verified_schedule_event(event):
     ac=_code(sides["away"]);hc=_code(sides["home"])
     if ac not in TEAM_FULL or hc not in TEAM_FULL or ac==hc:
         return None
-    def score(side):
-        value=sides[side].get("score")
-        if isinstance(value,dict):
-            value=value.get("value",value.get("displayValue"))
-        return _integer(value,300)
-    a=score("away");h=score("home")
+    a=_team_score(sides["away"]);h=_team_score(sides["home"])
     start=str(event.get("date") or comp.get("date") or "")
     if a is None or h is None or not start:
         return None
@@ -259,6 +295,91 @@ def fetch_game_history(away, home, selected_start, selected_id):
     return {"h2h":head,"recent":recent,"coverage":successful,
             "error":"" if successful else "Historia spotkań ESPN jest chwilowo niedostępna"}
 
+def _empty_leader_markets(status):
+    return {side: {stat: {"status": status, "players": []} for stat in _LEADER_MARKETS}
+            for side in ("away", "home")}
+
+
+def _played_athlete_ids(block):
+    """Verify the appeared roster independently of the normalized stat rows."""
+    played = set()
+    groups = block.get("statistics")
+    if not isinstance(groups, list):
+        return set()
+    for group in groups:
+        if not isinstance(group, dict):
+            return set()
+        labels = group.get("labels") or group.get("names") or []
+        roster = group.get("athletes")
+        if not isinstance(labels, list) or not isinstance(roster, list):
+            return set()
+        for row in roster:
+            if not isinstance(row, dict):
+                return set()
+            if row.get("didNotPlay") is True:
+                continue
+            if row.get("reason") == "COACH'S DECISION":
+                # ESPN can send a zero stat line with didNotPlay=false for a DNP.
+                raw_stats = row.get("stats")
+                if not isinstance(raw_stats, list):
+                    return set()
+                stats = dict(zip((str(label).upper() for label in labels), raw_stats))
+                minutes = stats.get("MIN", stats.get("MINUTES"))
+                if minutes in ("0", "0:00", 0) and all(_integer(stats.get(stat)) == 0 for stat in _LEADER_MARKETS):
+                    continue
+            athlete = row.get("athlete")
+            if not isinstance(athlete, dict):
+                return set()
+            athlete_id = str(athlete.get("id") or "")
+            if not re.fullmatch(r"[1-9][0-9]*", athlete_id) or athlete_id in played:
+                return set()
+            played.add(athlete_id)
+    return played
+
+
+def _verified_leader_markets(boxscore, teams, final_scores, athletes_by_side):
+    if final_scores is None:
+        return _empty_leader_markets("not_final")
+    result = _empty_leader_markets("unavailable")
+    away_score, home_score = final_scores["away"], final_scores["home"]
+    if not away_score or not home_score or away_score == home_score:
+        return result
+
+    roster_ids = {}
+    for side, team in teams.items():
+        blocks = [block for block in boxscore.get("players") or [] if isinstance(block, dict) and _code(block) == team]
+        roster_ids[side] = _played_athlete_ids(blocks[0]) if len(blocks) == 1 else set()
+    if roster_ids["away"] & roster_ids["home"]:
+        return result
+
+    for side, team in teams.items():
+        athletes = athletes_by_side[side]
+        ids = {row["PLAYER_ID"] for row in athletes}
+        if len(ids) < 5 or len(ids) != len(athletes) or ids != roster_ids[side]:
+            continue
+        if sum(int(row["PTS"]) for row in athletes) != final_scores[side]:
+            continue
+
+        stats = [block for block in boxscore.get("teams") or []
+                 if isinstance(block, dict) and _code(block) == team]
+        team_stat = stats[0] if len(stats) == 1 else {}
+        totals = {"PTS": final_scores[side],
+                  "REB": _stat_value(team_stat, _REBOUND_NAMES, count=True),
+                  "AST": _stat_value(team_stat, _ASSIST_NAMES, count=True)}
+        for stat, total in totals.items():
+            if total is None or sum(int(row[stat]) for row in athletes) != total:
+                continue
+            maximum = max(int(row[stat]) for row in athletes)
+            tied = sorted((row for row in athletes if int(row[stat]) == maximum),
+                          key=lambda row: int(row["PLAYER_ID"]))
+            result[side][stat] = {
+                "status": "verified",
+                "players": [{"athlete_id": row["PLAYER_ID"], "name": str(row["PLAYER_NAME"])[:75],
+                             "team": team, "value": maximum} for row in tied],
+            }
+    return result
+
+
 def parse_game_details(payload, game_id, away, home):
     """Parse only teams and statistics verified against the selected event."""
     if not isinstance(payload, dict) or away not in TEAM_FULL or home not in TEAM_FULL or away == home:
@@ -274,9 +395,11 @@ def parse_game_details(payload, game_id, away, home):
     by_side = {c.get("homeAway"): c for c in competitors if isinstance(c, dict)}
     if set(by_side) != {"home", "away"} or _code(by_side["away"]) != away or _code(by_side["home"]) != home:
         raise ValueError("Niezgodne drużyny meczu")
-    quarters = _periods_from_sides(by_side)
+    final_scores = ({side: _team_score(row) for side, row in by_side.items()}
+                    if completed({}, comp) else None)
+    quarters = _verified_periods(_periods_from_sides(by_side), final_scores)
     if not quarters:
-        quarters = _periods_from_plays(payload)
+        quarters = _verified_periods(_periods_from_plays(payload), final_scores)
     boxscore = payload.get("boxscore") or {}
     team_blocks = {}
     for block in boxscore.get("teams") or []:
@@ -289,9 +412,9 @@ def parse_game_details(payload, game_id, away, home):
         ("Celne z gry %", ("fieldGoalPct", "fieldGoalPercentage", "FG%"), True),
         ("Za 3 punkty %", ("threePointFieldGoalPct", "threePointFieldGoalPercentage", "3P%"), True),
         ("Rzuty wolne %", ("freeThrowPct", "freeThrowPercentage", "FT%"), True),
-        ("Zbiórki", ("totalRebounds", "rebounds", "REB"), False),
+        ("Zbiórki", _REBOUND_NAMES, False),
         ("Zbiórki w ataku", ("offensiveRebounds", "offRebounds", "OREB"), False),
-        ("Asysty", ("assists", "AST"), False),
+        ("Asysty", _ASSIST_NAMES, False),
         ("Bloki", ("blocks", "BLK"), False),
         ("Przechwyty", ("steals", "STL"), False),
         ("Straty", ("totalTurnovers", "turnovers", "TO"), False),
@@ -308,9 +431,12 @@ def parse_game_details(payload, game_id, away, home):
     from espn_player_data import parse_summary
     rows = parse_summary(payload, {"game_id":game_id, "away":away, "home":home, "start_utc":comp.get("date") or ""})
     leaders = {}
-    for side, code in (("away", away), ("home", home)):
+    athletes_by_side = {}
+    teams = {"away": away, "home": home}
+    for side, code in teams.items():
         athletes = [row for row in rows if row.get("TEAM_ABBREVIATION") == code
-                    and all(_integer(row.get(stat), 150) is not None for stat in ("PTS", "REB", "AST"))]
+                    and all(_integer(row.get(stat), 150) is not None for stat in _LEADER_MARKETS)]
+        athletes_by_side[side] = athletes
         athletes.sort(key=lambda row: (-int(row["PTS"]), -int(row["REB"]), str(row.get("PLAYER_NAME") or "")))
         leaders[side] = [{"name":str(p["PLAYER_NAME"])[:75],
                           "pts":int(p["PTS"]), "reb":int(p["REB"]), "ast":int(p["AST"])}
@@ -320,6 +446,7 @@ def parse_game_details(payload, game_id, away, home):
     arena = str(venue.get("fullName") or "").strip()[:110] if isinstance(venue, dict) else ""
     return {"id":game_id, "away":away, "home":home,
             "quarters":quarters, "team_stats":team_stats, "leaders":leaders,
+            "leaders_by_market":_verified_leader_markets(boxscore, teams, final_scores, athletes_by_side),
             "arena":arena, "source":"ESPN"}
 
 
@@ -348,6 +475,7 @@ def load_scheduled_game_history(game_id, away, home, game_start):
                  "error":"Historia spotkań ESPN jest chwilowo niedostępna"}
     return {"id":str(game_id),"away":away,"home":home,"pregame":True,
             "quarters":[],"team_stats":[],"leaders":{"away":[],"home":[]},
+            "leaders_by_market":_empty_leader_markets("not_final"),
             "history":history,"source":"ESPN"}
 
 
@@ -357,21 +485,26 @@ def load_game_details(game_id, away, home, state):
         raise ValueError("Nieobsługiwany mecz")
     if away not in TEAM_FULL or home not in TEAM_FULL or away == home:
         raise ValueError("Nieprawidłowe drużyny")
-    from espn_player_data import ESPN_SUMMARY
-    from sources import memoized_json
-    payload, meta = memoized_json("bb-free-schedule-summary-v1-"+game_id,
-                                  ESPN_SUMMARY,params={"event":game_id},
-                                  ttl_seconds=45 if state=="live" else 3600,
-                                  request_timeout=7)
+    if state == "final":
+        payload, meta = load_verified_final_summary(game_id, away, home, ttl_seconds=3600, request_timeout=7)
+    else:
+        from espn_player_data import ESPN_SUMMARY
+        from sources import memoized_json
+        payload, meta = memoized_json("bb-free-schedule-summary-v1-" + game_id,
+                                     ESPN_SUMMARY, params={"event": game_id},
+                                     ttl_seconds=45, request_timeout=7)
     result = parse_game_details(payload, game_id, away, home)
+    comp = payload["header"]["competitions"][0]
+    game_start = comp.get("date")
     if not result["quarters"]:
         try:
-            game_start=((payload.get("header") or {}).get("competitions") or [{}])[0].get("date")
-            result["quarters"]=_verified_scoreboard_quarters(game_id,away,home,game_start)
+            final_scores = ({row["homeAway"]: _team_score(row) for row in comp["competitors"]}
+                            if completed({}, comp) else None)
+            result["quarters"]=_verified_scoreboard_quarters(
+                game_id,away,home,game_start,final_scores=final_scores)
         except Exception:
             pass
     try:
-        game_start=((payload.get("header") or {}).get("competitions") or [{}])[0].get("date")
         result["history"]=fetch_game_history(away,home,game_start,game_id)
     except Exception:
         result["history"]={"h2h":[],"recent":{},"coverage":[],"error":"Historia ESPN jest chwilowo niedostępna"}

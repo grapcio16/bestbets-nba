@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 
 from teams import TEAM_FULL
-from sources import memoized_json, read_cache, store_cache, now_utc
+from sources import failure_backoff_active, memoized_json, store_cache, now_utc
 
 ROSTER_API = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{team_id}/roster"
 # Numeric IDs are ESPN team IDs, NOT official NBA franchise IDs.
@@ -101,12 +101,15 @@ def team_recent_logs(team: str, season: str, games_per_team: int = 10):
         & ((h["away"]==team)|(h["home"]==team))
     ].sort_values("start_utc",ascending=False)
     selected = []
-    for g in games.to_dict("records"):
-        eid = str(g.get("game_id") or "")
-        if eid.isdigit() and len(eid)<=10:
-            selected.append(g)
-        if len(selected)>=games_per_team:
-            break
+    seen = set()
+    if games_per_team > 0:
+        for g in games.to_dict("records"):
+            eid = str(g.get("game_id") or "")
+            if eid.isascii() and eid.isdigit() and len(eid)<=10 and eid not in seen:
+                selected.append(g)
+                seen.add(eid)
+            if len(selected)>=games_per_team:
+                break
     if not selected:
         return pd.DataFrame(),{"source":"ESPN","coverage":"0/"+str(games_per_team),
                                "warning":"Brak zakończonych meczów wybranej drużyny"}
@@ -114,8 +117,7 @@ def team_recent_logs(team: str, season: str, games_per_team: int = 10):
     covered = 0
     def one(game):
         eid = str(game["game_id"])
-        failure,_ = read_cache("espn-roster-logs-failed-"+eid,20*60)
-        if failure is not None:
+        if failure_backoff_active("espn-roster-logs-failed-"+eid,20*60):
             return []
         try:
             result = fetch_boxscore(game)
@@ -125,12 +127,15 @@ def team_recent_logs(team: str, season: str, games_per_team: int = 10):
         except Exception as exc:
             store_cache("espn-roster-logs-failed-"+eid,{"reason":str(exc)[:100]})
             return []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(one,g) for g in selected]
+    with ThreadPoolExecutor(max_workers=min(4, len(selected))) as pool:
+        futures = {pool.submit(one,g): str(g["game_id"]) for g in selected}
         for future in as_completed(futures):
+            event_id = futures[future]
             result = future.result()
-            if result:
-                rows.extend(r for r in result if r.get("TEAM_ABBREVIATION")==team)
+            own = [r for r in (result or []) if r.get("TEAM_ABBREVIATION")==team
+                   and str(r.get("GAME_ID") or "")==event_id]
+            if own:
+                rows.extend(own)
                 covered += 1
     if not rows:
         return pd.DataFrame(),{"source":"ESPN — boxscore","coverage":"0/"+str(len(selected)),

@@ -125,10 +125,21 @@ def run():
             assert page.locator("#hza-pref-venue").input_value()=="ALL"
             assert page.locator("#hz-account-login").is_visible()
             assert page.locator("#hz-account-logout").is_hidden()
+            page.locator('.hza-tile[data-hza-open="plan"]').click()
+            assert page.locator("#hza-offer-entry").is_visible()
+            page.locator("[data-hza-premium]").click()
+            assert page.locator("#hz-paywall-dialog").is_visible()
+            assert page.locator("#hz-paywall-dialog a[href]").count()==0
+            page.keyboard.press("Escape")
+            assert page.locator("#hz-paywall-dialog").is_hidden()
+            assert page.locator("#hz-account").is_visible()
             push("premium",3)
             assert page.locator("#hz-admin-nav").is_hidden()
             page.locator('.hza-tile[data-hza-open="plan"]').click()
             assert "ADMINISTRATOR" not in page.locator("#hza-dialog").inner_text()
+            assert page.locator("#hza-offer-entry").is_hidden()
+            assert page.locator("#hza-plan-expiry").is_visible()
+            assert "Model & Backtest" not in page.locator("#hza-dialog").inner_text()
             page.screenshot(path=str(OUT/f"premium-plan-{width}.png"),animations="disabled")
             page.keyboard.press("Escape")
             assert "ADMINISTRATOR" not in page.locator("#hz-account").inner_text()
@@ -137,6 +148,10 @@ def run():
             assert page.locator("#hz-account-role .hza-premium-word").inner_text()=="PREMIUM"
             assert page.locator("#hz-account-role .hza-premium-word").evaluate("e=>getComputedStyle(e).color")=="rgb(255, 220, 128)"
             page.screenshot(path=str(OUT/f"admin-{width}.png"),full_page=True,animations="disabled")
+            page.locator('.hza-tile[data-hza-open="plan"]').click()
+            assert page.locator("#hza-offer-entry").is_hidden()
+            assert page.locator("#hza-plan-expiry").is_hidden()
+            page.keyboard.press("Escape")
             push("free",5)
             assert page.locator("#hz-admin-nav").is_hidden()
             assert "ADMINISTRATOR" not in page.locator("#hz-account").inner_text()

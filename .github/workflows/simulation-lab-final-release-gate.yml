@@ -23,7 +23,7 @@ jobs:
         run: |
           python -m pip install -r requirements.txt 'playwright>=1.58,<2'
           python -m playwright install --with-deps chromium
-      - name: Static release preflight — six modules, no public Flow
+      - name: Static release preflight — five modules, no public Flow
         run: |
           node --check bestbets_reference_frontend/simulations.js
           node --check bestbets_reference_frontend/player_simulations_v3.js
@@ -42,7 +42,7 @@ jobs:
               'results_distributions_premium_v2.css',
               'backtest_premium_v2.css',
           )
-          tabs=('results','players','scenario','intelligence','comparison','backtest')
+          tabs=('results','players','scenario','intelligence','comparison')
           for tab in tabs:
               assert len(re.findall(r'id="hzm-lab-tab-'+tab+r'"', html))==1, tab
               assert 'data-hzm-view="'+tab+'"' in html
@@ -59,10 +59,14 @@ jobs:
           assert html.count('href="simulations_release_mobile_scroll.css"') == 1
           assert 'overflow-x:clip!important' in (base/'simulations_release_mobile_scroll.css').read_text(encoding='utf-8')
           assert 'id="hzm-compare-away-pace"' in html
+          assert 'id="hzm-lab-tab-backtest"' not in html
+          assert 'id="hzm-mini-backtest"' not in html
+          assert 'id="hzm-recent-accuracy"' not in html
+          assert 'id="hz-admin-backtest-template"' in html
           assert 'id="hzm-backtest-run"' in html
-          print('Release preflight OK: six Premium tabs, gated Flow, source rights and honest backtest.')
+          print('Release preflight OK: five Premium tabs, gated Flow, source rights and honest backtest.')
           PY
-      - name: Final integrated acceptance — six views and four viewports
+      - name: Final integrated acceptance — five views and four viewports
         if: ${{ !cancelled() }}
         run: python test_simulation_lab_release_browser.py
       - name: Module regression — verified ESPN history and Monte Carlo semantics
@@ -86,7 +90,7 @@ jobs:
       - name: Conditional roster browser regression — visible player rows
         if: ${{ !cancelled() }}
         run: python test_results_conditional_roster_browser.py
-      - name: Module regression — Model & Backtest V2
+      - name: Administrator regression — private Model Performance
         if: ${{ !cancelled() }}
         run: python test_premium_backtest_v2_browser.py
       - uses: actions/upload-artifact@v4

@@ -71,13 +71,20 @@ def build_centre_snapshot(schedule_df, meta=None, now=None, logo_provider=None, 
         try:status_code=int(r.get("status_code") or 1)
         except (ValueError,TypeError):status_code=1
         state="live" if status_code==2 else "final" if status_code==3 else "scheduled"
+        status=str(r.get("status") or "").strip()
+        label=status.lower().replace("_"," ")
+        if label in ("status postponed","postponed","game postponed"):
+            state="postponed"
+        elif label in ("status canceled","status cancelled","canceled","cancelled","game canceled","game cancelled"):
+            state="canceled"
+        suspended=state in ("postponed","canceled")
         game={
           "id":str(r.get("game_id") or "")[:28],
           "start":start.isoformat(),"day":start_local.date().isoformat(),
           "away":away,"home":home,"away_logo":get_logo(away),"home_logo":get_logo(home),
-          "away_score":_as_score(r.get("away_score")),
-          "home_score":_as_score(r.get("home_score")),
-          "state":state,"status":str(r.get("status") or "")[:35],
+          "away_score":None if suspended else _as_score(r.get("away_score")),
+          "home_score":None if suspended else _as_score(r.get("home_score")),
+          "state":state,"status":status[:35],
         }
         games.append(game)
     games.sort(key=lambda g:g["start"])
@@ -123,7 +130,7 @@ def build_centre_snapshot(schedule_df, meta=None, now=None, logo_provider=None, 
     calendar_end=(now+pd.Timedelta(days=8)).date().isoformat()
     calendar_games=[g for g in games if calendar_start<=g["day"]<=calendar_end]
     # Keep the existing upcoming-games modal behavior.
-    future=[g for g in games if g["start"]>=now.tz_convert("UTC").isoformat()]
+    future=[g for g in games if g["state"] not in ("postponed","canceled") and g["start"]>=now.tz_convert("UTC").isoformat()]
     accessible=sorted(live,key=lambda g:g["start"])+future
     empty.update({"day_label":day_label,"games":current[:10],"all_games":accessible[:55],
                   "calendar_games":calendar_games,

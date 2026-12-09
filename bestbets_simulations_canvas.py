@@ -11,9 +11,17 @@ from math import isfinite
 import numpy as np
 import pandas as pd
 import streamlit as st
-from access_control import premium_entitled as _verified_entitlement
+from access_control import current_role, premium_entitled as _verified_entitlement
 
-SIMULATION_MODELS = {"legacy_v72", "research_form_v74", "research_context_v75"}
+PUBLIC_SIMULATION_MODEL = "research_context_v75"
+ADMIN_SIMULATION_MODELS = (PUBLIC_SIMULATION_MODEL, "legacy_v72", "research_form_v74")
+
+
+def simulation_models_for_role(role: str) -> tuple[str, ...]:
+    """Return the web simulation IDs available to a verified server role."""
+    if role == "admin":
+        return ADMIN_SIMULATION_MODELS
+    return (PUBLIC_SIMULATION_MODEL,)
 
 
 def premium_entitled() -> bool:
@@ -153,9 +161,9 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
 
 
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
-def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74",
+def _game_simulation(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_MODEL,
                      pace_pct: int = 0, off_away_pct: int = 0,
-                     off_home_pct: int = 0):
+                     off_home_pct: int = 0, *, include_flow: bool = True):
     """Future model, or clearly labeled retrospective model for a final game."""
     from espn_player_data import prefetch_matchup_boxscores
     from simulation_engine import (advanced_ratings, completed_team_scores,
@@ -224,11 +232,17 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
     summary, _, home_scores, away_scores = simulate_game(
         game, means, score_noise=(context["score_noise"]
                                  if model_id != "legacy_v72" else None))
-    from simulation_flow import conditional_flow
-    from simulation_quarter_model import pregame_quarter_evidence
-    quarters = pregame_quarter_evidence(historical, game)
-    flow = conditional_flow(away_scores, home_scores, game_id=game_id,
-                            model_id=model_id, quarter_evidence=quarters)
+    # Public Premium does not expose research Flow. Skip its independent
+    # allocation entirely; the already-computed 5,000 final score draws,
+    # win probabilities and public distributions are unchanged. The cache
+    # key includes include_flow, keeping Admin research results separate.
+    flow = None
+    if include_flow:
+        from simulation_flow import conditional_flow
+        from simulation_quarter_model import pregame_quarter_evidence
+        quarters = pregame_quarter_evidence(historical, game)
+        flow = conditional_flow(away_scores, home_scores, game_id=game_id,
+                                model_id=model_id, quarter_evidence=quarters)
     return {
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,
         "away_win_pct": summary["away_win_pct"],
@@ -407,11 +421,15 @@ def _fresh_selected_team_injuries(team: str):
     return _team_fetch(team)
 
 
-@st.cache_data(ttl=240, max_entries=90, show_spinner=False)
-def _official_selected_injury_feed(day: str, game_id: str, away: str,
-                                   home: str, start: str):
+@st.cache_data(ttl=240, max_entries=1, show_spinner=False)
+def _official_injury_report():
+    from simulation_official_nba_injuries import load_official_injury_report
+    return load_official_injury_report()
+
+
+def _official_selected_injury_feed(away: str, home: str, start: str):
     from simulation_official_nba_injuries import selected_official_injury_rows
-    return selected_official_injury_rows(away, home, start)
+    return selected_official_injury_rows(away, home, start, report_fetch=_official_injury_report)
 
 
 @st.cache_data(ttl=60, max_entries=90, show_spinner=False)
@@ -439,7 +457,6 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
     try:
         from simulation_injury_sources import selected_matchup_availability
         from concurrent.futures import ThreadPoolExecutor
-        from simulation_official_nba_injuries import selected_official_injury_rows
         # ESPN league and official NBA report are independent. Keep either
         # source if the other fails; team-scoped ESPN is a third endpoint path.
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -450,44 +467,42 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
                 team_fetch=_fresh_selected_team_injuries)
             official_future = pool.submit(
                 _official_selected_injury_feed,
-                day, game_id, str(fixture["away"]),
+                str(fixture["away"]),
                 str(fixture["home"]), str(fixture["start"]))
             raw, meta = espn_future.result()
             official, official_meta = official_future.result()
-        if official_meta.get("available") and isinstance(official, pd.DataFrame) and not official.empty:
-            primary_usable = bool(meta.get("available") and not meta.get("stale"))
-            raw = pd.concat([raw, official], ignore_index=True) if isinstance(raw, pd.DataFrame) and not raw.empty else official
-            # The oldest independent snapshot limits the combined status
-            # validity. Never silently extend an older OUT beyond its age.
-            times = [pd.to_datetime(official_meta.get("timestamp"),
-                                    utc=True, errors="coerce")]
-            if primary_usable:
-                times.append(pd.to_datetime(meta.get("timestamp"),
-                                            utc=True, errors="coerce"))
-            times = [ts for ts in times if pd.notna(ts)]
-            all_teams = sorted(set((meta.get("coverage_teams") or [])+
-                                   (official_meta.get("coverage_teams") or [])))
-            meta = {
-                "available": True, "stale": False,
-                "timestamp": min(times).isoformat() if times else "",
-                "source": ("NBA oficjalny + ESPN" if primary_usable
-                           else "NBA oficjalny"),
-                "coverage_teams": all_teams,
-                "partial": len(all_teams) < 2,
-            }
-        report, match_meta = matchup_injuries(
-            raw, str(fixture["home"]), str(fixture["away"]), meta)
-        fetched = pd.to_datetime((meta or {}).get("timestamp"),
-                                 utc=True, errors="coerce")
-        fresh = bool(pd.notna(fetched) and fetched <= now
-                     and (now - fetched).total_seconds() <= 90 * 60
-                     and not (meta or {}).get("stale")
-                     and (meta or {}).get("available") is True)
-        if not fresh:
+        now = pd.Timestamp.now(tz="UTC")
+        if start <= now:
+            return {"fresh": False, "valid_until": None, "rows": [],
+                    "reason": "Mecz nie jest już przed rozpoczęciem."}
+
+        def fresh_stamp(metadata):
+            stamp = pd.to_datetime(metadata.get("timestamp"), utc=True, errors="coerce")
+            if (pd.notna(stamp) and stamp <= now
+                    and (now - stamp).total_seconds() <= 90 * 60
+                    and not metadata.get("stale") and metadata.get("available") is True):
+                return stamp
+            return None
+
+        fetched = fresh_stamp(meta)
+        official_stamp = fresh_stamp(official_meta)
+        if official_stamp is not None and isinstance(official, pd.DataFrame) and not official.empty:
+            official_teams = official_meta.get("coverage_teams") or []
+            if fetched is not None:
+                raw = pd.concat([raw, official], ignore_index=True)
+                fetched = min(fetched, official_stamp)
+                coverage = sorted(set((meta.get("coverage_teams") or []) + official_teams))
+                source = "NBA oficjalny + ESPN"
+            else:
+                raw, fetched = official, official_stamp
+                coverage, source = official_teams, "NBA oficjalny"
+            meta = {"source": source, "coverage_teams": coverage, "partial": len(coverage) < 2}
+        if fetched is None:
             return {"fresh": False, "valid_until": None, "rows": [],
                     "source": str(meta.get("source") or "ESPN"),
                     "reason": ("Brak aktualnego odczytu ESPN. Prognozy będą "
                                "warunkowe, bez potwierdzenia występu.")}
+        report, _ = matchup_injuries(raw, str(fixture["home"]), str(fixture["away"]), meta)
         grouped = {}
         for row in report.to_dict("records"):
             code = str(row.get("Drużyna") or "")
@@ -532,7 +547,7 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
 
 
 @st.cache_data(ttl=60, max_entries=50, show_spinner=False)
-def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", cache_revision: str = "utah-cache-v2"):
+def _game_players(day: str, game_id: str, model_id: str = PUBLIC_SIMULATION_MODEL, cache_revision: str = "utah-cache-v2"):
     """Lazily fetch only the selected matchup's two actual ESPN player histories."""
     from simulation_view import matchup_players_cached
     from simulation_player_availability_guard import (
@@ -743,14 +758,14 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
 
 
 def simulation_for_entitled_user(day: str, game_id: str, players: bool = False,
-                                 model_id: str = "research_form_v74"):
+                                 model_id: str = PUBLIC_SIMULATION_MODEL):
     """Single server-side authorization check for every premium data read."""
     if not premium_entitled():
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
     try:
         pd.Timestamp(day)
         if (len(day) != 10 or not game_id.isdigit() or len(game_id) > 30
-                or model_id not in SIMULATION_MODELS):
+                or model_id not in simulation_models_for_role(current_role())):
             raise ValueError("Niepoprawny identyfikator spotkania")
         if players:
             from simulation_player_availability_guard import report_is_current
@@ -763,7 +778,9 @@ def simulation_for_entitled_user(day: str, game_id: str, players: bool = False,
                             "Brak aktualnego raportu: prognozy warunkowe, "
                             "nie potwierdzenie występu zawodników.")}
             return pack
-        return _game_simulation(day, game_id, model_id)
+        if current_role() == "admin":
+            return _game_simulation(day, game_id, model_id)
+        return _game_simulation(day, game_id, model_id, include_flow=False)
     except (ValueError, TypeError, KeyError, RuntimeError) as exc:
         import logging
         logging.getLogger(__name__).warning("Premium simulation unavailable: %s", type(exc).__name__)
@@ -786,7 +803,7 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
     if (any(type(v) is not int or not -5 <= v <= 5
             for v in (pace_pct, off_away_pct, off_home_pct))
-            or model_id not in SIMULATION_MODELS or not isinstance(day, str)
+            or model_id not in simulation_models_for_role(current_role()) or not isinstance(day, str)
             or not isinstance(game_id, str)
             or len(day) != 10 or not game_id.isdigit() or len(game_id) > 30):
         return {"error": "Niepoprawne parametry scenariusza."}
@@ -804,12 +821,13 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
         start = pd.to_datetime(fixture.get("start"), utc=True, errors="coerce")
         if pd.isna(start) or start <= now:
             return {"error": "Mecz już się rozpoczął lub brak potwierdzonego terminu."}
-        baseline = _game_simulation(day, game_id, model_id)
+        flow_options = {} if current_role() == "admin" else {"include_flow": False}
+        baseline = _game_simulation(day, game_id, model_id, **flow_options)
         if baseline.get("error"):
             return {"error": baseline["error"]}
         modified = (_game_simulation(
             day, game_id, model_id, pace_pct=pace_pct,
-            off_away_pct=off_away_pct, off_home_pct=off_home_pct)
+            off_away_pct=off_away_pct, off_home_pct=off_home_pct, **flow_options)
             if any((pace_pct, off_away_pct, off_home_pct)) else baseline)
         if modified.get("error"):
             return {"error": modified["error"]}
@@ -856,7 +874,7 @@ def player_minutes_scenario_for_entitled_user(
     """
     if not premium_entitled():
         return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
-    if (model_id not in SIMULATION_MODELS or
+    if (model_id not in simulation_models_for_role(current_role()) or
             not isinstance(day, str) or len(day) != 10 or
             not isinstance(game_id, str) or
             not game_id.isdigit() or len(game_id) > 30 or
@@ -1003,9 +1021,9 @@ def _cached_walkforward_report(season: str) -> dict:
 
 
 def backtest_for_entitled_user() -> dict:
-    """On-demand report, never requested by free users or on page startup."""
-    if not premium_entitled():
-        return {"error": "Wymagana jest zweryfikowana subskrypcja Premium."}
+    """Build the on-demand model comparison for a verified administrator."""
+    if current_role() != "admin":
+        return {"error": "Raport dostępny wyłącznie dla administratora."}
     try:
         season = _season_at(pd.Timestamp.now(tz="UTC"))
         return _cached_walkforward_report(season)

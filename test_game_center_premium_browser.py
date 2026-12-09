@@ -33,6 +33,15 @@ def payload(day, *, away_score=97, home_score=111, state="final", quarters=None)
         "quarters":copy.deepcopy(PERIODS if quarters is None else quarters),
         "team_stats":[{"label":"Celne z gry %","away":"40.0%","home":"51.0%"}],
         "leaders":{"away":[],"home":[{"name":"Test Scoring Leader","pts":26,"reb":6,"ast":6}]},
+        "id":game["id"],"source":"ESPN",
+        "leaders_by_market":{
+            "away":{"PTS":{"status":"verified","players":[
+                {"athlete_id":"101","name":"Away One","team":"CHA","value":27},
+                {"athlete_id":"102","name":"Away Two","team":"CHA","value":27}]}},
+            "home":{"PTS":{"status":"verified","players":[
+                {"athlete_id":"201","name":"Home One","team":"ATL","value":28}]},
+                "REB":{"status":"verified","players":[
+                {"athlete_id":"202","name":"Home Rebound","team":"ATL","value":12}]}}},
         "history":{"h2h":HISTORY,"recent":{"CHA":[other],"ATL":[HISTORY[0]]}}}}
     return {"home":home,"schedule_game_details":details,"auth":{"role":"guest"}}
 
@@ -65,15 +74,19 @@ def main():
         browser=pw.chromium.launch()
         for w,h in [(1920,1080),(1710,998),(1600,900),(1366,768),(768,1024),
                     (430,932),(390,844),(360,800),(320,720),(844,390)]:
-            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce")
+            context=browser.new_context(viewport={"width":w,"height":h},reduced_motion="reduce",locale="pl-PL")
             page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(DOC,wait_until="load")
-            mobile=w<768 or (w<=1200 and h<=500)
+            mobile=w<=768 or (w<=1200 and h<=500)
             page.locator('#hz-mobile-nav [data-page="games"]' if mobile else '.nav-btn[data-page="games"]').click()
             day=page.locator(".hzs-date.selected").get_attribute("data-hzs-day")
             data=payload(day)
             page.evaluate("p=>window.postMessage({type:'streamlit:render',args:{payload:p}},'*')",data)
-            page.locator('[data-hzs-game="401999001"]').first.click()
+            opener=page.locator('#hzs-board [data-hzs-game="401999001"]')
+            opener.click()
+            expect(page.locator("#hzv-game-back")).to_be_focused()
+            expect(page.locator(".hzv-game-leaders [data-hzv-leader-team=CHA] [data-hzv-leader-market=PTS] li")).to_have_count(2)
+            expect(page.locator(".hzv-game-leaders [data-hzv-leader-team=ATL] [data-hzv-leader-market=REB]")).to_contain_text("Home Rebound")
             expect(page.locator('.hzv-gc-team.is-winner')).to_have_attribute("data-hzv-team","ATL")
             expect(page.locator('.hzv-winner-badge')).to_have_text("ZWYCIĘZCA")
             expect(page.locator('.hzv-quarter-total.is-winner')).to_have_text("111")
@@ -89,7 +102,15 @@ def main():
             dims=geometry(page);assert not dims['overflow'],dims
             assert dims['document']<=w+1 and dims['chartInside'] and not dims['labelsOverlap'],dims
             page.screenshot(path=str(args.out/f'home-winner-{w}x{h}.png'),full_page=mobile,animations="disabled")
+            page.locator('[data-hzv-chart-mode="lead"]').click()
+            expect(page.locator('.hzv-lead-point')).to_have_count(4)
+            assert [int(e.get_attribute("data-hzv-lead")) for e in page.locator('.hzv-lead-point').all()]==[-8,-1,11,14]
+            expect(page.locator('[data-hzv-chart-mode="lead"]')).to_have_attribute("aria-pressed","true")
+            page.screenshot(path=str(args.out/f'lead-{w}x{h}.png'),full_page=mobile,animations="disabled")
+            page.locator('[data-hzv-chart-mode="score"]').click()
+            expect(page.locator('.hzv-quarter-endpoint')).to_have_count(2)
             page.locator('[data-hzv-history="recent"]').click()
+            expect(page.locator('.hzv-history-outcome')).to_have_count(2)
             other=page.locator('.hzv-history-participant.is-winner[data-hzv-team="ORL"]')
             assert other.evaluate('e=>getComputedStyle(e).borderColor')=='rgb(255, 220, 134)'
             assert not geometry(page)['overflow']
@@ -109,10 +130,12 @@ def main():
                 assert page.locator('.hzv-quarter-endpoint').count()==0
             render(page,payload(day,state='live'))
             assert page.locator('.hzv-winner-badge').count()==0
+            expect(page.locator(".hzv-game-leaders li")).to_have_count(0)
             render(page,payload(day,away_score=None,quarters=[]))
             assert page.locator('.hzv-winner-badge').count()==0
             assert 'NaN' not in page.locator('#hzv-game-content').inner_text()
             page.locator('#hzv-game-back').click();expect(page.locator('#hzv-game-page')).to_be_hidden()
+            expect(opener).to_be_focused()
             assert not errors,errors
             report.append({'viewport':[w,h],'winner_home_and_away':True,'club_colors':True,
                 'overtime':True,'safe_fallbacks':True,'geometry':dims,'js_errors':errors})

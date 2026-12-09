@@ -45,6 +45,21 @@ class CentreSnapshotTests(unittest.TestCase):
             pd.Timestamp("2026-11-10 23:00:00",tz="Europe/Warsaw"))
         self.assertTrue(d["day_label"].startswith("Najbliższe:"))
         self.assertEqual(d["games"][0]["id"],"2")
+    def test_postponed_and_canceled_are_not_results_or_upcoming(self):
+        table=self.table.copy()
+        table.loc[0,"status"]="STATUS_POSTPONED"
+        table.loc[1,"status"]="Canceled"
+        table.loc[1,"away_score"]=0
+        table.loc[1,"home_score"]=0
+        result=build_centre_snapshot(table,{},self.now)
+        games={g["id"]:g for g in result["calendar_games"]}
+        self.assertEqual(games["1"]["state"],"postponed")
+        self.assertEqual(games["2"]["state"],"canceled")
+        for key in ("1","2"):
+            self.assertIsNone(games[key]["away_score"])
+            self.assertIsNone(games[key]["home_score"])
+        self.assertTrue(all(g["id"] not in ("1","2") for g in result["ticker"]+result["finals"]+result["all_games"]))
+
     def test_failure_no_fake_games(self):
         d=build_centre_snapshot(pd.DataFrame(),{"source":"ESPN"},self.now)
         self.assertEqual(d["games"],[])

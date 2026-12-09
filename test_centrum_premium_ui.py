@@ -241,8 +241,9 @@ def interactions(page, out):
     expect(page.locator('#bc-dialog-title')).to_have_text('Terminarz NBA — pobrane spotkania')
     page.locator('[data-centre-close]').last.click()
     page.locator('.bc-premium-top').click()
-    expect(page.locator('#bc-dialog-title')).to_have_text('BestBets Premium — wkrótce')
-    assert 'NIE' in page.locator('#bc-dialog-body').inner_text()
+    expect(page.locator('#hz-paywall-dialog')).to_be_visible()
+    expect(page.locator('#hz-paywall-dialog [data-offer-plan]')).to_have_count(2)
+    expect(page.locator('#hz-paywall-dialog a[href]')).to_have_count(0)
     page.keyboard.press('Escape')
     for nav, title in [('simulations','Symulacje'), ('games','Terminarz'),
             ('players','Zawodnicy'), ('teams','Drużyny')]:
@@ -250,7 +251,7 @@ def interactions(page, out):
         expect(page.locator('#blank-title')).to_have_text(title)
         page.locator('.nav-btn[data-page="home"]').click()
     page.locator('.bc-premium-item').click()
-    expect(page.locator('#bc-dialog')).to_be_visible()
+    expect(page.locator('#hz-paywall-dialog')).to_be_visible()
     page.keyboard.press('Escape')
     page.locator('.bc-watch button').first.click()
     expect(page.locator('#hero')).to_be_visible()

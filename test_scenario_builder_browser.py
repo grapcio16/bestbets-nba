@@ -42,7 +42,7 @@ def main():
             }]
         }
         base = {
-            "date": day, "game_id": game_id, "model_id": "research_form_v74",
+            "date": day, "game_id": game_id, "model_id": "research_context_v75",
             "away_points": 113.0, "home_points": 117.0,
             "total_points": 230.0, "away_win_pct": 49, "home_win_pct": 51,
             "distributions": {"match": illustrative_dist(230)}, "n_sims": 5000
@@ -104,11 +104,11 @@ def main():
         page.wait_for_function("window.__scenarioRequests.length===1")
         req = page.evaluate("window.__scenarioRequests[0]")
         assert req["pace_pct"] == 3 and req["game_id"] == game_id
-        assert req["model_id"] == "research_form_v74"
+        assert req["model_id"] == "research_context_v75"
         assert req["off_away_pct"] == 0 and req["off_home_pct"] == 0
 
         payload["premium_simulation"]["scenario"] = {
-            "date": day, "game_id": game_id, "model_id": "research_form_v74",
+            "date": day, "game_id": game_id, "model_id": "research_context_v75",
             "pace_pct": 3, "off_away_pct": 0, "off_home_pct": 0,
             "baseline": {
                 "total_points": 230.0, "away_points": 113.0,
@@ -221,7 +221,7 @@ def main():
         payload["auth"] = {"role":"premium"}
         payload["premium_simulation"]={"entitled":True,"game":base,
             "players":None,"scenario":{
-                "date":day,"game_id":game_id,"model_id":"research_form_v74",
+                "date":day,"game_id":game_id,"model_id":"research_context_v75",
                 "pace_pct":3,"off_away_pct":4,"off_home_pct":-2,
                 "baseline":{"total_points":230.0,"away_points":113.0,
                     "home_points":117.0,"away_win_pct":49,"home_win_pct":51},

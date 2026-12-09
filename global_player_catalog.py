@@ -38,6 +38,10 @@ def build_global_catalog(roster_fetch=team_roster, max_workers=5, refresh_all=Fa
                 & roster["PLAYER_ID"].astype(str).str.fullmatch(r"\d+")
                 & roster["PLAYER_NAME"].fillna("").astype(str).str.strip().ne("")
             ].copy()
+            # Coverage and short-roster retries count distinct athlete IDs,
+            # not duplicate rows from an upstream roster response.
+            valid["PLAYER_ID"] = valid["PLAYER_ID"].astype(str)
+            valid = valid.drop_duplicates(subset=["PLAYER_ID"])
             if valid.empty:
                 return None,None
             return valid,meta if isinstance(meta,dict) else {}
@@ -68,16 +72,27 @@ def build_global_catalog(roster_fetch=team_roster, max_workers=5, refresh_all=Fa
             for future in as_completed(retry_jobs):
                 team = retry_jobs[future]
                 roster, meta = future.result()
-                if roster is not None and (team not in loaded or len(roster) > len(loaded[team])):
-                    loaded[team] = roster
-                    if not meta.get("stale"):
-                        stale.discard(team)
-                    else:
-                        stale.add(team)
+                if roster is not None:
+                    previous = loaded.get(team)
+                    fresh = not meta.get("stale")
+                    # A fresh retry of equal size may contain roster changes.
+                    # Never replace fresh evidence with stale data or shrink
+                    # an already observed roster merely to clear its warning.
+                    replace = (previous is None or
+                               (len(roster) > len(previous) and (fresh or team in stale)) or
+                               (len(roster) == len(previous) and fresh and team in stale))
+                    if replace:
+                        loaded[team] = roster
+                        if fresh:
+                            stale.discard(team)
+                        else:
+                            stale.add(team)
                 if team in loaded:
                     missing.discard(team)
-                if team in loaded and len(loaded[team]) >= 8:
-                    sparse.discard(team)
+                    if len(loaded[team]) >= 8:
+                        sparse.discard(team)
+                    else:
+                        sparse.add(team)
 
     catalog=(pd.concat(list(loaded.values()),ignore_index=True)
              if loaded else pd.DataFrame(columns=COLUMNS))

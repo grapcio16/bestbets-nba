@@ -34,9 +34,14 @@ class CustomReferenceTests(unittest.TestCase):
     def test_custom_canvas_has_all_fixed_reference_sections(self):
         markup=HTML.read_text(encoding="utf-8")
         self.assertIn("width:1231px;height:691px",markup)
-        for element in ("search-form","hero","market","line","chart-panel",
+        for element in ("search-form","hero","tabs-group","line","chart-panel",
                         "chart-svg","side-stats","take","footer"):
             self.assertIn('id="'+element+'"',markup,element)
+        # The market buttons are the sole selector; every category appears once.
+        for obsolete in ("market", "market-group", "market-trigger", "market-options"):
+            self.assertNotIn('id="'+obsolete+'"',markup,obsolete)
+        markets=re.findall(r'<button\b[^>]*\bdata-market="([^"]+)"',markup)
+        self.assertEqual(markets,["PTS","REB","AST","FG3M","FG3A","PRA","MIN"])
         for page in ("home","simulations","games","players","teams","shortcuts"):
             self.assertIn('id="card-'+page+'"',markup)
             self.assertIn('data-page="'+page+'"',markup)
@@ -47,10 +52,13 @@ class CustomReferenceTests(unittest.TestCase):
     def test_data_is_dynamic_and_reduced_motion_supported(self):
         markup=HTML.read_text(encoding="utf-8")
         for token in ("p.games.filter","rate(values.slice(-n))",
-                      "chartMarkup(rows)","p.defense","p.defense_recent",
+                      "chartMarkup(rows)","renderPropMatchup(p)","player.matchup_context?.version===1",
                       "prefers-reduced-motion:reduce",
                       "data-market=\"PRA\"","data-period=\"L10\""):
             self.assertIn(token,markup,token)
+        matchup=(ROOT/"bestbets_reference_frontend"/"props-matchup.js").read_text(encoding="utf-8")
+        for token in ("context.markets?.[market]", "profile.season", "profile.last10", "historicalRow"):
+            self.assertIn(token,matchup,token)
         self.assertNotIn("71.3%",markup)
         self.assertNotIn("A-</",markup)
         self.assertNotIn("69 : 54",markup)

@@ -1,11 +1,4 @@
-"""BestBets 6.1 — team graphics with reliable local fallback.
-
-The package contains 30 locally rendered *identification badges*, not official
-NBA team marks. Real marks are fetched only from public NBA/ESPN image CDNs,
-validated as raster images, cached on the user's machine and then embedded as
-local data URIs. When neither remote source responds, a badge is always shown.
-Network downloads run in a background daemon; the UI never waits for them.
-"""
+"""Local team badges and the gated cache for official team marks."""
 from __future__ import annotations
 
 from base64 import b64encode
@@ -25,6 +18,9 @@ BADGES = ROOT / 'assets' / 'team_badges'
 OFFICIAL = ROOT / 'assets' / 'team_logos'
 OFFICIAL.mkdir(parents=True, exist_ok=True)
 TEAM_CODES = tuple(sorted(TEAM_IDS))
+# Allow CDN downloads and reads of official marks after publication rights
+# have been verified. The release uses bundled team-code badges until then.
+LICENSED_TEAM_MARKS_APPROVED = False
 ESPN_ABBR = {'UTA': 'utah', 'NYK': 'ny', 'GSW': 'gs', 'NOP': 'no', 'SAS': 'sa', 'PHX': 'phx', 'LAC': 'lac', 'BKN': 'bkn'}
 _REFRESH_SECONDS = 21 * 86400
 _THREAD_LOCK = threading.Lock()
@@ -69,6 +65,8 @@ def _validate_raster(payload: bytes) -> bytes | None:
 
 def fetch_one_logo(code: str, *, http_get=None, now: float | None = None) -> bool:
     """Download and cache an official logo; never overwrite a good file with bad data."""
+    if not LICENSED_TEAM_MARKS_APPROVED:
+        return False
     code = str(code).upper()
     if code not in TEAM_IDS:
         return False
@@ -110,6 +108,8 @@ def refresh_logos_in_background(codes=None) -> bool:
     immediately using its bundled local badge.
     """
     global _LAST_TRY, _THREAD
+    if not LICENSED_TEAM_MARKS_APPROVED:
+        return False
     raw = TEAM_CODES if codes is None else codes
     codes = tuple(sorted(set(str(c).upper() for c in raw if str(c).upper() in TEAM_IDS)))
     if not codes:
@@ -132,12 +132,12 @@ def refresh_logos_in_background(codes=None) -> bool:
 
 
 def logo_file(code: str) -> Path:
-    """Always return a local path (official downloaded PNG or built-in badge PNG)."""
+    """Resolve a bundled badge or an approved cached mark."""
     code = str(code).upper()
     if code not in TEAM_IDS:
         return BADGES / 'NBA.png'
     official = OFFICIAL / f'{code}.png'
-    if official.is_file() and official.stat().st_size > 100:
+    if LICENSED_TEAM_MARKS_APPROVED and official.is_file() and official.stat().st_size > 100:
         return official
     return BADGES / f'{code}.png'
 

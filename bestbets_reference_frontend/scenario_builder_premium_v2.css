@@ -294,7 +294,7 @@
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
  }
 }
-@media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+@media(max-width:768px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
  #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-panel.hzm-scenario-premium-v2{
   grid-template-columns:minmax(0,1fr)!important;gap:12px!important
  }

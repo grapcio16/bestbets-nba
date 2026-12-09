@@ -239,10 +239,16 @@ class TrackerMonitoringTest(unittest.TestCase):
                     2, 4, 6, 8, 5, 3, "temporarily_unavailable")
                 cursors[1].fetchone.return_value = (100, 82)
                 cursors[2].fetchone.return_value = (125, 41)
-                conn.execute.side_effect = cursors
+                conn.execute.side_effect = [MagicMock(), *cursors]
                 with patch.object(tracker_postgres, "connect", return_value=conn), \
-                     patch.object(tracker_postgres, "init_remote"):
+                     patch.object(tracker_postgres, "init_remote") as init:
                     status = tracker_postgres.remote_tracker_status("ignored", "2026-27")
+                init.assert_not_called()
+                self.assertEqual(conn.execute.call_count, 4)
+                self.assertEqual(conn.execute.call_args_list[0].args, ("SET TRANSACTION READ ONLY",))
+                for query in conn.execute.call_args_list[1:]:
+                    self.assertTrue(query.args[0].lstrip().startswith("SELECT"))
+                    self.assertEqual(query.args[1], ("2026-27",))
                 self.assertEqual(status["team"], {"saved": 100, "settled": 82, "pending": 18})
                 self.assertEqual(status["players"], {"saved": 125, "settled": 41, "pending": 84})
                 self.assertEqual(status["last_cycle"]["player_new"], 6)
