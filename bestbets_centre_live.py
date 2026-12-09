@@ -262,11 +262,13 @@ def get_centre_day_data(day):
         return raw["events"],meta
     errors=[]
     events={}
+    stale=False
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures=[pool.submit(get_day,d) for d in source_days]
         for task in futures:
             try:
-                rows,_=task.result()
+                rows,meta=task.result()
+                stale |= bool(meta.get("stale"))
                 for game in rows:
                     if isinstance(game,dict) and game.get("id"):
                         events[str(game["id"])]=game
@@ -286,6 +288,7 @@ def get_centre_day_data(day):
             code: uri for code, uri in snapshot.get("team_logos", {}).items()
             if any(code in (game["away"], game["home"]) for game in day_games)
         },
-        "error":"Niepełne dane z ESPN. Spróbuj odświeżyć." if errors else "",
-        "complete":not errors,
+        "error":"Niepełne dane z ESPN. Spróbuj odświeżyć." if errors else ("Dane ESPN są opóźnione." if stale else ""),
+        "stale":stale,
+        "complete":not errors and not stale,
     }
