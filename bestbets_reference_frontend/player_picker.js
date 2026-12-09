@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const KEY="bestbets.centrum.watchedPlayers.v1";
 let catalog=null,api=null,isOpen=false,filter="",nativeWatch="",refreshing=false;
-let teamLogos={};
+let teamLogos={},recentLeaders=[];
 let preferences={language:"pl",locale:"pl-PL"};
 const t=(key,values)=>window.HoopzaroI18n.translate(key,preferences,values);
 const copy=(key,values)=>escape(t(key,values));
@@ -77,6 +77,17 @@ function watch(){
     position:b.querySelector(".bc-watch-position")?.textContent||""}));
  }
  node.innerHTML=rows.join("");
+ // Only a verified recent leader entry is shown, never mislabelled as the
+ // player's last appearance. More complete last-game data needs its own feed.
+ for(const button of node.querySelectorAll(".bc-watch-row>button:not(.bc-watch-star)")){
+  const player=button.querySelector("[data-hoop-player]"),pid=String(player?.dataset.hoopId||"");
+  const result=pid?recentLeaders.find(p=>String(p.athlete_id||"")===pid&&
+    ["PTS","REB","AST","3PM"].includes(p.market)&&typeof p.value==="number"&&Number.isFinite(p.value)&&p.value>=0&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")):null;
+  const detail=document.createElement("span");detail.className="bc-desktop-only bc-desktop-last";
+  detail.textContent=result?(preferences.language==="en"?"Verified highlight: ":"Potw. występ: ")+result.value+" "+result.market+" · "+result.date:
+   preferences.language==="en"?"Recent highlight unavailable":"Brak potw. występu";
+  button.appendChild(detail);
+ }
  // Keep the free watch avatars as consistent HOOPZARO identity badges;
  // the original mixed-context Commons photos are not used in this panel.
 }
@@ -199,6 +210,7 @@ window.BestBetsCentre.render=function(data,players,freeDetails,next=preferences)
  lastCatalogSignature=catalogSignature;
  originalRender(data,freeDetails,next);
  if(data&&homeChanged){
+  recentLeaders=Array.isArray(data.players)?data.players:[];
   teamLogos=Object.fromEntries((Array.isArray(data.form_options)?data.form_options:[])
    .filter(t=>t&&typeof t.team==="string").map(t=>[t.team,t.logo]));
  }
