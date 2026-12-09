@@ -239,6 +239,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="players.css">
 <link rel="stylesheet" href="teams.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="centrum_desktop.css">
 <link rel="stylesheet" href="match_intelligence_premium.css">
 <link rel="stylesheet" href="team_comparison_premium.css">
 <link rel="stylesheet" href="scenario_builder_premium_v2.css">
@@ -1407,6 +1408,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <script src="settings_account_v2.js"></script>
 <script src="nba_player_ids.js"></script>
 <script src="portraits.js"></script>
+<script src="centrum_desktop.js"></script>
 <script src="centrum.js"></script>
 <script src="player_picker.js"></script>
 <script src="props-matchup.js"></script>
@@ -2009,6 +2011,13 @@ function render(){
   if(home && window.BestBetsCentre){
     window.BestBetsCentre.render(state.payload.home||null,state.payload.player_catalog||null,
       state.payload.free_details||null,shellPreferences);
+    if(!mobileViewport.matches){
+      window.BestBetsCentre.updateDesktopForm(state.payload.team_recent_results||null);
+      if(state.payload.home&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000){
+        scheduleFormRequestedAt=Date.now();
+        notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,id:String(Date.now())+"-centre-form"}});
+      }
+    }
     // The backend now embeds the Centrum snapshot in the FIRST render.
     // Do not send an unnecessary extra home_data request on initial load:
     // it can cause a needless Streamlit rerun while the iframe is sizing.
@@ -2241,6 +2250,16 @@ if(window.BestBetsCentre){
   window.BestBetsCentre.init({
     premium:openPremiumEntry,
     go:function(page){state.page=page;render();if(page==="players")requestPlayersData();if(page==="teams")requestTeamsData()},
+    openGame:function(game){
+      if(state.page!=="home"||!window.HoopzaroSchedule?.canOpenFromCentre?.(game,state.payload.home))return false;
+      state.page="games";render();
+      window.HoopzaroSchedule.openFromCentre(game);
+      return true;
+    },
+    openAnalysis:function(game){
+      if(state.page!=="home"||!window.HoopzaroSimulations?.selectFromCentre?.(game,state.payload.home))return;
+      state.page="simulations";render();
+    },
     leaderDetails:function(key){
       if(state.page!=="home"||!(/^[0-9a-f]{64}$/).test(key))return;
       notify("streamlit:setComponentValue",{dataType:"json",value:{
