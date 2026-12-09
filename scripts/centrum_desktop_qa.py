@@ -27,7 +27,7 @@ def packet():
 
 def check_desktop(browser,base,output):
     for width,height in ((1231,691),(1672,941),(769,1024)):
-        with browser.new_context(viewport={"width":width,"height":height},reduced_motion="reduce") as context:
+        with browser.new_context(viewport={"width":width,"height":height},locale="pl-PL",reduced_motion="reduce") as context:
             page,errors=open_frontend(context,base,packet())
             expect(page.locator("#bc-desktop-date")).to_be_visible()
             expect(page.locator("#bestbets-centre .bc-bottom")).to_be_hidden()
@@ -66,7 +66,7 @@ def check_desktop(browser,base,output):
             assert not errors,errors
 
 def check_mobile(browser,base,output):
-    with browser.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True,reduced_motion="reduce") as context:
+    with browser.new_context(viewport={"width":390,"height":844},has_touch=True,is_mobile=True,locale="pl-PL",reduced_motion="reduce") as context:
         page,errors=open_frontend(context,base,packet())
         expect(page.locator("#hz-mobile-nav")).to_be_visible()
         expect(page.locator("#bc-desktop-analysis")).to_be_hidden()
