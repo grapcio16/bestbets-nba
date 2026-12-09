@@ -22,5 +22,24 @@ class CentreWatchTest(unittest.TestCase):
         self.assertTrue(latest_verified_appearance(logs,{"stale":True},"11",team,now)["stale"])
         self.assertIsNone(latest_verified_appearance(logs,{},"99",team,now))
         self.assertIsNone(latest_verified_appearance(logs,{},"11",{},now))
+    def test_existing_schedule_aliases_are_used_for_recent_form(self):
+        from bestbets_team_recent import _event_result
+        from datetime import datetime, timezone
+        from bestbets_schedule_details import _verified_schedule_event
+        for code in ("UTAH","UT","WSA"):
+            with self.subTest(code=code):
+                event={"id":"401000001","date":"2026-12-06T01:00:00Z",
+                    "season":{"type":2,"year":2027},
+                    "status":{"type":{"state":"post","completed":True}},
+                    "competitions":[{"id":"401000001","competitors":[
+                        {"homeAway":"away","team":{"abbreviation":code},"score":"101"},
+                        {"homeAway":"home","team":{"abbreviation":"BOS"},"score":"95"}]}]}
+                expected="WAS" if code=="WSA" else "UTA"
+                verified=_verified_schedule_event(event)
+                self.assertEqual(verified["away"],expected)
+                result=_event_result(event,"202612",datetime(2026,12,9,tzinfo=timezone.utc),2027)
+                self.assertIsNotNone(result)
+                self.assertEqual(result[1]["away"],expected)
+
 if __name__=="__main__":
     unittest.main()
