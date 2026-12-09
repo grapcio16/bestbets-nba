@@ -90,10 +90,14 @@ def load_team_recent_results(*, now=None, season_year=SEASON_YEAR):
                 conflicting.add(key)
             else:
                 seen[key] = entry
-    if conflicting:
+    from teams import TEAM_FULL
+    teams = _team_samples(entry for key, entry in seen.items() if key not in conflicting)
+    missing = sorted(set(TEAM_FULL) - set(teams))
+    if (conflicting or missing) and coverage == "current":
         coverage = "partial"
     return {
         "season_year": season_year, "coverage": coverage, "stale": stale,
         "as_of_utc": cutoff.astimezone(timezone.utc).isoformat(),
-        "teams": _team_samples(entry for key, entry in seen.items() if key not in conflicting),
+        "teams": teams,
+        "missing_teams": missing,
     }
