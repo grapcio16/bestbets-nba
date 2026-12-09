@@ -535,6 +535,8 @@ def main() -> None:
         st.session_state.pop("bb10_premium_flow_saves", None)
         st.session_state.pop("bb10_premium_flow_pdf", None)
         st.session_state.pop("bb10_premium_player_averages", None)
+        st.session_state.pop("bb10_centre_watch", None)
+        st.session_state.pop("bb10_centre_watch_at", None)
         st.session_state.pop("bb10_premium_team_analytics", None)
         st.session_state.pop("bb10_team_analytics_attempt_at", None)
         st.session_state.pop("bb10_team_rating_attempts", None)
@@ -1285,7 +1287,13 @@ def main() -> None:
                         # Unavailable is not zero; do not expose source exceptions.
                         pass
             st.session_state["bb10_centre_watch"]={"ids": sorted(set(requested)), "rows":rows,
-                                                  "source":"ESPN"}
+                                                  "source":"ESPN",
+                                                  "as_of_utc":pd.Timestamp.now(tz="UTC").isoformat()}
+        elif isinstance(event.get("watch_ids"), list):
+            prior=st.session_state.get("bb10_centre_watch") or {}
+            remaining=max(0.0,15.0-(now-st.session_state.get("bb10_centre_watch_at",now)))
+            st.session_state["bb10_centre_watch"]={**prior,"retry_after_utc":
+                (pd.Timestamp.now(tz="UTC")+pd.Timedelta(seconds=remaining+1)).isoformat()}
         st.rerun()
         return
     if event.get("type") != "search":
