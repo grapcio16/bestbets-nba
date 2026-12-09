@@ -11,7 +11,8 @@ import re
 from teams import TEAM_FULL
 
 _ALIASES = {"GS":"GSW", "NY":"NYK", "SA":"SAS", "NO":"NOP",
-            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN"}
+            "PHO":"PHX", "WSH":"WAS", "BRK":"BKN",
+            "UTAH":"UTA", "UT":"UTA", "WSA":"WAS"}
 
 
 def _code(competitor):
