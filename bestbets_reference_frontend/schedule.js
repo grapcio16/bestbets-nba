@@ -781,8 +781,14 @@ function init(api){
   else if(event.key==="Escape"&&selectedGameId&&$("schedule-pane")&&!$("schedule-pane").hidden)closeGame();
  });
 }
+function canOpenFromCentre(game,data){
+ const id=String(game?.id||""),day=game?.day;
+ if(!/^\d{6,15}$/.test(id)||!withinRange(day))return false;
+ return selectedGames(data,day).games.some(g=>String(g.id)===id&&g.away===game.away&&g.home===game.home&&g.start===game.start);
+}
 window.HoopzaroSchedule={
- init,render,
+ init,render,canOpenFromCentre,
+ openFromCentre:game=>{if(canOpenFromCentre(game,lastData))openGame(String(game.id),false,game.day);},
  hasRestorableGame:()=>Boolean(readOpenGame()),
  dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";listReturn=null;saveOpenGame(null);}
 };
