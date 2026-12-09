@@ -25,6 +25,30 @@ def packet():
     data["centre_watch"]={"ids":["123"],"as_of_utc":"2026-11-23T15:00:00Z","rows":{"123":{"date":"2026-11-22","pts":35,"reb":10,"ast":5,"source":"ESPN"}}}
     return data
 
+def click_reachable(page, selector, output, label):
+    """Use a normal scroll before a real click in the split desktop scroller."""
+    target=page.locator(selector)
+    expect(target).to_be_visible()
+    target.evaluate("el=>el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+    expect(target).to_be_in_viewport()
+    try:
+        target.click()
+    except Exception:
+        import json
+        details=target.evaluate("""el=>{
+          const rect=el.getBoundingClientRect(),work=document.querySelector('#work');
+          const hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+          return {rect:rect.toJSON(),work:{rect:work.getBoundingClientRect().toJSON(),
+            top:work.scrollTop,height:work.scrollHeight,client:work.clientHeight},
+            hit:hit?.outerHTML.slice(0,400),display:getComputedStyle(el).display,
+            visibility:getComputedStyle(el).visibility,animations:el.getAnimations().length,
+            disabled:el.disabled,stage:getComputedStyle(document.querySelector('#stage')).transform};
+        }""")
+        (output/f"{label}-failure.json").write_text(json.dumps(details,indent=2))
+        page.screenshot(path=output/f"{label}-failure.png",animations="disabled")
+        print("CLICK_DIAGNOSTIC",label,json.dumps(details),flush=True)
+        raise
+
 def check_desktop(browser,base,output):
     for width,height in ((1231,691),(1672,941),(769,1024)):
         with browser.new_context(viewport={"width":width,"height":height},locale="pl-PL",reduced_motion="reduce") as context:
@@ -44,14 +68,14 @@ def check_desktop(browser,base,output):
             expect(page.locator("#bc-injury-watch .bc-injury-row")).to_have_count(0)
             page.locator("#bc-desktop-injury-tone").select_option("")
             page.locator("#bc-desktop-injury-team").select_option("")
-            page.locator("#bc-desktop-analysis [data-centre-next-fixture]").click()
+            click_reachable(page,"#bc-desktop-analysis [data-centre-next-fixture]",output,f"next-{width}x{height}")
             expect(page.locator("#bc-desktop-date")).to_have_value("2026-11-24")
             expect(page.locator("#bc-desktop-analysis [data-centre-analysis]")).to_be_visible()
             page.locator("#bc-desktop-date").fill("2026-11-25")
             expect(page.locator("#bc-desktop-analysis")).to_contain_text("Brak zaplanowanych spotkań")
             expect(page.locator("#bc-desktop-analysis [data-centre-analysis]")).to_have_count(0)
             page.locator("#bc-desktop-date").fill("2026-11-24")
-            page.locator("#bc-desktop-analysis [data-centre-analysis]").click()
+            click_reachable(page,"#bc-desktop-analysis [data-centre-analysis]",output,f"analysis-{width}x{height}")
             expect(page.locator("#simulations-pane")).to_be_visible()
             expect(page.locator('#hzm-matches [data-hzm-game="401000002"]')).to_have_class(__import__("re").compile(r"\bselected\b"))
             page.locator('aside [data-page="home"]').click()
