@@ -255,6 +255,12 @@ def _cached_premium_player_history(player_id: str, name: str, team: str) -> dict
     return load_verified_player_history(player_id, name, team, SEASON)
 
 
+@st.cache_data(ttl=300, max_entries=512, show_spinner=False)
+def _cached_centre_watch_history(player_id: str, name: str, team: str):
+    from espn_player_data import detailed_espn_gamelog
+    return detailed_espn_gamelog(player_id, name, team, SEASON)
+
+
 @st.cache_data(ttl=120, max_entries=2, show_spinner=False)
 def _cached_team_recent_results() -> dict:
     from bestbets_team_recent import load_team_recent_results
@@ -667,6 +673,7 @@ def main() -> None:
         "free_details": st.session_state.get("bb10_free_leader_details"),
         "schedule_game_details": st.session_state.get("bb10_schedule_game_details"),
         "team_recent_results": st.session_state.get("bb10_team_recent_results"),
+        "centre_watch": st.session_state.get("bb10_centre_watch"),
         # This is intentionally absent for all non-admin identities.
         "admin_report": st.session_state.get("bb10_admin_report") if is_admin else None,
         "admin_backtest": st.session_state.get("bb10_admin_backtest") if is_admin else None,
@@ -1254,6 +1261,31 @@ def main() -> None:
                 st.session_state["bb10_team_recent_results"]=_cached_team_recent_results()
             except Exception:
                 st.session_state["bb10_team_recent_results"]={"season_year":2027,"coverage":"unavailable","stale":False,"teams":{}}
+        if isinstance(event.get("watch_ids"), list) and now-st.session_state.get("bb10_centre_watch_at",-30.0)>=15.0:
+            from bestbets_centre_watch import watch_targets, latest_verified_appearance
+            from concurrent.futures import ThreadPoolExecutor, as_completed
+            targets=watch_targets(event["watch_ids"], st.session_state.get("bb10_player_catalog"),
+                                  (st.session_state.get("bb10_centre_data") or {}).get("players", []))
+            requested=[str(value) for value in event["watch_ids"][:3]
+                       if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value)<=12]
+            rows={}
+            form=st.session_state.get("bb10_team_recent_results") or {}
+            st.session_state["bb10_centre_watch_at"]=now
+            with ThreadPoolExecutor(max_workers=3) as executor:
+                futures={executor.submit(_cached_centre_watch_history,target["id"],target["name"],target["team"]):target
+                         for target in targets}
+                for future in as_completed(futures):
+                    target=futures[future]
+                    try:
+                        logs,meta=future.result()
+                        row=latest_verified_appearance(logs,meta,target["id"],form)
+                        if row is not None:
+                            rows[target["id"]]=row
+                    except Exception:
+                        # Unavailable is not zero; do not expose source exceptions.
+                        pass
+            st.session_state["bb10_centre_watch"]={"ids": sorted(set(requested)), "rows":rows,
+                                                  "source":"ESPN"}
         st.rerun()
         return
     if event.get("type") != "search":
