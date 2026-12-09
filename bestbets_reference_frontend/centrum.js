@@ -898,6 +898,10 @@ function init(context){
   }
   const nav=button.getAttribute("data-centre-nav");
   const query=button.getAttribute("data-centre-query");
+  if(desktop()&&button.closest(".bc-watch")&&api.prepareProps){
+   const name=button.querySelector("[data-hoop-player]")?.dataset.hoopPlayer;
+   if(query||name){api.prepareProps(query||name);return;}
+  }
   if(nav&&api.go){api.go(nav);return}
   if(query&&api.search){api.search(query);return}
   const dayDirection=button.getAttribute("data-centre-day-dir");
