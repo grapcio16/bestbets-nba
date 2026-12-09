@@ -1,0 +1,41 @@
+name: Centrum WWW production acceptance
+on:
+  push:
+    branches: [release/centrum-www-production]
+permissions:
+  contents: read
+jobs:
+  centre:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and verified selectors
+        run: node --test test_centre_www_frontend_syntax.js test_centre_desktop_logic.js
+      - run: pip install -r requirements.txt
+      - run: pip install playwright==1.65.2
+      - name: Centre data and public entitlement contracts
+        run: python -m unittest test_centre_watch test_centre_bootstrap test_access_control
+      - name: Full unit regression on actual production base
+        if: matrix.browser == 'chromium'
+        run: python -m unittest discover
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Browser acceptance
+        run: python scripts/centrum_www_production_qa.py --browser ${{ matrix.browser }} --output evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: centrum-www-production-${{ matrix.browser }}
+          path: evidence/
