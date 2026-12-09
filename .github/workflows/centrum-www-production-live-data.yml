@@ -1,0 +1,75 @@
+name: Centrum WWW production live-data smoke
+on:
+  push:
+    branches: [qa/centrum-www-production-live-data]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Verify live public data, bounded requests, no DB
+        run: |
+          python - <<'PY'
+          import json, time
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from bestbets_centre_live import get_centre_live_data
+          from bestbets_team_recent import load_team_recent_results
+          from bestbets_centre_watch import watch_targets, latest_verified_appearance
+          from espn_player_data import detailed_espn_gamelog
+          from teams import TEAM_FULL
+          started=time.monotonic()
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              snapshot_future=pool.submit(get_centre_live_data)
+              form_future=pool.submit(load_team_recent_results)
+              home=snapshot_future.result()
+              form=form_future.result()
+          teams=form.get("teams") or {}
+          rows=[p for p in home.get("players",[]) if p.get("athlete_id")]
+          targets=watch_targets([str(p["athlete_id"]) for p in rows][:3],None,rows)
+          report={"candidate":"2c5a3b5b4012cb984baa7e7055d562af257d9515",
+                  "home_source":home.get("source"),"home_coverage":home.get("coverage_days"),
+                  "home_stale":home.get("stale"),"home_error":bool(home.get("error")),
+                  "season":form.get("season_year"),"form_coverage":form.get("coverage"),
+                  "form_stale":form.get("stale"),"teams_with_results":len(teams),
+                  "teams_with_five":sum(len(r)>=5 for r in teams.values()),
+                  "watch_requested":len(targets),"watch_verified":0,"watch_stale":0}
+          assert all(t in TEAM_FULL for t in teams)
+          assert all(0<len(rows)<=10 and len({g["id"] for g in rows})==len(rows) for rows in teams.values())
+          for rows in teams.values():
+              for game in rows:
+                  assert isinstance(game["won"],bool) and game["won"]==(game["points"]>game["allowed"])
+          def read(target):
+              try:
+                  logs,meta=detailed_espn_gamelog(target["id"],target["name"],target["team"],"2026-27")
+                  return latest_verified_appearance(logs,meta,target["id"],form)
+              except Exception:
+                  return None
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for row in pool.map(read,targets):
+                  if row:
+                      assert {"date","pts","reb","ast","source","stale","partial","team","opponent"}==set(row)
+                      assert all(isinstance(row[k],int) and row[k]>=0 for k in ("pts","reb","ast"))
+                      report["watch_verified"]+=1
+                      report["watch_stale"]+=int(row["stale"])
+          report["seconds"]=round(time.monotonic()-started,2)
+          print(json.dumps(report,indent=2))
+          Path("centre-source-summary.json").write_text(json.dumps(report,indent=2))
+          assert not report["home_error"],report
+          assert report["form_coverage"]=="current" and report["teams_with_five"]==30 and not report["form_stale"],report
+          assert report["watch_requested"]>0 and report["watch_verified"]==report["watch_requested"] and not report["watch_stale"],report
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: centre-source-summary
+          path: centre-source-summary.json
