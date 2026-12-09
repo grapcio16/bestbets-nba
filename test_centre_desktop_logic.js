@@ -1,0 +1,34 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const d=require("./bestbets_reference_frontend/centrum_desktop.js");
+const now=Date.parse("2026-12-09T14:00:00Z");
+const final={id:"401000001",day:"2026-12-09",start:"2026-12-09T01:00:00Z",away:"BOS",home:"ATL",state:"final"};
+const future={id:"401000002",day:"2026-12-11",start:"2026-12-11T00:00:00Z",away:"DET",home:"PHI",state:"scheduled"};
+const data={calendar_today:"2026-12-09",calendar_loaded_days:["2026-12-09","2026-12-10","2026-12-11"],calendar_games:[final,future]};
+test("strict Gregorian calendar and range navigation",()=>{
+ assert.equal(d.dayValid("2026-02-30"),false);
+ assert.equal(d.dayValid("2028-02-29"),true);
+ assert.equal(d.offset("2026-12-31",1),"2027-01-01");
+});
+test("finished and empty days do not silently substitute a match",()=>{
+ const a=d.analysis(data,"2026-12-09",now);
+ assert.equal(a.state,"finished");assert.equal(a.game,null);assert.equal(a.next.id,future.id);
+ const b=d.analysis(data,"2026-12-10",now);
+ assert.equal(b.state,"empty");assert.equal(b.game,null);assert.equal(b.next.id,future.id);
+ assert.equal(d.analysis(data,"2026-12-11",now).game.id,future.id);
+});
+test("live, overdue, invalid or unverified fixtures cannot enable pregame",()=>{
+ for(const g of [{...final,state:"live"},{...final,state:"scheduled"},{...final,state:"postponed"},{...final,id:"fake",state:"scheduled"}]){
+  assert.equal(d.analysis({...data,calendar_games:[g,future]},"2026-12-09",now).game,null);
+ }
+ assert.equal(d.analysis({...data,stale:true},"2026-12-11",now).state,"unavailable");
+ assert.equal(d.analysis({...data,calendar_extras:{"2026-12-11":{games:[future],complete:false}}},"2026-12-11",now).game,null);
+});
+test("real L5 calculations sort by time, reject future and invalid scores, retain sample labels",()=>{
+ const rows=[0,1,2,3,4,5].map(i=>({id:String(401000010+i),start_utc:"2026-12-0"+(i+1)+"T01:00:00Z",points:100+i,allowed:i===2?120:90,won:i!==2}));
+ const packet={season_year:2027,coverage:"current",stale:false,teams:{BOS:[...rows].reverse().concat(rows[0],{...rows[0],id:"401000099",start_utc:"2026-12-10T00:00:00Z"})}};
+ const r=d.recentForm(packet,"BOS",now);
+ assert.deepEqual(r.outcomes,["W","L","W","W","W"]);assert.equal(r.n,5);assert.equal(r.points,103);assert.equal(r.allowed,96);assert.equal(r.streak,"W3");
+ const partial=d.recentForm({...packet,coverage:"partial"},"BOS",now);assert.equal(partial.partial,true);assert.equal(partial.streak,"—");
+ assert.equal(d.recentForm(packet,"ATL",now),null);
+});
