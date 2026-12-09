@@ -1947,7 +1947,26 @@ function requestHomeData(){
     type:"home_data",id:String(now)+"-home-"+String(state.homeRetryCount)
   }});
 }
-let scheduleFormRequestedAt=-Infinity;
+let scheduleFormRequestedAt=-Infinity,centreWatchRequestAt=-Infinity,centreExtrasTimer=null;
+function requestCentreExtras(){
+  if(centreExtrasTimer!==null)clearTimeout(centreExtrasTimer);
+  centreExtrasTimer=setTimeout(()=>{
+    centreExtrasTimer=null;
+    if(state.page!=="home"||mobileViewport.matches||!state.payload.home)return;
+    const ids=window.BestBetsCentre.watchTargets?.()||[];
+    const current=(state.payload.centre_watch?.ids||[]).slice().sort();
+    const needsForm=!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000;
+    const needsWatch=ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||Date.now()-centreWatchRequestAt>=300000);
+    if(!needsForm&&!needsWatch)return;
+    if(needsWatch&&Date.now()-centreWatchRequestAt<16000){
+      centreExtrasTimer=setTimeout(requestCentreExtras,16000-(Date.now()-centreWatchRequestAt));return;
+    }
+    if(needsForm)scheduleFormRequestedAt=Date.now();
+    if(needsWatch)centreWatchRequestAt=Date.now();
+    notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,
+      ...(needsWatch?{watch_ids:ids}:{}),id:String(Date.now())+"-centre-extras"}});
+  },600);
+}
 function render(){
   const displaySettings=activeDisplaySettings();
   const prefs={...i18n.useDisplaySettings(displaySettings),formatGameTimes:Boolean(displaySettings)};
@@ -2013,10 +2032,8 @@ function render(){
       state.payload.free_details||null,shellPreferences);
     if(!mobileViewport.matches){
       window.BestBetsCentre.updateDesktopForm(state.payload.team_recent_results||null);
-      if(state.payload.home&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000){
-        scheduleFormRequestedAt=Date.now();
-        notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,id:String(Date.now())+"-centre-form"}});
-      }
+      window.BestBetsCentre.updateWatchResults?.(state.payload.centre_watch||null);
+      requestCentreExtras();
     }
     // The backend now embeds the Centrum snapshot in the FIRST render.
     // Do not send an unnecessary extra home_data request on initial load:
@@ -2250,6 +2267,7 @@ if(window.BestBetsCentre){
   window.BestBetsCentre.init({
     premium:openPremiumEntry,
     go:function(page){state.page=page;render();if(page==="players")requestPlayersData();if(page==="teams")requestTeamsData()},
+    loadWatch:requestCentreExtras,
     openGame:function(game){
       if(state.page!=="home"||!window.HoopzaroSchedule?.canOpenFromCentre?.(game,state.payload.home))return false;
       state.page="games";render();
