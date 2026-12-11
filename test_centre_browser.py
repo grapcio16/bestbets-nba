@@ -35,7 +35,8 @@ def check_static(page,out):
     assert page.locator("#footer").is_hidden()
     assert page.locator("#props-pane").is_hidden()
     assert home.evaluate("el => getComputedStyle(el).display")=="grid"
-    assert home.bounding_box()["width"]>=1030
+    bounds = home.bounding_box()
+    assert bounds["x"] > 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"]
     assert page.locator(".bc-hero").evaluate(
         "el => getComputedStyle(el).borderTopColor")!="rgb(0, 0, 0)"
     page.screenshot(path=str(out/"centrum-design-1231x691.png"),animations="disabled")

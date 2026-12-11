@@ -14,11 +14,12 @@ CENTRE_JS = (FRONTEND / "centrum.js").read_text(encoding="utf-8")
 
 
 class MobileCentrumStaticTests(unittest.TestCase):
-    def test_desktop_canvas_and_legacy_scaling_remain(self):
+    def test_desktop_centre_uses_native_width_and_legacy_routes_keep_scaling(self):
         self.assertIn("#app-shell{width:1231px", HTML)
         self.assertIn("#stage{width:1231px;height:691px", HTML)
-        self.assertIn("const scale=viewportWidth/1231;", HTML)
-        self.assertIn('root.style.transform="scale("+scale+")";', HTML)
+        self.assertIn('const desktopHome=!mobileLayout && state.page==="home";', HTML)
+        self.assertIn("const scale=desktopHome?1:viewportWidth/1231;", HTML)
+        self.assertIn('root.style.transform=desktopHome?"none":"scale("+scale+")";', HTML)
 
     def test_mobile_fluid_mode_and_orientation(self):
         self.assertIn("viewportWidth<=767", HTML)

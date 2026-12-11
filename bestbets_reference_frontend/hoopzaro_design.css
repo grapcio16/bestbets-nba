@@ -1,0 +1,154 @@
+/* Shared desktop tokens and components, enabled by the screen adopting them. */
+:root {
+  --hz-design-bg: #050819;
+  --hz-design-text: #f3f6ff;
+  --hz-design-muted: #b7cde9;
+  --hz-design-cyan: #08e5fa;
+  --hz-design-violet: #ba78ff;
+  --hz-design-gold: #ffda7c;
+  --hz-design-line: #183857;
+  --hz-design-rim: linear-gradient(124deg, #c285f8 0%, #456bd0 27%, #138bc1 60%, #29bfff 91%, #9964ed);
+  --hz-design-fill: linear-gradient(147deg, #0d142f 0%, #080f23 45%, #091326 100%);
+  --hz-design-radius: 18px;
+}
+
+#stage .hz-nav-centre-home { display: none; }
+#app-shell.hz-centre-desktop #stage .hz-nav-centre-current { display: none; }
+#app-shell.hz-centre-desktop #stage .hz-nav-centre-home { display: inline-block; }
+
+#app-shell.hz-centre-desktop {
+  --hz-sidebar-size: clamp(150px, 14.77vw, 247px);
+  color: var(--hz-design-text);
+  font-family: "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#app-shell.hz-centre-desktop #stage {
+  width: 100%;
+  background: var(--hz-design-bg);
+}
+
+#app-shell.hz-centre-desktop #stage::before {
+  opacity: 1;
+  background: radial-gradient(ellipse at 91% -8%, #34145e82, transparent 39%);
+}
+
+#app-shell.hz-centre-desktop #stage aside {
+  display: flex;
+  flex-direction: column;
+  width: var(--hz-sidebar-size);
+  padding: clamp(12px, 1.16vw, 20px) 13px;
+  overflow: hidden auto;
+  background: radial-gradient(ellipse 180% 28% at 75% 100%, #43138b72, transparent 75%), linear-gradient(165deg, #050918 14%, #070c1e 67%, #080919);
+  border-right: 1px solid #252b49;
+  scrollbar-width: thin;
+}
+
+#app-shell.hz-centre-desktop #stage aside::before { display: none; }
+#app-shell.hz-centre-desktop #stage aside::after {
+  top: auto;
+  bottom: -96px;
+  left: 2%;
+  width: 135%;
+  height: 190px;
+  transform: rotate(-31deg);
+  border: 0;
+  border-top: 2px solid #a34aef;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #9637f14d, transparent 50%);
+  box-shadow: 0 -7px 25px #9130f17a;
+  pointer-events: none;
+}
+
+#app-shell.hz-centre-desktop #stage :is(.brand, .left-menu, .settings, .sidebar-premium) {
+  position: relative;
+  inset: auto;
+  flex: none;
+}
+
+#app-shell.hz-centre-desktop #stage .brand {
+  width: 100%;
+  height: clamp(118px, 10.1vw, 169px);
+  margin-bottom: clamp(14px, 1.32vw, 22px);
+}
+
+#app-shell.hz-centre-desktop #stage .brand img {
+  width: clamp(60px, 5.55vw, 93px);
+  height: clamp(60px, 5.55vw, 93px);
+}
+
+#app-shell.hz-centre-desktop #stage .brand .wordmark {
+  font-size: clamp(22px, 2.03vw, 34px);
+  letter-spacing: -.05em;
+}
+
+#app-shell.hz-centre-desktop #stage .brand .wordmark small {
+  margin-top: 9px;
+  font-size: clamp(7px, .7vw, 12px);
+  letter-spacing: .25em;
+}
+
+#app-shell.hz-centre-desktop #stage .left-menu { width: 100%; }
+#app-shell.hz-centre-desktop #stage .nav-btn {
+  width: 100%;
+  min-height: 38px;
+  height: clamp(40px, 3.48vw, 58px);
+  margin: 0 0 2px;
+  padding: 0 clamp(10px, 1.38vw, 23px);
+  border-radius: 14px;
+  gap: clamp(10px, 1.34vw, 23px);
+  font-family: inherit;
+  font-size: clamp(13px, 1.08vw, 18px);
+  font-weight: 720;
+}
+
+#app-shell.hz-centre-desktop #stage .nav-btn .hz-ui-icon { width: 27px; height: 27px; }
+#app-shell.hz-centre-desktop #stage .nav-btn.selected {
+  background: linear-gradient(105deg, #06354c, #0e1a3b 52%, #281049) padding-box,
+              linear-gradient(100deg, #08f6ff, #4c80e6 52%, #ac4bf6) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 4px 0 #07eaff, 0 0 15px #029cf75c, 0 0 10px #8d36e64c;
+}
+#app-shell.hz-centre-desktop #stage .nav-btn.selected .ic { color: var(--hz-design-cyan); }
+#app-shell.hz-centre-desktop #stage .settings {
+  width: calc(100% - 34px);
+  padding-top: clamp(14px, 1.9vw, 32px);
+  margin: clamp(17px, 1.85vw, 31px) 17px 0;
+  border-top: 1px solid #243855;
+}
+#app-shell.hz-centre-desktop #stage .settings .nav-btn { padding-inline: 5px; }
+#app-shell.hz-centre-desktop #stage .sidebar-premium {
+  align-self: stretch;
+  width: auto;
+  min-height: clamp(38px, 3.26vw, 55px);
+  margin: 10px clamp(4px, .9vw, 15px) 20px;
+  border-radius: 18px;
+  font-size: clamp(12px, 1.1vw, 18px);
+}
+#app-shell.hz-centre-desktop #stage .sidebar-premium .hz-premium-gem { width: 21px; height: 21px; }
+
+#app-shell.hz-centre-desktop #stage #work {
+  left: var(--hz-sidebar-size);
+  width: calc(100% - var(--hz-sidebar-size));
+}
+
+#app-shell.hz-centre-desktop #stage .hz-surface {
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--hz-design-radius);
+  background: var(--hz-surface-fill, var(--hz-design-fill)) padding-box,
+              var(--hz-surface-rim, var(--hz-design-rim)) border-box;
+  box-shadow: var(--hz-surface-shadow, 0 0 12px #1749ab3a, inset 0 0 14px #4169e117);
+}
+
+#app-shell.hz-centre-desktop #stage :is(button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid #a2edff;
+  outline-offset: -2px;
+}
+
+#app-shell.hz-centre-desktop .hz-panel-icon {
+  width: 1.18em;
+  height: 1.18em;
+  color: #e48aff;
+  filter: drop-shadow(0 0 6px #ca42eabf);
+}

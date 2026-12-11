@@ -23,6 +23,12 @@ test("live, overdue, invalid or unverified fixtures cannot enable pregame",()=>{
  }
  assert.equal(d.analysis({...data,stale:true},"2026-12-11",now).state,"unavailable");
  assert.equal(d.analysis({...data,calendar_extras:{"2026-12-11":{games:[future],complete:false}}},"2026-12-11",now).game,null);
+ for(const status of ["STATUS_POSTPONED","Postponed","PPD","Canceled","Cancelled","Suspended"]){
+  const withdrawn={...future,status};
+  assert.notEqual(d.unavailableStatus(withdrawn),"");
+  assert.equal(d.upcoming(withdrawn,now),false);
+  assert.equal(d.analysis({...data,calendar_games:[final,withdrawn]},"2026-12-09",now).next,null);
+ }
 });
 test("real L5 calculations sort by time, reject future and invalid scores, retain sample labels",()=>{
  const rows=[0,1,2,3,4,5].map(i=>({id:String(401000010+i),start_utc:"2026-12-0"+(i+1)+"T01:00:00Z",points:100+i,allowed:i===2?120:90,won:i!==2}));

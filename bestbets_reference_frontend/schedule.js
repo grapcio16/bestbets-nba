@@ -590,6 +590,7 @@ function canOpenFromCentre(game,data){
 }
 window.HoopzaroSchedule={
  init,render,canOpenFromCentre,
+ selectDay,
  openFromCentre:game=>{if(canOpenFromCentre(game,lastData))openGame(String(game.id),game.day);},
  hasRestorableGame:()=>Boolean(readOpenGame()),
  dismissOnNavigation:()=>{selectedGameId="";requestedDetailsId="";renderedGameId="";saveOpenGame(null);}

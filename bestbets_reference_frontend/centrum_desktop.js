@@ -25,18 +25,25 @@
   const rows=extra?extra.games:data?.calendar_games;
   return (Array.isArray(rows)?rows:[]).filter(g=>g&&g.day===day);
  }
+ function unavailableStatus(game){
+  const status=(String(game?.state||"")+" "+String(game?.status||"")).replaceAll("_"," ");
+  if(/\b(postponed|ppd)\b/i.test(status))return "postponed";
+  if(/\bcancell?ed\b/i.test(status))return "canceled";
+  if(/\bsuspended\b/i.test(status))return "suspended";
+  return "";
+ }
  function upcoming(g,now){
   return g?.state==="scheduled"&&/^\d{6,15}$/.test(String(g.id||""))&&
    /^[A-Z]{3}$/.test(g.away||"")&&/^[A-Z]{3}$/.test(g.home||"")&&
    g.away!==g.home&&g.away!=="NBA"&&g.home!=="NBA"&&
-   dayValid(g.day)&&Number.isFinite(Date.parse(g.start))&&Date.parse(g.start)>now;
+   !unavailableStatus(g)&&dayValid(g.day)&&Number.isFinite(Date.parse(g.start))&&Date.parse(g.start)>now;
  }
  function analysis(data,day,now=Date.now()){
   if(!complete(data,day))return {state:"unavailable",game:null,next:null};
   const rows=games(data,day);
   const candidates=rows.filter(g=>upcoming(g,now)).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
   if(candidates.length)return {state:"upcoming",game:candidates[0],next:null};
-  const state=!rows.length?"empty":rows.every(g=>g.state==="final")?"finished":
+  const state=!rows.length?"empty":rows.every(g=>g.state==="final"&&!unavailableStatus(g))?"finished":
    rows.some(g=>g.state==="live")?"live":"unavailable";
   // Show only a verified known future fixture, never silently change selected date.
   const today=data.calendar_today;
@@ -73,5 +80,5 @@
    streak:reliable?(newest?"W":"L")+(streak===rows.length?"≥":"")+streak:"—",
    partial:!reliable||n<5,stale:packet.stale===true};
  }
- return {dayValid,offset,complete,games,upcoming,analysis,recentForm};
+ return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm};
 });

@@ -73,19 +73,30 @@ function watch(){
     team:b.querySelector(".bc-free-team strong")?.textContent||"",
     position:b.querySelector(".bc-watch-position")?.textContent||""}));
  }
- node.innerHTML=rows.join("");
- // Only a verified recent leader entry is shown, never mislabelled as the
- // player's last appearance. More complete last-game data needs its own feed.
+ node.innerHTML=rows.length?rows.join(""):'<div class="bc-muted">Brak dostępnych występów. Możesz wybrać zawodników z katalogu NBA.</div>';
+ // Present a complete verified appearance separately from a leader's single metric.
  for(const button of node.querySelectorAll(".bc-watch-row>button:not(.bc-watch-star)")){
   const player=button.querySelector("[data-hoop-player]"),pid=String(player?.dataset.hoopId||"");
   const result=pid?recentLeaders.find(p=>String(p.athlete_id||"")===pid&&
     ["PTS","REB","AST","3PM"].includes(p.market)&&typeof p.value==="number"&&Number.isFinite(p.value)&&p.value>=0&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")):null;
   const detail=document.createElement("span");detail.className="bc-desktop-only bc-desktop-last";
+  const identity=document.createElement("span");identity.className="bc-watch-identity";
+  for(const item of button.querySelectorAll(".bc-free-team, .bc-watch-position"))identity.appendChild(item);
+  button.querySelector(".bc-watch-name")?.after(identity);
   const last=watchPacket?.rows?.[pid];
   const valid=last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date||"")&&[last.pts,last.reb,last.ast].every(v=>Number.isInteger(v)&&v>=0);
-  detail.textContent=valid?(false?"Last verified: ":"Ostatni potw.: ")+last.date+" · "+last.pts+"/"+last.reb+"/"+last.ast+" PTS/REB/AST"+(last.stale?" · "+(false?"delayed":"opóźnione"):last.partial?" · "+(false?"partial":"próba częściowa"):""):
-   result?(false?"Verified highlight: ":"Potw. występ: ")+result.value+" "+result.market+" · "+result.date:
-   false?"Recent appearance unavailable":"Brak potw. występu";
+  if(valid||result){
+   const metrics=valid?[["PTS",last.pts],["REB",last.reb],["AST",last.ast]]:[[result.market,result.value]];
+   const date=valid?last.date:result.date;
+   const qualifier=valid&&last.stale?" · opóźnione":valid&&last.partial?" · próba częściowa":"";
+   const summary=(valid?"Ostatni potw.: ":"Potw. występ: ")+date+qualifier;
+   detail.title=summary;
+   detail.innerHTML='<span class="bc-watch-metrics">'+metrics.map(([label,value])=>
+    '<span><b>'+value+'</b><small>'+label+'</small></span>').join("")+'</span>'+
+    '<span class="bc-watch-date">'+escape(date+qualifier)+'</span>';
+  }else{
+   detail.textContent="Brak potw. występu";
+  }
   button.appendChild(detail);
  }
  // Keep the free watch avatars as consistent HOOPZARO identity badges;

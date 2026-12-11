@@ -237,6 +237,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="players.css">
 <link rel="stylesheet" href="teams.css">
 <link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="hoopzaro_design.css">
 <link rel="stylesheet" href="centrum_desktop.css">
 <link rel="stylesheet" href="match_intelligence_premium.css">
 <link rel="stylesheet" href="team_comparison_premium.css">
@@ -253,6 +254,24 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <defs>
     <symbol id="hz-icon-centre" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-4.4 4.5-4.4 13.5 0 18M12 3c4.4 4.5 4.4 13.5 0 18"/>
+    </symbol>
+    <symbol id="hz-icon-home" viewBox="0 0 24 24">
+      <path d="m2 11 10-8 10 8M5 10v11h5v-6h4v6h5V10"/>
+    </symbol>
+    <symbol id="hz-icon-trophy" viewBox="0 0 24 24">
+      <path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-4 2h8"/>
+    </symbol>
+    <symbol id="hz-icon-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+    </symbol>
+    <symbol id="hz-icon-star" viewBox="0 0 24 24">
+      <path d="m12 2.5 3 6 6.7 1-4.8 4.7 1.1 6.7-6-3.1-6 3.1 1.1-6.7-4.8-4.7 6.7-1z"/>
+    </symbol>
+    <symbol id="hz-icon-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+    </symbol>
+    <symbol id="hz-icon-confirmed" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-7"/>
     </symbol>
     <symbol id="hz-icon-props" viewBox="0 0 24 24">
       <path d="M3 4v16h18M6.5 14.5l4-4 3 2.5L19 6"/><path d="M15.5 6H19v3.5"/>
@@ -282,7 +301,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <aside>
   <div class="brand"><img id="brand-img" alt="Logo HOOPZARO" src="hoopzaro.svg"><div class="wordmark">HOOP<span>ZARO</span><small>NBA ANALYTICS</small></div></div>
   <nav class="left-menu">
-    <button class="nav-btn selected" data-page="home"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-centre"/></svg></span><span>Centrum</span></button>
+    <button class="nav-btn selected" data-page="home"><span class="ic"><svg class="hz-ui-icon hz-nav-centre-current" aria-hidden="true"><use href="#hz-icon-centre"/></svg><svg class="hz-ui-icon hz-nav-centre-home" aria-hidden="true"><use href="#hz-icon-home"/></svg></span><span>Centrum</span></button>
     <button class="nav-btn" data-page="props"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-props"/></svg></span><span>Player Props</span></button>
     <button class="nav-btn" data-page="games"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-games"/></svg></span><span>Terminarz</span></button>
     <button class="nav-btn" data-page="simulations"><span class="ic"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg></span><span>Symulacje</span></button>
@@ -377,8 +396,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="hz-mobile-brand"><img src="hoopzaro.svg" alt=""><span>HOOP<em>ZARO</em><small>NBA ANALYTICS</small></span></div>
     <button class="hz-mobile-premium" type="button" data-centre-premium aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span id="hz-mobile-premium-text">PREMIUM</span><span aria-hidden="true">›</span></button>
   </div>
-  <div class="bc-hero">
-    <div class="bc-hero-logo"><span class="bc-ball">◉</span><small>NBA</small></div>
+  <div class="bc-hero hz-surface">
+    <div class="bc-hero-logo"><span class="bc-ball">◉</span><small>NBA</small><svg class="hz-ui-icon bc-desktop-only" aria-hidden="true"><use href="#hz-icon-centre"/></svg></div>
     <div class="bc-hero-title"><h1>Centrum <em>NBA</em></h1><p>Wszystko, co ważne dzisiaj</p></div>
     <button class="bc-premium-top hz-premium-cta" type="button" data-centre-premium aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
     <div class="bc-hero-benefits"><span>✓ &nbsp;Pełne symulacje i projekcje</span><span>✓ &nbsp;Więcej analiz i kontekstu</span><span>✓ &nbsp;Zaawansowane trendy</span></div>
@@ -389,20 +408,22 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <span aria-hidden="true">▣</span><strong id="hz-mobile-day-label">Dzisiaj</strong>
     <button type="button" data-centre-day-dir="1" aria-label="Następny dzień">›</button>
   </div>
-  <div class="bc-ticker">
+  <div class="bc-ticker hz-surface">
     <div class="bc-ticker-head">
       <svg class="bc-ticker-ball" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M11 9c10 10 10 20 0 30M37 9c-10 10-10 20 0 30"/></svg>
       <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small>Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator">ŁADOWANIE</span></span>
     </div>
+    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="-1" aria-controls="bc-ticker-games" aria-label="Poprzednie mecze">‹</button>
     <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading">Wczytywanie terminarza NBA…</div></div>
+    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="1" aria-controls="bc-ticker-games" aria-label="Następne mecze">›</button>
   </div>
   <div class="bc-main-row">
-    <section class="bc-panel bc-schedule">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">▦</span> Mecze dnia <span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" aria-label="Następny dzień" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games>Terminarz ›</button></div></div>
+    <section class="bc-panel hz-surface bc-schedule">
+      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon" aria-hidden="true">▦</span><svg class="hz-ui-icon hz-panel-icon bc-desktop-only" aria-hidden="true"><use href="#hz-icon-games"/></svg><span id="bc-games-title">Mecze dnia</span><span class="bc-free-tag">FREE</span></div><div class="bc-calendar-tools"><div class="bc-calendar-nav" role="group" aria-label="Wybierz datę meczów NBA"><button class="bc-calendar-arrow" type="button" data-centre-day-dir="-1" aria-label="Poprzedni dzień" title="Poprzedni dzień">‹</button><span id="bc-selected-day" aria-live="polite">Dzisiaj</span><button class="bc-calendar-arrow" type="button" data-centre-day-dir="1" aria-label="Następny dzień" title="Następny dzień">›</button></div><button type="button" class="bc-link" data-centre-all-games>Terminarz ›</button></div></div>
       <div id="bc-games-list" class="bc-game-list"><div class="bc-muted">Pobieranie potwierdzonego terminarza…</div></div>
     </section>
-    <section class="bc-panel bc-free-panel">
-      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon">◎</span> Najlepsze występy <span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle">Historyczne statystyki, nie prognozy</span></div>
+    <section class="bc-panel hz-surface bc-free-panel">
+      <div class="bc-panel-head"><div class="bc-panel-title"><span class="bc-orange-icon" aria-hidden="true">◎</span><svg class="hz-ui-icon hz-panel-icon bc-desktop-only" aria-hidden="true"><use href="#hz-icon-trophy"/></svg><span id="bc-leaders-title">Najlepsze występy</span><span class="bc-free-tag">FREE</span> <button id="bc-free-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij skróty PTS, REB i AST" aria-expanded="false" aria-controls="bc-free-info-popup" title="Co oznaczają skróty?" data-centre-free-info>i</button></div><span class="bc-subtle" id="bc-leaders-context">Historyczne statystyki, nie prognozy</span></div>
       <div id="bc-free-info-popup" class="bc-free-info-popup" role="dialog" aria-modal="true" aria-labelledby="bc-free-info-title" hidden>
         <div class="bc-free-info-heading"><div><span class="bc-free-info-kicker">HOOPZARO · SŁOWNIK NBA</span><strong id="bc-free-info-title">Co oznaczają skróty?</strong><p>Trzy podstawowe statystyki, które zobaczysz w darmowych analizach.</p></div><button type="button" data-centre-free-info aria-label="Zamknij objaśnienia">×</button></div>
         <div class="bc-free-info-metrics">
@@ -424,23 +445,23 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </section>
   </div>
   <div class="bc-four-grid">
-    <section class="bc-panel bc-small bc-injury-panel" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
+    <section class="bc-panel hz-surface bc-small bc-injury-panel" aria-label="NBA Injury Watch — kontuzje i dostępność zawodników">
       <div class="bc-small-head"><span class="bc-injury-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 3h8v9h9v8h-9v9H3v-8h9z"/><path d="M5 16h5l3-5 4 10 3-5h7" stroke-width="1.5"/></svg></span> Injury Watch <span class="bc-free-tag">FREE</span><button id="bc-injury-info-toggle" type="button" class="bc-info-toggle" aria-label="Wyjaśnij statusy OUT i GTD" aria-expanded="false" aria-controls="bc-injury-info-popup" title="Co oznaczają OUT i GTD?" data-centre-injury-info>i</button></div>
       <div id="bc-injury-watch" class="bc-injury-list" aria-live="polite"><div class="bc-muted">Sprawdzanie raportu kontuzji…</div></div>
       <div class="bc-injury-foot"><button type="button" data-centre-injury-report>Pełny raport <span aria-hidden="true">›</span></button><span id="bc-injury-source">ESPN · NBA</span></div>
     </section>
-    <section class="bc-panel bc-small bc-team-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">▦</span> Forma drużyn <span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" aria-label="Rozwiń listę wszystkich drużyn NBA">Wybierz ▾</button></div>
+    <section class="bc-panel hz-surface bc-small bc-team-panel">
+      <div class="bc-small-head"><span class="bc-orange-icon" aria-hidden="true">▦</span><svg class="hz-ui-icon hz-panel-icon bc-desktop-only" aria-hidden="true"><use href="#hz-icon-performance"/></svg><span id="bc-form-title">Forma drużyn</span><span class="bc-free-tag">FREE</span><button id="bc-form-toggle" class="bc-form-toggle" type="button" data-centre-form-toggle aria-expanded="false" aria-controls="bc-form-picker" aria-label="Rozwiń listę wszystkich drużyn NBA">Wybierz ▾</button></div>
       <div id="bc-forms" class="bc-small-list"><div class="bc-muted">Ostatnie potwierdzone rezultaty</div></div>
       <div class="bc-panel-note">☆ Maksymalnie 2 ulubione drużyny</div>
       <div id="bc-form-picker" class="bc-form-picker" hidden></div>
     </section>
-    <section class="bc-panel bc-small bc-player-panel">
-      <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Obserwuj zawodników <span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" title="Wyszukaj gracza w składach NBA">⌕</button></div>
-      <div class="bc-watch"><button type="button" data-centre-query="Jayson Tatum over 25.5 points"><b>JT</b> Jayson Tatum <span>›</span></button><button type="button" data-centre-query="Luka Doncic over 7.5 assists"><b>LD</b> Luka Dončić <span>›</span></button><button type="button" data-centre-query="Nikola Jokic over 35.5 PRA"><b>NJ</b> Nikola Jokić <span>›</span></button></div>      <div id="bc-players-picker" class="bc-players-picker" hidden></div>
+    <section class="bc-panel hz-surface bc-small bc-player-panel">
+      <div class="bc-small-head"><span class="bc-orange-icon" aria-hidden="true">♙</span><svg class="hz-ui-icon hz-panel-icon bc-desktop-only" aria-hidden="true"><use href="#hz-icon-star"/></svg><span class="bc-watch-label">Obserwuj zawodników</span><span class="bc-desktop-only" id="bc-watch-title">Obserwowani zawodnicy</span><span class="bc-free-tag">FREE</span><button type="button" id="bc-players-toggle" class="bc-players-toggle" data-centre-players-toggle aria-label="Przeglądaj wszystkich zawodników NBA" aria-expanded="false" aria-controls="bc-players-picker" title="Wyszukaj gracza w składach NBA"><span class="bc-players-search-icon" aria-hidden="true">⌕</span><span class="bc-desktop-only" id="bc-watch-manage">Zarządzaj listą ›</span></button></div>
+      <div class="bc-watch"><div class="bc-muted">Pobieranie danych zawodników…</div></div><div id="bc-players-picker" class="bc-players-picker" hidden></div>
 
     </section>
-    <section class="bc-panel bc-small bc-lock-preview">
+    <section class="bc-panel hz-surface bc-small bc-lock-preview">
       <div class="bc-small-head"><span class="bc-orange-icon">♙</span> Symulacje — podgląd <span class="bc-soon-tag">WKRÓTCE</span></div>
       <div class="bc-lock-teams"><span>NBA</span><strong>VS</strong><span>NBA</span><div class="bc-lock-box">♜ &nbsp; Projekcje w Premium<br><small>Bez fikcyjnych wyników</small></div></div>
       <button type="button" class="bc-lock-link" data-centre-premium>Odkryj przyszłe funkcje ›</button>
@@ -1541,7 +1562,7 @@ setInterval(function(){
   }});
 },30000);
 function resize(){
-  // Keep the approved 1231px-wide design; isolate vertical scrolling in #work.
+  // Only screens that adopt the responsive shell render at native width.
   const viewportWidth=Math.max(320,document.documentElement.clientWidth||window.innerWidth||1231);
   const shortLandscape=viewportWidth<=1200 && window.innerHeight<=500 &&
     viewportWidth>window.innerHeight;
@@ -1549,6 +1570,8 @@ function resize(){
   const mobileSettings=mobileLayout && state.page==="settings";
   shell.classList.toggle("hza-mobile",mobileSettings);
   const mobileHome=mobileLayout && state.page==="home";
+  const desktopHome=!mobileLayout && state.page==="home";
+  shell.classList.toggle("hz-centre-desktop",desktopHome);
   const mobileSchedule=mobileLayout && state.page==="games";
   // All active Premium module views use native-width phone UI.
   // All other existing Premium modules keep their current viewport behavior.
@@ -1572,9 +1595,9 @@ function resize(){
     notify("streamlit:setFrameHeight",{height:Math.max(320,Math.ceil(window.innerHeight||700))});
     return;
   }
-  const scale=viewportWidth/1231;
-  root.style.transform="scale("+scale+")";
-  shell.style.width=Math.round(1231*scale)+"px";
+  const scale=desktopHome?1:viewportWidth/1231;
+  root.style.transform=desktopHome?"none":"scale("+scale+")";
+  shell.style.width=desktopHome?"100%":Math.round(1231*scale)+"px";
   if(!mobileLayout){
     const visibleHeight=Math.max(320,window.innerHeight||document.documentElement.clientHeight||700);
     const unscaledHeight=Math.ceil(visibleHeight/scale);
@@ -1879,7 +1902,12 @@ function render(){
   text("blank-title",pages[state.page]||"HOOPZARO");
   renderAccount();
   $("props-heading").style.display=active?"flex":"none";
-  document.querySelectorAll(".nav-btn[data-page]").forEach(function(el){el.classList.toggle("selected",el.dataset.page===state.page)});
+  document.querySelectorAll(".nav-btn[data-page]").forEach(function(el){
+    const selected=el.dataset.page===state.page;
+    el.classList.toggle("selected",selected);
+    if(selected)el.setAttribute("aria-current","page");
+    else el.removeAttribute("aria-current");
+  });
   document.querySelectorAll("#hz-mobile-nav [data-page]").forEach(function(el){
     const selected=el.dataset.page===state.page;
     el.classList.toggle("selected",selected);
@@ -2109,6 +2137,11 @@ if(window.HoopzaroPlayers){
 if(window.BestBetsCentre){
   window.BestBetsCentre.init({
     go:function(page){state.page=page;render();if(page==="players")requestPlayersData();if(page==="teams")requestTeamsData()},
+    goSchedule:function(day){
+      window.HoopzaroSchedule?.dismissOnNavigation();
+      state.page="games";render();
+      window.HoopzaroSchedule?.selectDay(day);
+    },
     loadWatch:requestCentreExtras,
     openGame:function(game){
       if(state.page!=="home"||!window.HoopzaroSchedule?.canOpenFromCentre?.(game,state.payload.home))return false;
