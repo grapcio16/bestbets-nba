@@ -143,6 +143,13 @@ def _cached_free_details(leader: dict) -> dict:
     return get_free_leader_boxscore(leader)
 
 
+@st.cache_data(ttl=120, max_entries=24, show_spinner=False)
+def _cached_free_leader_lines(leaders: tuple) -> dict:
+    from bestbets_free_analyses import load_free_leader_lines
+
+    return load_free_leader_lines(leaders)
+
+
 @st.cache_data(ttl=900, show_spinner=False)
 def _cached_centre_day(day: str) -> dict:
     from bestbets_centre_live import get_centre_day_data
@@ -458,6 +465,8 @@ def _research(query: str) -> dict:
 
 
 def main() -> None:
+    from team_logos import team_logo_catalog
+
     st.markdown(
         """<style>
         [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],
@@ -549,8 +558,11 @@ def main() -> None:
         st.session_state["bb10_centre_last_at"] = time.monotonic()
     home_data = st.session_state.get("bb10_centre_data")
     if isinstance(home_data, dict):
+        leader_keys = tuple(row.get("detail_key") for row in home_data.get("free_leaders", []))
+        lines = st.session_state.get("bb10_free_leader_lines") or {}
         home_data = {
             **home_data,
+            "free_leader_lines": lines.get("rows", {}) if lines.get("keys") == leader_keys else {},
             "free_photos_enabled": photo_policy(),
             "calendar_extras": st.session_state.get("bb10_centre_extra_days", {}),
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
@@ -566,6 +578,7 @@ def main() -> None:
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
     payload = {
         "brand": _cached_brand(),
+        "team_logo_catalog": team_logo_catalog(),
         "usage_enabled": pilot_enabled(),
         "usage_consent_available": audience_available() and not is_admin,
         "usage_consent_granted": pilot_enabled() and not is_admin,
@@ -1128,6 +1141,14 @@ def main() -> None:
         if "bb10_centre_data" not in st.session_state or now-last>=120.0 or (force and now-last>=25.0):
             st.session_state["bb10_centre_data"] = _safe_centre_live()
             st.session_state["bb10_centre_last_at"] = now
+        if event.get("include_leader_lines") is True:
+            leaders = tuple((st.session_state.get("bb10_centre_data") or {}).get("free_leaders", [])[:3])
+            keys = tuple(row.get("detail_key") for row in leaders)
+            prior_lines = st.session_state.get("bb10_free_leader_lines") or {}
+            if keys and (keys != prior_lines.get("keys") or now - prior_lines.get("attempted_at", -120.0) >= 120.0):
+                st.session_state["bb10_free_leader_lines"] = {
+                    "keys": keys, "attempted_at": now, "rows": _cached_free_leader_lines(leaders),
+                }
         if event.get("include_team_form") is True and now-st.session_state.get("bb10_team_recent_attempt_at",-120.0)>=120.0:
             st.session_state["bb10_team_recent_attempt_at"]=now
             try:

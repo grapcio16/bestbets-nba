@@ -147,8 +147,6 @@
 #bestbets-centre .bc-game span{white-space:nowrap}
 #bestbets-centre .bc-game .bc-gteam{font-weight:850;display:flex;align-items:center}
 #bestbets-centre .bc-game .bc-gteam img{width:20px;height:20px;object-fit:contain;margin-right:3px}
-#bestbets-centre .bc-gstatus{color:#c0ddf2;text-align:center;font-size:10px;font-weight:700}
-#bestbets-centre .bc-gstatus.live{color:#00ee83}
 #bestbets-centre .bc-game .bc-mini-btn{justify-self:end}
 #bestbets-centre .bc-mini-btn{display:inline-block;padding:3px 10px;border:1px solid #3babe5;border-radius:12px;color:#e0f5ff;background:linear-gradient(#114c77,#062b4b);box-shadow:inset 0 1px #3685b7;font-size:10px;font-weight:700;white-space:nowrap}
 #bestbets-centre .bc-muted{padding:17px 6px;color:#99bad4;font-size:11px;text-align:center}
@@ -314,18 +312,6 @@
   scrollbar-width:thin;scrollbar-color:#23699b #07192e
 }
 #bestbets-centre .bc-game{flex-shrink:0}
-#bestbets-centre .bc-game .bc-row-score{
-  justify-self:end;min-width:54px;text-align:center;
-  display:inline-block;padding:2px 5px;
-  border:1px solid rgba(87,186,243,.4);border-radius:7px;
-  color:#f1faff;background:rgba(12,62,102,.45);
-  font-size:12px;font-weight:950;font-variant-numeric:tabular-nums;
-  letter-spacing:.15px;text-shadow:0 0 5px rgba(82,178,252,.3)
-}
-#bestbets-centre .bc-game .bc-row-score.live{
-  color:#10ff92;border-color:rgba(0,239,117,.66);
-  background:rgba(0,85,51,.24);text-shadow:0 0 7px rgba(0,235,109,.3)
-}
 
 
 /* Centrum only — team favorites picker. Never alter stage width/zoom or Props. */

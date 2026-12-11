@@ -202,7 +202,7 @@ function install(){
 }
 if(!window.BestBetsCentre)return;
 const originalInit=window.BestBetsCentre.init,originalRender=window.BestBetsCentre.render;
-let lastHomeSignature=null,lastCatalogSignature=null;
+let lastCatalogSignature=null;
 window.BestBetsCentre.init=function(ctx){api=ctx;originalInit(ctx);install();};
 window.BestBetsCentre.watchTargets=()=>[...new Set(Array.from(document.querySelectorAll(".bc-watch [data-hoop-id]"),node=>String(node.dataset.hoopId||"")).filter(id=>/^\d{1,12}$/.test(id)))].slice(0,3).sort();
 window.BestBetsCentre.updateWatchResults=packet=>{
@@ -210,13 +210,10 @@ window.BestBetsCentre.updateWatchResults=packet=>{
  watchPacket=packet||null;watch();
 };
 window.BestBetsCentre.render=function(data,players,freeDetails){
- const homeSignature=JSON.stringify(data||null);
  const catalogSignature=JSON.stringify(players||null);
- const homeChanged=homeSignature!==lastHomeSignature;
  const catalogChanged=catalogSignature!==lastCatalogSignature;
- lastHomeSignature=homeSignature;
  lastCatalogSignature=catalogSignature;
- originalRender(data,freeDetails);
+ const homeChanged=originalRender(data,freeDetails);
  if(data&&homeChanged){
   recentLeaders=Array.isArray(data.players)?data.players:[];
   teamLogos=Object.fromEntries((Array.isArray(data.form_options)?data.form_options:[])

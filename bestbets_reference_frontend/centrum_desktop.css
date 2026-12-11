@@ -45,20 +45,26 @@
 #app-shell.hz-centre-desktop #bestbets-centre .bc-disclaimer { grid-row: 11; }
 
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero {
-  --hz-surface-fill: radial-gradient(ellipse at 98% -22%, #6d27b6 0%, #171031 25%, transparent 52%) padding-box, linear-gradient(110deg, #121532, #0b102b 69%, #131032);
-  --hz-surface-shadow: 0 0 13px #6546d552, inset 0 0 16px #6338c72b;
+  --hz-surface-fill: radial-gradient(ellipse at 100% -21%, #9f45e4 0%, #351866 23%, transparent 52%) padding-box,
+                     radial-gradient(ellipse at 72% 112%, #2e348379, transparent 53%) padding-box,
+                     linear-gradient(110deg, #141637, #0a1028 52%, #150c32);
+  --hz-surface-rim: linear-gradient(120deg,#f096ff,#6851c6 15%,#20304a 45%,#1498e2 76%,#aa57f6 98%);
+  --hz-surface-shadow: 0 0 13px #723cee70, inset 0 0 19px #7f49eb3c;
   gap: clamp(10px, 1.1vw, 20px);
   padding: clamp(12px, 1.2vw, 20px);
   isolation: isolate;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero::before { display: none; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero::after {
-  right: -15px;
-  top: -35px;
-  width: 282px;
-  height: 94px;
-  transform: rotate(22deg);
-  border-color: #d366f3;
+  right: -33px;
+  top: 3px;
+  width: 304px;
+  height: 108px;
+  transform: rotate(23deg);
+  border: 0;
+  border-top: 2px solid #e08aff;
+  box-shadow: 0 -4px 17px #e764ff69;
+  filter: drop-shadow(0 0 6px #b649fb);
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero-logo {
   display: grid;
@@ -76,21 +82,21 @@
   display: block;
   width: 100%;
   height: 100%;
-  stroke-width: .85;
-  filter: drop-shadow(0 0 7px #8278ffbf);
+  stroke-width: .93;
+  filter: drop-shadow(0 0 5px #9ca1ffbb) drop-shadow(0 0 12px #695cffba);
 }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title { flex: 0 1 clamp(245px, 22vw, 368px); }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title { flex: 0 1 clamp(245px, 22.35vw, 374px); }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title h1 {
   margin-bottom: 5px;
   font-size: clamp(30px, 2.64vw, 44px);
-  font-weight: 850;
-  letter-spacing: -.033em;
+  font-weight: 820;
+  letter-spacing: -.035em;
 }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title h1 em { color: var(--hz-design-cyan); font-style: normal; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title h1 em { color: #22eeff; font-style: normal; text-shadow: 0 0 15px #0bd1ff68; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-hero-title p {
   color: var(--hz-design-muted);
   font-size: clamp(13px, 1vw, 17px);
-  font-weight: 500;
+  font-weight: 550;
   white-space: normal;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-summary {
@@ -110,41 +116,61 @@
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-kpi { padding: 1px clamp(4px, .65vw, 11px); min-height: 45px; border-right: 1px solid #2a3a63; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-kpi:last-child { border: 0; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-updated { padding: 10px 12px; border: 1px solid #344269; border-radius: 14px; background: #101933a1; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-updated { min-width: clamp(139px,14.1vw,236px); padding: 10px 14px; border: 1px solid #3c5382; border-radius: 14px; background: #0e17369e; box-shadow: inset 0 0 14px #253c7c34; }
 #app-shell.hz-centre-desktop #bestbets-centre :is(.bc-desktop-kpi, .bc-desktop-updated) > span { display: grid; gap: 2px; font-size: clamp(9px, .73vw, 12px); line-height: 1.2; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-kpi b { color: #dcfcff; font-size: clamp(17px, 1.65vw, 28px); line-height: 1; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-updated strong { color: var(--hz-design-text); font-size: clamp(12px, 1.04vw, 17px); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-summary .hz-ui-icon { width: clamp(18px, 1.85vw, 31px); height: auto; color: #42f2ff; filter: drop-shadow(0 0 5px #05cdffa3); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-art { z-index: -1; opacity: .9; width: 271px; height: 155px; top: -18px; right: -14px; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-summary .hz-ui-icon { width: clamp(18px, 1.85vw, 31px); height: clamp(18px, 1.85vw, 31px); color: #42f2ff; filter: drop-shadow(0 0 5px #05cdffa3); }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-hero-art { z-index: -1; opacity: 1; width: 260px; height: 163px; top: 0; right: -23px; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-art-ball {
-  width: 165px;
-  height: 165px;
-  right: 0;
-  top: 17px;
-  border: 1px solid #9a61d1;
-  background: radial-gradient(ellipse at 31% 15%, #7132bc, #211744 48%, #080a21 72%);
-  box-shadow: -7px -3px 25px #9a40f9a0, inset 8px 1px 16px #ae6bef83;
+  width: 164px;
+  height: 164px;
+  right: 5px;
+  top: 13px;
+  overflow: hidden;
+  border: 1px solid #965ed8;
+  transform: rotate(-17deg);
+  background:
+    radial-gradient(ellipse at 62% 65%, transparent 21%, #080b2826 50%, #0b082a9e 79%),
+    radial-gradient(circle, #dfa5ff80 .42px, transparent .85px) 0 0 / 3px 3px,
+    radial-gradient(circle, #05071e90 .36px, transparent .78px) 1px 1px / 3px 3px,
+    radial-gradient(circle at 22% 12%, #9d5aee, #46257d 35%, #231646 60%, #070b21 86%);
+  box-shadow: -6px -4px 9px #e884ff7d, -13px -4px 31px #a541f4c7,
+              inset 7px 4px 16px #cf91fa98, inset -12px -11px 26px #050921e0;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-art-ball::before,
 #app-shell.hz-centre-desktop #bestbets-centre .bc-art-ball::after {
   content: "";
   position: absolute;
-  inset: 14% 0 8%;
-  transform: rotate(-32deg);
+  inset: 21% -5% -5%;
+  transform: rotate(-24deg);
   border-top: 5px solid #100c28;
   border-radius: 50%;
   box-shadow: 0 -1px #b58be576;
 }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-art-ball::after { inset: -2% 20%; transform: rotate(20deg); border: 0; border-left: 5px solid #15102a; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-art-glow { border-color: #b94eff; right: 37px; bottom: auto; top: 8px; width: 195px; transform: rotate(20deg); filter: drop-shadow(0 0 6px #b94eff); }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-art-ball::after { inset: -7% 22%; transform: rotate(32deg); border: 0; border-left: 5px solid #130b25; box-shadow: -1px 0 #b985e188; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-art-glow { border-color: #e48dff; border-top: 0; right: 83px; bottom: auto; top: 69px; width: 247px; transform: rotate(-15deg); filter: drop-shadow(0 0 7px #b94eff); opacity: .7; }
 
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker {
-  --hz-surface-rim: #07dfff;
-  --hz-surface-shadow: 0 0 14px #09c5f659, inset 0 0 16px #1585a941;
+  --hz-surface-rim: linear-gradient(107deg,#1effff,#009ee0 29%,#29f5ff 57%,#0489e3 77%,#08f7ff);
+  --hz-surface-fill: radial-gradient(ellipse at 37% 0%, #1640699a, transparent 64%) padding-box, linear-gradient(160deg,#0d1932,#071022 64%,#072034);
+  --hz-surface-shadow: 0 0 9px #03daf896, 0 0 25px #00aaff47, inset 0 0 20px #138cca70, inset 0 1px #56e9ff5e;
+  position: relative;
   min-width: 0;
   height: auto;
   gap: 8px;
   padding: 11px clamp(7px, 1vw, 17px);
+}
+#app-shell.hz-centre-desktop #bestbets-centre .bc-ticker::before {
+  content: "";
+  position: absolute;
+  height: 1px;
+  left: 12%;
+  right: 10%;
+  top: 0;
+  background: linear-gradient(90deg,transparent 11%,#b5fbff 34%,#37c4fc 53%,transparent 93%);
+  box-shadow: 0 1px 8px #46e8ff9e;
+  pointer-events: none;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-head {
   position: relative;
@@ -186,12 +212,14 @@
   height: 100%;
   min-width: 0;
   padding: 7px clamp(4px, .65vw, 11px);
-  border: 1px solid #225479;
+  border: 1px solid #2e658b;
   border-radius: 14px;
-  background: linear-gradient(160deg, #0e1b34, #081325 75%);
+  background: radial-gradient(ellipse at 9% 0%, #164b6659, transparent 56%), linear-gradient(160deg, #101d36, #071226 75%);
+  box-shadow: inset 0 1px #658ec64a, inset 0 0 12px #14447d38;
   scroll-snap-align: start;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card.live { border-color: #29d9a8; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card .hz-team-logo { display: inline-grid; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card > :not(.bc-desktop-only):not(.bc-ticker-progress) { display: none; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card .bc-desktop-ticker-time { display: grid; gap: 2px; text-align: center; line-height: 1.05; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-ticker-time b { font-size: clamp(12px, 1.06vw, 18px); }
@@ -207,6 +235,8 @@
   color: #80e9ff;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-arrow:disabled { opacity: .42; cursor: default; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-arrow .hz-ui-icon { width: 18px; height: 18px; filter: drop-shadow(0 0 6px #16ddff87); }
+#app-shell.hz-centre-desktop #bestbets-centre [data-centre-ticker-dir="-1"] .hz-ui-icon { transform: rotate(180deg); }
 
 #app-shell.hz-centre-desktop #bestbets-centre .bc-panel { min-width: 0; min-height: 0; }
 #app-shell.hz-centre-desktop #bestbets-centre :is(.bc-schedule,.bc-lock-preview,.bc-free-panel,.bc-injury-panel,.bc-team-panel,.bc-player-panel) {
@@ -282,18 +312,22 @@
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-game > .bc-gteam { grid-area: 1 / 1 / 3; gap: clamp(5px,1vw,17px); min-width: 0; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-game > .bc-gteam + .bc-gteam { grid-area: 1 / 3 / 3; flex-direction: row-reverse; text-align: right; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-game .bc-gstatus { grid-area: 2 / 2; align-self: start; font-size: clamp(9px,.8vw,13px); padding-top: 3px; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-game :is(.bc-row-score,.bc-mini-btn) { grid-area: 1 / 2; justify-self: center; align-self: end; padding: 2px clamp(4px,1.1vw,18px); max-width: 100%; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-game .bc-row-score { color: #f0f8ff; background: #0a233a; border: 1px solid #2376a5; border-radius: 10px; font-size: clamp(14px,1.35vw,23px); font-weight: 850; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-game:has(.bc-winner) .bc-row-score { color: #a7fff5; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-game .hz-scoreboard {
+  --hz-score-size: clamp(20px,1.86vw,32px);
+  grid-area: 1 / 2 / 3;
+  justify-self: center;
+}
 #app-shell.hz-centre-desktop #bestbets-centre .bc-gteam.bc-winner .bc-team-label b { color: #57f4e3; border-bottom: 1px solid #42d9d4; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-team-label { display: grid; gap: 3px; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-record { display: block; color: var(--hz-design-muted); font-size: clamp(10px,.87vw,15px); font-weight: 500; }
 
 #app-shell.hz-centre-desktop #bestbets-centre .bc-lock-preview {
-  --hz-surface-fill: radial-gradient(ellipse at 8% 118%,#64239f 0%,transparent 38%) padding-box, radial-gradient(ellipse at 96% 120%,#7226b4 0%,#221343 31%,transparent 59%) padding-box, linear-gradient(126deg,#101835,#090f25 64%,#13112f);
+  --hz-surface-fill: radial-gradient(ellipse at 3% 113%,#943bd8a3,transparent 42%) padding-box,
+                     radial-gradient(ellipse at 103% 110%,#862acb,#38206b 27%,transparent 58%) padding-box,
+                     radial-gradient(ellipse at 38% -9%,#3b247a69,transparent 52%) padding-box,
+                     linear-gradient(126deg,#111936,#0a1029 64%,#190d32);
   --hz-surface-rim: linear-gradient(128deg,#d083ff,#625dea 31%,#05a8e8 80%,#3987c4);
-  --hz-surface-shadow: 0 0 13px #6546d552, inset 0 0 18px #6532ab35;
+  --hz-surface-shadow: 0 0 10px #7849ec81, 0 0 20px #6532ab59, inset 0 0 21px #8e4fe84e;
   position: relative;
   isolation: isolate;
 }
@@ -308,7 +342,7 @@
   transform: rotate(-36deg);
   border-top: 2px solid #c059fa;
   border-radius: 50%;
-  box-shadow: 0 -5px 24px #b649fca5;
+  box-shadow: 0 -4px 12px #d75affb0, 0 -9px 26px #b649fca5;
   pointer-events: none;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-analysis { display: grid; height: 100%; grid-template-rows: 56px 1fr auto auto; padding-bottom: 17px; }
@@ -324,8 +358,6 @@
   justify-self: center;
   width: min(100%,360px);
   min-height: 37px;
-  border: 1px solid #00e9ff;
-  box-shadow: 0 0 17px #01ddff81, inset 0 0 11px #01ccfa8c;
   font-size: clamp(11px,.94vw,16px);
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-analysis-empty { align-self: center; }
@@ -340,8 +372,27 @@
 #app-shell.hz-centre-desktop #bestbets-centre .bc-pick-info small { font-size: clamp(9px,.74vw,12px); }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-leader-game { display: block; color: var(--hz-design-muted); white-space: normal; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-pick-explain { display: none; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-leader { display: flex; align-items: baseline; gap: 5px; color: var(--hz-design-cyan); font-size: 11px; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-leader b { font-size: clamp(17px,1.55vw,26px); line-height: 1; }
+#bestbets-centre .bc-leader-stats {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: center;
+  flex: 0 0 clamp(104px,11.1vw,185px);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+#bestbets-centre .bc-leader-stat {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  color: #b7cde6;
+  white-space: nowrap;
+}
+#bestbets-centre .bc-leader-stat + .bc-leader-stat { border-left: 1px solid #244e72; }
+#bestbets-centre .bc-leader-stat b { color: #d3ecf7; font-size: clamp(14px,1.21vw,21px); font-weight: 750; line-height: 1; }
+#bestbets-centre .bc-leader-stat small { color: #adc8e7; font-size: clamp(8px,.72vw,12px); letter-spacing: 0; }
+#bestbets-centre .bc-leader-stat.is-leader b { color: #35f0ff; font-size: clamp(17px,1.5vw,25px); font-weight: 850; text-shadow: 0 0 10px #09dbfa7a; }
 
 #app-shell.hz-centre-desktop #bestbets-centre .bc-injury-panel { display: flex; flex-direction: column; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-injury-panel .bc-injury-icon { color: #e48aff; filter: drop-shadow(0 0 6px #cf44e7); }
@@ -370,10 +421,10 @@
 #app-shell.hz-centre-desktop #bestbets-centre .bc-form-record { margin: 0; text-align: left; font-size: clamp(9px,.75vw,13px); min-width: 0; color: var(--hz-design-muted); }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form { display: block; min-width: 0; text-align: center; color: var(--hz-design-muted); }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-outcomes { display: flex; justify-content: center; gap: clamp(2px,.3vw,5px); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-outcomes b { display: grid; place-items: center; width: clamp(14px,1.5vw,25px); height: clamp(19px,1.83vw,30px); border-radius: 5px; color: #e8fff5; background: #086d40; font-size: clamp(10px,.95vw,16px); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-outcomes b.loss { color: #ffe5ec; background: #8e2041; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form small { font-size: 9px; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-caption { display: block; margin-top: 2px; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-outcomes b { display: grid; place-items: center; width: clamp(16px,1.72vw,29px); height: clamp(21px,1.94vw,32px); border: 1px solid #36d79b55; border-radius: 5px; color: #ecfff8; background: linear-gradient(165deg,#138357,#075236); box-shadow: inset 0 1px #8bf9c32e; font-size: clamp(11px,1.05vw,17px); font-weight: 850; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-outcomes b.loss { border-color: #f6649264; color: #fff1f4; background: linear-gradient(165deg,#b82f55,#741938); box-shadow: inset 0 1px #ff8da937; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form small { font-size: clamp(9px,.68vw,11px); }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-form-caption { display: block; margin-top: 5px; color: #b9c9e6; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-team-panel .bc-panel-note { min-height: 17px; flex-basis: auto; font-size: 9px; white-space: normal; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-team-panel { display: flex; flex-direction: column; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-form-toggle { margin-left: auto; }
@@ -399,7 +450,7 @@
   border: 1px solid transparent;
   border-radius: 16px;
   padding: 0;
-  box-shadow: inset 0 0 14px #7375bb30;
+  box-shadow: inset 0 0 15px #6177d244, 0 0 9px #6d53d448;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-watch .bc-watch-row > button:not(.bc-watch-star) {
   display: grid;
@@ -423,33 +474,16 @@
 #app-shell.hz-centre-desktop #bestbets-centre .bc-watch .bc-watch-metrics { display: flex; margin: 0; align-items: center; gap: clamp(3px,.64vw,10px); }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-watch-metrics > span { display: grid; justify-items: center; min-width: 23px; margin: 0; color: #9bdfff; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-watch-metrics > span + span { padding-left: clamp(3px,.53vw,9px); border-left: 1px solid #235272; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-watch-metrics b { width: auto; height: auto; background: none; border: 0; border-radius: 0; font-size: clamp(13px,1.4vw,23px); line-height: 1.05; color: var(--hz-design-cyan); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-watch .bc-watch-date { margin-left: 0; color: var(--hz-design-muted); font-weight: 500; font-size: 9px; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-watch-metrics b { width: auto; height: auto; background: none; border: 0; border-radius: 0; font-size: clamp(17px,1.57vw,26px); line-height: 1.05; color: #36ecff; text-shadow: 0 0 10px #07c2f65c; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-watch-metrics small { font-size: clamp(9px,.74vw,12px); letter-spacing: .035em; }
+#app-shell.hz-centre-desktop #bestbets-centre .bc-watch .bc-watch-date { margin-left: 0; color: var(--hz-design-muted); font-weight: 500; font-size: 10px; }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-watch .bc-watch-star { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; color: var(--hz-design-gold); font-size: 21px; }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-brand-emblem {
-  --bc-emblem-size: clamp(25px,3.28vw,55px);
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--bc-emblem-size);
-  height: var(--bc-emblem-size);
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: radial-gradient(circle at 27% 13%,#3f698f,#091a32 50%,#060c23) padding-box,
-              linear-gradient(142deg,#19ecff,#3972d4 53%,#9859f2 85%) border-box;
-  color: #f7fbff;
-  font-size: clamp(9px,1.01vw,17px);
-  font-weight: 900;
-  letter-spacing: -.04em;
-  box-shadow: 0 0 7px #1688ec60;
-}
-#app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card .bc-brand-emblem { --bc-emblem-size: clamp(25px,2.21vw,37px); font-size: clamp(8px,.72vw,12px); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-analysis .bc-brand-emblem { --bc-emblem-size: clamp(33px,4.16vw,69px); }
-#app-shell.hz-centre-desktop #bestbets-centre .bc-team-form .bc-brand-emblem { --bc-emblem-size: clamp(25px,2.86vw,48px); }
 #app-shell.hz-centre-desktop #bestbets-centre :is(.bc-watch-avatar,.bc-free-panel .bc-free-avatar,.bc-injury-avatar) {
   border: 2px solid transparent;
-  background: linear-gradient(145deg,#102843,#08132e 65%,#241146) padding-box,linear-gradient(145deg,#0aedfd,#0b96f7 55%,#bf43ec) border-box;
-  box-shadow: 0 0 10px #03ccff63, inset 0 0 10px #6137b639;
+  background: radial-gradient(ellipse at 20% 5%,#20708a98,transparent 56%) padding-box,
+              linear-gradient(144deg,#112b50,#08132e 55%,#41145e) padding-box,
+              linear-gradient(145deg,#57ffff,#00d9ff 40%,#416aec 61%,#e652ff 85%) border-box;
+  box-shadow: -3px -2px 9px #00d9ff75, 4px 4px 11px #ba44f378, inset 0 0 13px #8352f66b;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-disclaimer { color: var(--hz-design-muted); font-size: 10px; line-height: 1.3; }
 #bestbets-centre .bc-watch-identity { display: contents; }
@@ -461,6 +495,32 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape) {
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-game {
+    grid-template-columns: minmax(0,1fr) minmax(83px,1.05fr) minmax(0,1fr);
+  }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-game > .bc-gteam + .bc-gteam {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-game .hz-scoreboard {
+    --hz-score-size: 19px;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    gap: 1px;
+  }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-game .hz-scoreboard-status { font-size: 8px; letter-spacing: .045em; }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-gteam .hz-team-logo > img { width: 100%; height: 100%; margin: 0; }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-leader-stats { flex-basis: clamp(97px, 30vw, 130px); }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-leader-stat { flex-direction: column; align-items: center; gap: 2px; }
+  #app-shell.hz-mobile-centre #bestbets-centre .bc-pick :is(.bc-pick-explain,.bc-mini-btn) { display: none; }
 }
 
 @media (max-width: 1370px) {

@@ -273,6 +273,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <symbol id="hz-icon-confirmed" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="10"/><path d="m7.5 12 3 3 6-7"/>
     </symbol>
+    <symbol id="hz-icon-chevron" viewBox="0 0 24 24">
+      <path d="m8 3 9 9-9 9"/>
+    </symbol>
     <symbol id="hz-icon-props" viewBox="0 0 24 24">
       <path d="M3 4v16h18M6.5 14.5l4-4 3 2.5L19 6"/><path d="M15.5 6H19v3.5"/>
     </symbol>
@@ -413,9 +416,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       <svg class="bc-ticker-ball" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4v40M11 9c10 10 10 20 0 30M37 9c-10 10-10 20 0 30"/></svg>
       <span class="bc-ticker-head-copy"><strong>NBA <em>LIVE</em> CENTER</strong><small>Mecze na żywo i wkrótce</small><span id="bc-ticker-live-indicator" class="bc-ticker-live-indicator">ŁADOWANIE</span></span>
     </div>
-    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="-1" aria-controls="bc-ticker-games" aria-label="Poprzednie mecze">‹</button>
+    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="-1" aria-controls="bc-ticker-games" aria-label="Poprzednie mecze"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-chevron"/></svg></button>
     <div class="bc-ticker-games" id="bc-ticker-games"><div class="bc-ticker-loading">Wczytywanie terminarza NBA…</div></div>
-    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="1" aria-controls="bc-ticker-games" aria-label="Następne mecze">›</button>
+    <button type="button" class="bc-desktop-only bc-ticker-arrow" data-centre-ticker-dir="1" aria-controls="bc-ticker-games" aria-label="Następne mecze"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-chevron"/></svg></button>
   </div>
   <div class="bc-main-row">
     <section class="bc-panel hz-surface bc-schedule">
@@ -1425,6 +1428,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <script src="settings_account_v2.js"></script>
 <script src="nba_player_ids.js"></script>
 <script src="portraits.js"></script>
+<script src="hoopzaro_scoreboard.js"></script>
+<script src="hoopzaro_team_logo.js"></script>
 <script src="centrum_desktop.js"></script>
 <script src="centrum.js"></script>
 <script src="player_picker.js"></script>
@@ -1445,6 +1450,15 @@ const pages={home:"Centrum",props:"Player Props",games:"Terminarz",simulations:"
 const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
 const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+document.addEventListener("load", event => {
+  if(event.target.matches?.(".hz-team-logo > img"))event.target.parentElement.classList.add("is-loaded");
+},true);
+document.addEventListener("error", event => {
+  if(!event.target.matches?.(".hz-team-logo > img"))return;
+  window.HoopzaroTeamLogo.markUnavailable(event.target.getAttribute("src"));
+  event.target.parentElement.classList.remove("is-loaded");
+  event.target.remove();
+},true);
 // The server sends each logo once rather than repeating base64 in every game.
 // Keep the original badge markup and image sizing: only resolve references.
 window.hzResolveTeamLogo=function(value){
@@ -1845,17 +1859,24 @@ function requestHomeData(){
   }});
 }
 let scheduleFormRequestedAt=-Infinity,centreWatchRequestAt=-Infinity,centreExtrasTimer=null;
+let leaderLinesRequestedAt=-Infinity,leaderLinesRequestedFor="";
 function requestCentreExtras(){
   if(centreExtrasTimer!==null)clearTimeout(centreExtrasTimer);
   centreExtrasTimer=setTimeout(()=>{
     centreExtrasTimer=null;
-    if(state.page!=="home"||window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches||!state.payload.home)return;
+    if(state.page!=="home"||!state.payload.home)return;
+    const desktop=!window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches;
     const ids=window.BestBetsCentre.watchTargets?.()||[];
     const current=(state.payload.centre_watch?.ids||[]).slice().sort();
-    const needsForm=!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000;
+    const needsForm=desktop&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000;
     const stamp=Date.parse(state.payload.centre_watch?.as_of_utc||"");
-    const needsWatch=ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||!Number.isFinite(stamp)||Date.now()-stamp>=300000);
-    if(!needsForm&&!needsWatch)return;
+    const needsWatch=desktop&&ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||!Number.isFinite(stamp)||Date.now()-stamp>=300000);
+    const home=state.payload.home;
+    const keys=(home.free_leaders||[]).map(leader=>leader.detail_key).filter(key=>/^[0-9a-f]{64}$/.test(key||""));
+    const signature=keys.join(",");
+    const needsLines=!home.free_warning&&keys.some(key=>!home.free_leader_lines?.[key]||home.free_leader_lines[key].stale)&&
+      (signature!==leaderLinesRequestedFor||Date.now()-leaderLinesRequestedAt>=120000);
+    if(!needsForm&&!needsWatch&&!needsLines)return;
     const retry=Date.parse(state.payload.centre_watch?.retry_after_utc||"");
     const remaining=Math.max(0,16000-(Date.now()-centreWatchRequestAt),Number.isFinite(retry)?retry-Date.now():0);
     if(needsWatch&&remaining>0){
@@ -1863,7 +1884,9 @@ function requestCentreExtras(){
     }
     if(needsForm)scheduleFormRequestedAt=Date.now();
     if(needsWatch)centreWatchRequestAt=Date.now();
-    notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,
+    if(needsLines){leaderLinesRequestedFor=signature;leaderLinesRequestedAt=Date.now();}
+    notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",
+      ...(needsForm||needsWatch?{include_team_form:true}:{}),...(needsLines?{include_leader_lines:true}:{}),
       ...(needsWatch?{watch_ids:ids}:{}),id:String(Date.now())+"-centre-extras"}});
   },600);
 }
@@ -1929,8 +1952,8 @@ function render(){
     if(!window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches){
       window.BestBetsCentre.updateDesktopForm(state.payload.team_recent_results||null);
       window.BestBetsCentre.updateWatchResults?.(state.payload.centre_watch||null);
-      requestCentreExtras();
     }
+    requestCentreExtras();
     // The backend now embeds the Centrum snapshot in the FIRST render.
     // Do not send an unnecessary extra home_data request on initial load:
     // it can cause a needless Streamlit rerun while the iframe is sizing.
@@ -2458,6 +2481,7 @@ window.addEventListener("message",function(event){
   const packet=event.data||{};
   if(packet.type!=="streamlit:render"||!packet.args)return;
   state.payload=packet.args.payload||{player:null,error:"",brand:""};
+  window.HoopzaroTeamLogo.configure(state.payload.team_logo_catalog);
   // This counter is local to the Streamlit session, not an OIDC identifier.
   // Unlike role alone it detects Premium-account A -> Premium-account B.
   const currentIdentity=state.payload.auth?.session_epoch!=null
