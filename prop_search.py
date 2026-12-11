@@ -31,6 +31,9 @@ SIDES={
     "ponize":"UNDER","nizej":"UNDER",
 }
 
+# The established forecasting models do not estimate attempts or minutes.
+HISTORY_ONLY_MARKETS = {"FG3A": "Próby za 3", "MIN": "Minuty"}
+
 MARKET_PATTERNS=[
     ("PRA", r"\b(?:pra|p\s*\+\s*r\s*\+\s*a|"
             r"points?\s*[+/]\s*rebounds?\s*[+/]\s*assists?|"
@@ -39,6 +42,12 @@ MARKET_PATTERNS=[
             r"punktow\s*\+\s*zbiorek\s*\+\s*asyst|"
             r"punkty\s*,\s*zbiorki\s+i\s+asysty|"
             r"points?\s+rebounds?\s+assists?)\b"),
+    ("FG3A", r"\b(?:fg3a|3\s*pa|3\s*pt\s*(?:attempts?|attempted)|"
+              r"(?:3[\s-]*point|three[\s-]*point)(?:er)?[\s-]*attempt(?:s|ed)?|"
+              r"(?:attempted|attempts?\s+from)\s+(?:3|three)|"
+              r"prob(?:a|y|ach|e)?\s+(?:rzut(?:u|ow)\s+)?(?:za\s+(?:3|trzy)|(?:troj|trzy)punktow(?:e|ych))|"
+              r"rzut(?:y|ow)\s+(?:(?:troj|trzy)punktow(?:e|ych)|za\s+(?:3|trzy))\s+(?:proby|oddane|oddanych))\b"),
+    ("MIN", r"\b(?:min|mins|minutes?(?:\s+played)?|minut(?:a|y|ami|ach)?)\b"),
     ("FG3M",r"\b(?:3\s*(?:pt|pm|pointers?)|three[\s-]*pointers?|three[\s-]*points?|"
              r"triples?|trojki|trojek|celne?\s+rzuty?\s+za\s+3|"
              r"rzuty?\s+za\s+trzy|3\s*punktow(?:e|ych)?)\b"),
@@ -74,13 +83,13 @@ def parse_prop_query(text):
     if not before or len(before)<3:
         raise ValueError("Wpisz imię i nazwisko zawodnika przed OVER/UNDER.")
     # Sport markets must come after the line: prevents 'three point' from
-    # being interpreted as just POINTS. If multiple match, prefer PRA > 3PM.
+    # being interpreted as just POINTS. Match attempts before generic three-point labels.
     tail=after[match.end():].strip(" -:,./")
     detected=[market for market,pattern in MARKET_PATTERNS
               if re.search(pattern,tail,re.I)]
     if not detected:
         raise ValueError(
-            "Podaj rynek: PTS, REB, AST, 3PM lub PRA (punkty + zbiórki + asysty).")
+            "Podaj rynek: PTS, REB, AST, 3PM, 3PA, PRA lub MIN.")
     chosen=detected[0]
     return {
         "name_input":before,
