@@ -89,7 +89,9 @@ function initDesktop(){
  const summary=document.createElement("div");summary.id="bc-desktop-summary";summary.className="bc-desktop-only bc-desktop-summary";hero.insertBefore(summary,hero.querySelector(".bc-hero-art"));
  const nav=centre.querySelector(".bc-calendar-nav"),label=$("bc-selected-day");
  const picker=document.createElement("input");picker.id="bc-desktop-date";picker.type="date";picker.className="bc-desktop-only bc-desktop-date";nav.insertBefore(picker,label);
- picker.addEventListener("change",()=>selectCentreDay(picker.value));
+ const updatePickedDay=()=>selectCentreDay(picker.value);
+ picker.addEventListener("input",updatePickedDay);
+ picker.addEventListener("change",updatePickedDay);
  const calendar=document.createElement("button");
  calendar.type="button";calendar.className="bc-desktop-only bc-date-open";
  calendar.dataset.centreOpenDate="";calendar.setAttribute("aria-label",dc("Otwórz kalendarz","Open calendar"));
@@ -350,7 +352,7 @@ function renderGames(data){
   }).format(new Date(selectedDay+"T12:00:00Z"));
  }
  const picker=$("bc-desktop-date"),todayButton=document.querySelector("[data-centre-today]");
- if(picker){picker.value=selectedDay;picker.min=offsetDay(today,-366);picker.max=offsetDay(today,366);
+ if(picker){if(picker.value!==selectedDay)picker.value=selectedDay;picker.min=offsetDay(today,-366);picker.max=offsetDay(today,366);
  picker.setAttribute("aria-label",dc("Wybierz datę meczów (Europe/Warsaw)","Select game date (Europe/Warsaw)"));
  picker.title=dc("Daty terminarza: Europe/Warsaw","Schedule dates: Europe/Warsaw");}
  if(todayButton)todayButton.textContent=dc("Dzisiaj","Today");
