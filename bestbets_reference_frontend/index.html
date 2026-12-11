@@ -48,7 +48,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 #hero{position:absolute;left:16px;top:90px;width:1028px;height:89px;border-radius:14px;border:1px solid #167f92;background:radial-gradient(ellipse 20% 93% at 8% 51%,rgba(3,216,128,.27),transparent),radial-gradient(ellipse 27% 95% at 100% 104%,rgba(0,117,255,.32),transparent),radial-gradient(ellipse 25% 93% at 96% -11%,rgba(252,106,24,.2),transparent),linear-gradient(110deg,#072e28,#071729 38%,#091628 74%,#14233d);box-shadow:inset 0 1px rgba(126,234,213,.16),0 0 11px rgba(0,110,216,.13);display:flex;align-items:center;overflow:hidden}
 #hero .hero-photo{position:relative;width:155px;flex:0 0 155px;height:89px;overflow:hidden}
 .hero-team-halo{position:absolute;left:11px;top:5px;width:99px;height:99px;border-radius:50%;border:2px solid rgba(3,241,148,.53);display:grid;place-items:center;background:radial-gradient(circle,rgba(14,208,121,.28),rgba(0,84,66,.11));color:#9af3c7;font-size:57px;font-weight:900}
-.hero-team-halo img{width:90px;height:90px;object-fit:contain}
 .hero-photo>img{position:absolute;z-index:1;left:14px;bottom:-19px;width:126px;height:123px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
 .hero-photo.empty .hero-team-halo{border-style:dashed;opacity:.40}
 .hero-photo.empty:after{content:"⌕";position:absolute;z-index:2;left:57px;top:31px;font-size:29px;color:#abffe0}
@@ -68,6 +67,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 .hero-name{flex:1;min-width:212px;padding:0 9px 0 6px}
 .hero-name h1{font-size:31px;line-height:1;margin:0 0 10px;letter-spacing:-1.2px;color:#f6f9ff;text-shadow:0 1px 9px rgba(0,0,0,.5);white-space:nowrap}
 .hero-meta{display:flex;align-items:center;gap:10px;color:#d7e5f3;font-size:11px;white-space:nowrap}
+.team-pill,#matchup{display:inline-flex;align-items:center;gap:4px}
+#hz-props-team-logo:empty,#hz-props-opponent-logo:empty{display:none}
 .team-pill{font-weight:950;border-radius:20px;padding:3px 9px;color:#effff6;border:1px solid #05ec7c;background:#074f2d;box-shadow:0 0 8px rgba(0,219,113,.36)}
 .hero-sub{font-size:8.5px;color:#aac0da;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:315px}
 .hero-kpis{margin-left:auto;height:52px;display:flex}
@@ -188,7 +189,6 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   object-fit:contain;object-position:center bottom;
   filter:drop-shadow(0 5px 8px rgba(0,0,0,.43));
 }
-.hero-team-halo img{opacity:.61;transform:scale(.92)}
 .hero-photo>img:not([hidden]){animation:bb-portrait-reveal .5s ease both}
 @keyframes bb-portrait-reveal{from{opacity:.55;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes bb-bars-rise{from{transform:scaleY(.06);opacity:.48}to{transform:scaleY(1);opacity:1}}
@@ -354,7 +354,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <div id="props-pane">
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
-    <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill" id="team">NBA</span><span id="position"></span><span id="matchup">Wpisz zdarzenie w wyszukiwarce</span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
+    <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill"><span id="hz-props-team-logo"></span><span id="team">NBA</span></span><span id="position"></span><span id="matchup"><span id="hz-props-opponent-logo"></span><span id="hz-props-matchup-text">Wpisz zdarzenie w wyszukiwarce</span></span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
     <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
     <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
@@ -570,7 +570,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="simulations-pane" class="hzm" hidden aria-label="Symulacje NBA Premium">
     <header class="hzm-header">
       <div class="hzm-title"><div class="hzm-title-copy"><h1>Centrum symulacji</h1><strong class="hzm-lab-subtitle">Simulation Lab 2.0</strong></div><span class="hzm-premium"><span class="hz-premium-gem" aria-hidden="true"></span> PREMIUM</span></div>
-      <button type="button" id="hzm-match-picker" class="hzm-match-picker" aria-expanded="false" aria-controls="hzm-match-list" aria-label="Wybierz mecz do symulacji"><span aria-hidden="true">🏀</span><span id="hzm-match-picker-label">Wybierz mecz</span><span aria-hidden="true">⌄</span></button>
+      <button type="button" id="hzm-match-picker" class="hzm-match-picker" aria-expanded="false" aria-controls="hzm-match-list" aria-label="Wybierz mecz do symulacji"><span id="hzm-match-picker-label">Wybierz mecz</span><span aria-hidden="true">⌄</span></button>
       <div class="hzm-model-choice">
         <span class="hzm-model-caption" id="hzm-model-caption">MODEL</span>
         <div class="hzm-model-dropdown">
@@ -1283,7 +1283,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <header class="hzt-header">
       <div class="hzt-heading"><span class="hzt-slash" aria-hidden="true"></span><h1>Drużyny <em>NBA</em></h1><p>Poznaj wszystkie 30 zespołów</p><span class="hzt-tier">FREE <b>+ PREMIUM</b></span></div>
       <div class="hzt-spotlight" aria-live="polite">
-        <div class="hzt-spotlight-logo" id="hzt-feature-mark" aria-hidden="true">B</div>
+        <div class="hzt-spotlight-logo" id="hzt-feature-mark" aria-hidden="true"></div>
         <div class="hzt-spotlight-main"><small>✦ WYRÓŻNIONA DRUŻYNA</small><strong id="hzt-feature-name">Boston Celtics</strong></div>
         <div class="hzt-feature-stats"><span>Konferencja: <b id="hzt-feature-conference">Wschód</b></span><span>Bilans: <b id="hzt-feature-record">—</b></span><span id="hzt-feature-status">Sezon 2026/27</span></div>
       </div>
@@ -1333,7 +1333,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="hzt-dialog-hero">
       <div class="hzt-dialog-topline"><span class="hzt-dialog-eyebrow">HOOPZARO <span aria-hidden="true">✦</span> TEAM INTELLIGENCE</span><span class="hzt-dialog-season">NBA · <span id="hzt-modal-season">2026/27</span></span></div>
       <button id="hzt-modal-close" class="hzt-dialog-close" type="button" aria-label="Zamknij analizy drużyny">×</button>
-      <div class="hzt-dialog-identity"><div id="hzt-modal-mark" class="hzt-dialog-mark" aria-hidden="true">B</div><div class="hzt-dialog-name"><span id="hzt-modal-code" class="hzt-dialog-code">BOS</span><h2 id="hzt-modal-name">Boston Celtics</h2><p id="hzt-modal-description">Profil drużyny i zaawansowane statystyki</p></div></div>
+      <div class="hzt-dialog-identity"><div id="hzt-modal-mark" class="hzt-dialog-mark" aria-hidden="true"></div><div class="hzt-dialog-name"><span id="hzt-modal-code" class="hzt-dialog-code">BOS</span><h2 id="hzt-modal-name">Boston Celtics</h2><p id="hzt-modal-description">Profil drużyny i zaawansowane statystyki</p></div></div>
       <div class="hzt-dialog-facts"><span>Konferencja <strong id="hzt-modal-conference">Wschód</strong></span><span>Bilans W–L <strong id="hzt-modal-record">—</strong></span><span class="hzt-dialog-tier">✦ ANALIZY PREMIUM</span></div>
     </div>
     <section class="hzt-premium-panel" aria-label="Zaawansowane statystyki drużyn Premium">
@@ -1459,22 +1459,6 @@ document.addEventListener("error", event => {
   event.target.parentElement.classList.remove("is-loaded");
   event.target.remove();
 },true);
-// The server sends each logo once rather than repeating base64 in every game.
-// Keep the original badge markup and image sizing: only resolve references.
-window.hzResolveTeamLogo=function(value){
-  if(typeof value!=="string"||!value.startsWith("team-logo:"))return value;
-  const code=value.slice(10);
-  if(!/^[A-Z]{3}$/.test(code))return "";
-  const home=state.payload.home||{};
-  const original=home.team_logos?.[code];
-  if(typeof original==="string")return original;
-  const extras=home.calendar_extras||{};
-  for(const day of Object.values(extras)){
-    const uri=day?.team_logos?.[code];
-    if(typeof uri==="string")return uri;
-  }
-  return "";
-};
 function syncMarketPicker(){
   $("market").value=state.market;
   text("market-selected-label",marketLabels[state.market]||"Points");
@@ -1767,7 +1751,8 @@ function renderPlayer(){
   // not rebuild the Props SVG or restart its visual transitions.
   const signature=JSON.stringify([
     state.payload.player||null,state.payload.error||"",state.market,
-    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest"
+    state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest",
+    window.HoopzaroTeamLogo.version()
   ]);
   if(signature===lastPlayerRenderSignature)return;
   lastPlayerRenderSignature=signature;
@@ -1780,17 +1765,14 @@ function renderPlayer(){
   text("player-name",p?p.name:"Wyszukaj zawodnika");
   text("team",p?p.team:"NBA");
   text("position",p?p.position:"");
-  text("matchup",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | Rywal do potwierdzenia"):"Wpisz zdarzenie w wyszukiwarce");
+  text("hz-props-matchup-text",p?(p.opponent?(p.position?" | ":"")+"vs "+p.opponent:" | Rywal do potwierdzenia"):"Wpisz zdarzenie w wyszukiwarce");
+  $("hz-props-team-logo").innerHTML=p?.team?window.HoopzaroTeamLogo.render(p.team,"micro"):"";
+  $("hz-props-opponent-logo").innerHTML=p?.opponent?window.HoopzaroTeamLogo.render(p.opponent,"micro"):"";
   text("hero-sub",p?("NBA "+p.season+" · "+p.games.length+" zweryfikowanych występów"+(p.next_game?" · "+p.next_game:"")):"Prawdziwe dane NBA / ESPN · bez przykładowych statystyk");
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");
-  $("team-halo").innerHTML="";
-  if(p&&p.logo){
-    const img=document.createElement("img");
-    img.src=p.logo;img.alt=p.team;
-    $("team-halo").appendChild(img);
-  }else $("team-halo").textContent="♧";
+  $("team-halo").textContent=p?"":"♧";
   text("hero-avg",m?fmt(m.avg):"—");
   text("hero-line",p?fmt(state.line):"—");
   text("hero-rate",m?m.l10.label:"—");

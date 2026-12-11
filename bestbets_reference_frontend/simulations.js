@@ -195,10 +195,10 @@ function verifiedTeamRecord(ctx,side,code){
    wins+losses>sample)return "";
  return "L"+sample+": "+wins+" W – "+losses+" L";
 }
-function matchupTeamHTML(code,url,side,ctx){
+function matchupTeamHTML(code,side,ctx){
  const team=String(code||"NBA").toUpperCase();
  const name=TEAM_LONG_NAMES[team]||team,record=verifiedTeamRecord(ctx,side,team);
- return '<span class="hzm-hero-team '+side+'">'+teamLogo(team,url)+
+ return '<span class="hzm-hero-team '+side+'">'+teamLogo(team)+
    '<span class="hzm-team-copy"><strong>'+esc(team)+'</strong>'+
    '<small class="hzm-team-long-name" title="'+esc(name)+'">'+esc(name)+'</small>'+
    (record?'<small class="hzm-team-record" title="Weryfikacja: 10 ostatnich meczów przed wybranym spotkaniem">'+
@@ -206,10 +206,8 @@ function matchupTeamHTML(code,url,side,ctx){
    '</span></span>';
 }
 
-function teamLogo(code,url){
-  url=window.hzResolveTeamLogo?.(url)||"";
-  const safe=typeof url==="string"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(url);
-  return '<span class="hzm-mark">'+(safe?'<img src="'+url+'" alt="" loading="lazy">':esc(code))+'</span>';
+function teamLogo(code){
+  return '<span class="hzm-mark">'+window.HoopzaroTeamLogo.render(code,"slot")+'</span>';
 }
 function gameButtons(games){
   const list=$("hzm-matches");
@@ -221,7 +219,7 @@ function gameButtons(games){
     const selected=game.id===state.gameId;
     return '<button type="button" class="hzm-match'+(selected?' selected':'')+'" data-hzm-game="'+esc(game.id)+'"'+
       ' aria-pressed="'+selected+'" aria-label="'+esc(away+' – '+home+', '+status)+'">'+
-      teamLogo(away,game.away_logo)+'<span class="hzm-match-center"><strong>'+esc(away)+' – '+esc(home)+'</strong><small>'+esc(status)+'</small></span>'+teamLogo(home,game.home_logo)+'</button>';
+      teamLogo(away)+'<span class="hzm-match-center"><strong>'+esc(away)+' – '+esc(home)+'</strong><small>'+esc(status)+'</small></span>'+teamLogo(home)+'</button>';
   }).join("");
 }
 function trustedResult(premium,game){
@@ -2203,7 +2201,8 @@ function showTeamComparison(game,sim,premium){
  const pct=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100
     ?fmt(v)+"%":"—";
  for(const side of ["away","home"]){
-   $("hzm-compare-"+side+"-name").textContent=game?.[side]||(side==="away"?"GOŚCIE":"GOSPODARZE");
+   const name=$("hzm-compare-"+side+"-name"),code=game?.[side];
+   name.innerHTML=code?window.HoopzaroTeamLogo.render(code)+esc(code):(side==="away"?"GOŚCIE":"GOSPODARZE");
    $("hzm-compare-table-"+side).textContent=game?.[side]||"—";
    $("hzm-compare-"+side+"-record").textContent="— W / — L";
    $("hzm-compare-"+side+"-observed").textContent="Próba: —";
@@ -2385,10 +2384,13 @@ function render(home,premium,auth){
     :"Raport ESPN nie jest oficjalnym potwierdzeniem składu";
   const away=game?.away||"NBA",homeCode=game?.home||"NBA";
   const pickerLabel=$("hzm-match-picker-label");
-  if(pickerLabel)pickerLabel.textContent=game?away+" – "+homeCode:"Wybierz mecz";
-  $("hzm-match-label").innerHTML=matchupTeamHTML(away,game?.away_logo,"away",ctx)+
+  if(pickerLabel)pickerLabel.innerHTML=game
+    ?window.HoopzaroTeamLogo.render(away,"micro")+
+      '<span>'+esc(away)+" – "+esc(homeCode)+'</span>'+window.HoopzaroTeamLogo.render(homeCode,"micro")
+    :"Wybierz mecz";
+  $("hzm-match-label").innerHTML=matchupTeamHTML(away,"away",ctx)+
     '<span class="hzm-versus-divider">VS</span>'+
-    matchupTeamHTML(homeCode,game?.home_logo,"home",ctx);
+    matchupTeamHTML(homeCode,"home",ctx);
   $("hzm-away-code").textContent=away;$("hzm-home-code").textContent=homeCode;
   // Shared hero lives above all seven tabs. Always refresh model averages,
   // not just when Results dashboard is shown. No guest or stale values.

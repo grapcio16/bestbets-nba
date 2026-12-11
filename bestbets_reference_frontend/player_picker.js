@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const KEY="bestbets.centrum.watchedPlayers.v1";
 let catalog=null,api=null,isOpen=false,filter="",nativeWatch="",refreshing=false;
-let teamLogos={},recentLeaders=[],watchPacket=null;
+let recentLeaders=[],watchPacket=null;
 let favorites=[];
 try{
  const rows=JSON.parse(localStorage.getItem(KEY)||"[]");
@@ -29,11 +29,8 @@ function positionBadge(p){
  return pos?'<span class="bc-pos-badge bc-watch-position" title="Pozycja zawodnika">'+escape(pos)+'</span>':"";
 }
 function teamBadge(code){
- const safe=escape(code||"NBA"),
-       uri=window.hzResolveTeamLogo?.(teamLogos[code])||"";
- const image=typeof uri==="string"&&uri.startsWith("data:image/png;base64,")?
-  '<img alt="" src="'+uri+'" loading="lazy">':"";
- return '<span class="bc-free-team">'+image+'<strong>'+safe+'</strong></span>';
+ return '<span class="bc-free-team">'+window.HoopzaroTeamLogo.render(code,"micro")+
+  '<strong>'+escape(code||"NBA")+'</strong></span>';
 }
 function avatar(p,cls){
  const abbrev=String(p.name||"").trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();
@@ -210,14 +207,12 @@ window.BestBetsCentre.updateWatchResults=packet=>{
  watchPacket=packet||null;watch();
 };
 window.BestBetsCentre.render=function(data,players,freeDetails){
- const catalogSignature=JSON.stringify(players||null);
+ const catalogSignature=JSON.stringify([players||null,window.HoopzaroTeamLogo.version()]);
  const catalogChanged=catalogSignature!==lastCatalogSignature;
  lastCatalogSignature=catalogSignature;
  const homeChanged=originalRender(data,freeDetails);
  if(data&&homeChanged){
   recentLeaders=Array.isArray(data.players)?data.players:[];
-  teamLogos=Object.fromEntries((Array.isArray(data.form_options)?data.form_options:[])
-   .filter(t=>t&&typeof t.team==="string").map(t=>[t.team,t.logo]));
  }
  if(catalogChanged&&players&&typeof players==="object"){
   catalog=players;refreshing=false;

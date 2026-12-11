@@ -94,7 +94,10 @@ function playerRow(player,active){
   const identity=make("span","hzp-player-identity");
   identity.append(make("strong","",player.name),make("small","",player.position||"NBA"));
   name.append(identity);row.append(name);
-  const teamCell=make("span","hzp-player-team");teamCell.append(make("span","hzp-team-tag",player.team||"NBA"));
+  const teamCell=make("span","hzp-player-team"),tag=make("span","hzp-team-tag");
+  tag.innerHTML=global.HoopzaroTeamLogo.render(player.team,"micro");
+  tag.append(document.createTextNode(player.team||"NBA"));
+  teamCell.append(tag);
   row.append(teamCell);
   const info=dataFor(player),games=statFor(info,"games");
   const gpCell=make("span","hzp-games "+games.status,games.text);
@@ -130,7 +133,10 @@ function renderSpotlight(player,note){
   hero.append(avatarFor(player,true));
   const copy=make("div","hzp-spotlight-identity");
   copy.append(make("h2","",player.name));
-  copy.append(make("p","",(player.team||"NBA")+" · "+(player.position||"NBA")));
+  const meta=make("p","hzp-spotlight-team");
+  meta.innerHTML=global.HoopzaroTeamLogo.render(player.team);
+  meta.append(document.createTextNode((player.team||"NBA")+" · "+(player.position||"NBA")));
+  copy.append(meta);
   hero.append(copy);target.append(hero);
   const metrics=make("div","hzp-spotlight-metrics");
   const main=make("div","hzp-spotlight-points");

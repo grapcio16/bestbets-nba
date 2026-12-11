@@ -348,7 +348,6 @@ def _research(query: str) -> dict:
     from prop_search import parse_prop_batch
     from screenshot_ui import _safe_catalog
     from season_props import clean_player_season
-    from team_logos import logo_data_uri
     from teams import TEAM_FULL
 
     parsed, errors = parse_prop_batch(query.strip(), max_items=1)
@@ -425,16 +424,6 @@ def _research(query: str) -> dict:
     if side not in ("OVER", "UNDER"):
         side = "OVER"
     opponent = _plain(row.get("Przeciwnik"))
-    # No player portraits from ESPN/NBA are licensed for HOOPZARO yet.
-    # Keep this empty even for valid athlete IDs; the frontend uses its
-    # original identity artwork and the separately loaded team logo.
-    photo = ""
-    logo = ""
-    try:
-        if team in TEAM_FULL:
-            logo = logo_data_uri(team) or ""
-    except (RuntimeError, ValueError, KeyError, TypeError):
-        pass
 
     start_label = ""
     if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
@@ -450,8 +439,7 @@ def _research(query: str) -> dict:
         "opponent": opponent,
         "opponent_full": TEAM_FULL.get(opponent, opponent),
         "next_game": start_label,
-        "photo": photo,
-        "logo": logo,
+        "photo": "",
         "season": SEASON,
         "market": market,
         "line": line,

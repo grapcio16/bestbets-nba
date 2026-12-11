@@ -79,7 +79,7 @@
 #hzv3 .hzv3-athlete-info{min-width:0;display:flex;flex-direction:column;gap:5px;padding-top:3px}
 #hzv3 .hzv3-forecast-label{font-size:9.5px;color:#d5baff;font-weight:900;line-height:1.22;
   text-transform:uppercase;letter-spacing:.2px}
-#hzv3 .hzv3-athlete-team{font-size:10px;color:#45eafa;font-weight:900;line-height:1.2}
+#hzv3 .hzv3-athlete-team{display:flex;align-items:center;gap:4px;font-size:10px;color:#45eafa;font-weight:900;line-height:1.2}
 #hzv3 .hzv3-athlete-name{margin:3px 0 0;font-size:23px;line-height:1.06;
   letter-spacing:-.5px;color:#fff;font-weight:950;overflow-wrap:anywhere}
 #hzv3 .hzv3-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
@@ -351,21 +351,6 @@
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,transparent 42%,rgba(57,8,90,.35) 100%);
 }
-#hzv3 .hzv3-team-watermark{
-  position:absolute;inset:2px -10px 0;z-index:1;
-  display:grid;place-items:center;overflow:hidden;pointer-events:none;
-  opacity:.36;filter:drop-shadow(0 0 9px rgba(146,88,255,.6));
-}
-#hzv3 .hzv3-team-watermark img{
-  position:absolute;inset:5% 2% 7%;width:96%;height:88%;
-  object-fit:contain;object-position:center;
-  opacity:1;filter:saturate(1.08) contrast(1.13);
-}
-#hzv3 .hzv3-team-watermark-label{
-  font-size:58px;font-weight:950;letter-spacing:-4px;
-  color:#b1eefe;line-height:1;text-shadow:0 0 18px rgba(32,223,255,.8);
-}
-#hzv3 .hzv3-team-watermark.has-logo .hzv3-team-watermark-label{display:none}
 #hzv3 .hzv3-athlete-photo .hzv3-avatar-fallback{
   position:relative;z-index:2;
   text-shadow:0 0 11px #0abcef;
@@ -423,7 +408,6 @@
 }
 #hzv3 .hzv3-plot svg{filter:drop-shadow(0 0 2px rgba(76,179,253,.12))}
 @media(max-width:767px){
-  #hzv3 .hzv3-team-watermark{opacity:.28}
   #hzv3 .hzv3-athlete-photo img.hzv3-headshot{object-fit:contain}
 }
 

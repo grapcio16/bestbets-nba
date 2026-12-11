@@ -19,11 +19,7 @@
   background:radial-gradient(ellipse at 12% 10%,rgba(10,213,128,.18),transparent 57%),
              linear-gradient(130deg,#08282f,#052b32 48%,#071a32);
   box-shadow:inset 0 1px rgba(204,255,236,.12),0 0 24px rgba(3,235,151,.14)}
-.hzt-spotlight-logo{--hzt-accent:#3bf3ae;flex:0 0 86px;width:86px;height:94px;display:grid;place-items:center;
-  font-size:51px;font-weight:950;font-style:italic;color:var(--hzt-accent);letter-spacing:-7px;
-  text-shadow:0 0 13px var(--hzt-accent);background:linear-gradient(145deg,rgba(3,80,58,.55),#07142c);
-  border:2px solid var(--hzt-accent);clip-path:polygon(50% 0,94% 24%,94% 77%,50% 100%,6% 77%,6% 24%);
-  box-shadow:inset 0 0 16px rgba(22,254,188,.14)}
+.hzt-spotlight-logo{flex:0 0 86px;width:86px;height:86px;display:grid;place-items:center}
 .hzt-spotlight-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:13px}
 .hzt-spotlight-main small{color:#8fe9fa;font-size:10px;font-weight:950;letter-spacing:1.2px;white-space:nowrap}
 .hzt-spotlight-main strong{font-weight:950;font-size:21px;line-height:1.1;max-height:52px;overflow:hidden}
@@ -58,10 +54,7 @@
 .hzt-team-card:hover,.hzt-team-card.is-selected{border-color:var(--hzt-accent);
   box-shadow:0 0 17px rgba(var(--hzt-rgb),.32),inset 0 1px rgba(255,255,255,.16)}
 .hzt-team-card.is-selected{outline:1px solid rgba(var(--hzt-rgb),.30);outline-offset:-4px}
-.hzt-card-mark{width:69px;height:76px;flex:0 0 69px;display:grid;place-items:center;
-  background:linear-gradient(145deg,rgba(var(--hzt-rgb),.20),#07172f);color:var(--hzt-accent);
-  font-weight:1000;font-style:italic;font-size:42px;text-shadow:0 0 14px rgba(var(--hzt-rgb),.62);
-  border:2px solid var(--hzt-accent);clip-path:polygon(50% 0,95% 24%,95% 76%,50% 100%,5% 76%,5% 24%)}
+.hzt-card-mark{width:69px;height:69px;flex:0 0 69px;display:grid;place-items:center}
 .hzt-card-body{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1;padding-right:9px}
 .hzt-card-code{align-self:flex-start;color:var(--hzt-accent);font-size:11px;letter-spacing:.3px;
   font-weight:950;padding:2px 9px;border:1px solid var(--hzt-accent);border-radius:15px;
@@ -116,11 +109,7 @@
   transition:background .16s,border-color .16s}
 .hzt-dialog-close:hover,.hzt-dialog-close:focus-visible{background:#1a3a67;border-color:#4ceaff;outline:none}
 .hzt-dialog-identity{display:flex;gap:22px;align-items:center;padding-top:22px}
-.hzt-dialog-mark{display:grid;place-items:center;flex:0 0 95px;width:95px;height:102px;
-  clip-path:polygon(50% 0,94% 23%,94% 77%,50% 100%,6% 77%,6% 23%);
-  border:2px solid var(--hzt-accent);background:linear-gradient(160deg,rgba(var(--hzt-rgb),.24),#09182c 65%);
-  color:var(--hzt-accent);font-size:58px;font-weight:950;font-style:italic;letter-spacing:-6px;
-  text-shadow:0 0 20px rgba(var(--hzt-rgb),.7);filter:drop-shadow(0 0 12px rgba(var(--hzt-rgb),.4))}
+.hzt-dialog-mark{display:grid;place-items:center;flex:0 0 95px;width:95px;height:95px}
 .hzt-dialog-name{min-width:0}.hzt-dialog-code{display:inline-block;padding:3px 12px;border-radius:30px;
   border:1px solid var(--hzt-accent);color:var(--hzt-accent);font-size:12px;font-weight:900;letter-spacing:1.4px}
 .hzt-dialog-name h2{font-size:clamp(27px,4vw,39px);font-weight:950;line-height:1.12;
@@ -171,7 +160,7 @@
   .hzt-dialog-topline{padding-right:38px}.hzt-dialog-eyebrow{font-size:9px;letter-spacing:1.3px}
   .hzt-dialog-close{right:12px;top:12px;width:32px;height:32px}
   .hzt-dialog-identity{gap:12px;padding-top:20px}
-  .hzt-dialog-mark{flex-basis:70px;width:70px;height:77px;font-size:45px}
+  .hzt-dialog-mark{display:grid;place-items:center;flex:0 0 95px;width:95px;height:95px}
   .hzt-dialog-name h2{font-size:26px}.hzt-dialog-facts{gap:8px;padding-top:19px}
   .hzt-dialog-facts>span:not(.hzt-dialog-tier){padding:7px 10px;font-size:11px}
   .hzt-dialog-tier{width:100%;margin:3px 0 0}

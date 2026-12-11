@@ -30,8 +30,8 @@
  box-shadow:inset 0 1px #50c7dd33;cursor:pointer;font:inherit;
  font-size:10px;font-weight:850
 }
-#simulations-pane .hzm-match-picker #hzm-match-picker-label{
- overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+#simulations-pane .hzm-match-picker #hzm-match-picker-label{display:inline-flex;align-items:center;gap:4px;
+ flex:none;white-space:nowrap
 }
 #simulations-pane .hzm-match-picker[aria-expanded="true"],
 #simulations-pane .hzm-match-picker:hover{border-color:#18f1fc;box-shadow:0 0 13px #18c6ec55}
@@ -625,7 +625,7 @@
 #simulations-pane .hzm-compare-team{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:5px;align-items:center;padding:12px;border:1px solid #227e9e;border-radius:11px;background:linear-gradient(130deg,#06344d,#102443)}
 #simulations-pane .hzm-compare-team.home{background:linear-gradient(130deg,#231547,#291a50);border-color:#ab61d8}
 #simulations-pane .hzm-compare-side{grid-column:1/-1;color:#8acbd9;font-size:9px;font-weight:900;letter-spacing:.8px}
-#simulations-pane .hzm-compare-team strong{font-size:22px;color:#52f1f8;font-weight:950}
+#simulations-pane .hzm-compare-team strong{display:flex;align-items:center;gap:5px;font-size:22px;color:#52f1f8;font-weight:950}
 #simulations-pane .hzm-compare-team.home strong{color:#d9a2fa}
 #simulations-pane .hzm-compare-team small{color:#9db5d1;font-size:9px;grid-column:1/2}
 #simulations-pane .hzm-compare-team-record{color:#eefbff;font-size:13px;font-weight:900;grid-column:2;grid-row:2/4;text-align:right;white-space:nowrap}

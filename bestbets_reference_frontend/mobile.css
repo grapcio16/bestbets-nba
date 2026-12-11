@@ -232,10 +232,6 @@
     white-space:normal;
   }
   #bestbets-centre .bc-team-form>img,
-  #bestbets-centre .bc-team-form>.bc-team-monogram{
-    grid-column:1;grid-row:1 / 3;width:30px;height:30px;object-fit:contain;
-  }
-  #bestbets-centre .bc-team-form>.bc-team-monogram{font-size:10px}
   #bestbets-centre .bc-team-form>strong{
     grid-column:2;grid-row:1 / 3;font-size:14px;line-height:1.2;
     min-width:0;

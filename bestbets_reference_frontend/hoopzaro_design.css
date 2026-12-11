@@ -170,6 +170,13 @@
   height: var(--hz-logo-size);
   vertical-align: middle;
 }
+.hz-team-logo[data-logo-size="micro"] { --hz-logo-size: 17px; }
+.hz-team-logo[data-logo-size="slot"] {
+  --hz-logo-size: 100%;
+  container-type: inline-size;
+}
+.hz-team-logo[data-logo-size="slot"] > .hz-team-logo-mark { font-size: clamp(7px, 28cqi, 25px); }
+.hz-team-logo[data-logo-size="micro"] > .hz-team-logo-mark { border-width: 1px; font-size: 6px; }
 .hz-team-logo[data-logo-size="ticker"] { --hz-logo-size: clamp(24px, 2.26vw, 38px); }
 .hz-team-logo[data-logo-size="row"] { --hz-logo-size: clamp(26px, 3.28vw, 55px); }
 .hz-team-logo[data-logo-size="form"] { --hz-logo-size: clamp(25px, 2.86vw, 48px); }

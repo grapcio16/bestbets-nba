@@ -45,27 +45,10 @@ function rosterName(name){
  if(parts.length<2)return parts[0]||"";
  return parts[0].slice(0,1)+". "+parts.slice(1).join(" ");
 }
-// Reuse the verified team badge already delivered for the selected fixture
-// (the same image displayed in the match hero). No external logo request and
-// no hardcoded roster-to-team mapping. Require an actual player/game match.
-function playerTeamLogo(player){
- const team=teamOf(player),game=active?.game;
- if(!game||![String(game.away||"").toUpperCase(),String(game.home||"").toUpperCase()].includes(team))return "";
- const token=team===String(game.home||"").toUpperCase()?game.home_logo:game.away_logo;
- const resolved=window.hzResolveTeamLogo?.(token||"team-logo:"+team)||"";
- return typeof resolved==="string"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(resolved)?resolved:"";
-}
 function portrait(player,large){
- // Use original neon initials and the fixture's authorized badge only.
- // Do not hotlink third-party player headshots without image rights.
  const caption=esc(initials(player?.name));
- const logo=large?playerTeamLogo(player):"";
- const team=esc(teamOf(player));
- const mark=large?'<span class="hzv3-team-watermark'+(logo?' has-logo':'')+'" aria-hidden="true">'+
-   '<span class="hzv3-team-watermark-label">'+team+'</span>'+
-   (logo?'<img alt="" src="'+logo+'" loading="lazy">':"")+'</span>':"";
  return '<span class="'+(large?"hzv3-athlete-photo":"hzv3-face")+'" aria-hidden="true">'+
-  mark+'<span class="hzv3-avatar-fallback">'+caption+'</span></span>';
+   '<span class="hzv3-avatar-fallback">'+caption+'</span></span>';
 }
 function fullList(){
  const {players,game,state,premium}=active;
@@ -154,7 +137,7 @@ function drawInspector(player){
    '>Historia '+k+' ›</button>').join("");
  pane.innerHTML='<div class="hzv3-athlete-top">'+portrait(player,true)+
    '<div class="hzv3-athlete-info"><span class="hzv3-forecast-label">PLAYER FORECAST · '+version(model)+'</span>'+
-   '<span class="hzv3-athlete-team">'+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
+   '<span class="hzv3-athlete-team">'+window.HoopzaroTeamLogo.render(teamOf(player),"micro")+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
    '<h3 class="hzv3-athlete-name">'+esc(player.name)+'</h3></div></div>'+
    '<div class="hzv3-metrics">'+metrics+'</div>'+
    '<div class="hzv3-status" data-kind="'+badge.kind+'"><span class="hzv3-status-dot">'+badge.icon+'</span>'+
@@ -406,10 +389,7 @@ $("hzv3-query").addEventListener("input",event=>{
  $("hzv3-query").focus();
 });
 root.addEventListener("error",event=>{
- if(event.target?.matches?.(".hzv3-team-watermark img")){
-   event.target.closest(".hzv3-team-watermark")?.classList.remove("has-logo");
-   event.target.remove();
- }else if(event.target?.matches?.(".hzv3-face img,.hzv3-athlete-photo img")){
+ if(event.target?.matches?.(".hzv3-face img,.hzv3-athlete-photo img")){
    event.target.remove();
  }
 },true);

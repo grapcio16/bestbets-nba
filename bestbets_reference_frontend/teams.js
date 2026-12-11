@@ -1,4 +1,4 @@
-/* HOOPZARO Teams: all 30 real team identities, original unlicensed monograms.
+/* HOOPZARO Teams: all 30 NBA franchises use the shared team registry.
    Free records must be ESPN-verified. The paid analytics object is supplied
    only by the Streamlit server after a verified account entitlement. */
 (function(global){
@@ -7,37 +7,37 @@ const $=id=>document.getElementById(id);
 const FAV_KEY="bestbets.centrum.favoriteTeams.v1",PAGE_SIZE=9;
 // Immutable team identities and conference membership, not sports results.
 const DATA=[
- ["ATL","Atlanta Hawks","east","255,91,85","#ff7364","A"],
- ["BOS","Boston Celtics","east","27,242,164","#27f2a4","B"],
- ["BKN","Brooklyn Nets","east","200,208,233","#ced9f3","N"],
- ["CHA","Charlotte Hornets","east","58,210,231","#3ad2e7","C"],
- ["CHI","Chicago Bulls","east","252,80,113","#fc5071","C"],
- ["CLE","Cleveland Cavaliers","east","244,172,85","#f4ac55","C"],
- ["DAL","Dallas Mavericks","west","75,171,255","#4babff","D"],
- ["DEN","Denver Nuggets","west","255,210,87","#ffd257","D"],
- ["DET","Detroit Pistons","east","87,143,255","#578fff","D"],
- ["GSW","Golden State Warriors","west","45,164,255","#2da4ff","W"],
- ["HOU","Houston Rockets","west","244,89,118","#f45976","H"],
- ["IND","Indiana Pacers","east","255,200,90","#ffc85a","I"],
- ["LAC","Los Angeles Clippers","west","87,157,255","#579dff","C"],
- ["LAL","Los Angeles Lakers","west","204,111,255","#cc6fff","L"],
- ["MEM","Memphis Grizzlies","west","109,192,255","#6dc0ff","M"],
- ["MIA","Miami Heat","east","255,127,80","#ff7f50","M"],
- ["MIL","Milwaukee Bucks","east","59,206,161","#3bcea1","M"],
- ["MIN","Minnesota Timberwolves","west","102,166,235","#66a6eb","M"],
- ["NOP","New Orleans Pelicans","west","121,180,250","#79b4fa","N"],
- ["NYK","New York Knicks","east","255,142,57","#ff8e39","N"],
- ["OKC","Oklahoma City Thunder","west","24,229,251","#18e5fb","T"],
- ["ORL","Orlando Magic","east","52,132,255","#3484ff","O"],
- ["PHI","Philadelphia 76ers","east","124,173,255","#7cadff","P"],
- ["PHX","Phoenix Suns","west","202,99,255","#ca63ff","P"],
- ["POR","Portland Trail Blazers","west","255,108,108","#ff6c6c","P"],
- ["SAC","Sacramento Kings","west","179,115,255","#b373ff","S"],
- ["SAS","San Antonio Spurs","west","172,218,246","#acdaf6","S"],
- ["TOR","Toronto Raptors","east","250,95,106","#fa5f6a","T"],
- ["UTA","Utah Jazz","west","240,211,93","#f0d35d","U"],
- ["WAS","Washington Wizards","east","112,162,255","#70a2ff","W"]
-].map(([code,name,conference,rgb,accent,mark])=>({code,name,conference,rgb,accent,mark}));
+ ["ATL","Atlanta Hawks","east","255,91,85","#ff7364"],
+ ["BOS","Boston Celtics","east","27,242,164","#27f2a4"],
+ ["BKN","Brooklyn Nets","east","200,208,233","#ced9f3"],
+ ["CHA","Charlotte Hornets","east","58,210,231","#3ad2e7"],
+ ["CHI","Chicago Bulls","east","252,80,113","#fc5071"],
+ ["CLE","Cleveland Cavaliers","east","244,172,85","#f4ac55"],
+ ["DAL","Dallas Mavericks","west","75,171,255","#4babff"],
+ ["DEN","Denver Nuggets","west","255,210,87","#ffd257"],
+ ["DET","Detroit Pistons","east","87,143,255","#578fff"],
+ ["GSW","Golden State Warriors","west","45,164,255","#2da4ff"],
+ ["HOU","Houston Rockets","west","244,89,118","#f45976"],
+ ["IND","Indiana Pacers","east","255,200,90","#ffc85a"],
+ ["LAC","Los Angeles Clippers","west","87,157,255","#579dff"],
+ ["LAL","Los Angeles Lakers","west","204,111,255","#cc6fff"],
+ ["MEM","Memphis Grizzlies","west","109,192,255","#6dc0ff"],
+ ["MIA","Miami Heat","east","255,127,80","#ff7f50"],
+ ["MIL","Milwaukee Bucks","east","59,206,161","#3bcea1"],
+ ["MIN","Minnesota Timberwolves","west","102,166,235","#66a6eb"],
+ ["NOP","New Orleans Pelicans","west","121,180,250","#79b4fa"],
+ ["NYK","New York Knicks","east","255,142,57","#ff8e39"],
+ ["OKC","Oklahoma City Thunder","west","24,229,251","#18e5fb"],
+ ["ORL","Orlando Magic","east","52,132,255","#3484ff"],
+ ["PHI","Philadelphia 76ers","east","124,173,255","#7cadff"],
+ ["PHX","Phoenix Suns","west","202,99,255","#ca63ff"],
+ ["POR","Portland Trail Blazers","west","255,108,108","#ff6c6c"],
+ ["SAC","Sacramento Kings","west","179,115,255","#b373ff"],
+ ["SAS","San Antonio Spurs","west","172,218,246","#acdaf6"],
+ ["TOR","Toronto Raptors","east","250,95,106","#fa5f6a"],
+ ["UTA","Utah Jazz","west","240,211,93","#f0d35d"],
+ ["WAS","Washington Wizards","east","112,162,255","#70a2ff"]
+].map(([code,name,conference,rgb,accent])=>({code,name,conference,rgb,accent}));
 const byCode=new Map(DATA.map(team=>[team.code,team]));
 const featured=["BOS","GSW","NYK","LAL","OKC","DEN"];
 const nf=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -85,7 +85,7 @@ function markup(team){
    style="--hzt-accent:${team.accent};--hzt-rgb:${team.rgb}"
    role="button" tabindex="0" data-hzt-team="${team.code}" aria-pressed="${isSelected}"
    aria-label="Pokaż drużynę ${team.name}">
-   <span class="hzt-card-mark" aria-hidden="true">${team.mark}</span>
+   <span class="hzt-card-mark" aria-hidden="true">${global.HoopzaroTeamLogo.render(team.code,"slot")}</span>
    <span class="hzt-card-body"><span class="hzt-card-code">${team.code}</span>
    <strong>${team.name}</strong><small>Konferencja: <em>${conf}</em></small>
    <span class="hzt-record">Bilans W–L: ${record(team)}</span></span>
@@ -95,7 +95,7 @@ function markup(team){
 }
 function feature(){
  const team=byCode.get(selected)||DATA[0];
- const mark=$("hzt-feature-mark");mark.textContent=team.mark;mark.style.setProperty("--hzt-accent",team.accent);
+ $("hzt-feature-mark").innerHTML=global.HoopzaroTeamLogo.render(team.code,"slot");
  $("hzt-feature-name").textContent=team.name;
  $("hzt-feature-conference").textContent=team.conference==="east"?"Wschód":"Zachód";
  $("hzt-feature-record").textContent=record(team);
@@ -107,7 +107,7 @@ function updateDialog(){
  const team=byCode.get(selected)||DATA[0],dialog=$("hzt-team-dialog");
  dialog.style.setProperty("--hzt-accent",team.accent);
  dialog.style.setProperty("--hzt-rgb",team.rgb);
- $("hzt-modal-mark").textContent=team.mark;
+ $("hzt-modal-mark").innerHTML=global.HoopzaroTeamLogo.render(team.code,"slot");
  $("hzt-modal-code").textContent=team.code;
  $("hzt-modal-name").textContent=team.name;
  $("hzt-modal-conference").textContent=team.conference==="east"?"Wschód":"Zachód";

@@ -9,7 +9,7 @@
   const byKey = new Map();
   const aliases = { GS: "GSW", NY: "NYK", SA: "SAS", NO: "NOP", PHO: "PHX", WSH: "WAS", BRK: "BKN", UTAH: "UTA" };
   const unavailable = new Set();
-  const sizes = new Set(["compact", "ticker", "row", "feature", "form"]);
+  const sizes = new Set(["micro", "compact", "ticker", "row", "feature", "form", "slot"]);
   let fingerprint = "";
   let version = 0;
 
@@ -31,11 +31,11 @@
   }
 
   function markUnavailable(image) {
-    unavailable.add(image);
+    if (image) unavailable.add(image);
   }
 
   function render(team, size = "compact", { desktopOnly = false } = {}) {
-    const key = String(team ?? "").toUpperCase();
+    const key = String(team ?? "").trim().toUpperCase();
     const abbreviation = Object.hasOwn(aliases, key) ? aliases[key] : key;
     const record = byKey.get(abbreviation);
     const code = record?.code || (/^[A-Z]{3}$/.test(abbreviation) ? abbreviation : "NBA");

@@ -59,7 +59,6 @@
  width:62px;height:62px;flex:0 0 62px;background:rgba(8,26,58,.62);
  border:2px solid #61eaff;box-shadow:0 0 16px rgba(4,212,241,.26)
 }
-#schedule-pane.hzv4 .hzv-featured-team .hzs-team-mark img{width:60px;height:60px}
 #schedule-pane.hzv4 .hzv-featured-team strong{font-size:16px;font-weight:950}
 #schedule-pane.hzv4 .hzv-featured-center{display:flex;flex-direction:column;align-items:center;gap:5px}
 #schedule-pane.hzv4 .hzv-featured-label{font-size:13px;font-weight:950;color:#ffdf76;letter-spacing:1.7px}
@@ -143,7 +142,6 @@
 }
 #schedule-pane.hzv4 .hzs-mini-team{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 #schedule-pane.hzv4 .hzs-mini-team .hzs-team-mark{width:28px;height:28px;flex:0 0 28px;overflow:hidden}
-#schedule-pane.hzv4 .hzs-mini-team .hzs-team-mark img{width:27px;height:27px}
 #schedule-pane.hzv4 .hzs-mini-team strong{font-size:9px;color:#e3f2ff;max-width:100%;text-overflow:ellipsis;overflow:hidden}
 #schedule-pane.hzv4 .hzs-mini-score{font-size:16px;font-weight:950;white-space:nowrap;text-align:center;letter-spacing:-.5px}
 #schedule-pane.hzv4 .hzs-mini-bottom{
@@ -236,7 +234,6 @@
 #schedule-pane.hzv4 .hzv-stand-team .hzs-team-mark{
  width:16px;height:16px;flex:0 0 16px;border:0;background:transparent
 }
-#schedule-pane.hzv4 .hzv-stand-team .hzs-team-mark img{width:16px;height:16px}
 #schedule-pane.hzv4 .hzv-stand-team b{
  font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
@@ -283,7 +280,6 @@
 #schedule-pane.hzv4 .hzv-gc-team .hzs-team-mark{
  width:57px;height:57px;flex:0 0 57px;border:2px solid #14f3fc;box-shadow:0 0 12px rgba(17,208,240,.22)
 }
-#schedule-pane.hzv4 .hzv-gc-team .hzs-team-mark img{width:53px;height:53px}
 #schedule-pane.hzv4 .hzv-gc-team strong{font-size:17px;font-weight:950;line-height:1}
 #schedule-pane.hzv4 .hzv-gc-team small{font-size:10px;color:#bbd4ec;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #schedule-pane.hzv4 .hzv-gc-team span{font-size:9px;color:#60def4}
@@ -348,12 +344,6 @@
 }
 #schedule-pane.hzv4 .hzv-compare-home .hzs-team-mark{
  border-color:#c166f7;box-shadow:0 0 8px rgba(193,88,244,.25)
-}
-#schedule-pane.hzv4 .hzv-compare-team .hzs-team-mark img{
- width:30px;height:30px;object-fit:contain
-}
-#schedule-pane.hzv4 .hzv-compare-team .hzs-team-mark b{
- font-size:11px;color:#defcff
 }
 #schedule-pane.hzv4 .hzv-compare-team>span:last-child{
  display:flex;flex-direction:column;gap:2px;min-width:0
@@ -493,7 +483,6 @@
  #app-shell.hz-mobile-schedule .hzv-featured-team .hzs-team-mark{
    width:43px!important;height:43px!important;flex-basis:43px!important
  }
- #app-shell.hz-mobile-schedule .hzv-featured-team .hzs-team-mark img{width:40px;height:40px}
  #app-shell.hz-mobile-schedule .hzv-featured-score{font-size:24px}
  #app-shell.hz-mobile-schedule .hzv-featured-label{font-size:10px}
  #app-shell.hz-mobile-schedule .hzv-featured-team strong{font-size:12px}
@@ -507,7 +496,6 @@
  #app-shell.hz-mobile-schedule .hzs-game-shell>.hzs-game{height:117px!important;min-height:117px!important}
  #app-shell.hz-mobile-schedule .hzs-mini-score{font-size:13px}
  #app-shell.hz-mobile-schedule .hzs-mini-team .hzs-team-mark{width:25px;height:25px;flex-basis:25px}
- #app-shell.hz-mobile-schedule .hzs-mini-team .hzs-team-mark img{width:23px;height:23px}
  #app-shell.hz-mobile-schedule .hzv-game-page{
    display:block!important;overflow:visible!important;min-height:0!important;flex:0 0 auto!important
  }
@@ -516,7 +504,6 @@
  #app-shell.hz-mobile-schedule .hzv-game-content{grid-template-columns:1fr!important}
  #app-shell.hz-mobile-schedule .hzv-game-card{padding:12px!important}
  #app-shell.hz-mobile-schedule .hzv-gc-team .hzs-team-mark{width:43px;height:43px;flex-basis:43px}
- #app-shell.hz-mobile-schedule .hzv-gc-team .hzs-team-mark img{width:39px;height:39px}
  #app-shell.hz-mobile-schedule .hzv-gc-team strong{font-size:14px}
  #app-shell.hz-mobile-schedule .hzv-gc-score strong{font-size:25px}
  #app-shell.hz-mobile-schedule .hzv-game-meta{flex-wrap:wrap;padding:7px 0}
@@ -564,7 +551,6 @@
 #schedule-pane.hzv4 .hzv-featured-team .hzs-team-mark{
   width:43px;height:43px;flex:0 0 43px
 }
-#schedule-pane.hzv4 .hzv-featured-team .hzs-team-mark img{width:41px;height:41px}
 #schedule-pane.hzv4 .hzv-featured-team strong{font-size:13px}
 #schedule-pane.hzv4 .hzv-featured-center{gap:3px}
 #schedule-pane.hzv4 .hzv-featured-label{font-size:10px;letter-spacing:1.2px}
@@ -604,9 +590,6 @@
   #app-shell.hz-mobile-schedule .hzv-featured-team .hzs-team-mark{
     width:34px!important;height:34px!important;flex-basis:34px!important
   }
-  #app-shell.hz-mobile-schedule .hzv-featured-team .hzs-team-mark img{
-    width:32px;height:32px
-  }
   #app-shell.hz-mobile-schedule .hzv-featured-team strong{font-size:11px}
   #app-shell.hz-mobile-schedule .hzv-featured-score{font-size:21px}
   #app-shell.hz-mobile-schedule .hzv-featured-label{font-size:9px}
@@ -645,8 +628,6 @@
 #schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark{
  width:21px;height:21px;flex:0 0 21px;background:rgba(8,27,56,.65);border:0
 }
-#schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark img{width:20px;height:20px;object-fit:contain}
-#schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark b{font-size:8px}
 #schedule-pane.hzv4 .hzv-history-versus{font-size:10px;color:#79bad2}
 #schedule-pane.hzv4 .hzv-history-row .hzv-history-score{
  text-align:right;font-size:13px;font-weight:950;white-space:nowrap
@@ -657,7 +638,6 @@
 #schedule-pane.hzv4 .hzv-history-team h3 .hzs-team-mark{
  width:23px;height:23px;flex:0 0 23px;border:0;background:transparent
 }
-#schedule-pane.hzv4 .hzv-history-team h3 .hzs-team-mark img{width:22px;height:22px}
 /* For future games the ESPN history remains usable, but final statistics are not faked. */
 #schedule-pane.hzv4 .hzv-pregame-summary{min-height:285px;align-self:start}
 #schedule-pane.hzv4 .hzv-pregame-teams{
@@ -671,7 +651,6 @@
  width:61px;height:61px;flex:0 0 61px;border:2px solid #15e0ed;
  background:rgba(8,28,57,.72);box-shadow:0 0 11px rgba(12,211,238,.2)
 }
-#schedule-pane.hzv4 .hzv-pregame-teams .hzs-team-mark img{width:57px;height:57px;object-fit:contain}
 #schedule-pane.hzv4 .hzv-pregame-teams>div:last-child .hzs-team-mark{
  border-color:#b75ce9;box-shadow:0 0 12px rgba(192,76,246,.27)
 }
@@ -723,7 +702,6 @@
  #app-shell.hz-mobile-schedule .hzv-history-date{font-size:8px}
  #app-shell.hz-mobile-schedule .hzv-history-participant{font-size:9px}
  #app-shell.hz-mobile-schedule .hzv-history-participant .hzs-team-mark{width:17px;height:17px;flex-basis:17px}
- #app-shell.hz-mobile-schedule .hzv-history-participant .hzs-team-mark img{width:16px;height:16px}
  #app-shell.hz-mobile-schedule .hzv-history-matchup{gap:2px}
  #app-shell.hz-mobile-schedule .hzv-history-row .hzv-history-score{font-size:12px}
 }
@@ -792,7 +770,6 @@
  border-radius:18px;color:#afc4d8;font-size:11px;line-height:1.1
 }
 #schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark{width:22px;height:22px;flex-basis:22px}
-#schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark img{width:21px;height:21px}
 #schedule-pane.hzv4 .hzv-history-participant.is-winner{
  color:#fff;border-color:var(--hzv-accent);background:rgba(var(--hzv-accent-rgb),.14);
  box-shadow:0 0 8px rgba(var(--hzv-accent-rgb),.35),inset 0 0 6px rgba(var(--hzv-accent-rgb),.12)
@@ -837,7 +814,6 @@
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-matchup{justify-content:flex-start;gap:3px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-participant{font-size:10px;gap:3px;padding-right:4px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark{width:20px;height:20px;flex-basis:20px}
- #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-participant .hzs-team-mark img{width:19px;height:19px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-row .hzv-history-score{font-size:15px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-history-score .hzv-score-value.is-winner{font-size:18px}
  #app-shell.hz-mobile-schedule #schedule-pane.hzv4 .hzv-gc-team small{display:block;font-size:10px}

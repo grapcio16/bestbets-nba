@@ -211,23 +211,8 @@ const $=id=>document.getElementById(id);
 const escapeHtml=raw=>String(raw==null?"":raw).replace(/[&<>"']/g,ch=>({
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
-function logo(code,uri) {
- uri=window.hzResolveTeamLogo?.(uri)||"";
- if(typeof uri==="string" && uri.startsWith("data:image/png;base64,"))
-   return '<img alt="" src="'+uri+'" loading="lazy">';
- // Deliberate brand-neutral monogram if an image is missing or delayed.
- return '<span class="bc-team-monogram" aria-hidden="true">'+
-   escapeHtml(String(code||"NBA").slice(0,2))+'</span>';
-}
-function teamLogoUri(code){
- const list=Array.isArray(homeData?.form_options)?homeData.form_options:[];
- const row=list.find(item=>item.team===code);
- return row?.logo||"";
-}
 function teamBadge(code){
- const uri=window.hzResolveTeamLogo?.(teamLogoUri(code))||"";
- return '<span class="bc-free-team">'+
-   (typeof uri==="string"&&uri.startsWith("data:image/png;base64,")?'<img src="'+uri+'" alt="" loading="lazy">':"")+
+ return '<span class="bc-free-team">'+window.HoopzaroTeamLogo.render(code,"micro")+
    '<strong>'+escapeHtml(code||"NBA")+'</strong></span>';
 }
 function localTime(iso,includeZone=false){
@@ -348,7 +333,7 @@ function renderGames(data){
  picker.setAttribute("aria-label",dc("Wybierz datę meczów (Europe/Warsaw)","Select game date (Europe/Warsaw)"));
  picker.title=dc("Daty terminarza: Europe/Warsaw","Schedule dates: Europe/Warsaw");}
  if(todayButton)todayButton.textContent=dc("Dzisiaj","Today");
- desktopHeader(data);renderDesktopAnalysis(data);
+ desktopHeader(data);renderDesktopAnalysis(data);renderSimulationPreview(data);
  const day=loadedGames(data,selectedDay);
  renderedDayRows=[];
  host.style.setProperty("--bc-visible-games","1");
@@ -405,9 +390,9 @@ function renderFinals(data){
    :'Brak wyników potwierdzonych w bieżącym źródle.')+'</div>';return}
  host.innerHTML=games.map(g=>
    '<div class="bc-result">'+
-   '<span>'+logo(g.away,g.away_logo)+' '+escapeHtml(g.away)+'</span>'+
+   '<span>'+window.HoopzaroTeamLogo.render(g.away,"micro")+' '+escapeHtml(g.away)+'</span>'+
    '<strong>'+scoreboard(g)+'</strong>'+
-   '<span>'+escapeHtml(g.home)+' '+logo(g.home,g.home_logo)+'</span>'+
+   '<span>'+escapeHtml(g.home)+' '+window.HoopzaroTeamLogo.render(g.home,"micro")+'</span>'+
    '<span class="bc-result-time">KONIEC</span></div>'
  ).join("");
 }
@@ -518,7 +503,7 @@ function renderFormPicker(data){
       ': '+escapeHtml(t.wins)+'–'+escapeHtml(t.losses):
       'Bilans sezonu niedostępny';
     return '<div class="bc-form-option'+(favoriteTeams.includes(t.team)?' is-favorite':'')+'">'+
-      logo(t.team,t.logo)+
+      window.HoopzaroTeamLogo.render(t.team)+
       '<span class="bc-form-option-label"><strong>'+escapeHtml(t.name||t.team)+'</strong>'+
       '<small>'+escapeHtml(t.team)+' · '+recent+'</small></span>'+
       favoriteStar(t.team)+'</div>';
@@ -744,10 +729,19 @@ function renderSimulationPreview(data){
  if(!box)return;
  const teams=box.querySelectorAll(":scope > span");
  if(teams.length<2)return;
- const games=Array.isArray(data&&data.games)?data.games:[];
- const g=games.find(x=>x.state==="scheduled") || games[0];
- teams[0].textContent=g?g.away:"—";
- teams[1].textContent=g?g.home:"—";
+ const {game,next}=window.HoopzaroCentreDesktop.analysis(data,selectedDay);
+ const fixture=game||next;
+ for(const [index,side] of ["away","home"].entries()){
+  const team=fixture?.[side];
+  teams[index].innerHTML=team?window.HoopzaroTeamLogo.render(team,"slot"):"—";
+  if(team){
+   teams[index].setAttribute("role","img");
+   teams[index].setAttribute("aria-label",team);
+  }else{
+   teams[index].removeAttribute("role");
+   teams[index].removeAttribute("aria-label");
+  }
+ }
 }
 function setText(id,v){const e=$(id);if(e)e.textContent=v}
 let lastHomeSignature=null;
@@ -784,7 +778,6 @@ function renderHome(data,details){
  if(snapshotChanged){
   renderTicker(data);renderGames(data);renderInjuryWatch(data);
   renderForm(data);renderPlayers(data);
-  renderSimulationPreview(data);
  }
  renderFreeLeaders(data);
  // Details are a separate, on-demand response: update the open modal even
