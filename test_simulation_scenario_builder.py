@@ -1,5 +1,4 @@
 """Server-side what-if validation. All fixtures/results are synthetic test data."""
-from datetime import timedelta
 from unittest.mock import patch
 
 import pandas as pd
@@ -20,7 +19,9 @@ def test_scenario_builder_permissions_and_assumptions():
         home = 117.0 + pace_pct + off_home_pct
         return {"away_points": away, "home_points": home,
                 "total_points": away + home,
-                "away_win_pct": 49.0, "home_win_pct": 51.0}
+                "away_win_pct": 49.0, "home_win_pct": 51.0,
+                "distributions": {"match": {"average": away + home,
+                    "bins": [{"x": int(away + home), "p": 100.0}]}}}
 
     with patch("bestbets_simulations_canvas.premium_entitled", return_value=False):
         denied = scenario_for_entitled_user(day, fixture["id"], "research_form_v74", 3)
@@ -52,6 +53,8 @@ def test_scenario_builder_permissions_and_assumptions():
         assert result["baseline"]["total_points"] == 230
         assert result["scenario"]["total_points"] == 236
         assert result["pace_pct"] == 3
+        assert result["baseline_distribution"]["average"] == 230
+        assert result["scenario_distribution"]["average"] == 236
         with_offense = scenario_for_entitled_user(
             day, fixture["id"], "research_form_v74", 0,
             off_away_pct=4, off_home_pct=-2)

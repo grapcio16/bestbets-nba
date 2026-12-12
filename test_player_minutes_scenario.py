@@ -17,7 +17,7 @@ def test_minute_sensitivity_permissions_and_data():
         "minutes": 30.0, "minutes_sample": 4,
         "minutes_source": "ESPN · średnia historyczna ostatnich występów",
         "pts": 24.0, "reb": 6.0, "ast": 9.0,
-        "availability": "Questionable",
+        "availability": "Available",
     }
     calls = []
 
@@ -64,13 +64,15 @@ def test_minute_sensitivity_permissions_and_data():
         assert result["scenario"]["pra"] == 45.5
         assert result["baseline"]["pra"] == 39
         assert result["minutes_sample"] == 4
-        assert result["availability"] == "Questionable"
+        assert result["availability"] == "Available"
         assert "historyczna" in result["minutes_source"]
         assert result["hypothetical"] is True
         assert "win_pct" not in result and "n_sims" not in result
         assert calls == [(day, fixture["id"], "research_context_v75")]
 
-        # An official-looking OUT is never silently treated as an active player.
+        # Both doubtful participation and explicit OUT prevent a projection.
+        player["availability"] = "Questionable"
+        assert "niepotwierdzony" in scenario()["error"]
         player["availability"] = "Out"
         assert "OUT" in scenario()["error"]
         player["availability"] = "Niezweryfikowany"
