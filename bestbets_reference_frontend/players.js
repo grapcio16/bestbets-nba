@@ -217,14 +217,13 @@ function render(nextCatalog,nextAverages,nextRole){
   const matches=filteredPlayers(),limit=entitled()?matches.length:Math.min(matches.length,7);
   const totalPages=Math.max(1,Math.ceil(limit/PAGE_SIZE));page=Math.min(page,totalPages-1);
   const visible=matches.slice(page*PAGE_SIZE,Math.min((page+1)*PAGE_SIZE,limit));
-  const chosen=matches.find(p=>keyFor(p)===selectedKey)||visible[0]||null;
+  const chosen=visible.find(p=>keyFor(p)===selectedKey)||visible[0]||lastSelectedPlayer;
   if(chosen){selectedKey=keyFor(chosen);lastSelectedPlayer=chosen;}
-  lastSelectedPlayer=chosen;
   $("hzp-list-title").textContent="LISTA ZAWODNIKÓW"+(catalog?" ("+matches.length+")":"");
   renderSpotlight(chosen,
     !catalog?"Trwa pobieranie składów NBA / ESPN. Statystyki pojawią się po weryfikacji.":
     catalog.error?"Nie udało się odświeżyć składów · ostatnio wybrany profil.":
-    !matches.length?"Brak zawodników dla wybranych filtrów.":"");
+    !matches.length?(chosen?"Brak wyników filtrowania · ostatnio wybrany profil.":"Brak zawodników dla wybranych filtrów."):"");
   const rows=$("hzp-table-rows"),scroll=rows.scrollTop;rows.replaceChildren();
   if(!catalog){rows.append(make("div","hzp-empty","Pobieranie aktualnych składów NBA / ESPN…"));}
   else if(catalog.error||!players.length){

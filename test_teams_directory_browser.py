@@ -29,8 +29,8 @@ class TeamsDirectoryBrowserTests(unittest.TestCase):
             page.locator('.nav-btn[data-page="teams"]').click()
             self.assertTrue(page.locator("#hzt-teams-pane").is_visible())
             self.assertTrue(page.locator("#blank-pane").is_hidden())
-            # Three rows fit the space freed by moving Premium details into a dialog.
-            self.assertEqual(page.locator(".hzt-team-card").count(), 9)
+            # The desktop view keeps six cards and the separate Premium dialog.
+            self.assertEqual(page.locator(".hzt-team-card").count(), 6)
             self.assertEqual(page.locator("#hzt-team-grid img").count(), 0)
             self.assertTrue(page.locator("#hzt-modal-backdrop").is_hidden())
             payload = {"auth": {"role": "free"}, "home": {"form_period": "2026/27",

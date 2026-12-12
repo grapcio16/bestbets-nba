@@ -100,7 +100,8 @@ def run():
                 page.locator('#hz-mobile-nav [data-page="props"]').click()
             else:
                 page.locator('.nav-btn[data-page="props"]').click()
-            assert "Last 5 Games (Home)" in page.locator("#chart-heading").inner_text()
+            assert page.locator('#period-group [data-period="L5"]').evaluate("e => e.classList.contains('on')")
+            assert "Home" in page.locator("#chart-heading").inner_text()
             if width<768 or height<=500:
                 page.locator("#hz-mobile-more-trigger").click()
                 page.locator('#hz-mobile-more-panel [data-page="settings"]').click()

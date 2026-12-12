@@ -2293,8 +2293,9 @@ function showTeamComparison(game,sim,premium){
  const pct=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100
     ?fmt(v)+"%":"—";
  for(const side of ["away","home"]){
-   const name=$("hzm-compare-"+side+"-name"),code=game?.[side];
-   name.innerHTML=code?window.HoopzaroTeamLogo.render(code)+esc(code):(side==="away"?"GOŚCIE":"GOSPODARZE");
+   const name=$("hzm-compare-"+side+"-name"),logo=$("hzm-compare-"+side+"-logo"),code=game?.[side];
+   name.textContent=code||(side==="away"?"GOŚCIE":"GOSPODARZE");
+   if(logo)logo.innerHTML=code?window.HoopzaroTeamLogo.render(code,"micro"):"";
    $("hzm-compare-table-"+side).textContent=game?.[side]||"—";
    $("hzm-compare-"+side+"-record").textContent="— W / — L";
    $("hzm-compare-"+side+"-observed").textContent="Próba: —";

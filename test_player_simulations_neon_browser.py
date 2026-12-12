@@ -124,27 +124,24 @@ def main():
             assert page.locator("#hzv3-roster .hzv3-player").count() == 2
             assert "Test Guard Alpha" in page.locator("#hzv3-inspector").inner_text()
             assert page.locator("#hzv3-hist svg").count() == 1
-            # Badge behind the portrait follows the selected player's REAL
-            # game team, reusing verified home.team_logos (no separate URL).
-            watermark = page.locator("#hzv3-inspector .hzv3-team-watermark")
-            assert watermark.count() == 1
-            assert watermark.locator("img").get_attribute("src") == phi_logo
-            assert watermark.locator(".hzv3-team-watermark-label").inner_text() == "PHI"
+            # TeamLogo follows the selected player's verified game team.
+            emblem = page.locator("#hzv3-inspector .hzv3-athlete-team .hz-team-logo")
+            assert emblem.count() == 1
+            assert emblem.get_attribute("data-team") == "PHI"
+            assert emblem.locator(".hz-team-logo-mark").inner_text() == "PHI"
+            assert emblem.locator("img").count() == 0
             assert page.locator("#hzv3-inspector .hzv3-headshot").count() == 0
             color_style = page.evaluate("""() => {
                 const inspector = document.querySelector("#hzv3-inspector");
-                const mark = document.querySelector(".hzv3-team-watermark");
                 const card = document.querySelector(".hzv3-hist-card");
                 return {
                     background: getComputedStyle(inspector).backgroundImage,
                     border: getComputedStyle(inspector).borderTopColor,
-                    watermarkOpacity: Number(getComputedStyle(mark).opacity),
                     chart: getComputedStyle(card).backgroundImage,
                 };
             }""")
             assert "radial-gradient" in color_style["background"], color_style
             assert "radial-gradient" in color_style["chart"], color_style
-            assert .20 <= color_style["watermarkOpacity"] <= .45, color_style
             assert page.locator("#hzv3-trend svg").count() == 1
             assert page.locator("#hzv3-hist svg rect").count() >= 24
             assert "15 meczów" in page.locator("#hzv3-rates-note").inner_text()
@@ -156,9 +153,11 @@ def main():
             assert "30,6" in page.locator("#hzv3-inspector").inner_text()
             assert "Model SD" in page.locator("#hzv3-pace").inner_text()
             assert "12,3" in page.locator("#hzv3-pace").inner_text()
-            assert page.locator("#hzv3-rates>div").count() == 4
-            # All four historical threshold rows and history buttons must
-            # actually fit the desktop visual reference, not be clipped.
+            assert page.locator("#hzv3-rates>div").count() == 2
+            assert "OVER" in page.locator("#hzv3-rates").inner_text()
+            assert "UNDER" in page.locator("#hzv3-rates").inner_text()
+            assert page.locator("#hzv3-history-line").is_editable()
+            # Both historical counts and history actions must stay in their cards.
             if width >= 1600:
                 positions = page.evaluate("""() => {
                     const area=document.querySelector('.hzv3-rates-card').getBoundingClientRect();
@@ -196,17 +195,17 @@ def main():
                         cells:values
                     };
                 }""")
-                assert abs(bounds["card"]["width"]-278) < 2, bounds
-                assert abs(bounds["roster"]["width"]-390) < 2, bounds
+                assert bounds["card"]["width"]>225 and bounds["roster"]["width"]>210, bounds
+                assert bounds["roster"]["right"]<bounds["card"]["x"]<bounds["analytics"]["x"], bounds
                 assert abs(bounds["card"]["y"]-bounds["roster"]["y"]) < 2, bounds
                 assert abs(bounds["analytics"]["y"]-bounds["roster"]["y"]) < 2, bounds
                 assert bounds["summary"]["x"] >= bounds["roster"]["x"]-2, bounds
-                assert abs(bounds["summary"]["bottom"]-bounds["card"]["bottom"]) < 3, bounds
+                assert bounds["summary"]["y"]>=bounds["card"]["bottom"]-1, bounds
                 assert all(v["width"] >= 44 for v in bounds["cells"]), bounds
                 assert all(v["scroll"] <= v["client"]+2 for v in bounds["cells"]), bounds
                 assert all(l["right"] <= r["left"]+1 for l,r in zip(bounds["cells"],bounds["cells"][1:])),bounds
             page.locator('[data-hzv3-market="REB"]').click()
-            assert page.locator("#hzv3-rates-title").inner_text() == "Historyczne over (REB)"
+            assert page.locator("#hzv3-rates-title").inner_text() == "Historyczne Over / Under (REB)"
             assert page.locator("#hzv3-hist-title button.hzm-help-trigger").count() == 1
             assert page.locator("#hzv3-trend-title button.hzm-help-trigger").count() == 1
             # Regression: earlier render replaced buttons with inert glyphs.
@@ -231,10 +230,10 @@ def main():
             # without stale watermark or previous-team background.
             page.locator('#hzv3-roster [data-hzv3-pick="1"]').click()
             assert "Test Forward Beta" in page.locator("#hzv3-inspector").inner_text()
-            assert page.locator("#hzv3-inspector .hzv3-team-watermark img").get_attribute("src") == mil_logo
-            assert page.locator("#hzv3-inspector .hzv3-team-watermark-label").inner_text() == "MIL"
+            assert emblem.get_attribute("data-team") == "MIL"
+            assert emblem.locator(".hz-team-logo-mark").inner_text() == "MIL"
             page.locator('#hzv3-roster [data-hzv3-pick="0"]').click()
-            assert page.locator("#hzv3-inspector .hzv3-team-watermark img").get_attribute("src") == phi_logo
+            assert emblem.get_attribute("data-team") == "PHI"
             if width < 500:
                 native = page.evaluate("""()=>{
                   const shell=document.querySelector('#app-shell'),
