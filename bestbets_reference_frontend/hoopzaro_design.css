@@ -16,27 +16,27 @@
 }
 
 #stage .hz-nav-centre-home { display: none; }
-#app-shell.hz-centre-desktop #stage .hz-nav-centre-current { display: none; }
-#app-shell.hz-centre-desktop #stage .hz-nav-centre-home { display: inline-block; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .hz-nav-centre-current { display: none; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .hz-nav-centre-home { display: inline-block; }
 
-#app-shell.hz-centre-desktop {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) {
   --hz-sidebar-size: clamp(150px, 14.77vw, 247px);
   color: var(--hz-design-text);
   font-family: "Inter", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-#app-shell.hz-centre-desktop #stage {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage {
   width: 100%;
   background: var(--hz-design-bg);
 }
 
-#app-shell.hz-centre-desktop #stage::before {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage::before {
   opacity: 1;
   background: radial-gradient(ellipse at 91% -8%, #34145e82, transparent 39%);
 }
 
-#app-shell.hz-centre-desktop #stage aside {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage aside {
   display: flex;
   flex-direction: column;
   width: var(--hz-sidebar-size);
@@ -47,8 +47,8 @@
   scrollbar-width: thin;
 }
 
-#app-shell.hz-centre-desktop #stage aside::before { display: none; }
-#app-shell.hz-centre-desktop #stage aside::after {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage aside::before { display: none; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage aside::after {
   top: auto;
   bottom: -96px;
   left: 2%;
@@ -63,36 +63,36 @@
   pointer-events: none;
 }
 
-#app-shell.hz-centre-desktop #stage :is(.brand, .left-menu, .settings, .sidebar-premium) {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage :is(.brand, .left-menu, .settings, .sidebar-premium) {
   position: relative;
   inset: auto;
   flex: none;
 }
 
-#app-shell.hz-centre-desktop #stage .brand {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .brand {
   width: 100%;
   height: clamp(118px, 10.1vw, 169px);
   margin-bottom: clamp(14px, 1.32vw, 22px);
 }
 
-#app-shell.hz-centre-desktop #stage .brand img {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .brand img {
   width: clamp(60px, 5.55vw, 93px);
   height: clamp(60px, 5.55vw, 93px);
 }
 
-#app-shell.hz-centre-desktop #stage .brand .wordmark {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .brand .wordmark {
   font-size: clamp(22px, 2.03vw, 34px);
   letter-spacing: -.05em;
 }
 
-#app-shell.hz-centre-desktop #stage .brand .wordmark small {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .brand .wordmark small {
   margin-top: 9px;
   font-size: clamp(7px, .7vw, 12px);
   letter-spacing: .25em;
 }
 
-#app-shell.hz-centre-desktop #stage .left-menu { width: 100%; }
-#app-shell.hz-centre-desktop #stage .nav-btn {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .left-menu { width: 100%; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .nav-btn {
   width: 100%;
   min-height: 38px;
   height: clamp(40px, 3.48vw, 58px);
@@ -105,7 +105,7 @@
   font-weight: 720;
 }
 
-#app-shell.hz-centre-desktop #stage .nav-btn .hz-ui-icon { width: 27px; height: 27px; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .nav-btn .hz-ui-icon { width: 27px; height: 27px; }
 #app-shell #stage aside .nav-btn.selected {
   background: radial-gradient(ellipse at 0% 50%, #05c6ed57, transparent 49%) padding-box,
               linear-gradient(105deg, #073e58, #12223e 55%, #351458) padding-box,
@@ -116,14 +116,14 @@
 }
 #app-shell #stage aside .nav-btn.selected .ic { color: #43fbff; }
 #app-shell #stage aside .nav-btn.selected .ic .hz-ui-icon { filter: drop-shadow(0 0 7px #02e5ffbd); }
-#app-shell.hz-centre-desktop #stage .settings {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .settings {
   width: calc(100% - 34px);
   padding-top: clamp(14px, 1.9vw, 32px);
   margin: clamp(17px, 1.85vw, 31px) 17px 0;
   border-top: 1px solid #243855;
 }
-#app-shell.hz-centre-desktop #stage .settings .nav-btn { padding-inline: 5px; }
-#app-shell.hz-centre-desktop #stage .sidebar-premium {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .settings .nav-btn { padding-inline: 5px; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .sidebar-premium {
   align-self: stretch;
   width: auto;
   min-height: clamp(38px, 3.26vw, 55px);
@@ -131,9 +131,9 @@
   border-radius: 18px;
   font-size: clamp(12px, 1.1vw, 18px);
 }
-#app-shell.hz-centre-desktop #stage .sidebar-premium .hz-premium-gem { width: 21px; height: 21px; }
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage .sidebar-premium .hz-premium-gem { width: 21px; height: 21px; }
 
-#app-shell.hz-centre-desktop #stage #work {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage #work {
   left: var(--hz-sidebar-size);
   width: calc(100% - var(--hz-sidebar-size));
 }
@@ -147,12 +147,12 @@
   box-shadow: var(--hz-surface-shadow, var(--hz-design-halo));
 }
 
-#app-shell.hz-centre-desktop #stage :is(button, input, select, [tabindex]):focus-visible {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) #stage :is(button, input, select, [tabindex]):focus-visible {
   outline: 2px solid #a2edff;
   outline-offset: -2px;
 }
 
-#app-shell.hz-centre-desktop .hz-panel-icon {
+#app-shell:is(.hz-centre-desktop,.hz-master-shell) .hz-panel-icon {
   width: 1.18em;
   height: 1.18em;
   color: #e48aff;

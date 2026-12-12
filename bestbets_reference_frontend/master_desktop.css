@@ -1,0 +1,404 @@
+/* Shared Master Update surfaces. A screen opts in when it uses native desktop flow. */
+#app-shell.hz-master-shell {
+  --hz-work-gutter: clamp(14px, 1.18vw, 22px);
+  --hz-card-radius: clamp(12px, 1vw, 18px);
+  --hz-neon-cyan: #3ceaff;
+  --hz-neon-magenta: #db6afa;
+  --hz-neon-card: linear-gradient(155deg,#111a35,#081127 52%,#0b1730);
+  --hz-insight-fill: radial-gradient(ellipse at 2% 110%,#6e258878,transparent 58%),linear-gradient(110deg,#161134,#0a132a 56%,#20163a);
+}
+#app-shell.hz-master-shell #work { font-size: clamp(13px,.94vw,16px); }
+#app-shell.hz-master-shell .hz-master-insight {
+  color: #e9f4ff;
+  background: var(--hz-insight-fill);
+  border: 1px solid #d479ff;
+  border-radius: var(--hz-card-radius);
+  box-shadow: inset 0 0 17px #b64ef54c,0 0 12px #9f53e959;
+}
+
+.hz-props-options {
+  position: absolute;
+  z-index: 31;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  max-height: min(295px, 50vh);
+  overflow: auto;
+  background: #071629;
+  border: 1px solid #199fc2;
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #020617db,0 0 14px #08cfee51;
+}
+.hz-props-options[hidden],.hz-props-toolbar[hidden] { display: none; }
+.hz-props-options [role="option"], .hz-props-option-empty {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) max-content;
+  gap: 9px;
+  padding: 6px 12px;
+  min-height: 36px;
+  color: #edf5ff;
+}
+.hz-props-options [role="option"] { border-bottom: 1px solid #163951; cursor: pointer; }
+.hz-props-options [role="option"]:hover,.hz-props-options [aria-selected="true"] { background: linear-gradient(90deg,#0c4055,#112746); }
+.hz-props-options small { color: #b7cde9; }
+.hz-props-option-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #58e8ff;
+  border-radius: 50%;
+  font-size: 10px;
+  background: linear-gradient(135deg,#102f48,#1d1538);
+}
+.hz-props-toolbar-actions,#venue-group,.hz-props-desktop-kpi,#hz-props-insight,#hz-props-star { display:none; }
+.hz-props-rate-card h2,.hz-props-avg-card h2 { display:none; }
+#hz-props-clear { font-size:18px; }
+
+#app-shell.hz-desktop-props #work {
+  padding: 0 var(--hz-work-gutter) 18px;
+  box-sizing: border-box;
+}
+#app-shell.hz-desktop-props #props-heading {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: clamp(72px,5.63vw,94px);
+  gap: 14px;
+  padding: 0 20px;
+  margin-bottom: clamp(10px,.84vw,14px);
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+  border-bottom: 1px solid #9c66c4;
+  background: radial-gradient(ellipse at 102% 6%,#6d1bc175,transparent 45%),linear-gradient(110deg,#10102b,#0a0c20);
+}
+#app-shell.hz-desktop-props #props-heading h1 { font-size: clamp(32px,2.7vw,46px); line-height:1; }
+#app-shell.hz-desktop-props #props-heading p { font-size: clamp(13px,.95vw,16px); margin:6px 0 0; }
+#app-shell.hz-desktop-props .props-heading-icon { width: clamp(47px,4.2vw,70px); height: clamp(47px,4.2vw,70px); }
+#app-shell.hz-desktop-props .props-heading-icon svg { width:60%; height:60%; }
+#app-shell.hz-desktop-props .hz-props-to-sim { position:relative; margin:0 10px; height:45px; font-size:15px; }
+#app-shell.hz-desktop-props .props-orbit { opacity:.9; }
+#app-shell.hz-desktop-props #hz-props-toolbar {
+  position: relative;
+  z-index: 13;
+  display: grid;
+  grid-template-columns: minmax(300px,44fr) minmax(360px,56fr);
+  gap: 16px;
+  margin-bottom: clamp(10px,.84vw,14px);
+}
+#app-shell.hz-desktop-props #hz-props-toolbar[hidden] { display:none; }
+#app-shell.hz-desktop-props #search-form {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: clamp(36px,2.65vw,44px);
+  border-color:#24e5ff;
+  box-shadow:0 0 13px #18d4ff65,inset 0 0 12px #13395c;
+  background:#061326;
+  animation:none;
+}
+#app-shell.hz-desktop-props #query { min-width:0; width:auto; flex:1; padding-inline:10px; font-size:clamp(14px,1vw,17px); }
+#app-shell.hz-desktop-props :is(#search-btn,#props-help-trigger) { display:none; }
+#app-shell.hz-desktop-props #hz-props-clear { font-size:22px; background:none; box-shadow:none; width:35px; margin-right:4px; }
+#app-shell.hz-desktop-props .hz-props-toolbar-actions { display:flex; gap:clamp(10px,1vw,18px); align-items:center; }
+#app-shell.hz-desktop-props .hz-props-toolbar-actions button {
+  min-height:clamp(33px,2.52vw,42px);
+  padding: 0 clamp(12px,1.3vw,22px);
+  border:1px solid #3c96b9;
+  border-radius:999px;
+  color: #e4f6ff;
+  background:linear-gradient(135deg,#10324a,#0a1730);
+  box-shadow: inset 0 1px #8cd8ff20;
+  font-weight:700;
+}
+#app-shell.hz-desktop-props .hz-props-toolbar-actions button:hover { border-color:#66f4ff; }
+#app-shell.hz-desktop-props #hz-props-access { margin-left:auto; }
+#app-shell.hz-desktop-props #props-help-panel { top:105px; left:auto; right:22px; }
+#app-shell.hz-desktop-props :is(#notice,#loader) { z-index:12; left:auto; right:24px; top:155px; }
+#app-shell.hz-desktop-props #notice { width:min(440px,65%); }
+#app-shell.hz-desktop-props #props-pane { min-width:0; }
+#app-shell.hz-desktop-props :is(#hero,.controls,#chart-panel,#side-stats,#take) {
+  position:relative;
+  inset:auto;
+  width:auto;
+  height:auto;
+}
+#app-shell.hz-desktop-props #hero {
+  min-height:clamp(93px,7.3vw,122px);
+  padding: 6px clamp(14px,1vw,18px);
+  gap: clamp(10px,1.15vw,19px);
+  border-color:#25d5f7;
+  border-radius:var(--hz-card-radius);
+  background:radial-gradient(ellipse at 14% 0%,#16567565,transparent 46%),var(--hz-neon-card);
+  box-shadow: inset 0 0 22px #1296c050,0 0 15px #0598c65c;
+}
+#app-shell.hz-desktop-props #portrait {
+  flex:0 0 clamp(69px,6.6vw,110px);
+  height:clamp(69px,6.6vw,110px);
+  display:grid;
+  place-items:center;
+  overflow:visible;
+}
+#app-shell.hz-desktop-props #team-halo { display:none; }
+#app-shell.hz-desktop-props #portrait.empty::after { position:static; }
+#app-shell.hz-desktop-props #hz-hero-avatar {
+  position:relative;
+  inset:auto;
+  width:92%;
+  height:92%;
+  border:3px solid #41ddff;
+  border-bottom-color:#b97bff;
+  box-shadow:0 0 17px #2cddff82,inset 0 0 16px #6232a47d;
+}
+#app-shell.hz-desktop-props #hz-hero-initials { font-size:clamp(25px,2.2vw,38px); }
+#app-shell.hz-desktop-props .hero-name { min-width:0; flex:1; padding:0; }
+#app-shell.hz-desktop-props .hero-name h1 { font-size:clamp(24px,2.27vw,38px); margin-bottom:5px; overflow:hidden; text-overflow:ellipsis; }
+#app-shell.hz-desktop-props .hero-meta,#app-shell.hz-desktop-props .hero-sub { font-size:clamp(10px,.88vw,15px); max-width:none; }
+#app-shell.hz-desktop-props .team-pill { padding-block:2px; }
+#app-shell.hz-desktop-props #hz-props-star:not([hidden]) {
+  display:block;
+  padding:0 8px;
+  border:0;
+  background:none;
+  color:var(--hz-design-gold);
+  font-size:30px;
+}
+#app-shell.hz-desktop-props .hero-kpis { flex:0 1 52%; height:clamp(61px,5vw,84px); }
+#app-shell.hz-desktop-props .hero-kpis > div { flex:1; min-width:0; width:auto; }
+#app-shell.hz-desktop-props .hero-kpis strong { font-size:clamp(23px,2.1vw,35px); }
+#app-shell.hz-desktop-props .hero-kpis :is(small,em) { font-size:clamp(11px,.88vw,15px); }
+#app-shell.hz-desktop-props :is(.hz-props-legacy-kpi,.grade,#market-group) { display:none; }
+#app-shell.hz-desktop-props .hero-kpis .hz-props-desktop-kpi { display:flex; }
+#app-shell.hz-desktop-props .controls {
+  display:grid;
+  grid-template-columns: 1.05fr .92fr 1.55fr 1.58fr;
+  gap:9px clamp(12px,1.1vw,18px);
+  margin: clamp(10px,.84vw,14px) 0 clamp(14px,1.14vw,19px);
+}
+#app-shell.hz-desktop-props .control-group:not(#market-group) { width:auto; min-width:0; height:auto; margin:0; }
+#app-shell.hz-desktop-props #tabs-group {
+  grid-column:1/-1;
+  grid-row:1;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:14px;
+}
+#app-shell.hz-desktop-props #tabs-group label {
+  margin:0;
+  padding:12px clamp(12px,1.4vw,25px);
+  border:1px solid #b462f0;
+  border-radius:12px;
+  background:linear-gradient(120deg,#1d153c,#0f1630);
+  font-weight:750;
+  color:#f4e3ff;
+}
+#app-shell.hz-desktop-props #venue-group { display:flex; }
+#app-shell.hz-desktop-props .control-group label { font-size:clamp(11px,.85vw,14px); margin:0 0 3px 4px; }
+#app-shell.hz-desktop-props .control-box {
+  width:100%;
+  height:clamp(33px,2.52vw,42px);
+  border-color:#466590;
+  border-radius:11px;
+  background:linear-gradient(125deg,#0e2540,#0a142a);
+}
+#app-shell.hz-desktop-props .control-box button { height:100%; min-width:0; font-size:clamp(11px,.94vw,16px); }
+#app-shell.hz-desktop-props .tab-control button.on,#app-shell.hz-desktop-props .period-control button.on {
+  background:linear-gradient(145deg,#126883,#0a3656);
+  border-color:#24eaff;
+  box-shadow:0 0 10px #0fdefb90,inset 0 0 13px #10cde070;
+}
+#app-shell.hz-desktop-props #line { flex:1; min-width:38px; width:auto; font-size:clamp(15px,1.25vw,21px); }
+#app-shell.hz-desktop-props .line-control button { flex:0 0 23%; color:#60f4ff; font-size:21px; }
+#app-shell.hz-desktop-props .hz-props-analysis {
+  display:grid;
+  grid-template-columns:minmax(0, 1.48fr) minmax(0,1fr);
+  gap:clamp(12px,1vw,17px);
+  min-height:clamp(250px,19.65vw,329px);
+}
+#app-shell.hz-desktop-props #chart-panel {
+  min-width:0;
+  overflow:auto hidden;
+  border-radius:var(--hz-card-radius);
+  border:1px solid #c675fc;
+  background:radial-gradient(ellipse at 0% 0%,#56247b77,transparent 53%),var(--hz-neon-card);
+  box-shadow:inset 0 0 13px #a654f332,0 0 10px #754aaf4b;
+}
+#app-shell.hz-desktop-props #chart-panel::before { display:none; }
+#app-shell.hz-desktop-props .chart-title { font-size:clamp(16px,1.44vw,24px); top:10px; }
+#app-shell.hz-desktop-props .chart-title .orange-bars { color:#e778ff; }
+#app-shell.hz-desktop-props #chart-svg { top:40px; left:2%; width:96%; height:calc(100% - 44px); }
+#app-shell.hz-desktop-props #side-stats { display:grid; grid-template-rows:1fr .8fr 1.12fr; gap:8px; }
+#app-shell.hz-desktop-props #side-stats > div {
+  min-width:0;
+  border-radius:var(--hz-card-radius);
+  border:1px solid #3971aa;
+  background:var(--hz-neon-card);
+  padding:6px 12px;
+}
+#app-shell.hz-desktop-props #side-stats .hz-props-rate-card { border-color:#c45cfa; box-shadow:inset 0 0 15px #9723ce45; }
+#app-shell.hz-desktop-props #side-stats h2 { display:block; font-size:clamp(14px,1.07vw,18px); margin:0 0 4px; }
+#app-shell.hz-desktop-props #side-stats :is(.rates,.averages) { position:relative; inset:auto; display:flex; width:100%; height:auto; gap:6px; margin:0; }
+#app-shell.hz-desktop-props #side-stats :is(.rate,.avg-box) { flex:1; min-width:0; height:auto; width:auto; padding:4px 2px; }
+#app-shell.hz-desktop-props .rate-title br { display:none; }
+#app-shell.hz-desktop-props #side-stats .rate-title { font-size:clamp(9px,.73vw,12px); }
+#app-shell.hz-desktop-props #side-stats :is(.rate strong,.avg-box strong) { font-size:clamp(15px,1.32vw,22px); }
+#app-shell.hz-desktop-props #side-stats .defense-box {
+  position:relative; inset:auto; width:auto; height:auto; border-color:#edb954;
+  box-shadow:inset 0 0 14px #e9813e40;
+}
+#app-shell.hz-desktop-props .defense-heading { font-size:clamp(14px,1.07vw,18px); }
+#app-shell.hz-desktop-props .defense-badge { top:35px; }
+#app-shell.hz-desktop-props .defense-details { font-size:clamp(11px,.92vw,15px); left:72px; line-height:1.55; }
+#app-shell.hz-desktop-props #take {
+  min-height:clamp(79px,6.8vw,114px);
+  margin-top:clamp(12px,1vw,17px);
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) minmax(205px,.62fr);
+  align-items:center;
+  padding: 10px 18px;
+  gap:19px;
+  border-color:#d479ff;
+  border-radius:var(--hz-card-radius);
+  background:var(--hz-insight-fill);
+  box-shadow: inset 0 0 14px #af3cf554,0 0 12px #a24ff058;
+}
+#app-shell.hz-desktop-props #take .take-title { font-size:clamp(18px,1.7vw,28px); }
+#app-shell.hz-desktop-props #take .take-text { font-size:clamp(12px,.95vw,16px); white-space:normal; }
+#app-shell.hz-desktop-props #hz-props-insight:not([hidden]) {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px;
+  padding:8px 12px; border:1px solid #31d9ff; border-radius:10px;
+  background:linear-gradient(125deg,#07334e,#0d1932);
+  box-shadow:inset 0 0 14px #18dfff45;
+}
+#app-shell.hz-desktop-props #hz-props-insight span { color:#bed6ec; }
+#app-shell.hz-desktop-props #hz-props-insight strong { grid-row:2; color:#61f5ff; font-size:clamp(17px,1.45vw,24px); }
+#app-shell.hz-desktop-props #hz-props-insight b { grid-column:2; grid-row:1/3; color:#3beeff; font-size:clamp(24px,2.05vw,34px); }
+#app-shell.hz-desktop-props #work > :is(#footer,#attribution) { display:none!important; }
+
+/* Terminarz and Game Center */
+.hzv-week-range,#hzv-desktop-week,#hzv-insight,.hzv-stand-form,.hzv-team-caption small { display:none; }
+#schedule-pane .hzv-team-caption { display:grid; min-width:0; }
+#schedule-pane .hz-scoreboard { --hz-score-font:25px; }
+#app-shell.hz-desktop-schedule #schedule-pane.hzv4 {
+  position:relative; inset:auto; margin:0 var(--hz-work-gutter);
+  width:auto; height:auto; min-height:calc(var(--hz-split-height) - 25px);
+  display:flex; gap:0; padding:0 0 16px;
+  overflow:visible; border:0; background:none;
+}
+#app-shell.hz-desktop-schedule #schedule-pane.hzv4 .hzv-head {
+  position:relative;
+  align-items:center;
+  height:clamp(83px,6.1vw,102px); flex-basis:auto;
+  margin-bottom:clamp(10px,.8vw,14px);
+}
+#app-shell.hz-desktop-schedule .hzv-head .props-orbit { opacity:.9; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-head h1 { font-size:clamp(34px,2.7vw,46px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-head p { font-size:clamp(13px,1vw,17px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-free { display:none; }
+#app-shell.hz-desktop-schedule #schedule-pane.hzv4 .hzv-content {
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,1.02fr);
+  gap:clamp(13px,1.14vw,19px);
+}
+#app-shell.hz-desktop-schedule #hzv-desktop-week { display:block; grid-column:1/-1; }
+#app-shell.hz-desktop-schedule #schedule-pane #hzv-week-panel {
+  position:relative;
+  display:grid; grid-template-columns:minmax(230px,1.18fr) minmax(285px,1.7fr) auto;
+  align-items:center;
+  max-width:1200px; min-height:clamp(62px,4.96vw,83px);
+  gap:15px; padding:8px 14px; border:1px solid #36b9de;
+  border-radius:var(--hz-card-radius); background:linear-gradient(125deg,#08293c,#071328);
+}
+#app-shell.hz-desktop-schedule #hzv-week-panel .hzv-week-range { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#app-shell.hz-desktop-schedule #hzv-week-panel button { font:inherit; font-weight:800; }
+#app-shell.hz-desktop-schedule .hzv-week-range button {
+  width:36px; height:36px; border-radius:50%; border:1px solid #37b9d8; color:#7ff6ff; background:#0b2943;
+}
+#app-shell.hz-desktop-schedule #schedule-pane #hzs-date-strip { grid-column:2; grid-row:1; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin:0; }
+#app-shell.hz-desktop-schedule #schedule-pane #hzs-date-strip button { width:100%; min-width:0; height:clamp(40px,3.55vw,59px); border-radius:10px; border:1px solid #31547b; }
+#app-shell.hz-desktop-schedule #schedule-pane #hzs-date-strip button strong { font-size:clamp(10px,.8vw,13px); }
+#app-shell.hz-desktop-schedule #schedule-pane #hzs-date-strip button span { font-size:clamp(12px,.94vw,16px); }
+#app-shell.hz-desktop-schedule #schedule-pane #hzs-date-strip button.selected { background:#27e9f8; color:#06141a; box-shadow:0 0 12px #05d9e89c; }
+#app-shell.hz-desktop-schedule #schedule-pane #hzv-calendar-toggle { grid-column:3; min-height:36px; border:1px solid #3aa6da; padding:0 15px; border-radius:10px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-calendar-popup { top:calc(100% + 6px); right:0; left:auto; width:270px; }
+#app-shell.hz-desktop-schedule .hzv-calendar-footer { display:flex; gap:6px; justify-content:space-between; }
+#app-shell.hz-desktop-schedule .hzv-calendar-footer :is(input,button) { max-width:100%; color:#e4faff; background:#0c1e39; border:1px solid #326080; border-radius:5px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-main { display:contents; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-controls {
+  grid-column:1/-1; display:grid;
+  grid-template-columns:minmax(230px,.9fr) minmax(0,1.8fr); gap:14px; align-items:center;
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-controls .hzv-search { flex:1; height:42px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-day-actions { display:none; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-filterbar { height:44px; gap:9px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-filterbar button { font-size:clamp(11px,.85vw,14px); height:36px; padding:0 12px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-filterbar [data-hzs-filter="favorites"] { margin-left:auto; }
+#app-shell.hz-desktop-schedule .hzv-results-count { display:none; }
+#app-shell.hz-desktop-schedule #schedule-pane.hzv4 #hzv-hero { height:clamp(121px,8.74vw,146px); grid-column:1; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button { padding:8px 26px; grid-template-columns:1fr .8fr 1fr; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-team { display:flex; flex-direction:row; min-width:0; gap:12px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-team.hzv-home { flex-direction:row-reverse; text-align:right; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-team.hzv-away { text-align:left; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-team .hzs-team-mark { flex:0 0 66px; width:66px; height:66px; background:#091a2c; border-color:#33c9fa; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-team-caption small { display:block; font-size:clamp(10px,.83vw,14px); white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-team-caption strong { font-size:clamp(16px,1.42vw,24px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-center .hz-scoreboard { --hz-score-font:clamp(29px,2.6vw,43px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hz-scoreboard-score.runner-up { color:#f0f3ff; }
+#app-shell.hz-desktop-schedule #schedule-pane .hz-scoreboard-score.winner { text-decoration:underline; text-underline-offset:.18em; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-won-away .hzv-away strong,
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-won-home .hzv-home strong { color:#50f6ff; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-won-away { --hzv-win-direction:90deg; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-won-home { --hzv-win-direction:270deg; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button:is(.hzv-won-away,.hzv-won-home) {
+  background:linear-gradient(var(--hzv-win-direction),#11edee36,transparent 58%);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-board { grid-column:1; overflow:visible; padding:0; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-rows { grid-template-columns:1fr; gap:11px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-section-title { height:35px; font-size:clamp(14px,1.25vw,21px); margin-bottom:8px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-game-shell { min-height:clamp(76px,5.75vw,96px); height:auto; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-game {
+  min-height:clamp(76px,5.75vw,96px); height:auto; display:flex; justify-content:center;
+  padding:6px 53px; gap:3px; border-color:#3588b5;
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-game-shell:is(.hzv-won-away,.hzv-won-home) .hzs-game {
+  background:linear-gradient(var(--hzv-win-direction),#0b4253,#081b35 55%);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-middle { display:grid; grid-template-columns:minmax(0,1fr) minmax(106px,.67fr) minmax(0,1fr); gap:10px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-team { display:flex; flex-direction:row; gap:9px; text-align:left; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-team.hzv-home { flex-direction:row-reverse; text-align:right; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-team .hzs-team-mark { flex:0 0 53px; width:53px; height:53px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-middle .hz-scoreboard { --hz-score-font:clamp(23px,2vw,34px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzs-mini-bottom { font-size:12px; border:0; padding:0; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-rail {
+  grid-column:2;
+  grid-row:3/5;
+  align-content:start;
+  display:grid;
+  gap:13px;
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-standing-card {
+  border-radius:var(--hz-card-radius); border-color:#12b4d8;
+  box-shadow:inset 0 0 17px #0895b02f,0 0 10px #0e91c042;
+  min-height:clamp(172px,14.4vw,241px); padding:10px 12px;
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-standing-card header strong { font-size:clamp(15px,1.32vw,22px); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-stand-row { grid-template-columns:17px minmax(45px,1fr) repeat(3,minmax(24px,auto)) minmax(55px,.7fr); }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-stand-form { display:flex; justify-content:center; gap:2px; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-stand-form b {
+  display:grid; place-items:center; min-width:11px; padding:1px; border-radius:3px; background:#096344; color:#e8fff3; font-size:9px;
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-stand-form b.loss { background:#8d2549; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-insight {
+  display:flex; align-items:center; gap:25px; padding:14px 23px; margin-top:clamp(15px,1.45vw,24px);
+  min-height:clamp(65px,5.44vw,91px);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-insight strong { font-size:clamp(17px,1.58vw,26px); font-style:italic; }
+#app-shell.hz-desktop-schedule #schedule-pane.hzv-show-game .hzv-insight { display:none; }
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-game-page { overflow:visible; }
+#app-shell.hz-desktop-props #side-stats .defense-heading { top:7px; color:#ffd988; }
+#app-shell.hz-desktop-props #take .take-title { width:auto; padding-inline:0 18px; white-space:nowrap; }
+#app-shell.hz-desktop-props #side-group { grid-column:1; grid-row:2; }
+#app-shell.hz-desktop-props #line-group { grid-column:2; grid-row:2; }
+#app-shell.hz-desktop-props .rate-title br { display:initial; }

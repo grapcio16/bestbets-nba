@@ -146,18 +146,20 @@ function options(){
  const list=node.querySelector(".bc-catalog-list");
  if(list)list.scrollTop=oldScroll;
 }
-function toggleFavorite(id,button){
+function toggleFavorite(id,button,verifiedTarget){
  const fromVisible=button?.closest(".bc-watch-row")?{
   id,name:button.dataset.bbWatchName,team:button.dataset.bbWatchTeam,
   position:button.dataset.bbWatchPosition}:null;
- const target=(catalog?.players||[]).find(p=>String(p.id)===id)||fromVisible;
- if(!target)return;
+ const target=(catalog?.players||[]).find(p=>String(p.id)===id)||fromVisible||verifiedTarget;
+ if(!target)return false;
  if(favorites.some(p=>p.id===id))favorites=favorites.filter(p=>p.id!==id);
  else if(favorites.length>=3){
   const msg=$("bc-catalog-help");if(msg){msg.textContent="Maksymalnie 3 obserwowani. Najpierw odznacz jednego.";msg.classList.add("bc-form-limit");}
-  return;
+  return false;
  }else favorites.push({id:String(target.id),name:target.name,team:target.team,position:safePosition(target.position)});
  save();watch();options();api?.loadWatch?.();
+ window.dispatchEvent(new CustomEvent("hoopzaro:watched-players"));
+ return true;
 }
 function install(){
  const centre=$("bestbets-centre");
@@ -201,6 +203,11 @@ if(!window.BestBetsCentre)return;
 const originalInit=window.BestBetsCentre.init,originalRender=window.BestBetsCentre.render;
 let lastCatalogSignature=null;
 window.BestBetsCentre.init=function(ctx){api=ctx;originalInit(ctx);install();};
+window.BestBetsCentre.watchedPlayers=()=>favorites.map(player=>({...player}));
+window.BestBetsCentre.toggleWatchedPlayer=player=>{
+ const id=String(player?.id||"");
+ return /^\d{1,20}$/.test(id)&&!!player.name&&toggleFavorite(id,null,player);
+};
 window.BestBetsCentre.watchTargets=()=>[...new Set(Array.from(document.querySelectorAll(".bc-watch [data-hoop-id]"),node=>String(node.dataset.hoopId||"")).filter(id=>/^\d{1,12}$/.test(id)))].slice(0,3).sort();
 window.BestBetsCentre.updateWatchResults=packet=>{
  if(JSON.stringify(packet||null)===JSON.stringify(watchPacket||null))return;

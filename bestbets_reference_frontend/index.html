@@ -238,6 +238,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="teams.css">
 <link rel="stylesheet" href="mobile.css">
 <link rel="stylesheet" href="hoopzaro_design.css">
+<link rel="stylesheet" href="master_desktop.css">
 <link rel="stylesheet" href="centrum_desktop.css">
 <link rel="stylesheet" href="match_intelligence_premium.css">
 <link rel="stylesheet" href="team_comparison_premium.css">
@@ -317,14 +318,20 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 </aside>
 <div id="work">
   <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden>◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
-  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" placeholder="Jayson Tatum over 25.5 points" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" aria-label="Wyszukaj">⌕</button></form>
+  <div class="hz-props-toolbar" id="hz-props-toolbar" hidden>
+  <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" role="combobox" aria-controls="hz-props-options" aria-expanded="false" aria-autocomplete="list" placeholder="Jayson Tatum over 25.5 points" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" aria-label="Wyszukaj">⌕</button><button type="button" id="hz-props-clear" aria-label="Wyczyść wyszukiwanie">×</button><div id="hz-props-options" class="hz-props-options" role="listbox" aria-label="Zawodnicy NBA" hidden></div></form>
+  <div class="hz-props-toolbar-actions">
+    <button id="hz-props-watch-list" type="button">☆ Moja lista</button>
+    <button id="hz-props-filters" type="button" aria-controls="line-group">Filtry</button>
+    <button id="hz-props-access" type="button" aria-label="Informacje o dostępie do analiz">Dostęp do analiz</button>
+  </div></div>
   <section id="props-help-panel" class="props-help-panel" role="dialog" aria-labelledby="props-help-title" aria-modal="false" hidden>
     <div class="props-help-heading">
       <span class="props-help-symbol" aria-hidden="true">ⓘ</span>
       <div><span class="props-help-eyebrow">HOOPZARO GUIDE</span><h2 id="props-help-title">Jak wyszukiwać?</h2></div>
       <button id="props-help-close" class="props-help-close" type="button" aria-label="Zamknij instrukcję">×</button>
     </div>
-    <p class="props-help-intro">Wpisz <strong>zawodnika + over/under + linię + rynek</strong>. Nazwiska i nazwy rynków wpisuj po angielsku.</p>
+    <p class="props-help-intro">Wpisz początek imienia lub nazwiska i wybierz zawodnika. Następnie ustaw rynek, kierunek, linię i zakres meczów.</p>
     <div class="props-help-example">
       <span class="props-help-caption">PRZYKŁADOWE WYSZUKIWANIE</span>
       <code>Jayson Tatum over 25.5 points</code>
@@ -355,13 +362,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <section id="hero">
     <div class="hero-photo empty" id="portrait"><div class="hero-team-halo" id="team-halo">♧</div><span class="hz-hero-avatar" id="hz-hero-avatar" aria-hidden="true" hidden><span id="hz-hero-initials"></span></span></div>
     <div class="hero-name"><h1 id="player-name">Wyszukaj zawodnika</h1><div class="hero-meta"><span class="team-pill"><span id="hz-props-team-logo"></span><span id="team">NBA</span></span><span id="position"></span><span id="matchup"><span id="hz-props-opponent-logo"></span><span id="hz-props-matchup-text">Wpisz zdarzenie w wyszukiwarce</span></span></div><div class="hero-sub" id="hero-sub">Prawdziwe dane NBA / ESPN · bez przykładowych statystyk</div></div>
-    <div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em>sezon</em></div><div><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div></div>
+    <button type="button" id="hz-props-star" aria-label="Obserwuj zawodnika" aria-pressed="false" hidden>☆</button><div class="hero-kpis"><div><small>AVG</small><strong id="hero-avg">—</strong><em id="hz-props-avg-market">PTS</em></div><div class="hz-props-legacy-kpi"><small>LINE</small><strong id="hero-line">—</strong><em>Twój próg</em></div><div class="hz-props-legacy-kpi"><small>HIT RATE</small><strong class="green" id="hero-rate">—</strong><em id="hero-rate-sample">L10</em></div><div class="hz-props-legacy-kpi"><small>OPP DEF</small><strong id="hero-defense">—</strong><em>pkt tracone</em></div><div class="hz-props-desktop-kpi"><small>PRA</small><strong id="hz-props-pra">—</strong><em>śr. sezonowa</em></div><div class="hz-props-desktop-kpi"><small>MIN</small><strong id="hz-props-min">—</strong><em>śr. sezonowa</em></div></div>
     <div class="grade"><small>MATCHUP GRADE</small><div class="grade-arc" id="hero-grade">—</div></div>
   </section>
   <section class="controls">
     <div class="control-group" id="market-group"><label>Rynek</label>
       <div class="control-box market-control">
-        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="PRA">PTS + REB + AST</option></select>
+        <select id="market" aria-hidden="true" tabindex="-1"><option value="PTS">Points</option><option value="REB">Rebounds</option><option value="AST">Assists</option><option value="FG3M">3-Point Made</option><option value="FG3A">3-Point Attempts</option><option value="PRA">PTS + REB + AST</option><option value="MIN">Minutes</option></select>
         <button id="market-trigger" type="button" aria-label="Wybierz rynek" aria-haspopup="listbox" aria-controls="market-options" aria-expanded="false">
           <span id="market-selected-label">Points</span><span class="market-chevron" aria-hidden="true"></span>
         </button>
@@ -371,28 +378,31 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div role="option" tabindex="-1" data-market-choice="REB" aria-selected="false"><span class="market-short">REB</span><span class="market-option-name">Rebounds</span><span class="market-check">✓</span></div>
         <div role="option" tabindex="-1" data-market-choice="AST" aria-selected="false"><span class="market-short">AST</span><span class="market-option-name">Assists</span><span class="market-check">✓</span></div>
         <div role="option" tabindex="-1" data-market-choice="FG3M" aria-selected="false"><span class="market-short">3PM</span><span class="market-option-name">3-Point Made</span><span class="market-check">✓</span></div>
+        <div role="option" tabindex="-1" data-market-choice="FG3A" aria-selected="false"><span class="market-short">3PA</span><span class="market-option-name">3-Point Attempts</span></div>
+        <div role="option" tabindex="-1" data-market-choice="MIN" aria-selected="false"><span class="market-short">MIN</span><span class="market-option-name">Minutes</span></div>
         <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
       </div>
     </div>
-    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="number" min=".5" max="150" step=".5" value="25.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
-    <div class="control-group" id="side-group"><label>Strona</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
-    <div class="control-group" id="tabs-group"><label>&nbsp;</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="PRA">PRA</button></div></div>
-    <div class="control-group" id="period-group"><label>&nbsp;</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="2026">2026</button><button data-period="Season">Season</button></div></div>
+    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="text" value="9.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
+    <div class="control-group" id="side-group"><label>Kierunek</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
+    <div class="control-group" id="tabs-group"><label>Wybierz analizę</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
+    <div class="control-group" id="period-group"><label>Zakres spotkań</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="Season">Sezon</button></div></div>
+    <div class="control-group" id="venue-group"><label>Miejsce spotkań</label><div class="control-box period-control"><button data-venue="ALL" class="on">Wszystkie</button><button data-venue="HOME">Home</button><button data-venue="AWAY">Away</button></div></div>
   </section>
-  <section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
+  <div class="hz-props-analysis"><section id="chart-panel"><div class="chart-title"><span class="orange-bars">▥</span><span id="chart-heading">Last 10 Games — Points</span></div>
     <svg id="chart-svg" viewBox="0 0 581 185" role="img" aria-label="Wykres statystyk zawodnika"></svg>
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
-    <div class="rates"><div class="rate"><div class="rate-title">L5<br>Hit Rate</div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br>Hit Rate</div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br>Hit Rate</div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div>
-    <div class="averages">
+    <div class="hz-props-rate-card"><h2 id="hz-props-rate-title">Skuteczność (Hit Rate)</h2><div class="rates"><div class="rate"><div class="rate-title">L5<br>Hit Rate</div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br>Hit Rate</div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br>Hit Rate</div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div></div>
+    <div class="hz-props-avg-card"><h2 id="hz-props-avg-title">Średnie wartości</h2><div class="averages">
       <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" aria-label="Pokaż wszystkie mecze na wykresie"><small>Season AVG</small><strong id="season-avg">—</strong></button>
       <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" aria-label="Pokaż tylko mecze domowe na wykresie"><small>⌂ Home</small><strong id="home-avg">—</strong></button>
       <button type="button" class="avg-box" data-venue="AWAY" aria-pressed="false" aria-label="Pokaż tylko mecze wyjazdowe na wykresie"><small>➤ Away</small><strong id="away-avg">—</strong></button>
-    </div>
+    </div></div>
     <div class="defense-box"><div class="defense-heading"><span class="shield">⬡</span> <span id="defense-title">Matchup Defense</span></div><div class="defense-badge"><span id="defense-logo">◈</span></div><div class="defense-details" id="defense-details"><div>Weryfikacja danych obrony rywala</div><div>Bez niepotwierdzonych rankingów</div><div>Statystyki tylko z rzeczywistych meczów</div></div></div>
-  </section>
-  <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div></section>
+  </section></div>
+  <section id="take"><div class="take-title"><span class="target-icon">▥</span>HOOP<span>ZARO</span> Insight</div><div class="take-text" id="take-text">Wyszukaj zawodnika i linię, aby zobaczyć analizę.</div><div id="hz-props-insight" hidden><span>Historyczna skuteczność</span><strong id="hz-props-insight-line"></strong><b id="hz-props-insight-rate"></b></div></section>
   </div>
   <section id="bestbets-centre" class="bc" aria-label="Centrum NBA" hidden>
   <div class="hz-mobile-topbar">
@@ -508,9 +518,10 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <h1>Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
         <p>Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
       </div></div>
-      <span class="hzv-season" aria-label="Obecny sezon NBA">🏀 NBA 2026/27 <span aria-hidden="true">⌄</span></span>
+      <div class="props-orbit" aria-hidden="true"></div>
     </header>
     <div class="hzv-content" id="hzv-list-view">
+      <div id="hzv-desktop-week"></div>
       <main class="hzv-main">
         <div class="hzv-controls" aria-label="Wybór meczów NBA">
           <div class="hzv-search-row">
@@ -535,9 +546,14 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div class="hzs-board" id="hzs-board" aria-live="polite"><div class="hzs-empty">Wczytywanie rzeczywistych spotkań NBA…</div></div>
       </main>
       <div class="hzv-rail">
-        <section class="hzv-rail-card hzv-week-panel" aria-label="Wybór dnia">
+        <section class="hzv-rail-card hzv-week-panel" id="hzv-week-panel" aria-label="Wybór dnia">
+          <div class="hzv-week-range">
+            <button type="button" data-hzs-week="-7" aria-label="Poprzedni tydzień">‹</button>
+            <strong id="hzv-week-label"></strong>
+            <button type="button" data-hzs-week="7" aria-label="Następny tydzień">›</button>
+          </div>
           <button type="button" class="hzv-week-header" id="hzv-calendar-toggle" aria-expanded="false" aria-controls="hzv-calendar-popup">
-            <span aria-hidden="true">▦</span> Przeglądaj daty <span class="hzv-week-caret" aria-hidden="true">⌄</span>
+            <span aria-hidden="true">▦</span> Kalendarz <span class="hzv-week-caret" aria-hidden="true">⌄</span>
           </button>
           <div id="hzs-date-strip" class="hzs-date-strip" role="group" aria-label="Daty spotkań NBA"></div>
           <div id="hzv-calendar-popup" class="hzv-calendar-popup" hidden>
@@ -548,7 +564,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             </div>
             <div class="hzv-month-weekdays" aria-hidden="true"><span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>Sb</span><span>Nd</span></div>
             <div id="hzv-calendar-grid" class="hzv-calendar-grid" role="group" aria-label="Wybierz dzień miesiąca"></div>
-            <p class="hzv-calendar-footer">Wybierz datę, aby pokazać mecze</p>
+            <div class="hzv-calendar-footer"><button id="hzv-calendar-today" type="button">Dzisiaj</button><input id="hzv-calendar-date" type="date" aria-label="Wybierz dokładną datę"></div>
           </div>
         </section>
         <section class="hzv-rail-card hzv-standing-card" aria-label="Konferencja Wschodnia">
@@ -561,6 +577,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         </section>
       </div>
     </div>
+    <div id="hzv-insight" class="hz-master-insight hzv-insight" role="status"><strong>HOOPZARO Insight</strong><span id="hzv-insight-counts"></span></div>
     <section id="hzv-game-page" class="hzv-game-page" hidden aria-label="Szczegóły wybranego meczu NBA">
       <div class="hzv-breadcrumb"><button id="hzv-game-back" type="button" aria-label="Wróć do Terminarza">‹</button>
         <span>Terminarz</span><span aria-hidden="true">›</span><strong>Szczegóły meczu</strong></div>
@@ -1430,6 +1447,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <script src="portraits.js"></script>
 <script src="hoopzaro_scoreboard.js"></script>
 <script src="hoopzaro_team_logo.js"></script>
+<script src="props_search.js"></script>
 <script src="centrum_desktop.js"></script>
 <script src="centrum.js"></script>
 <script src="player_picker.js"></script>
@@ -1445,11 +1463,12 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 "use strict";
 const $=function(id){return document.getElementById(id)};
 const root=$("stage"),shell=$("app-shell");
-const marketNames={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+const marketNames={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",FG3A:"3-Point Attempts",PRA:"PTS + REB + AST",MIN:"Minutes"};
 const pages={home:"Centrum",props:"Player Props",games:"Terminarz",simulations:"Symulacje",players:"Zawodnicy",teams:"Drużyny",settings:"Ustawienia",shortcuts:"Skrót wpisywania",admin:"Model Performance"};
 const state={propsReturn:null,propsBridgeNote:"",page:"home",payload:{player:null,error:"",brand:"",home:null},query:"",market:"PTS",line:25.5,side:"OVER",period:"L10",venue:"ALL",loading:false,lastIdentity:"",homeRequested:false,homeRequestAt:0,homeLastAttempt:0,homeRetryCount:0,homeTimedOut:false,paywallOpen:false,paywallServerErrorSeen:"",adminLoading:false,adminLastRequest:0,playerCatalogRequested:false,playerAveragesRequested:false,teamAnalyticsRequested:false,playerIdentity:""};
 let propsDefaults={period:"L10",venue:"ALL"};
-const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PTS + REB + AST"};
+let editingPropsName=false,quotaRequestDay="";
+const marketLabels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",FG3A:"3-Point Attempts",PRA:"PTS + REB + AST",MIN:"Minutes"};
 document.addEventListener("load", event => {
   if(event.target.matches?.(".hz-team-logo > img"))event.target.parentElement.classList.add("is-loaded");
 },true);
@@ -1570,6 +1589,13 @@ function resize(){
   const mobileHome=mobileLayout && state.page==="home";
   const desktopHome=!mobileLayout && state.page==="home";
   shell.classList.toggle("hz-centre-desktop",desktopHome);
+  const propsDesktop=!mobileLayout&&state.page==="props";
+  shell.classList.toggle("hz-desktop-props",propsDesktop);
+  shell.classList.toggle("hz-master-shell",propsDesktop);
+  const scheduleDesktop=!mobileLayout&&state.page==="games";
+  shell.classList.toggle("hz-desktop-schedule",scheduleDesktop);
+  shell.classList.toggle("hz-master-shell",propsDesktop||scheduleDesktop);
+  const nativeDesktop=desktopHome||propsDesktop||scheduleDesktop;
   const mobileSchedule=mobileLayout && state.page==="games";
   // All active Premium module views use native-width phone UI.
   // All other existing Premium modules keep their current viewport behavior.
@@ -1579,6 +1605,11 @@ function resize(){
   shell.classList.toggle("hz-mobile-centre",mobileHome);
   shell.classList.toggle("hz-mobile-schedule",mobileSchedule);
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
+  if(state.page==="games"){
+    const week=$("hzv-week-panel"),rail=$("hzv-list-view").querySelector(".hzv-rail");
+    if(scheduleDesktop&&week.parentElement!==$("hzv-desktop-week"))$("hzv-desktop-week").append(week);
+    if(!scheduleDesktop&&week.parentElement!==rail)rail.prepend(week);
+  }
   if(mobileHome||mobileSchedule||mobileIntelligence||mobileSettings){
     // Native touch scrolling for the free Home and Schedule routes.
     root.style.transform="none";
@@ -1593,9 +1624,9 @@ function resize(){
     notify("streamlit:setFrameHeight",{height:Math.max(320,Math.ceil(window.innerHeight||700))});
     return;
   }
-  const scale=desktopHome?1:viewportWidth/1231;
-  root.style.transform=desktopHome?"none":"scale("+scale+")";
-  shell.style.width=desktopHome?"100%":Math.round(1231*scale)+"px";
+  const scale=nativeDesktop?1:viewportWidth/1231;
+  root.style.transform=nativeDesktop?"none":"scale("+scale+")";
+  shell.style.width=nativeDesktop?"100%":Math.round(1231*scale)+"px";
   if(!mobileLayout){
     const visibleHeight=Math.max(320,window.innerHeight||document.documentElement.clientHeight||700);
     const unscaledHeight=Math.ceil(visibleHeight/scale);
@@ -1637,7 +1668,11 @@ function fmt(v,digits){
 }
 function pct(w,n){return n?Math.round(100*w/n)+"%":"—"}
 function finite(v){return v!==null && v!==undefined && Number.isFinite(Number(v))}
-function rate(items){const nums=items.filter(function(v){return finite(v)});const wins=nums.filter(function(v){return state.side==="UNDER"?Number(v)<state.line:Number(v)>state.line}).length;return {n:nums.length,wins:wins,label:pct(wins,nums.length)}}
+function rate(items){
+ const nums=items.filter(finite).map(Number);
+ const wins=nums.filter(v=>state.side==="UNDER"?v<state.line:v>state.line).length;
+ return {n:nums.length,wins,push:nums.filter(v=>v===state.line).length,label:pct(wins,nums.length)};
+}
 function gameVenue(g){
   // Prefer server-verified venue; strict fallback supports old cached histories.
   if(g?.venue==="H"||g?.venue==="HOME")return "H";
@@ -1677,8 +1712,8 @@ function escapeHtml(raw){
 }
 function chartMarkup(games){
   if(!games.length)return "";
-  const padLeft=37,padRight=9,top=11,bottom=44;
-  const w=581-padLeft-padRight,h=185-top-bottom;
+  const padLeft=37,padRight=9,top=13,bottom=40;
+  const w=Math.max(581,games.length*28)-padLeft-padRight,h=185-top-bottom;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
   const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
@@ -1698,8 +1733,10 @@ function chartMarkup(games){
   games.forEach(function(g,i){
     const v=values[i], x=padLeft+step*i+(step-bar)/2,y=Y(v),bh=Math.max(0.8,h*v/max);
     const over=v>state.line,under=v<state.line;
-    const color=over?"#00ec79":under?"#ff514b":"#ffac41";
-    svg+='<rect class="bb-plot-bar" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
+    const hit=state.side==="UNDER"?under:over;
+    const outcome=hit?"hit":over||under?"miss":"push";
+    const color=hit?"#00ec79":outcome==="miss"?"#ff514b":"#ffac41";
+    svg+='<rect class="bb-plot-bar" data-outcome="'+outcome+'" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="'+(y-4).toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:1)+'</text>';
     const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
@@ -1721,7 +1758,7 @@ function renderChart(p){
   else if(state.period==="L10")rows=rows.slice(-10);
   else if(state.period==="L15")rows=rows.slice(-15);
   else if(state.period==="2026")rows=rows.filter(function(g){return String(g.date||"").startsWith("2026")});
-  if(rows.length>20)rows=rows.slice(-20);
+  if(!shell.classList.contains("hz-desktop-props")&&rows.length>20)rows=rows.slice(-20);
   placeholder.style.display=rows.length?"none":"block";
   if(!rows.length){
     svg.innerHTML="";
@@ -1732,6 +1769,9 @@ function renderChart(p){
       :"Brak występów w wybranym okresie.";
     return;
   }
+  const width=Math.max(581,rows.length*28);
+  svg.setAttribute("viewBox","0 0 "+width+" 185");
+  svg.style.minWidth=rows.length>20?(rows.length*24)+"px":"";
   svg.innerHTML=chartMarkup(rows);
 }
 const searchMarketLabels={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"three-pointers",PRA:"PRA"};
@@ -1740,8 +1780,8 @@ function currentSearchText(p){
 }
 function syncSearchWithAnalysis(p){
   // Keep a draft typed by the user while search is still in flight.
-  if(!p||state.loading)return;
-  const updated=currentSearchText(p);
+  if(!p||state.loading||editingPropsName)return;
+  const updated=p.name;
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
 }
@@ -1752,7 +1792,7 @@ function renderPlayer(){
   const signature=JSON.stringify([
     state.payload.player||null,state.payload.error||"",state.market,
     state.line,state.side,state.period,state.venue,state.loading,state.payload.auth?.role||"guest",
-    window.HoopzaroTeamLogo.version()
+    window.HoopzaroTeamLogo.version(),state.payload.props_error_code||""
   ]);
   if(signature===lastPlayerRenderSignature)return;
   lastPlayerRenderSignature=signature;
@@ -1773,18 +1813,30 @@ function renderPlayer(){
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");
   $("team-halo").textContent=p?"":"♧";
+  const avgStat=key=>{
+    const values=p?.games.filter(venueMatches).map(g=>g[key]).filter(finite).map(Number)||[];
+    return values.length?fmt(values.reduce((sum,value)=>sum+value,0)/values.length):"—";
+  };
   text("hero-avg",m?fmt(m.avg):"—");
+  text("hz-props-avg-market",state.market==="FG3M"?"3PM":state.market==="FG3A"?"3PA":state.market);
+  text("hz-props-pra",avgStat("PRA"));text("hz-props-min",avgStat("MIN"));
+  renderPropsStar(p);
   text("hero-line",p?fmt(state.line):"—");
   text("hero-rate",m?m.l10.label:"—");
   text("hero-rate-sample",m?("L10 "+(state.venue==="ALL"?"":state.venue==="HOME"?"H ":"A ")+"("+m.l10.wins+"/"+m.l10.n+")"):"L10");
   text("hero-defense",p&&finite(p.defense)?fmt(p.defense):"—");
   text("hero-grade","—");
-  const labels={PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"3-Point Made",PRA:"PRA"};
-  const caption=state.period==="L10"?"Last 10 Games":state.period==="L5"?"Last 5 Games":state.period==="L15"?"Last 15 Games":state.period==="2026"?"2026 Games":"Season Games";
-  text("chart-heading",caption+(state.venue==="HOME"?" (Home)":state.venue==="AWAY"?" (Away)":"")+" — "+labels[state.market]);
+  const labels={PTS:"PTS",REB:"REB",AST:"AST",FG3M:"3PM",FG3A:"3PA",PRA:"PRA",MIN:"MIN"};
+  const limit=Number(state.period.slice(1));
+  const recent=m?.valid?.slice(Number.isFinite(limit)?-limit:0).length??0;
+  const caption=state.period==="Season"?"Mecze sezonu ("+recent+")":
+    "Ostatnie "+recent+" "+(recent===1?"spotkanie":recent>=2&&recent<=4?"spotkania":"spotkań");
+  text("chart-heading",caption+(state.venue==="HOME"?" · Home":state.venue==="AWAY"?" · Away":"")+" — "+labels[state.market]);
+  text("hz-props-rate-title","Skuteczność (Hit Rate) — "+labels[state.market]);
+  text("hz-props-avg-title","Średnie wartości — "+labels[state.market]);
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
-  windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+")":"—")});
+  windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+(r.push?", push: "+r.push:"")+")":"—")});
   text("season-avg",p?fmt(averageGames(p.games.filter(function(g){return finite(g[state.market])}))):"—");
   text("home-avg",m?fmt(m.home):"—");text("away-avg",m?fmt(m.away):"—");
   document.querySelectorAll(".avg-box").forEach(function(box,i){
@@ -1800,18 +1852,22 @@ function renderPlayer(){
   }else{
     defense.innerHTML="<div>Brak potwierdzonych danych rywala</div><div>Nie przypisujemy fikcyjnego rankingu</div><div>Historia i hit rate bazują na meczach</div>";
   }
-  text("defense-logo",p&&p.opponent?p.opponent:"◈");
+  $("defense-logo").innerHTML=p?.opponent?window.HoopzaroTeamLogo.render(p.opponent):"—";
   const take=$("take-text");
+  const selectedRate=state.period==="Season"?m?.season:m?.[state.period.toLowerCase()];
+  $("hz-props-insight").hidden=!selectedRate?.n;
+  text("hz-props-insight-line",state.side+" "+fmt(state.line)+" "+labels[state.market]);
+  text("hz-props-insight-rate",selectedRate?.label||"—");
   if(!p) take.textContent="Wyszukaj zawodnika i linię, aby zobaczyć analizę.";
-  else if(m && m.season.n){
+  else if(selectedRate?.n){
     const context=state.venue==="HOME"?" meczów domowych":state.venue==="AWAY"?" meczów wyjazdowych":" występów";
     take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(labels[state.market])+"</span> — "+escapeHtml(p.name)+
-      " osiągnął wskazaną stronę w "+m.season.wins+" z "+m.season.n+context+" ("+m.season.label+
-      "). To częstotliwość historyczna, nie skalibrowana prognoza.";
+      " osiągnął wskazaną stronę w "+selectedRate.wins+" z "+selectedRate.n+context+" ("+selectedRate.label+
+      "). Push: "+selectedRate.push+". Podstawa: wszystkie występy z próby.";
   }else take.textContent=state.venue==="HOME"?"Brak potwierdzonych występów domowych dla wybranego rynku."
     :state.venue==="AWAY"?"Brak potwierdzonych występów wyjazdowych dla wybranego rynku."
     :"Brak występów dla tego rynku i linii.";
-  const premiumError=String(state.payload.error||"").startsWith("Player Props wymaga konta Premium");
+  const premiumError=["quota_used","login"].includes(state.payload.props_error_code)||String(state.payload.error||"").startsWith("Player Props wymaga konta Premium");
   text("notice",premiumError?"":state.payload.error||"");
   $("notice").style.display=state.payload.error&&!premiumError?"block":"none";
   if(premiumError&&premiumRequired()&&state.paywallServerErrorSeen!==state.payload.error){
@@ -1827,6 +1883,9 @@ function renderPlayer(){
     const active=el.dataset.venue===state.venue;
     el.classList.toggle("on",active);el.setAttribute("aria-pressed",String(active));
   });
+  const button=document.querySelector('[data-side="OVER"]');
+  button.textContent=state.side==="OVER"?"Over ✓":"Over";
+  document.querySelector('[data-side="UNDER"]').textContent=state.side==="UNDER"?"Under ✓":"Under";
 }
 function requestHomeData(){
   if(state.page!=="home" || state.payload.home)return;
@@ -1875,7 +1934,7 @@ function requestCentreExtras(){
 function render(){
   const active=state.page==="props",home=state.page==="home";
   if(!active)setMarketMenuOpen(false);
-  if(!active)setPropsHelpOpen(false);
+  if(!active){setPropsHelpOpen(false);propsPicker.close();}
   const role=state.payload.auth?.role||"guest";
   if(state.page==="admin"&&role!=="admin")state.page="home";
   const admin=state.page==="admin";
@@ -1885,9 +1944,12 @@ function render(){
   if(sidebarRole)sidebarRole.textContent=role==="admin"?"ADMIN":"PREMIUM";
   text("hz-mobile-premium-text",role==="admin"?"ADMIN":"PREMIUM");
   const propsHelp=$("props-heading")?.querySelector("p");
-  if(propsHelp)propsHelp.textContent=role==="admin"||role==="premium"
-    ?"Player prop analysis, stats & context"
-    :"Analizy wymagają Premium · dostęp po zalogowaniu w Ustawieniach";
+  if(propsHelp)propsHelp.textContent="Analizy propów zawodników, statystyki i kontekst";
+  const quota=state.payload.props_quota;
+  text("hz-props-access",role==="admin"||role==="premium"?"Pełny dostęp do analiz":
+    role!=="free"?"Zaloguj się do analiz":quota?.status==="ready"?"Dostępne analizy Free: "+quota.remaining+" / 1":
+    quota?.status==="unavailable"?"Limit Free niedostępny":"Sprawdzanie limitu Free…");
+  $("hz-props-toolbar").hidden=!active;
   root.classList.toggle("bb-home-active",home);
   $("props-pane").style.display=active?"block":"none";
   const schedule=state.page==="games";
@@ -1924,9 +1986,9 @@ function render(){
   // The free Centrum has its own dashboard; the entire Props search/header
   // stays available ONLY on the dedicated Player Props route.
   $("search-form").style.display=active?"flex":"none";
-  document.querySelector(".suggestions").style.display=active?"flex":"none";
-  document.querySelector(".utility").style.display=active?"flex":"none";
-  $("query").placeholder=home?"Szukaj zawodnika, linii i rynku NBA...":"Jayson Tatum over 25.5 points";
+  document.querySelector(".suggestions").style.display="none";
+  document.querySelector(".utility").style.display="none";
+  $("query").placeholder="Szukaj zawodnika NBA…";
   // The official brand icon is shipped with this frontend. Do not overwrite
   // it with a legacy PNG cached by an already-running Streamlit backend.
   if(home && window.BestBetsCentre){
@@ -1941,12 +2003,12 @@ function render(){
     // it can cause a needless Streamlit rerun while the iframe is sizing.
     // The existing watchdog retries after 6.5s if the host never responds.
   }
-  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null);
+  if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,state.payload.team_recent_results);
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
   if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role);
   if(admin&&window.HoopzaroAdmin)window.HoopzaroAdmin.render(state.payload.admin_report||null,state.adminLoading);
-  if(active)renderPlayer();
+  if(active){renderPlayer();requestPropsQuota();}
   hzQueuePage();
   resize();
 }
@@ -2001,22 +2063,22 @@ function requestAdminReport(){
   }});
 }
 function prepareProps(query){
-  state.page="props";state.propsBridgeNote="";
+  state.page="props";state.propsBridgeNote="";editingPropsName=true;
   state.query=query;$("query").value=query;
   render();$("query").focus({preventScroll:true});
 }
-function search(query){
+function search(query,playerId){
   query=String(query||"").trim();
-  if(!query){state.payload.error="Wpisz imię i nazwisko, linię oraz rynek.";render();return}
+  if(!query||state.loading)return;
   // Top search from the free homepage opens the existing Props analysis.
   if(state.page==="home")state.page="props";
-  state.query=query;$("query").value=query;
-  if(premiumRequired()){
+  state.query=query;if(!playerId)$("query").value=query;
+  if((state.payload.auth?.role||"guest")==="guest"){
     state.payload.error="";state.loading=false;
     render();showPremiumPaywall();return;
   }
-  state.payload.error="";state.loading=true;render();
-  notify("streamlit:setComponentValue",{dataType:"json",value:{type:"search",query:query,id:String(Date.now())+"-"+String(Math.random()).slice(2)}});
+  state.paywallServerErrorSeen="";state.payload.error="";state.payload.props_error_code="";state.loading=true;render();
+  notify("streamlit:setComponentValue",{dataType:"json",value:{type:"search",query:query,player_id:playerId,id:String(Date.now())+"-"+String(Math.random()).slice(2)}});
 }
 // Player Props ↔ Simulation Lab share player identity, never share cached
 // model predictions across routes, models or Premium login sessions.
@@ -2324,7 +2386,62 @@ window.HoopzaroAccount?.init({auth:sendAuth, preferences:function(period,venue){
 }, getPreferences:()=>propsDefaults});
 $("hz-account-login").addEventListener("click",function(){sendAuth("auth_login")});
 $("hz-account-logout").addEventListener("click",function(){sendAuth("auth_logout")});
-$("search-form").addEventListener("submit",function(e){e.preventDefault();state.propsBridgeNote="";search($("query").value)});
+function requestPropsQuota(){
+ if(state.payload.auth?.role!=="free")return;
+ const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw"}).format(new Date());
+ if(quotaRequestDay===day||(state.payload.props_quota?.day===day&&state.payload.props_quota.status!=="unknown"))return;
+ quotaRequestDay=day;
+ notify("streamlit:setComponentValue",{dataType:"json",value:{type:"props_quota",id:day+"-props-quota-"+Date.now()}});
+}
+function requestPropsCatalog(){
+ if(state.payload.player_catalog||state.playerCatalogRequested)return;
+ state.playerCatalogRequested=true;
+ notify("streamlit:setComponentValue",{dataType:"json",value:{type:"player_catalog",id:String(Date.now())+"-props-catalog"}});
+}
+const propsPicker=window.HoopzaroPropsSearch.createPicker($("query"),$("hz-props-options"),player=>{
+ if(!/^\d{1,20}$/.test(String(player.id||"")))return;
+ propsPicker.resetWatched(state.payload.player_catalog);
+ editingPropsName=false;
+ state.propsBridgeNote="";
+ propsDefaults={period:"L10",venue:"ALL"};
+ state.lastIdentity="";
+ $("query").value=player.name;
+ search(player.name+" over 9.5 points",String(player.id));
+},requestPropsCatalog);
+function renderPropsStar(player){
+ const star=$("hz-props-star"),id=String(player?.id||"");
+ star.hidden=!/^\d{1,20}$/.test(id);
+ const watched=window.BestBetsCentre?.watchedPlayers().some(item=>item.id===id);
+ star.textContent=watched?"★":"☆";
+ star.setAttribute("aria-pressed",String(!!watched));
+ star.setAttribute("aria-label",watched?"Przestań obserwować zawodnika":"Obserwuj zawodnika");
+}
+$("query").addEventListener("input",()=>{editingPropsName=true;});
+$("query").addEventListener("focus",requestPropsCatalog);
+$("hz-props-clear").addEventListener("click",()=>{
+ editingPropsName=true;
+ propsPicker.resetWatched(state.payload.player_catalog);propsPicker.close();
+ $("query").value="";$("query").focus();
+});
+$("hz-props-watch-list").addEventListener("click",()=>{
+ editingPropsName=true;propsPicker.showWatched(window.BestBetsCentre?.watchedPlayers()||[]);
+});
+$("hz-props-star").addEventListener("click",()=>{
+ if(!window.BestBetsCentre?.toggleWatchedPlayer(state.payload.player)){
+   text("notice","Lista ma maksymalnie 3 obserwowanych zawodników.");
+   $("notice").style.display="block";
+ }
+});
+window.addEventListener("hoopzaro:watched-players",()=>renderPropsStar(state.payload.player));
+$("hz-props-filters").addEventListener("click",()=>{$("line").scrollIntoView({block:"nearest"});$("line").focus();});
+$("hz-props-access").addEventListener("click",()=>setPropsHelpOpen(true));
+$("search-form").addEventListener("submit",function(event){
+ event.preventDefault();
+ const query=$("query").value.trim();
+ if(!query)return;
+ if(/\b(over|under)\b/i.test(query)){state.propsBridgeNote="";editingPropsName=false;search(query);}
+ else $("query").dispatchEvent(new Event("input",{bubbles:true}));
+});
 $("hz-props-open-simulation").addEventListener("click",openSimulationForProp);
 $("props-help-trigger").addEventListener("click",function(){setPropsHelpOpen($("props-help-panel").hidden)});
 $("props-help-close").addEventListener("click",function(){setPropsHelpOpen(false,true)});
@@ -2417,7 +2534,15 @@ document.querySelectorAll("[data-period]").forEach(function(el){el.addEventListe
 document.querySelectorAll("[data-venue]").forEach(function(el){el.addEventListener("click",function(){state.venue=el.dataset.venue;render()})});
 $("line-minus").addEventListener("click",function(){state.line=Math.max(.5,state.line-.5);render()});
 $("line-plus").addEventListener("click",function(){state.line=Math.min(150,state.line+.5);render()});
-$("line").addEventListener("change",function(){const value=Number(this.value);state.line=Number.isFinite(value)?Math.min(150,Math.max(.5,value)):state.line;render()});
+$("line").addEventListener("change",function(){
+ const raw=this.value.trim();
+ const value=/^\d+(?:[.,]\d{1,2})?$/.test(raw)?Number(raw.replace(",",".")):NaN;
+ if(!Number.isFinite(value)||value<.5||value>150){
+  this.value=String(state.line);text("notice","Wpisz linię od 0,5 do 150.");
+  $("notice").style.display="block";return;
+ }
+ state.line=value;render();
+});
 window.addEventListener("resize",resize);
 // Keep the iframe height in sync when live data or expanded panels change the
 // mobile dashboard height, so vertical swipes scroll the host page.
@@ -2474,7 +2599,7 @@ window.addEventListener("message",function(event){
     if(state.playerIdentity!==""){
       propsDefaults={period:"L10",venue:"ALL"};state.period=propsDefaults.period;state.venue=propsDefaults.venue;
       state.query="";$('query').value="";
-      state.lastIdentity="";state.paywallServerErrorSeen="";
+      state.lastIdentity="";state.paywallServerErrorSeen="";quotaRequestDay="";
       state.propsReturn=null;state.propsBridgeNote="";
       window.HoopzaroSimulations?.clearBridge?.();
     }
@@ -2482,7 +2607,7 @@ window.addEventListener("message",function(event){
     state.playerAveragesRequested=false;state.teamAnalyticsRequested=false;
     window.HoopzaroTeams?.resetRequests?.();
   }
-  if(state.payload.player_catalog)state.playerCatalogRequested=false;
+  if(state.payload.player_catalog){state.playerCatalogRequested=false;propsPicker.update(state.payload.player_catalog);}
   if(state.payload.premium_player_averages)state.playerAveragesRequested=false;
   if(state.payload.premium_team_analytics)state.teamAnalyticsRequested=false;
   state.adminLoading=false;
@@ -2494,7 +2619,7 @@ window.addEventListener("message",function(event){
   state.loading=false;
   const p=state.payload.player;
   if(p){
-    const identity=[p.name,p.market,p.line,p.side].join("|");
+    const identity=[p.id||p.name,p.market,p.line,p.side].join("|");
     if(identity!==state.lastIdentity){
       state.market=p.market||"PTS";state.line=Number(p.line)||25.5;
       state.side=p.side==="UNDER"?"UNDER":"OVER";state.period=propsDefaults.period;state.venue=propsDefaults.venue;
