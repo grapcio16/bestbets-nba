@@ -41,12 +41,16 @@ function saveOpenGame(game){
 const previousGame=readOpenGame();
 if(previousGame){selectedGameId=String(previousGame.id);selectedDay=previousGame.day;}
 
-function shortDate(day){const d=noon(day);return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]}
+function shortDate(day){
+ const d=noon(day);
+ return window.HoopzaroLocale?.language==="en"?new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",timeZone:"UTC"}).format(d):
+   d.getUTCDate()+" "+MONTHS[d.getUTCMonth()];
+}
 function fullHistoryDate(start){
  const day=localDay(start);
  if(!safeDay(day))return "—";
  const d=noon(day);
- return d.getUTCDate()+" "+MONTHS[d.getUTCMonth()]+" "+d.getUTCFullYear();
+ return shortDate(day)+" "+d.getUTCFullYear();
 }
 function localTime(value){const d=new Date(value);return Number.isFinite(d.getTime())?
  new Intl.DateTimeFormat("pl-PL",{timeZone:WARSAW,hour:"2-digit",minute:"2-digit",hour12:false}).format(d):"—"}
@@ -105,7 +109,6 @@ function score(g){if(g.state==="scheduled")return localTime(g.start);
  return Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)?g.away_score+" – "+g.home_score:"—"}
 function badge(g){return g.state==="live"?"NA ŻYWO":g.state==="final"?"KONIEC":"WKRÓTCE"}
 function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
-function winner(g,side){return isFinal(g)&&g.away_score!==g.home_score&&g[side+"_score"]>g[(side==="home"?"away":"home")+"_score"]}
 function teamLabel(data,code){
  const row=verified(data,code);
  return '<span class="hzv-team-caption"><strong>'+esc(code)+'</strong><small>'+esc(codeLabel(data,code))+'</small>'+
@@ -114,7 +117,7 @@ function teamLabel(data,code){
 function sharedScore(game){
  const unavailable=window.HoopzaroCentreDesktop.unavailableStatus(game);
  return window.HoopzaroScoreboard.render(game,{
-  kickoff:localTime(game.start),liveDetail:game.state==="live"?game.status:"",unavailable:
+  kickoff:localTime(game.start),liveDetail:game.state==="live"?game.status:"",language:window.HoopzaroLocale?.language||"pl",unavailable:
   ({canceled:"Odwołany",postponed:"Przełożony",suspended:"Zawieszony"})[unavailable]||""
  });
 }
@@ -148,7 +151,7 @@ function dateNavigation(){
  if(week)week.textContent=MONTH_CAP[noon(selectedDay).getUTCMonth()]+" "+noon(selectedDay).getUTCFullYear();
  if(picker){picker.value=selectedDay;picker.min=shiftDay(today(),-366);picker.max=shiftDay(today(),366);}
  const strip=$("hzs-date-strip");if(strip){
-  const names=["Nd","Pn","Wt","Śr","Cz","Pt","Sb"];
+  const names=window.HoopzaroLocale?.language==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["Nd","Pn","Wt","Śr","Cz","Pt","Sb"];
   strip.innerHTML=Array.from({length:7},(_,i)=>{
    const weekday=noon(selectedDay).getUTCDay();
    const day=shiftDay(selectedDay,i-(weekday+6)%7),d=noon(day);

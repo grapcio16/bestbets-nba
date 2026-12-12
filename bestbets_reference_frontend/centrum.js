@@ -1036,7 +1036,11 @@ function init(context){
   }else if(!$("bc-dialog").hidden)close();
  });
 }
-window.BestBetsCentre={init:init,render:renderHome,openPremium:premium,recordFreePropsResult:recordFreePropsResult,updateDesktopForm};
+function useLocale(language,locale){
+ if(preferences.language===language)return;
+ preferences={language,locale};lastHomeSignature=null;
+}
+window.BestBetsCentre={init:init,render:renderHome,openPremium:premium,recordFreePropsResult:recordFreePropsResult,updateDesktopForm,useLocale};
 window.addEventListener("hoopzaro:favorites-changed",()=>{
  restoreTeamFavorites();if(homeData)renderForm(homeData);
 });

@@ -23,14 +23,14 @@ const ids=[
 for(const id of ids){
   elements[id]={innerHTML:"",textContent:"",value:"",style:{},dataset:{},attributes:{},
     classList:{toggle(){},add(){},remove(){}},
-    setAttribute(k,v){this.attributes[k]=v},addEventListener(type,fn){this["on_"+type]=fn},
+    setAttribute(k,v){this.attributes[k]=v},addEventListener(type,fn){this["on_"+type]=fn},querySelectorAll(){return []},
     focus(){this.focused=true}};
 }
 elements["hzm-model-options"].hidden=true;
 elements["hzm-match-list"].hidden=true;
 const tabs=["match","away","home"].map(chart=>({dataset:{hzmChart:chart},textContent:"",attributes:{},
   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
-elements["hzm-chart-tabs"]={querySelectorAll(){return tabs}};
+elements["hzm-chart-tabs"]={querySelectorAll(){return tabs},addEventListener(){}};
 const labTabs=["results","players"].map(view=>({dataset:{hzmView:view},attributes:{},
   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
 elements["hzm-lab-nav"]={querySelectorAll(){return labTabs}};
@@ -39,7 +39,13 @@ const playerTeamButtons=["all","away","home"].map(team=>({
   setAttribute(k,v){this.attributes[k]=v}
 }));
 elements["hzm-player-tools"].querySelectorAll=()=>playerTeamButtons;
-const context={window:{},document:{getElementById(id){return elements[id]||null}},Date,Intl,Number,Math,Map,String,Array};
+let playerView=null;
+const playerV3={render(view){playerView=view},clear(){playerView=null}};
+const context={
+  window:{HoopzaroTeamLogo:require("./bestbets_reference_frontend/hoopzaro_team_logo.js"),HoopzaroPlayerV3:playerV3,dispatchEvent(){}},
+  document:{getElementById(id){return elements[id]||null}},
+  Date,Intl,Number,Math,Map,String,Array,Event
+};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,"bestbets_reference_frontend/simulations.js"),"utf8"),context);
 const app=context.window.HoopzaroSimulations;
 let requests=0;
@@ -72,7 +78,7 @@ assert.equal(elements["hzm-home-average"].textContent,"111,6");
 assert.match(elements["hzm-plot"].innerHTML,/<svg/);
 assert.match(elements["hzm-lab-range"].textContent,/102,0 – 131,0 pkt/,
   "Premium range derives from verified model P10/P90");
-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,4);
+assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,5);
 elements["simulations-pane"].on_click({target:{closest(selector){
   return selector==="#hzm-expand-players"?{}:null;
 }}});
@@ -81,29 +87,19 @@ assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row
   "Expanded panel contains all 14 verified test players");
 assert.equal(requests,0,"Matching cached data does not trigger a network request");
 
-// Phase 2: player detail derives from the currently entitled model only.
-elements["simulations-pane"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-view]"?{dataset:{hzmView:"players"}}:null;
-}}});
-assert.match(elements["hzm-player-inspector"].innerHTML,/Test Athlete 1/);
-assert.match(elements["hzm-player-inspector"].innerHTML,/39,2/,
-  "PTS + REB + AST derives mean PRA without claiming an independent distribution");
-assert.match(elements["hzm-player-inspector"].innerHTML,/Minuty: brak zweryfikowanego szacunku/);
-elements["hzm-player-tools"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-player-team]"?{dataset:{hzmPlayerTeam:"home"}}:null;
-}}});
-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,7);
-elements["hzm-player-search"].on_input({target:{value:"Test Athlete 14"}});
-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,1);
-assert.match(elements["hzm-player-inspector"].innerHTML,/Test Athlete 14/);
-assert.match(elements["hzm-player-inspector"].innerHTML,/26,2/);
-elements["hzm-player-search"].on_input({target:{value:""}});
-elements["hzm-player-tools"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-player-team]"?{dataset:{hzmPlayerTeam:"all"}}:null;
-}}});
-elements["simulations-pane"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-view]"?{dataset:{hzmView:"results"}}:null;
-}}});
+// Player V3 receives only projections from the selected, entitled model.
+function switchView(view){
+  elements["simulations-pane"].on_click({target:{closest(selector){
+    return selector==="[data-hzm-view]"?{dataset:{hzmView:view}}:null;
+  }}});
+}
+switchView("players");
+assert.equal(playerView.game.id,game.id);
+assert.equal(playerView.model,"research_form_v74");
+assert.equal(playerView.players.players.length,14);
+assert.equal(playerView.players.availability_conditional,true,
+  "Unavailable ESPN status makes pregame projections conditional");
+switchView("results");
 // A model switch must neither reuse stale V7.4 results nor leak cached athletes.
 elements["hzm-model-select"].on_change({target:{value:"legacy_v72"}});
 assert.equal(elements["hzm-score"].textContent,"— : —");
@@ -133,33 +129,18 @@ const v75Players={...fakePlayers,model_id:"research_context_v75",players:[
   {name:"Sample Guard",team:"NYK",pts:22,reb:5,ast:8,minutes:31.5,minutes_sample:6,availability:"Questionable"},
 ]};
 app.render(home,{entitled:true,game:advanced,players:v75Players});
-assert.match(elements["hzm-player-headings"].innerHTML,/MIN/);
-assert.match(elements["hzm-player-rows"].innerHTML,/OUT \(ESPN\)/);
-assert.match(elements["hzm-player-rows"].innerHTML,/31,5/);
-assert.match(elements["hzm-player-rows"].innerHTML,/Questionable/);
-elements["simulations-pane"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-view]"?{dataset:{hzmView:"players"}}:null;
-}}});
-// The new roster sorts by the active market: OUT has no projection and
-// therefore appears last, but remains explicitly selectable from the list.
-elements["hzm-player-rows"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-player-index]"?{dataset:{hzmPlayerIndex:"0"}}:null;
-}}});
-assert.match(elements["hzm-player-inspector"].innerHTML,/Sample Star/);
-assert.match(elements["hzm-player-inspector"].innerHTML,/ESPN: Out/);
-assert.match(elements["hzm-player-inspector"].innerHTML,/0,0 min/);
-assert.match(elements["hzm-player-inspector"].innerHTML,/OUT — model nie pokazuje/);
-assert.doesNotMatch(elements["hzm-player-inspector"].innerHTML,/>0,0<\/strong>/,
-  "No fake zero-point production for OUT player");
-elements["simulations-pane"].on_click({target:{closest(selector){
-  return selector==="[data-hzm-view]"?{dataset:{hzmView:"results"}}:null;
-}}});
-
+switchView("players");
+assert.equal(playerView.model,"research_context_v75");
+assert.equal(playerView.players.players.length,0,
+  "OUT and Questionable players must be absent from scheduled projections");
+assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/Sample Star|Sample Guard/);
 app.render(home,{entitled:false,game:fakeGame,players:fakePlayers});
 assert.equal(elements["hzm-score"].textContent,"— : —","Premium expiry instantly hides figures");
 assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/Test Athlete/);
-assert.doesNotMatch(elements["hzm-player-inspector"].innerHTML,/Sample Star|Test Athlete/,
-  "Player inspector must clear immediately when Premium expires");
+assert.equal(playerView.players,null,"Player V3 cannot receive paid rows after entitlement expires");
+assert.equal(playerView.sim,null,"Player V3 cannot receive model results after entitlement expires");
+switchView("results");
+assert.equal(playerView,null,"The hidden player view is cleared after Premium expires");
 // The custom Premium dropdown must preserve the existing model-selection flow.
 elements["simulations-pane"].on_click({target:{closest(selector){
   return selector==="#hzm-model-trigger"?{}:null;
@@ -194,14 +175,13 @@ elements["simulations-pane"].on_click({target:{closest(selector){
 assert.equal(elements["simulations-pane"].dataset.hzmView,"players");
 assert.equal(elements["hzm-lab-main"].attributes["aria-labelledby"],"hzm-lab-tab-players");
 assert.equal(labTabs[1].attributes["aria-selected"],"true");
-assert.equal(elements["hzm-expand-players"].attributes["aria-expanded"],"true");
-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,14);
+assert.equal(playerView.players.players.length,14);
 elements["simulations-pane"].on_click({target:{closest(selector){
   return selector==="[data-hzm-view]"?{dataset:{hzmView:"results"}}:null;
 }}});
 assert.equal(elements["simulations-pane"].dataset.hzmView,"results");
 assert.equal(elements["hzm-lab-main"].attributes["aria-labelledby"],"hzm-lab-tab-results");
-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,4);
+assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,5);
 elements["hzm-expand-players"].on_click({stopPropagation(){}});
 assert.equal(elements["hzm-expand-players"].attributes["aria-expanded"],"true");
 assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,14);
@@ -249,7 +229,6 @@ app.render(futureHome,{entitled:false,game:fakeGame,players:fakePlayers});
 assert.equal(elements["simulations-pane"].dataset.hzmView,"players");
 assert.equal(elements["hzm-player-search"].value,"Test Athlete 1");
 assert.equal(elements["hzm-player-team-away"].textContent,"NYK");
-assert.doesNotMatch(elements["hzm-player-inspector"].innerHTML,/Test Athlete 1/,
-  "Deep linking must not bypass the Premium gate");
+assert.equal(playerView.players,null,"Deep linking must not bypass the Premium gate");
 app.clearBridge();
 console.log("Simulation Lab 2.0: premium-only results, honest ranges, functional tabs and match picker OK");

@@ -79,6 +79,8 @@ def verified_team_comparison(earlier: pd.DataFrame, home: str, away: str,
             "allowed10": snapshot.get("allowed10"),
             "margin10": snapshot.get("margin10"),
             "wins10": w10, "losses10": l10, "win_pct10": wp10,
+            "recent_points": [int(row["home_score"] if row["home"] == code else row["away_score"])
+                              for _, row in own.tail(10).iterrows()],
             "venue": venue,
             "venue_sample": snapshot.get("venue_sample", 0),
             "venue_scored": snapshot.get("venue_scored"),

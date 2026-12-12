@@ -717,7 +717,7 @@ def main() -> None:
             return
         from premium_player_stats import verified_roster_targets
         targets = verified_roster_targets(
-            event.get("player_ids"), st.session_state.get("bb10_player_catalog"))
+            event.get("player_ids"), st.session_state.get("bb10_player_catalog"), limit=8)
         if not targets:
             return
         current = st.session_state.get("bb10_premium_player_averages") or {}
@@ -725,7 +725,7 @@ def main() -> None:
         pending = [target for target in targets if target["id"] not in completed]
         if not pending:
             return
-        # Seven at most per page, three concurrent ESPN calls. The normalized
+        # Eight at most per page, three concurrent ESPN calls. The normalized
         # gamelog cache avoids re-downloading a player's entire season.
         from concurrent.futures import ThreadPoolExecutor, as_completed
         rows = dict(current.get("rows") or {})

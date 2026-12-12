@@ -4,7 +4,7 @@
 (function(global){
 "use strict";
 const $=id=>document.getElementById(id);
-const FAV_KEY="bestbets.centrum.favoriteTeams.v1",PAGE_SIZE=9;
+const FAV_KEY="bestbets.centrum.favoriteTeams.v1",PAGE_SIZE=6;
 // Immutable team identities and conference membership, not sports results.
 const DATA=[
  ["ATL","Atlanta Hawks","east","255,91,85","#ff7364"],
@@ -43,7 +43,8 @@ const featured=["BOS","GSW","NYK","LAL","OKC","DEN"];
 const nf=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1).replace(".",","):"—";
 const observed=n=>typeof n==="number"&&Number.isFinite(n)?fmt(n):"Brak danych";
-let api={},home=null,analytics=null,role="guest",conference="all",query="",page=0,selected="BOS",compare="",message="";
+let api={},home=null,analytics=null,recent=null,role="guest",conference="all",query="",page=0,selected="BOS",compare="",message="",sort="";
+const standings=new Map();
 const ratingPending=new Set();
 const entitled=()=>role==="premium"||role==="admin";
 const hasRatings=row=>["off","def","pace"].every(key=>typeof row?.[key]==="number"&&Number.isFinite(row[key]));
@@ -61,16 +62,40 @@ function favorites(){
  }catch(_){return []}
 }
 function record(team){
- const option=(Array.isArray(home?.form_options)?home.form_options:[]).find(row=>row?.team===team.code);
+ const option=standings.get(team.code);
  return option?.record_verified===true && Number.isInteger(option.wins) &&
    Number.isInteger(option.losses) && option.wins>=0 && option.losses>=0
    ?`${option.wins}–${option.losses}`:"—";
 }
+function winRate(team){
+ const row=standings.get(team.code);
+ return row?.record_verified===true&&row.wins+row.losses>0?row.wins/(row.wins+row.losses):null;
+}
+function teamStats(team){
+ const row=standings.get(team.code),data=entitled()?analytics?.teams?.[team.code]:null;
+ const form=global.HoopzaroCentreDesktop.recentForm(recent,team.code)?.outcomes||
+   String(data?.last5||"").split("").filter(outcome=>outcome==="W"||outcome==="L");
+ return {ppg:row?.record_verified?row.ppg:null,against:data?.season_allowed,form,data};
+}
+function teamNumbers(team,spotlight=false){
+ const rate=winRate(team),stat=teamStats(team);
+ const values=[
+   ...(spotlight?[]:[["Bilans",record(team)]]),["Win%",rate===null?"—":(100*rate).toFixed(1)+"%"],
+   ["PPG",fmt(stat.ppg)],["Opp PPG",fmt(stat.against)],
+ ];
+ return values.map(([label,value])=>'<span><small>'+label+'</small><b>'+value+'</b></span>').join("")+
+  '<span><small>Forma (L5)</small><b class="hzt-form">'+(stat.form.length?
+    stat.form.map(item=>'<i class="'+(item==="L"?"loss":"")+'">'+item+'</i>').join(""):"—")+'</b></span>';
+}
 function candidates(){
  const favs=favorites();return DATA.filter(team=>
-   (conference==="all"||team.conference===conference)&&
+   (conference==="all"||team.conference===conference||conference==="watched"&&favs.includes(team.code))&&
    (!query||nf(team.code).includes(nf(query))||nf(team.name).includes(nf(query))))
    .sort((a,b)=>{
+     if(sort==="rank")return (winRate(b)??-1)-(winRate(a)??-1)||a.name.localeCompare(b.name);
+     if(sort==="points")return (teamStats(b).ppg??-1)-(teamStats(a).ppg??-1)||a.name.localeCompare(b.name);
+     if(sort==="name")return a.name.localeCompare(b.name);
+
      const x=favs.indexOf(a.code),y=favs.indexOf(b.code);
      if(x>=0||y>=0)return x<0?1:y<0?-1:x-y;
      const i=featured.indexOf(a.code),j=featured.indexOf(b.code);
@@ -88,7 +113,7 @@ function markup(team){
    <span class="hzt-card-mark" aria-hidden="true">${global.HoopzaroTeamLogo.render(team.code,"slot")}</span>
    <span class="hzt-card-body"><span class="hzt-card-code">${team.code}</span>
    <strong>${team.name}</strong><small>Konferencja: <em>${conf}</em></small>
-   <span class="hzt-record">Bilans W–L: ${record(team)}</span></span>
+   <span class="hzt-record">Bilans W–L: ${record(team)}</span></span><span class="hzt-card-metrics">${teamNumbers(team)}</span><span class="hzt-card-link">Analiza ›</span>
    <button type="button" class="hzt-card-fav${fav?" is-favorite":""}" data-hzt-fav="${team.code}"
    aria-pressed="${fav}" aria-label="${fav?"Usuń":"Dodaj"} ${team.name} ${fav?"z":"do"} ulubionych"
    title="${fav?"Usuń z ulubionych":"Dodaj do ulubionych"}">${fav?"★":"☆"}</button></article>`;
@@ -99,6 +124,22 @@ function feature(){
  $("hzt-feature-name").textContent=team.name;
  $("hzt-feature-conference").textContent=team.conference==="east"?"Wschód":"Zachód";
  $("hzt-feature-record").textContent=record(team);
+ $("hzt-feature-metrics").innerHTML=teamNumbers(team,true);
+ const insight=$("hzt-insight"),data=teamStats(team).data;
+ const trend=Array.isArray(data?.recent_points)?data.recent_points.filter(Number.isFinite):[];
+ let chart='<p>Brak potwierdzonej próby do wykresu.</p>';
+ if(trend.length>1){
+   const min=Math.min(...trend)-2,max=Math.max(...trend)+2;
+   const coordinates=trend.map((points,i)=>[12+i*246/(trend.length-1),67-(points-min)*54/(max-min)]);
+   chart='<svg role="img" aria-label="Punkty w ostatnich meczach" viewBox="0 0 270 80"><path d="M12 67H258 M12 40H258 M12 13H258" stroke="#284365"/>'+
+      '<polyline fill="none" stroke="#32f4fa" stroke-width="2.4" points="'+coordinates.map(point=>point.join(",")).join(" ")+'"/>'+
+      coordinates.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#b5fbff"/>').join("")+'</svg>';
+ }
+ const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
+ insight.innerHTML='<header><strong>HOOPZARO Insight</strong><small>Analiza drużyny · '+team.code+'</small></header>'+
+   '<div><b>Trend punktowy</b>'+chart+'</div>'+
+   '<div><b>Kluczowe wskaźniki</b><p>Net Rating <strong>'+rating+'</strong></p><p>Pace <strong>'+fmt(data?.pace)+'</strong></p></div>'+
+   '<div><b>Dane historyczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Ostatnie występy: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p></div>';
  $("hzt-feature-status").textContent=home?.form_stale?"Dane ESPN opóźnione":
    home?.form_available?"Sezon "+(home.form_period||"2026/27"):"Bilans sezonu niedostępny";
 }
@@ -182,13 +223,17 @@ function renderPremium(){
    if(compare)requestMissingRating(compare);
  }
 }
-function render(nextHome,nextAnalytics,nextRole){
+function render(nextHome,nextAnalytics,nextRole,nextRecent=recent){
  if(String(nextRole||"guest")!==role)ratingPending.clear();
  home=nextHome&&typeof nextHome==="object"?nextHome:null;
+ recent=nextRecent;
+ standings.clear();
+ for(const row of home?.form_options||[])standings.set(row.team,row);
  analytics=nextAnalytics&&typeof nextAnalytics==="object"?nextAnalytics:null;
  role=String(nextRole||"guest");
  const rows=candidates(),pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));page=Math.min(page,pages-1);
  const visible=rows.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+ if(rows.length&&!rows.some(team=>team.code===selected))selected=rows[0].code;
  $("hzt-team-grid").innerHTML=visible.length?visible.map(markup).join(""):
    '<div class="hzt-no-data">Nie znaleziono drużyny. Zmień filtr lub wyszukiwane hasło.</div>';
  $("hzt-page").textContent=`${page+1} / ${pages}`;
@@ -213,6 +258,8 @@ function toggleFavorite(code){
 }
 function init(callbacks){
  api=callbacks||{};
+ $("hzt-feature-analysis").addEventListener("click",()=>openModal(selected));
+ $("hzt-sort").addEventListener("change",e=>{sort=e.target.value;page=0;render(home,analytics,role);});
  $("hzt-search").addEventListener("input",e=>{query=e.target.value;page=0;message="";render(home,analytics,role)});
  document.querySelectorAll("[data-hzt-conference]").forEach(button=>button.addEventListener("click",()=>{
    conference=button.dataset.hztConference;page=0;message="";render(home,analytics,role)}));
