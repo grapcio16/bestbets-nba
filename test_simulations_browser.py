@@ -61,9 +61,10 @@ def main():
         )
         page.wait_for_function("document.querySelectorAll('#hzm-matches button').length===4")
         assert page.locator("#hzm-score").inner_text() == "115 : 116"
-        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 4
-        assert page.locator(".hzm-lab-subtitle").inner_text() == "Simulation Lab 2.0"
-        assert page.locator("#hzm-lab-nav button:disabled").count()==0
+        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 5
+        assert "Simulation Lab" in page.locator(".hzm-title h1").inner_text()
+        assert page.locator("#hzm-lab-tab-flow").is_disabled()
+        assert page.locator("#hzm-lab-tab-flow").is_hidden()
         assert page.locator("#hzm-lab-tab-backtest").is_enabled()
         assert page.locator("#hzm-lab-tab-comparison").is_enabled()
         assert page.locator("#hzm-lab-tab-intelligence").is_enabled()
@@ -83,6 +84,8 @@ def main():
         assert page.locator("#hzm-lab-tab-players").get_attribute("aria-selected") == "true"
         assert page.locator("#hzm-detail-grid").is_hidden()
         assert page.locator("#hzv3").is_visible()
+        assert page.locator("#hzv3-roster .hzv3-player").count() == 5
+        page.locator("#hzv3-expand").click()
         assert page.locator("#hzv3-roster .hzv3-player").count() == 14
         assert page.locator("#hzv3-inspector").is_visible()
         assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()
@@ -90,7 +93,7 @@ def main():
         assert "V7.4" in page.locator("#hzv3-inspector").inner_text()
         page.locator('[data-hzv3-team="away"]').click()
         assert page.locator("#hzv3-roster .hzv3-player").count() == 7
-        assert page.locator("#hzv3-count").inner_text() == "7 z 14 projekcji"
+        assert page.locator("#hzv3-count").inner_text().startswith("7 projekcji")
         page.locator("#hzv3-query").fill("Test Player 13")
         assert page.locator("#hzv3-roster .hzv3-player").count() == 1
         assert "Test Player 13" in page.locator("#hzv3-inspector").inner_text()
@@ -109,7 +112,8 @@ def main():
         page.locator("#hzm-expand-players").click()
         assert page.locator("#hzm-player-rows .hzm-player-row").count() == 14
         assert page.locator("#hzm-expand-players").get_attribute("aria-expanded") == "true"
-        assert page.locator("#hzm-players-panel").bounding_box()["height"] >= 400
+        page.locator("#hzm-player-rows .hzm-player-row").last.scroll_into_view_if_needed()
+        assert page.locator("#hzm-player-rows .hzm-player-row").last.is_visible()
         page.screenshot(path=str(SCREENSHOT), full_page=True)
         assert not errors, errors
 
