@@ -3,7 +3,7 @@ All NBA players and injury numbers here are synthetic regression fixtures.
 """
 from pathlib import Path
 from shutil import which
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
 
@@ -70,7 +70,7 @@ def main():
         payload = {
             "brand": "", "auth": {"role": "premium"},
             "home": {
-                "calendar_today": day, "calendar_loaded_days": [day],
+                "calendar_today": day, "calendar_requested_day": day, "calendar_loaded_days": [day],
                 "calendar_games": [fixture],
             },
             "premium_simulation": {
@@ -86,8 +86,7 @@ def main():
             )
 
         render()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.wait_for_function("(day) => document.querySelector('#hzm-day-input')?.value===day",arg=day)
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_context_v75").click()
         page.locator("#hzm-lab-tab-scenario").click()
@@ -138,10 +137,12 @@ def main():
         }
         payload["auth"] = {"role": "free"}
         render()
-        assert "Premium" in page.locator("#hzm-availability-message").inner_text()
+        expect(page.locator("#hzm-availability-message")).to_contain_text("Premium")
         assert "Synthetic Guard" not in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" not in page.locator("#hzm-availability-home-list").inner_text()
-        assert "—" in page.locator("#hzm-availability-home-impact").inner_text()
+        expect(page.locator("#hzm-availability-home-count")).to_have_text("—")
+        assert "pkt" not in page.locator("#hzm-availability-home-impact").inner_text()
+        assert "OUT uwzględnione" not in page.locator("#hzm-availability-home-impact").inner_text()
         assert not errors, errors
         browser.close()
         print("Injury Watch: source freshness, cross-model display, V7.5 context, Premium access OK")
