@@ -26,6 +26,7 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
 from checkout_links import validated_checkout_url, is_test_checkout_url
+from props_quota import QuotaUnavailable, QuotaUsed, configured_quota, warsaw_day
 from streamlit.components.v1 import declare_component
 
 ROOT = Path(__file__).resolve().parent
@@ -141,6 +142,13 @@ def _cached_admin_tracker_snapshot(season: str) -> dict:
 def _cached_free_details(leader: dict) -> dict:
     from bestbets_free_analyses import get_free_leader_boxscore
     return get_free_leader_boxscore(leader)
+
+
+@st.cache_data(ttl=120, max_entries=24, show_spinner=False)
+def _cached_free_leader_lines(leaders: tuple) -> dict:
+    from bestbets_free_analyses import load_free_leader_lines
+
+    return load_free_leader_lines(leaders)
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -333,7 +341,7 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 
 
 
-def _research(query: str) -> dict:
+def _research(query: str, expected_player_id: str = "") -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
     from mvp_app import get_logs, get_schedule
@@ -341,7 +349,6 @@ def _research(query: str) -> dict:
     from prop_search import parse_prop_batch
     from screenshot_ui import _safe_catalog
     from season_props import clean_player_season
-    from team_logos import logo_data_uri
     from teams import TEAM_FULL
 
     parsed, errors = parse_prop_batch(query.strip(), max_items=1)
@@ -352,6 +359,10 @@ def _research(query: str) -> dict:
     catalog, coverage = _safe_catalog(0)
     if catalog is None or catalog.empty:
         raise ValueError("Nie udało się pobrać aktualnego katalogu zawodników NBA.")
+    if expected_player_id:
+        if not expected_player_id.isascii() or not expected_player_id.isdecimal() or len(expected_player_id) > 20:
+            raise ValueError("Niepoprawny identyfikator zawodnika.")
+        catalog = catalog.loc[catalog["PLAYER_ID"].astype(str) == expected_player_id]
     proposals = _match_proposals(parsed, catalog)
     if proposals.empty:
         raise ValueError("Nie znaleziono zawodnika.")
@@ -381,6 +392,8 @@ def _research(query: str) -> dict:
     name = _plain(row.get("Zawodnik"))
     team = _plain(row.get("Drużyna"))
     player_id = _plain(row.get("_espn_id"))
+    if expected_player_id and player_id != expected_player_id:
+        raise ValueError("Źródło nie potwierdziło tożsamości wybranego zawodnika.")
     raw = histories.get(norm_name(name))
     event = fixtures.get(team)
     asof = (
@@ -404,6 +417,8 @@ def _research(query: str) -> dict:
             "REB": _number(match.get("REB")),
             "AST": _number(match.get("AST")),
             "FG3M": _number(match.get("FG3M")),
+            "FG3A": _number(match.get("FG3A")),
+            "MIN": _number(match.get("MIN")),
             "PRA": _number(match.get("PRA")),
         })
     if not records:
@@ -418,16 +433,6 @@ def _research(query: str) -> dict:
     if side not in ("OVER", "UNDER"):
         side = "OVER"
     opponent = _plain(row.get("Przeciwnik"))
-    # No player portraits from ESPN/NBA are licensed for HOOPZARO yet.
-    # Keep this empty even for valid athlete IDs; the frontend uses its
-    # original identity artwork and the separately loaded team logo.
-    photo = ""
-    logo = ""
-    try:
-        if team in TEAM_FULL:
-            logo = logo_data_uri(team) or ""
-    except (RuntimeError, ValueError, KeyError, TypeError):
-        pass
 
     start_label = ""
     if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
@@ -438,13 +443,13 @@ def _research(query: str) -> dict:
     defense_recent = _number(row.get("Obrona: L10 stracone"))
     return {
         "name": name,
+        "id": player_id,
         "team": team,
         "position": _plain(row.get("Pozycja")),
         "opponent": opponent,
         "opponent_full": TEAM_FULL.get(opponent, opponent),
         "next_game": start_label,
-        "photo": photo,
-        "logo": logo,
+        "photo": "",
         "season": SEASON,
         "market": market,
         "line": line,
@@ -458,6 +463,8 @@ def _research(query: str) -> dict:
 
 
 def main() -> None:
+    from team_logos import team_logo_catalog
+
     st.markdown(
         """<style>
         [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],
@@ -502,13 +509,15 @@ def main() -> None:
     # previous account's cached paid results to a different authenticated user.
     from usage_analytics_pilot import enabled as pilot_enabled, observe, observe_account, measured, audience_available, set_consent, refresh_consent, end_consent, notice_url, CONSENT_VERSION
     principal = current_principal()
-    refresh_consent(st.session_state,principal,current_role())
+    role = current_role()
+    refresh_consent(st.session_state,principal,role)
     if st.session_state.get("bb10_premium_principal") != principal:
         for telemetry_key in ("hz_usage_session","hz_usage_last","hz_account_last","hz_usage_consent","hz_usage_role","hz_account_role","hz_usage_pending"):
             st.session_state.pop(telemetry_key,None)
         # Player Props is paid output too. It must not survive logout or a
         # switch between two accounts that both happen to have Premium.
         st.session_state["bb10_payload"] = {"player": None, "error": ""}
+        st.session_state.pop("bb10_props_quota", None)
         st.session_state.pop("bb10_premium_game", None)
         st.session_state.pop("bb10_premium_players", None)
         st.session_state.pop("bb10_premium_scenario", None)
@@ -549,23 +558,34 @@ def main() -> None:
         st.session_state["bb10_centre_last_at"] = time.monotonic()
     home_data = st.session_state.get("bb10_centre_data")
     if isinstance(home_data, dict):
+        leader_keys = tuple(row.get("detail_key") for row in home_data.get("free_leaders", []))
+        lines = st.session_state.get("bb10_free_leader_lines") or {}
         home_data = {
             **home_data,
+            "free_leader_lines": lines.get("rows", {}) if lines.get("keys") == leader_keys else {},
             "free_photos_enabled": photo_policy(),
             "calendar_extras": st.session_state.get("bb10_centre_extra_days", {}),
             "calendar_requested_day": st.session_state.get("bb10_centre_requested_day"),
         }
     has_premium = premium_entitled()
-    is_admin = current_role() == "admin"
+    is_admin = role == "admin"
     if pilot_enabled():
         if not st.session_state.get("hz_usage_session"):
             observe(st.session_state,"home")
         observe_account(st.session_state,principal)
-    if not has_premium and st.session_state["bb10_payload"].get("player") is not None:
-        # Also discard paid output if an unchanged account loses entitlement.
-        st.session_state["bb10_payload"] = {"player": None, "error": ""}
+    day = warsaw_day()
+    quota_info = st.session_state.get("bb10_props_quota") or {}
+    if quota_info.get("day") != day.isoformat() or role != "free":
+        quota_info = {"day": day.isoformat(), "status": "unknown", "remaining": None}
+    props_result = st.session_state["bb10_payload"]
+    free_result = role == "free" and props_result.get("free_day") == day.isoformat()
+    if not (has_premium or free_result) and props_result.get("player") is not None:
+        # Paid analyses never survive a loss of entitlement, even for the same identity.
+        props_result = {"player": None, "error": ""}
+        st.session_state["bb10_payload"] = props_result
     payload = {
         "brand": _cached_brand(),
+        "team_logo_catalog": team_logo_catalog(),
         "usage_enabled": pilot_enabled(),
         "usage_consent_available": audience_available() and not is_admin,
         "usage_consent_granted": pilot_enabled() and not is_admin,
@@ -574,8 +594,10 @@ def main() -> None:
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
         "premium_checkout_url": premium_checkout_url(),
-        "player": st.session_state["bb10_payload"].get("player") if has_premium else None,
-        "error": st.session_state["bb10_payload"].get("error", ""),
+        "player": props_result.get("player"),
+        "error": props_result.get("error", ""),
+        "props_error_code": props_result.get("error_code", ""),
+        "props_quota": quota_info if role == "free" else None,
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
         "team_recent_results": st.session_state.get("bb10_team_recent_results"),
@@ -695,7 +717,7 @@ def main() -> None:
             return
         from premium_player_stats import verified_roster_targets
         targets = verified_roster_targets(
-            event.get("player_ids"), st.session_state.get("bb10_player_catalog"))
+            event.get("player_ids"), st.session_state.get("bb10_player_catalog"), limit=8)
         if not targets:
             return
         current = st.session_state.get("bb10_premium_player_averages") or {}
@@ -703,7 +725,7 @@ def main() -> None:
         pending = [target for target in targets if target["id"] not in completed]
         if not pending:
             return
-        # Seven at most per page, three concurrent ESPN calls. The normalized
+        # Eight at most per page, three concurrent ESPN calls. The normalized
         # gamelog cache avoids re-downloading a player's entire season.
         from concurrent.futures import ThreadPoolExecutor, as_completed
         rows = dict(current.get("rows") or {})
@@ -1128,6 +1150,14 @@ def main() -> None:
         if "bb10_centre_data" not in st.session_state or now-last>=120.0 or (force and now-last>=25.0):
             st.session_state["bb10_centre_data"] = _safe_centre_live()
             st.session_state["bb10_centre_last_at"] = now
+        if event.get("include_leader_lines") is True:
+            leaders = tuple((st.session_state.get("bb10_centre_data") or {}).get("free_leaders", [])[:3])
+            keys = tuple(row.get("detail_key") for row in leaders)
+            prior_lines = st.session_state.get("bb10_free_leader_lines") or {}
+            if keys and (keys != prior_lines.get("keys") or now - prior_lines.get("attempted_at", -120.0) >= 120.0):
+                st.session_state["bb10_free_leader_lines"] = {
+                    "keys": keys, "attempted_at": now, "rows": _cached_free_leader_lines(leaders),
+                }
         if event.get("include_team_form") is True and now-st.session_state.get("bb10_team_recent_attempt_at",-120.0)>=120.0:
             st.session_state["bb10_team_recent_attempt_at"]=now
             try:
@@ -1167,26 +1197,64 @@ def main() -> None:
                 (pd.Timestamp.now(tz="UTC")+pd.Timedelta(seconds=remaining+1)).isoformat()}
         st.rerun()
         return
-    if event.get("type") != "search":
+    action = event.get("type")
+    if action not in ("search", "props_quota"):
         return
-    # Player Props is a paid research tool. Keep the protection on the server;
-    # browser-only hiding can be bypassed by sending a component event.
-    if not premium_entitled():
+    quota = configured_quota() if role == "free" else None
+
+    def save_quota(remaining):
+        st.session_state["bb10_props_quota"] = {
+            "day": day.isoformat(), "remaining": remaining,
+            "status": "ready" if remaining is not None else "unavailable",
+        }
+
+    if action == "props_quota":
+        if role == "free":
+            try:
+                save_quota(quota.remaining(principal, day) if quota else None)
+            except QuotaUnavailable:
+                save_quota(None)
+            st.rerun()
+        return
+
+    if not has_premium and role != "free":
         st.session_state["bb10_payload"] = {
-            "player": None,
-            "error": "Player Props wymaga konta Premium. Zaloguj się w Ustawieniach.",
+            "player": None, "error_code": "login",
+            "error": "Zaloguj się, aby użyć dziennej analizy Free lub dostępu Premium.",
         }
         st.rerun()
         return
+
     query = _plain(event.get("query"))
-    if len(query) > 280:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Zapytanie jest za długie."}
-    elif not query:
-        st.session_state["bb10_payload"] = {"player": None, "error": "Wpisz zdarzenie do wyszukania."}
-    else:
-        try:
-            athlete = measured("props", _research, query)
-            st.session_state["bb10_payload"] = {"player": athlete, "error": ""}
-        except (ValueError, KeyError, RuntimeError, TypeError, IndexError) as exc:
-            st.session_state["bb10_payload"] = {"player": None, "error": str(exc)[:280]}
+    athlete_id = _plain(event.get("player_id"))
+    # Keep a successfully authorized result visible if a later request fails.
+    error = ""
+    error_code = ""
+    try:
+        if not 0 < len(query) <= 280:
+            raise ValueError("Wpisz zapytanie o długości do 280 znaków.")
+
+        def analyze():
+            return measured("props", _research, query, athlete_id)
+
+        if has_premium:
+            st.session_state["bb10_payload"] = {"player": analyze(), "error": ""}
+        else:
+            if quota is None:
+                raise QuotaUnavailable
+            player = quota.run(principal, day, analyze)
+            save_quota(0)
+            st.session_state["bb10_payload"] = {"player": player, "free_day": day.isoformat(), "error": ""}
+    except QuotaUsed:
+        save_quota(0)
+        error_code = "quota_used"
+        error = "Wykorzystano dzienną analizę Free. Limit odnowi się o północy czasu warszawskiego."
+    except QuotaUnavailable:
+        save_quota(None)
+        error_code = "quota_unavailable"
+        error = "Chwilowo nie można potwierdzić dostępności analizy Free. Spróbuj ponownie."
+    except (ValueError, KeyError, RuntimeError, TypeError, IndexError, OSError) as exc:
+        error = str(exc)[:280] or "Analiza nie jest teraz dostępna."
+    if error:
+        st.session_state["bb10_payload"] = {**props_result, "error": error, "error_code": error_code}
     st.rerun()

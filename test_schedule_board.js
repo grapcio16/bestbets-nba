@@ -9,7 +9,9 @@ for(const id of ["hzs-board","hzs-date-strip","hzs-source-note","hzv-hero","hzs-
   elements[id]={innerHTML:"",textContent:"",addEventListener(){}};
 }
 const arrows=[-1,1].map(direction=>({dataset:{hzsDirection:String(direction)},disabled:false,addEventListener(){}}));
-const context={window:{},document:{
+const context={window:{HoopzaroTeamLogo:require("./bestbets_reference_frontend/hoopzaro_team_logo.js"),
+  HoopzaroScoreboard:require("./bestbets_reference_frontend/hoopzaro_scoreboard.js"),
+  HoopzaroCentreDesktop:require("./bestbets_reference_frontend/centrum_desktop.js")},document:{
   getElementById(id){return elements[id]||null},
   querySelector(){return null},
   querySelectorAll(selector){return selector==="#schedule-pane [data-hzs-direction]"?arrows:[]}
@@ -40,9 +42,11 @@ assert.match(elements["hzv-east"].innerHTML,/<span>6<\/span><span>7<\/span>/);
 assert.equal(elements["hzs-match-count"].textContent,"17 meczów");
 assert.match(elements["hzv-hero"].innerHTML,/MECZ DNIA/);
 assert.match(html,/MECZE · 17/);
-assert.match(html,/NA ŻYWO/);
-assert.match(html,/KONIEC/);
-assert.match(html,/WKRÓTCE/);
+assert.match(html,/class="hz-team-logo" data-team="NYK"/);
+assert.match(elements["hzv-hero"].innerHTML,/class="hz-team-logo" data-team="IND"/);
+assert.match(html,/>LIVE</);
+assert.match(html,/>Koniec</);
+assert.match(html,/>Początek</);
 assert.equal((html.match(/class="hzs-rows"/g)||[]).length,1,"One full-width list for every status");
 assert.doesNotMatch(html,/hzs-columns/,"No blank second column");
 assert.equal((html.match(/hzs-live"/g)||[]).length,6);

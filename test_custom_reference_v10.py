@@ -23,7 +23,7 @@ class CustomReferenceTests(unittest.TestCase):
             "_run_research(",
             "clean_player_season(raw, name, SEASON, asof, player_id or None)",
             "normalize_logs(logs)",
-            "logo_data_uri(team)",
+            "team_logo_catalog()",
             "defense_recent",
             "st.rerun()",
             "declare_component(",

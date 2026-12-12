@@ -22,7 +22,7 @@ from mvp_fidelity_theme import apply_fidelity_theme
 from mvp_reference_footer import render_reference_footer
 from mvp_data import confirmed_finals, team_games, team_summary, league_table, safe_value
 from teams import TEAM_FULL
-from team_logos import logo_data_uri, refresh_logos_in_background
+from team_logos import logo_data_uri
 from viewer_time import choices,resolve_zone
 from schedule_ui import day_navigation,display_cards,result_type
 from schedule_data import fixtures_for_day

@@ -1,49 +1,50 @@
-/* HOOPZARO Teams: all 30 real team identities, original unlicensed monograms.
+/* HOOPZARO Teams: all 30 NBA franchises use the shared team registry.
    Free records must be ESPN-verified. The paid analytics object is supplied
    only by the Streamlit server after a verified account entitlement. */
 (function(global){
 "use strict";
 const $=id=>document.getElementById(id);
-const FAV_KEY="bestbets.centrum.favoriteTeams.v1",PAGE_SIZE=9;
+const FAV_KEY="bestbets.centrum.favoriteTeams.v1",PAGE_SIZE=6;
 // Immutable team identities and conference membership, not sports results.
 const DATA=[
- ["ATL","Atlanta Hawks","east","255,91,85","#ff7364","A"],
- ["BOS","Boston Celtics","east","27,242,164","#27f2a4","B"],
- ["BKN","Brooklyn Nets","east","200,208,233","#ced9f3","N"],
- ["CHA","Charlotte Hornets","east","58,210,231","#3ad2e7","C"],
- ["CHI","Chicago Bulls","east","252,80,113","#fc5071","C"],
- ["CLE","Cleveland Cavaliers","east","244,172,85","#f4ac55","C"],
- ["DAL","Dallas Mavericks","west","75,171,255","#4babff","D"],
- ["DEN","Denver Nuggets","west","255,210,87","#ffd257","D"],
- ["DET","Detroit Pistons","east","87,143,255","#578fff","D"],
- ["GSW","Golden State Warriors","west","45,164,255","#2da4ff","W"],
- ["HOU","Houston Rockets","west","244,89,118","#f45976","H"],
- ["IND","Indiana Pacers","east","255,200,90","#ffc85a","I"],
- ["LAC","Los Angeles Clippers","west","87,157,255","#579dff","C"],
- ["LAL","Los Angeles Lakers","west","204,111,255","#cc6fff","L"],
- ["MEM","Memphis Grizzlies","west","109,192,255","#6dc0ff","M"],
- ["MIA","Miami Heat","east","255,127,80","#ff7f50","M"],
- ["MIL","Milwaukee Bucks","east","59,206,161","#3bcea1","M"],
- ["MIN","Minnesota Timberwolves","west","102,166,235","#66a6eb","M"],
- ["NOP","New Orleans Pelicans","west","121,180,250","#79b4fa","N"],
- ["NYK","New York Knicks","east","255,142,57","#ff8e39","N"],
- ["OKC","Oklahoma City Thunder","west","24,229,251","#18e5fb","T"],
- ["ORL","Orlando Magic","east","52,132,255","#3484ff","O"],
- ["PHI","Philadelphia 76ers","east","124,173,255","#7cadff","P"],
- ["PHX","Phoenix Suns","west","202,99,255","#ca63ff","P"],
- ["POR","Portland Trail Blazers","west","255,108,108","#ff6c6c","P"],
- ["SAC","Sacramento Kings","west","179,115,255","#b373ff","S"],
- ["SAS","San Antonio Spurs","west","172,218,246","#acdaf6","S"],
- ["TOR","Toronto Raptors","east","250,95,106","#fa5f6a","T"],
- ["UTA","Utah Jazz","west","240,211,93","#f0d35d","U"],
- ["WAS","Washington Wizards","east","112,162,255","#70a2ff","W"]
-].map(([code,name,conference,rgb,accent,mark])=>({code,name,conference,rgb,accent,mark}));
+ ["ATL","Atlanta Hawks","east","255,91,85","#ff7364"],
+ ["BOS","Boston Celtics","east","27,242,164","#27f2a4"],
+ ["BKN","Brooklyn Nets","east","200,208,233","#ced9f3"],
+ ["CHA","Charlotte Hornets","east","58,210,231","#3ad2e7"],
+ ["CHI","Chicago Bulls","east","252,80,113","#fc5071"],
+ ["CLE","Cleveland Cavaliers","east","244,172,85","#f4ac55"],
+ ["DAL","Dallas Mavericks","west","75,171,255","#4babff"],
+ ["DEN","Denver Nuggets","west","255,210,87","#ffd257"],
+ ["DET","Detroit Pistons","east","87,143,255","#578fff"],
+ ["GSW","Golden State Warriors","west","45,164,255","#2da4ff"],
+ ["HOU","Houston Rockets","west","244,89,118","#f45976"],
+ ["IND","Indiana Pacers","east","255,200,90","#ffc85a"],
+ ["LAC","Los Angeles Clippers","west","87,157,255","#579dff"],
+ ["LAL","Los Angeles Lakers","west","204,111,255","#cc6fff"],
+ ["MEM","Memphis Grizzlies","west","109,192,255","#6dc0ff"],
+ ["MIA","Miami Heat","east","255,127,80","#ff7f50"],
+ ["MIL","Milwaukee Bucks","east","59,206,161","#3bcea1"],
+ ["MIN","Minnesota Timberwolves","west","102,166,235","#66a6eb"],
+ ["NOP","New Orleans Pelicans","west","121,180,250","#79b4fa"],
+ ["NYK","New York Knicks","east","255,142,57","#ff8e39"],
+ ["OKC","Oklahoma City Thunder","west","24,229,251","#18e5fb"],
+ ["ORL","Orlando Magic","east","52,132,255","#3484ff"],
+ ["PHI","Philadelphia 76ers","east","124,173,255","#7cadff"],
+ ["PHX","Phoenix Suns","west","202,99,255","#ca63ff"],
+ ["POR","Portland Trail Blazers","west","255,108,108","#ff6c6c"],
+ ["SAC","Sacramento Kings","west","179,115,255","#b373ff"],
+ ["SAS","San Antonio Spurs","west","172,218,246","#acdaf6"],
+ ["TOR","Toronto Raptors","east","250,95,106","#fa5f6a"],
+ ["UTA","Utah Jazz","west","240,211,93","#f0d35d"],
+ ["WAS","Washington Wizards","east","112,162,255","#70a2ff"]
+].map(([code,name,conference,rgb,accent])=>({code,name,conference,rgb,accent}));
 const byCode=new Map(DATA.map(team=>[team.code,team]));
 const featured=["BOS","GSW","NYK","LAL","OKC","DEN"];
 const nf=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1).replace(".",","):"—";
 const observed=n=>typeof n==="number"&&Number.isFinite(n)?fmt(n):"Brak danych";
-let api={},home=null,analytics=null,role="guest",conference="all",query="",page=0,selected="BOS",compare="",message="";
+let api={},home=null,analytics=null,recent=null,role="guest",conference="all",query="",page=0,selected="BOS",compare="",message="",sort="";
+const standings=new Map();
 const ratingPending=new Set();
 const entitled=()=>role==="premium"||role==="admin";
 const hasRatings=row=>["off","def","pace"].every(key=>typeof row?.[key]==="number"&&Number.isFinite(row[key]));
@@ -61,16 +62,40 @@ function favorites(){
  }catch(_){return []}
 }
 function record(team){
- const option=(Array.isArray(home?.form_options)?home.form_options:[]).find(row=>row?.team===team.code);
+ const option=standings.get(team.code);
  return option?.record_verified===true && Number.isInteger(option.wins) &&
    Number.isInteger(option.losses) && option.wins>=0 && option.losses>=0
    ?`${option.wins}–${option.losses}`:"—";
 }
+function winRate(team){
+ const row=standings.get(team.code);
+ return row?.record_verified===true&&row.wins+row.losses>0?row.wins/(row.wins+row.losses):null;
+}
+function teamStats(team){
+ const row=standings.get(team.code),data=entitled()?analytics?.teams?.[team.code]:null;
+ const form=global.HoopzaroCentreDesktop.recentForm(recent,team.code)?.outcomes||
+   String(data?.last5||"").split("").filter(outcome=>outcome==="W"||outcome==="L");
+ return {ppg:row?.record_verified?row.ppg:null,against:data?.season_allowed,form,data};
+}
+function teamNumbers(team,spotlight=false){
+ const rate=winRate(team),stat=teamStats(team);
+ const values=[
+   ...(spotlight?[]:[["Bilans",record(team)]]),["Win%",rate===null?"—":(100*rate).toFixed(1)+"%"],
+   ["PPG",fmt(stat.ppg)],["Opp PPG",fmt(stat.against)],
+ ];
+ return values.map(([label,value])=>'<span><small>'+label+'</small><b>'+value+'</b></span>').join("")+
+  '<span><small>Forma (L5)</small><b class="hzt-form">'+(stat.form.length?
+    stat.form.map(item=>'<i class="'+(item==="L"?"loss":"")+'">'+item+'</i>').join(""):"—")+'</b></span>';
+}
 function candidates(){
  const favs=favorites();return DATA.filter(team=>
-   (conference==="all"||team.conference===conference)&&
+   (conference==="all"||team.conference===conference||conference==="watched"&&favs.includes(team.code))&&
    (!query||nf(team.code).includes(nf(query))||nf(team.name).includes(nf(query))))
    .sort((a,b)=>{
+     if(sort==="rank")return (winRate(b)??-1)-(winRate(a)??-1)||a.name.localeCompare(b.name);
+     if(sort==="points")return (teamStats(b).ppg??-1)-(teamStats(a).ppg??-1)||a.name.localeCompare(b.name);
+     if(sort==="name")return a.name.localeCompare(b.name);
+
      const x=favs.indexOf(a.code),y=favs.indexOf(b.code);
      if(x>=0||y>=0)return x<0?1:y<0?-1:x-y;
      const i=featured.indexOf(a.code),j=featured.indexOf(b.code);
@@ -85,20 +110,36 @@ function markup(team){
    style="--hzt-accent:${team.accent};--hzt-rgb:${team.rgb}"
    role="button" tabindex="0" data-hzt-team="${team.code}" aria-pressed="${isSelected}"
    aria-label="Pokaż drużynę ${team.name}">
-   <span class="hzt-card-mark" aria-hidden="true">${team.mark}</span>
+   <span class="hzt-card-mark" aria-hidden="true">${global.HoopzaroTeamLogo.render(team.code,"slot")}</span>
    <span class="hzt-card-body"><span class="hzt-card-code">${team.code}</span>
    <strong>${team.name}</strong><small>Konferencja: <em>${conf}</em></small>
-   <span class="hzt-record">Bilans W–L: ${record(team)}</span></span>
+   <span class="hzt-record">Bilans W–L: ${record(team)}</span></span><span class="hzt-card-metrics">${teamNumbers(team)}</span><span class="hzt-card-link">Analiza ›</span>
    <button type="button" class="hzt-card-fav${fav?" is-favorite":""}" data-hzt-fav="${team.code}"
    aria-pressed="${fav}" aria-label="${fav?"Usuń":"Dodaj"} ${team.name} ${fav?"z":"do"} ulubionych"
    title="${fav?"Usuń z ulubionych":"Dodaj do ulubionych"}">${fav?"★":"☆"}</button></article>`;
 }
 function feature(){
  const team=byCode.get(selected)||DATA[0];
- const mark=$("hzt-feature-mark");mark.textContent=team.mark;mark.style.setProperty("--hzt-accent",team.accent);
+ $("hzt-feature-mark").innerHTML=global.HoopzaroTeamLogo.render(team.code,"slot");
  $("hzt-feature-name").textContent=team.name;
  $("hzt-feature-conference").textContent=team.conference==="east"?"Wschód":"Zachód";
  $("hzt-feature-record").textContent=record(team);
+ $("hzt-feature-metrics").innerHTML=teamNumbers(team,true);
+ const insight=$("hzt-insight"),data=teamStats(team).data;
+ const trend=Array.isArray(data?.recent_points)?data.recent_points.filter(Number.isFinite):[];
+ let chart='<p>Brak potwierdzonej próby do wykresu.</p>';
+ if(trend.length>1){
+   const min=Math.min(...trend)-2,max=Math.max(...trend)+2;
+   const coordinates=trend.map((points,i)=>[12+i*246/(trend.length-1),67-(points-min)*54/(max-min)]);
+   chart='<svg role="img" aria-label="Punkty w ostatnich meczach" viewBox="0 0 270 80"><path d="M12 67H258 M12 40H258 M12 13H258" stroke="#284365"/>'+
+      '<polyline fill="none" stroke="#32f4fa" stroke-width="2.4" points="'+coordinates.map(point=>point.join(",")).join(" ")+'"/>'+
+      coordinates.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#b5fbff"/>').join("")+'</svg>';
+ }
+ const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
+ insight.innerHTML='<header><strong>HOOPZARO Insight</strong><small>Analiza drużyny · '+team.code+'</small></header>'+
+   '<div><b>Trend punktowy</b>'+chart+'</div>'+
+   '<div><b>Kluczowe wskaźniki</b><p>Net Rating <strong>'+rating+'</strong></p><p>Pace <strong>'+fmt(data?.pace)+'</strong></p></div>'+
+   '<div><b>Dane historyczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Ostatnie występy: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p></div>';
  $("hzt-feature-status").textContent=home?.form_stale?"Dane ESPN opóźnione":
    home?.form_available?"Sezon "+(home.form_period||"2026/27"):"Bilans sezonu niedostępny";
 }
@@ -107,7 +148,7 @@ function updateDialog(){
  const team=byCode.get(selected)||DATA[0],dialog=$("hzt-team-dialog");
  dialog.style.setProperty("--hzt-accent",team.accent);
  dialog.style.setProperty("--hzt-rgb",team.rgb);
- $("hzt-modal-mark").textContent=team.mark;
+ $("hzt-modal-mark").innerHTML=global.HoopzaroTeamLogo.render(team.code,"slot");
  $("hzt-modal-code").textContent=team.code;
  $("hzt-modal-name").textContent=team.name;
  $("hzt-modal-conference").textContent=team.conference==="east"?"Wschód":"Zachód";
@@ -182,13 +223,17 @@ function renderPremium(){
    if(compare)requestMissingRating(compare);
  }
 }
-function render(nextHome,nextAnalytics,nextRole){
+function render(nextHome,nextAnalytics,nextRole,nextRecent=recent){
  if(String(nextRole||"guest")!==role)ratingPending.clear();
  home=nextHome&&typeof nextHome==="object"?nextHome:null;
+ recent=nextRecent;
+ standings.clear();
+ for(const row of home?.form_options||[])standings.set(row.team,row);
  analytics=nextAnalytics&&typeof nextAnalytics==="object"?nextAnalytics:null;
  role=String(nextRole||"guest");
  const rows=candidates(),pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));page=Math.min(page,pages-1);
  const visible=rows.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+ if(rows.length&&!rows.some(team=>team.code===selected))selected=rows[0].code;
  $("hzt-team-grid").innerHTML=visible.length?visible.map(markup).join(""):
    '<div class="hzt-no-data">Nie znaleziono drużyny. Zmień filtr lub wyszukiwane hasło.</div>';
  $("hzt-page").textContent=`${page+1} / ${pages}`;
@@ -213,6 +258,8 @@ function toggleFavorite(code){
 }
 function init(callbacks){
  api=callbacks||{};
+ $("hzt-feature-analysis").addEventListener("click",()=>openModal(selected));
+ $("hzt-sort").addEventListener("change",e=>{sort=e.target.value;page=0;render(home,analytics,role);});
  $("hzt-search").addEventListener("input",e=>{query=e.target.value;page=0;message="";render(home,analytics,role)});
  document.querySelectorAll("[data-hzt-conference]").forEach(button=>button.addEventListener("click",()=>{
    conference=button.dataset.hztConference;page=0;message="";render(home,analytics,role)}));

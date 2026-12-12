@@ -83,7 +83,6 @@ def get_centre_live_data(now=None):
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from sources import (ESPN_SCOREBOARD, NBA_CDN_SCHEDULE, memoized_json,
                          parse_espn_schedule, parse_nba_schedule)
-    from team_logos import logo_data_uri
     from bestbets_centre_data import build_centre_snapshot
     from bestbets_centre_standings import fetch_season_standings, apply_season_form
     from bestbets_centre_injuries import get_centre_injury_watch
@@ -155,7 +154,6 @@ def get_centre_live_data(now=None):
             table=parse_espn_schedule(raw)
             snap=build_centre_snapshot(
                 table,{"source":"ESPN — rzeczywiste mecze NBA"},now=now,
-                logo_provider=logo_data_uri, compact_logos=True,
             )
             if not events_by_id:
                 # Successful empty days can be a legitimate NBA off-day.
@@ -199,7 +197,7 @@ def get_centre_live_data(now=None):
         if table is None or table.empty:
             raise ValueError("Pusty zapasowy terminarz NBA CDN")
         meta={**meta,"source":"NBA CDN — oficjalny terminarz zapasowy"}
-        snap=build_centre_snapshot(table,meta,now=now,logo_provider=logo_data_uri,compact_logos=True)
+        snap=build_centre_snapshot(table,meta,now=now)
         apply_season_form(snap,season_records,season_meta)
         snap["players"]=[]
         snap["injury_watch"]=injury_report
@@ -243,7 +241,6 @@ def get_centre_day_data(day):
     from concurrent.futures import ThreadPoolExecutor
     from sources import ESPN_SCOREBOARD, memoized_json, parse_espn_schedule
     from bestbets_centre_data import build_centre_snapshot
-    from team_logos import logo_data_uri
     chosen=date.fromisoformat(str(day))
     today=pd.Timestamp.now(tz="Europe/Warsaw").date()
     if abs((chosen-today).days)>366:
@@ -278,16 +275,11 @@ def get_centre_day_data(day):
         return {"date":chosen.isoformat(),"games":[],"error":"Źródło ESPN nie odpowiedziało.","complete":False}
     noon=pd.Timestamp(chosen.isoformat()+"T12:00:00",tz="Europe/Warsaw")
     table=parse_espn_schedule({"events":list(events.values())})
-    snapshot=build_centre_snapshot(table,{"source":"ESPN"},now=noon,logo_provider=logo_data_uri,compact_logos=True)
+    snapshot=build_centre_snapshot(table,{"source":"ESPN"},now=noon)
     day_games=[g for g in snapshot["calendar_games"] if g["day"]==chosen.isoformat()]
     return {
         "date":chosen.isoformat(),
         "games":day_games,
-        # Include only badges needed by this selected day, not all 30 teams.
-        "team_logos": {
-            code: uri for code, uri in snapshot.get("team_logos", {}).items()
-            if any(code in (game["away"], game["home"]) for game in day_games)
-        },
         "error":"Niepełne dane z ESPN. Spróbuj odświeżyć." if errors else ("Dane ESPN są opóźnione." if stale else ""),
         "stale":stale,
         "complete":not errors and not stale,

@@ -32,16 +32,18 @@ function open(key,trigger){
 }
 function render(visible,payload){
  const auth=payload?.auth||{},role=["admin","premium","free"].includes(auth.role)&&auth.logged_in===true?auth.role:"guest";
+ const {t,language}=window.HoopzaroLocale;
  const logged=role!=="guest",premium=role==="premium"||role==="admin";
  const next=String(auth.session_epoch??"")+":"+role+":"+String(auth.name??"");
  if(!visible||identity!==next)close();
  identity=next;
  const prefs=callbacks.getPreferences?.()||{period:"L10",venue:"ALL"};
+ $("hza-language").value=language;
  $("hza-pref-period").value=prefs.period;$("hza-pref-venue").value=prefs.venue;
  const name=logged?String(auth.name||"Użytkownik"):"Gość";
  const initials=logged?name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]||"").join("").toUpperCase():"HZ";
  const label=role==="admin"?"ADMINISTRATOR · PREMIUM":premium?"PREMIUM":logged?"FREE":"GOŚĆ";
- txt("hza-avatar",initials||"HZ");txt("hza-profile-avatar",initials||"HZ");
+ txt("hza-hero-initials",initials||"HZ");txt("hza-avatar",initials||"HZ");txt("hza-profile-avatar",initials||"HZ");
  $("hz-account").dataset.role=role;txt("hza-modules",premium?"Aktywne":logged?"Free":"Publiczne");
  txt("hza-plan",premium?"Premium":logged?"Free":"Gość");
  txt("hza-access",role==="admin"?"Administrator":premium?"Pełny":"Podstawowy");
@@ -50,7 +52,7 @@ function render(visible,payload){
  txt("hza-plan-explanation",role==="admin"?"Bezpłatny dostęp administracyjny; nie wymaga subskrypcji.":premium?"Dostęp Premium potwierdzony przez serwer.":logged?"Konto podstawowe.":"Zaloguj się, aby sprawdzić uprawnienia.");
  txt("hza-summary-profile",name);txt("hza-summary-plan",premium?"Premium":logged?"Free":"Gość");
  txt("hza-preview-email",logged?String(auth.email||"Brak zweryfikowanego adresu"):"Zaloguj się do konta");txt("hza-preview-access",premium?"Pełny":logged?"Podstawowy":"Publiczny");
- txt("hza-summary-preferences","Polski · Dark");txt("hza-summary-notifications","W przygotowaniu");
+ txt("hza-current-language",t("Polski","English"));txt("hza-summary-preferences",t("Polski · Ciemny","English · Dark"));txt("hza-summary-notifications","W przygotowaniu");
  txt("hza-summary-privacy",payload?.usage_consent_available?(payload.usage_consent_granted?"Włączona":"Wyłączona"):"Informacje o danych");
  txt("hza-summary-security",logged?"Logowanie aktywne":"Nie zalogowano");txt("hza-summary-support","FAQ · kontakt");
  // Google links only when server explicitly identifies a verified Google issuer.
@@ -62,6 +64,7 @@ function render(visible,payload){
 }
 function init(cb){
  callbacks=cb||{};
+ $("hza-language").addEventListener("change",e=>window.HoopzaroLocale.set(e.target.value));
  for(const id of ["hza-pref-period","hza-pref-venue"]){$(id).addEventListener("change",()=>{callbacks.preferences?.($("hza-pref-period").value,$("hza-pref-venue").value);txt("hza-pref-status","Zastosowano ustawienia w bieżącej sesji. Trwały zapis na koncie jest planowany.");});}
  document.addEventListener("click",e=>{
   const trigger=e.target.closest("[data-hza-open]");
@@ -73,5 +76,5 @@ function init(cb){
  $("hza-dialog").addEventListener("click",e=>{if(e.target===$("hza-dialog")){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
  $("hza-dialog").addEventListener("close",()=>{current="";if(returnFocus?.isConnected&&!$("hz-account").hidden)returnFocus.focus();returnFocus=null;});
 }
-window.HoopzaroAccount={init,render};
+window.HoopzaroAccount={init,render,open};
 })();

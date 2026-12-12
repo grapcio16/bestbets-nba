@@ -219,7 +219,11 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert page.locator("#hzm-minute-run").is_enabled()
+        page.wait_for_function("""() => {
+            const button=document.querySelector('#hzm-minute-run');
+            return button && !button.disabled &&
+                document.querySelector('#hzm-minute-base-pts').textContent.trim()==='24,0';
+        }""")
         assert page.locator("#hzm-minute-base-pts").inner_text() == "24,0"
         assert page.locator("#hzm-minute-base-min").inner_text() == "30,0"
         # Changing the model deliberately resets the user's delta to zero.

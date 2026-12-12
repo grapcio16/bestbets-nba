@@ -93,6 +93,10 @@
 #simulations-pane #hzm-compare-panel .hzm-compare-side{
   font-size:9px;letter-spacing:1.1px;color:#96dce9
 }
+#simulations-pane #hzm-compare-panel .hzm-compare-identity{
+  display:flex;align-items:center;min-width:0;gap:6px
+}
+#simulations-pane #hzm-compare-panel .hzm-compare-team.home .hzm-compare-identity{justify-content:flex-end}
 #simulations-pane #hzm-compare-panel .hzm-compare-team strong{
   font-size:27px;line-height:1.15;color:#55efff;text-shadow:0 0 12px rgba(22,206,248,.26)
 }

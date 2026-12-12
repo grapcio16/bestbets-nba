@@ -43,9 +43,7 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             self.assertTrue(page.locator("#hzp-players-pane").is_visible())
             self.assertTrue(page.locator("#blank-pane").is_hidden())
             self.assertTrue(page.locator("#footer").is_hidden())
-            # The Spotlight has an honest loading profile immediately on entry;
-            # it must never be a blank dark rectangle before ESPN responds.
-            self.assertIn("Jayson Tatum", page.locator("#hzp-spotlight-body").inner_text())
+            # The Spotlight reports the initial load before showing a verified player.
             self.assertIn("Trwa pobieranie", page.locator("#hzp-spotlight-body").inner_text())
             rows = [{"id": str(i), "name": name, "team": "BOS" if i % 2 else "DEN",
                      "position": "SF" if i % 2 else "C"}
@@ -57,11 +55,11 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
                            "premium_player_averages": {"rows": {"jaysontatum": {"pts": 28.1,
                               "reb": 8.1, "ast": 4.9, "games": 14, "three_pct": 37.5}}}})
             page.wait_for_function("document.querySelectorAll('.hzp-player-row').length===7")
-            self.assertEqual(page.locator(".hzp-table-header span").count(), 5)
-            self.assertEqual(page.locator(".hzp-table-header span").nth(2).inner_text(), "MECZE")
+            self.assertEqual(page.locator(".hzp-table-header button").count(), 5)
+            self.assertEqual(page.locator('[data-hzp-sort="games"]').inner_text(), "GP")
             self.assertEqual(page.locator(".hzp-player-avatar img").count(), 0)
             first_avatar = page.locator(".hzp-player-avatar").first
-            self.assertGreaterEqual(first_avatar.bounding_box()["width"], 41)
+            self.assertGreaterEqual(first_avatar.bounding_box()["width"], 27)
             self.assertEqual(first_avatar.locator(".hzp-avatar-fallback").inner_text(), "JT")
             self.assertEqual(first_avatar.evaluate("el => getComputedStyle(el).borderRadius"), "50%")
             self.assertIn("gradient", first_avatar.evaluate("el => getComputedStyle(el).backgroundImage"))
@@ -69,7 +67,7 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             page.evaluate("() => window.HoopzaroPortraits.observe(document.querySelector('#hzp-table-rows'))")
             page.wait_for_timeout(150)
             self.assertEqual(page.locator(".hzp-player-avatar img").count(), 0)
-            self.assertEqual(page.locator(".hzp-stat.is-locked").count(), 7)
+            self.assertEqual(page.locator(".hzp-stat.is-locked").count(), 28)
             self.assertEqual(page.locator(".hzp-games.is-locked").count(), 7)
             self.assertTrue(all(text == "♢" for text in page.locator(".hzp-games").all_text_contents()))
             self.assertNotIn("28,1", page.locator("#hzp-table-rows").inner_text())
@@ -83,7 +81,7 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             self.assertLessEqual(box_spotlight["x"] + box_spotlight["width"],
                                  page.locator("#hzp-players-pane").bounding_box()["x"] +
                                  page.locator("#hzp-players-pane").bounding_box()["width"] + 1)
-            page.locator(".hzp-player-row").nth(1).click()
+            page.locator(".hzp-player-row").filter(has_text="Stephen Curry").click()
             self.assertIn("Stephen Curry", page.locator("#hzp-spotlight-body").inner_text())
             page.locator("#hzp-search").fill("does-not-exist")
             self.assertIn("Stephen Curry", page.locator("#hzp-spotlight-body").inner_text())
@@ -98,8 +96,10 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             page.locator(".hzp-player-row").first.click()
             page.locator("#hzp-cta").click()
             self.assertTrue(page.locator("#hz-paywall-dialog").is_visible())
-            self.assertIn("9.99", page.locator("#hz-paywall-dialog").inner_text())
-            page.locator("#hz-paywall-close").click()
+            page.locator("#hz-paywall-offer").click()
+            self.assertIn("5,99 USD", page.locator("#hz-premium-pane").inner_text())
+            self.assertIn("14,99 USD", page.locator("#hz-premium-pane").inner_text())
+            page.locator('.nav-btn[data-page="players"]').click()
 
             page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
                           {"auth": {"role": "premium"}, "player_catalog": {"players": rows},
@@ -110,7 +110,7 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             page.wait_for_function("document.querySelector('#hzp-table-rows').textContent.includes('28,1')")
             page.wait_for_function("window.__premiumRequests.length > 0")
             ids = page.evaluate("window.__premiumRequests[0].player_ids")
-            self.assertEqual(len(ids), 7)
+            self.assertEqual(len(ids), 8)
             self.assertTrue(all(identifier.isdigit() for identifier in ids))
             self.assertEqual(page.locator("#hzp-team").evaluate(
                 "element => getComputedStyle(element).appearance"), "none")

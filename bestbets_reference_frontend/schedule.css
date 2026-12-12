@@ -48,8 +48,6 @@
 .hzs-team{display:flex;align-items:center;gap:10px;min-width:0}
 .hzs-team.home{justify-content:flex-end;text-align:right}
 .hzs-team-mark{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:rgba(18,54,86,.72);border:1px solid rgba(77,147,209,.48);overflow:hidden}
-.hzs-team-mark img{width:33px;height:33px;object-fit:contain}
-.hzs-team-mark b{font-size:8px;color:#b0dfff}
 .hzs-team-info{min-width:0;display:flex;flex-direction:column;gap:3px;white-space:nowrap}
 .hzs-team-info strong{font-size:16px;line-height:1.1;color:#fcffff;letter-spacing:.1px}
 .hzs-team-info small{font-size:10px;line-height:1.1;color:#acd0ed;white-space:nowrap;letter-spacing:-.04px}
@@ -123,7 +121,6 @@
 .hzs-game.hzs-live{background:linear-gradient(112deg,#103b40,#0d2a38 50%,#172b49)}
 .hzs-team{gap:7px}
 .hzs-team-mark{width:29px;height:29px;flex-basis:29px;border:1px solid rgba(108,166,226,.55);background:radial-gradient(circle at 50% 12%,#1d4468,#0a1836 73%);box-shadow:0 0 0 2px rgba(38,116,176,.14),0 0 12px rgba(0,139,235,.12)}
-.hzs-team-mark img{width:28px;height:28px}
 .hzs-team-info{gap:3px}
 .hzs-team-info strong{font-size:15.5px;letter-spacing:.15px}
 .hzs-team-info small{font-size:9px;letter-spacing:-.18px}
@@ -150,8 +147,6 @@
 .hzs-feature-ribbon span{font-size:14px;color:#f5c45e;letter-spacing:0}
 .hzs-featured .hzs-team{gap:10px}
 .hzs-featured .hzs-team-mark{width:46px;height:46px;flex-basis:46px;border-color:#648dcc;box-shadow:0 0 0 3px #235a9b44,0 0 18px rgba(25,125,242,.27)}
-.hzs-featured .hzs-team-mark img{width:44px;height:44px}
-.hzs-featured .hzs-team-mark b{font-size:11px}
 .hzs-featured .hzs-team-info{gap:7px}
 .hzs-featured .hzs-team-info strong{font-size:21px;letter-spacing:.3px}
 .hzs-featured .hzs-team-info small,.hzs-featured .hzs-team-info small b{font-size:10px}
@@ -189,9 +184,7 @@
 #schedule-pane .hzs-team-stat{font-size:10px;line-height:1.1}
 #schedule-pane .hzs-team-stat b{font-size:10px;color:#ffdb78}
 #schedule-pane .hzs-team-mark{width:34px;height:34px;flex-basis:34px}
-#schedule-pane .hzs-team-mark img{width:33px;height:33px}
 #schedule-pane .hzs-featured .hzs-team-mark{width:46px;height:46px;flex-basis:46px}
-#schedule-pane .hzs-featured .hzs-team-mark img{width:44px;height:44px}
 #schedule-pane .hzs-winner .hzs-team-info strong{
   color:#a8ffe4;text-shadow:0 0 10px rgba(9,233,160,.35)
 }
@@ -373,8 +366,6 @@
   #app-shell.hz-mobile-schedule .hzs-featured .hzs-team-mark{
     width:28px;height:28px;flex:0 0 28px
   }
-  #app-shell.hz-mobile-schedule .hzs-team-mark img,
-  #app-shell.hz-mobile-schedule .hzs-featured .hzs-team-mark img{width:27px;height:27px}
   #app-shell.hz-mobile-schedule .hzs-team-info,
   #app-shell.hz-mobile-schedule .hzs-featured .hzs-team-info{gap:3px}
   #app-shell.hz-mobile-schedule .hzs-team-info strong,
