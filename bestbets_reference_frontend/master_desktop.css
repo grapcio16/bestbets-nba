@@ -401,6 +401,9 @@
 #app-shell.hz-desktop-schedule #schedule-pane .hzv-insight strong { font-size:clamp(17px,1.58vw,26px); font-style:italic; }
 #app-shell.hz-desktop-schedule #schedule-pane.hzv-show-game .hzv-insight { display:none; }
 #app-shell.hz-desktop-schedule #schedule-pane .hzv-game-page { overflow:visible; }
+@media (min-width:768px) and (max-width:1024px) {
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-game-content { grid-template-columns:minmax(0,1fr); }
+}
 #app-shell.hz-desktop-props #side-stats .defense-heading { top:7px; color:#ffd988; }
 #app-shell.hz-desktop-props #take .take-title { width:auto; padding-inline:0 18px; white-space:nowrap; }
 #app-shell.hz-desktop-props #side-group { grid-column:1; grid-row:2; }
@@ -895,7 +898,7 @@
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-preset-grid button { min-height:35px; padding:3px 4px!important; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-run { min-height:26px!important; }
 
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:0;flex:0; }
+#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:178px;flex:none; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart svg { height:178px;max-height:178px; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-row { min-height:27px; padding-block:4px; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-profile { gap:5px; }

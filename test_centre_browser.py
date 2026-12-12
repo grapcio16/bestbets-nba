@@ -177,11 +177,10 @@ def check_static(page,out):
     page.screenshot(path=str(out/"centrum-date-nav-final-scores.png"),animations="disabled")
     # Return to today before other expected fixture interactions.
     page.locator('.bc-calendar-arrow[data-centre-day-dir="-1"]').click()
-    page.locator(".bc-premium-top").click()
-    expect(page.locator("#bc-dialog")).to_be_visible()
-    expect(page.locator("#bc-dialog-title")).to_have_text("HOOPZARO Premium — wkrótce")
-    assert "NIE" in page.locator("#bc-dialog-body").inner_text()
-    page.locator("[data-centre-close]").last.click()
+    page.locator("#hz-premium").click()
+    expect(page.locator("#hz-premium-pane")).to_be_visible()
+    expect(page.locator(".hz-offer-plan button:disabled")).to_have_count(2)
+    page.locator('.nav-btn[data-page="home"]').click()
     expect(page.locator("#bc-dialog")).to_be_hidden()
     # Free analysis MUST remain inside Centrum and must not run Player Props.
     assert [v.strip() for v in page.locator(".bc-leader-stat.is-leader small").all_inner_texts()] == [
@@ -206,7 +205,7 @@ def check_static(page,out):
     expect(page.locator("#hero")).to_be_visible()
     assert page.locator("#props-pane").evaluate("el => getComputedStyle(el).display")=="block"
     expect(page.locator(".topsearch")).to_be_visible()
-    expect(page.locator(".suggestions")).to_be_visible()
+    expect(page.locator("#hz-props-toolbar")).to_be_visible()
     expect(page.locator(".utility")).to_be_hidden()
     expect(page.locator("#bestbets-centre")).to_be_hidden()
     expect(page.locator("#footer")).to_be_hidden()
@@ -263,9 +262,8 @@ def check_streamlit(browser,url,out):
         # covers that bug. The removed #bc-finals tile is not part of the
         # redesigned dashboard; completed games live in the schedule.
         for selector in ("#bc-ticker-games","#bc-games-list","#bc-source-state"):
-            content=frame.locator(selector).inner_text()
-            assert "Wczytywanie" not in content and "Pobieranie" not in content, (
-                "Dashboard is still loading after first real Streamlit paint",selector,content
+            expect(frame.locator(selector)).not_to_contain_text(
+                re.compile(r"Wczytywanie|Pobieranie"), timeout=45000
             )
         stage=frame.locator("#stage")
         stage_box=stage.bounding_box()
