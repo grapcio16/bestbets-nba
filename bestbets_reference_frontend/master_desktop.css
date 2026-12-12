@@ -895,7 +895,7 @@
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-preset-grid button { min-height:35px; padding:3px 4px!important; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-run { min-height:26px!important; }
 
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:0;flex:0; }
+#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:178px;flex:none; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart svg { height:178px;max-height:178px; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-row { min-height:27px; padding-block:4px; }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-profile { gap:5px; }
