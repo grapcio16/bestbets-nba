@@ -35,7 +35,8 @@ def check_static(page,out):
     assert page.locator("#footer").is_hidden()
     assert page.locator("#props-pane").is_hidden()
     assert home.evaluate("el => getComputedStyle(el).display")=="grid"
-    assert home.bounding_box()["width"]>=1030
+    bounds = home.bounding_box()
+    assert bounds["x"] > 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"]
     assert page.locator(".bc-hero").evaluate(
         "el => getComputedStyle(el).borderTopColor")!="rgb(0, 0, 0)"
     page.screenshot(path=str(out/"centrum-design-1231x691.png"),animations="disabled")
@@ -74,7 +75,7 @@ def check_static(page,out):
     fixture.update(free_fixture(fixture["players"]))
     page.evaluate("(home) => window.postMessage({type:'streamlit:render',args:{payload:{player:null,error:'',brand:'',home:home}}},'*')",fixture)
     expect(page.locator(".bc-game")).to_have_count(1)
-    assert page.locator(".bc-game").first.inner_text().find("NA ŻYWO")>=0
+    expect(page.locator(".bc-game .hz-scoreboard-status").first).to_contain_text("LIVE")
     assert page.locator(".bc-ticker-card.live").count()==1
     # Final scores live in the dated calendar after the approved Centrum
     # redesign; the old dedicated .bc-result tile no longer exists.
@@ -166,13 +167,13 @@ def check_static(page,out):
     # directly in the scheduled-games row without opening a modal.
     page.locator('.bc-calendar-arrow[data-centre-day-dir="-1"]').click()
     expect(page.locator("#bc-selected-day")).to_contain_text("11")
-    expect(page.locator(".bc-row-score")).to_contain_text("106 : 104")
+    expect(page.locator(".hz-scoreboard-score")).to_have_text(["106", "104"])
     assert "Podgląd" not in page.locator(".bc-game-list").inner_text()
     page.locator('.bc-calendar-arrow[data-centre-day-dir="1"]').click()
-    expect(page.locator(".bc-row-score.live")).to_contain_text("78 : 76")
+    expect(page.locator(".hz-scoreboard.is-live .hz-scoreboard-score")).to_have_text(["78", "76"])
     page.locator('.bc-calendar-arrow[data-centre-day-dir="1"]').click()
-    assert page.locator(".bc-game-list").inner_text().find("Podgląd")>=0
-    assert page.locator(".bc-row-score").count()==0
+    expect(page.locator(".hz-scoreboard-tipoff")).to_be_visible()
+    assert page.locator(".hz-scoreboard-scores").count()==0
     page.screenshot(path=str(out/"centrum-date-nav-final-scores.png"),animations="disabled")
     # Return to today before other expected fixture interactions.
     page.locator('.bc-calendar-arrow[data-centre-day-dir="-1"]').click()
@@ -183,7 +184,7 @@ def check_static(page,out):
     page.locator("[data-centre-close]").last.click()
     expect(page.locator("#bc-dialog")).to_be_hidden()
     # Free analysis MUST remain inside Centrum and must not run Player Props.
-    assert [v.strip() for v in page.locator(".bc-pick-tag").all_inner_texts()] == [
+    assert [v.strip() for v in page.locator(".bc-leader-stat.is-leader small").all_inner_texts()] == [
         "PTS","REB","AST"]
     page.locator(".bc-pick").first.click()
     expect(page.locator("#bc-dialog")).to_be_visible()

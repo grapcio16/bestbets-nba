@@ -98,8 +98,10 @@ class PlayersDirectoryBrowserTests(unittest.TestCase):
             page.locator(".hzp-player-row").first.click()
             page.locator("#hzp-cta").click()
             self.assertTrue(page.locator("#hz-paywall-dialog").is_visible())
-            self.assertIn("9.99", page.locator("#hz-paywall-dialog").inner_text())
-            page.locator("#hz-paywall-close").click()
+            page.locator("#hz-paywall-offer").click()
+            self.assertIn("5,99 USD", page.locator("#hz-premium-pane").inner_text())
+            self.assertIn("14,99 USD", page.locator("#hz-premium-pane").inner_text())
+            page.locator('.nav-btn[data-page="players"]').click()
 
             page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
                           {"auth": {"role": "premium"}, "player_catalog": {"players": rows},

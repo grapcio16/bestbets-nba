@@ -9,10 +9,10 @@ if(!root)return;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
-const fmt=v=>num(v)===null?"—":Number(v).toLocaleString("pl-PL",{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt=v=>num(v)===null?"—":Number(v).toLocaleString(window.HoopzaroLocale?.locale||"pl-PL",{minimumFractionDigits:1,maximumFractionDigits:1});
 const int=v=>v!==null&&v!==undefined&&v!==""&&Number.isInteger(Number(v))&&Number(v)>=0?Number(v):null;
 const version=id=>id==="research_context_v75"?"V7.5":id==="research_form_v74"?"V7.4":"V7.2";
-let active=null;
+let active=null,projectionSort="",expanded=false,historyLines=new Map(),fixtureKey="";
 
 function metric(player,key){
  if(!player)return null;
@@ -45,27 +45,10 @@ function rosterName(name){
  if(parts.length<2)return parts[0]||"";
  return parts[0].slice(0,1)+". "+parts.slice(1).join(" ");
 }
-// Reuse the verified team badge already delivered for the selected fixture
-// (the same image displayed in the match hero). No external logo request and
-// no hardcoded roster-to-team mapping. Require an actual player/game match.
-function playerTeamLogo(player){
- const team=teamOf(player),game=active?.game;
- if(!game||![String(game.away||"").toUpperCase(),String(game.home||"").toUpperCase()].includes(team))return "";
- const token=team===String(game.home||"").toUpperCase()?game.home_logo:game.away_logo;
- const resolved=window.hzResolveTeamLogo?.(token||"team-logo:"+team)||"";
- return typeof resolved==="string"&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(resolved)?resolved:"";
-}
 function portrait(player,large){
- // Use original neon initials and the fixture's authorized badge only.
- // Do not hotlink third-party player headshots without image rights.
  const caption=esc(initials(player?.name));
- const logo=large?playerTeamLogo(player):"";
- const team=esc(teamOf(player));
- const mark=large?'<span class="hzv3-team-watermark'+(logo?' has-logo':'')+'" aria-hidden="true">'+
-   '<span class="hzv3-team-watermark-label">'+team+'</span>'+
-   (logo?'<img alt="" src="'+logo+'" loading="lazy">':"")+'</span>':"";
  return '<span class="'+(large?"hzv3-athlete-photo":"hzv3-face")+'" aria-hidden="true">'+
-  mark+'<span class="hzv3-avatar-fallback">'+caption+'</span></span>';
+   '<span class="hzv3-avatar-fallback">'+caption+'</span></span>';
 }
 function fullList(){
  const {players,game,state,premium}=active;
@@ -82,7 +65,9 @@ function fullList(){
  const query=String(state.playerQuery||"").trim().toLocaleLowerCase("pl");
  return entries.filter(({player})=>(!team||teamOf(player)===team)&&
    (!query||String(player.name||"").toLocaleLowerCase("pl").includes(query)))
-   .sort((a,b)=>(metric(b.player,state.playerMarket)??-1)-(metric(a.player,state.playerMarket)??-1));
+   .sort((a,b)=>projectionSort?
+   ((metric(b.player,projectionSort)??-Infinity)-(metric(a.player,projectionSort)??-Infinity)||
+    String(a.player.id||a.index).localeCompare(String(b.player.id||b.index),"en",{numeric:true})):a.index-b.index);
 }
 function selected(entries){
  const s=active.state;
@@ -94,6 +79,7 @@ function showList(entries){
  const {state}=active,roster=$("hzv3-roster");
  const scroll=roster.scrollTop;
  if(!entries.length){
+   $("hzv3-expand").hidden=true;
    roster.innerHTML='<div class="hzv3-muted">Brak zawodników pasujących do filtra lub zweryfikowanej próbki.</div>';return;
  }
  const conditional=active.game?.state==="scheduled"&&
@@ -102,7 +88,11 @@ function showList(entries){
    '<div class="hzv3-availability-banner" role="status">'+
    '⚠ PROGNOZY WARUNKOWE · Statusy występów niepotwierdzone. '+
    'Wartości zakładają, że zawodnik wystąpi. Weryfikuj skład przed meczem.</div>':"";
- roster.innerHTML=banner+entries.map(({player,index})=>{
+ const limit=expanded?entries.length:5;
+ const toggle=$("hzv3-expand");
+ toggle.hidden=entries.length<=5;toggle.setAttribute("aria-expanded",String(expanded));
+ toggle.textContent=expanded?"Zwiń listę":"Pokaż wszystkich zawodników ("+entries.length+")";
+ roster.innerHTML=banner+entries.slice(0,limit).map(({player,index})=>{
   const team=teamOf(player);
   const vals=["PTS","REB","AST","PRA"].map(m=>
    '<span class="hzv3-player-stat" title="'+m+': '+esc(fmt(metric(player,m)))+'">'+fmt(metric(player,m))+'</span>').join("");
@@ -154,7 +144,7 @@ function drawInspector(player){
    '>Historia '+k+' ›</button>').join("");
  pane.innerHTML='<div class="hzv3-athlete-top">'+portrait(player,true)+
    '<div class="hzv3-athlete-info"><span class="hzv3-forecast-label">PLAYER FORECAST · '+version(model)+'</span>'+
-   '<span class="hzv3-athlete-team">'+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
+   '<span class="hzv3-athlete-team">'+window.HoopzaroTeamLogo.render(teamOf(player),"micro")+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
    '<h3 class="hzv3-athlete-name">'+esc(player.name)+'</h3></div></div>'+
    '<div class="hzv3-metrics">'+metrics+'</div>'+
    '<div class="hzv3-status" data-kind="'+badge.kind+'"><span class="hzv3-status-dot">'+badge.icon+'</span>'+
@@ -268,11 +258,12 @@ function drawCharts(player){
    h.title=label;
  }
  titleWithHelp("hzv3-hist-title","Rozkład historyczny — "+titles[m]+" · "+(player?.name||"zawodnik"));
- $("hzv3-rates-title").textContent="Historyczne over ("+m+")";
+ $("hzv3-rates-title").textContent="Historyczne Over / Under ("+m+")";
  titleWithHelp("hzv3-trend-title","Forma historyczna — "+titles[m]);
  $("hzv3-averages-title").textContent="Średnie "+titles[m];
  root.querySelectorAll("[data-hzv3-window]").forEach(b=>b.setAttribute("aria-pressed",
    String(b.dataset.hzv3Window===String(active.state.playerHistoryWindow))));
+ $("hzv3-history-line").disabled=!player;
  if(!player){
   ["hzv3-hist","hzv3-trend","hzv3-rates","hzv3-averages"].forEach(id=>$(id).innerHTML=empty("Wybierz zawodnika."));
   return;
@@ -281,11 +272,20 @@ function drawCharts(player){
  histogram(player,m);trendChart(player,m);
  $("hzv3-rates-note").textContent="ESPN · "+rows.length+" meczów · tylko historia";
  $("hzv3-rates-note").title="Odsetki osiągnięte w rzeczywistych wcześniejszych meczach dla progów wyznaczonych na podstawie projekcji. To nie są skalibrowane szanse na kolejny mecz ani linie bukmachera.";
- if(rows.length>=3&&model!==null){
-  const values=[model-4.5,model+.5,model+4.5,model+9.5].map(v=>Math.max(.5,Math.round(v*2)/2));
-  $("hzv3-rates").innerHTML=values.map(v=>
-    '<div><span>&gt; '+fmt(v)+'</span><strong>'+fmt(100*rows.filter(r=>r.value>v).length/rows.length)+'%</strong></div>').join("");
- }else $("hzv3-rates").innerHTML=empty("Za mało danych historycznych.");
+ const selectedWindow=active.state.playerHistoryWindow;
+ const sample=selectedWindow==="season"?rows:rows.slice(-Math.max(1,Number(selectedWindow)||5));
+ const input=$("hzv3-history-line");
+ const key=String(player.id||player.name)+":"+m;
+ const line=historyLines.get(key)??(model===null?null:Math.floor(model)+.5);
+ input.dataset.key=key;input.disabled=sample.length<1;
+ if(document.activeElement!==input)input.value=line===null?"":fmt(line);
+ if(sample.length&&line!==null){
+   const over=sample.filter(row=>row.value>line).length,under=sample.filter(row=>row.value<line).length;
+   const total=sample.length,push=total-over-under;
+   $("hzv3-rates").innerHTML=[["OVER",over],["UNDER",under]].map(([label,count])=>
+     '<div><span>'+label+' · '+count+'/'+total+'</span><strong>'+fmt(100*count/total)+'%</strong></div>').join("")+
+     '<small>Push: '+push+' · wyłącznie historia ESPN'+(selectedWindow==="season"?" · dostępna próba":"")+'</small>';
+ }else $("hzv3-rates").innerHTML=empty("Brak dostępnej próby lub linii.");
  const complete=player.season_team_mean&&typeof player.season_team_mean==="object";
  const seasonValue=complete?num(player.season_team_mean[m.toLowerCase()]):null;
  const seasonGames=int(player.season_team_games);
@@ -333,6 +333,11 @@ function refresh(){
  if(!active)return;
  const {premium,game,players,state}=active;
  const v=version(active.model);
+ root.querySelectorAll("[data-hzv3-sort]").forEach(button=>{
+   const selected=button.dataset.hzv3Sort===projectionSort&&premium?.entitled===true;
+   button.textContent=button.dataset.hzv3Sort+(selected?" ↓":"");
+   button.setAttribute("aria-pressed",String(selected));button.disabled=premium?.entitled!==true;
+ });
  $("hzv3-version").textContent=v;
  $("hzv3-model-context").textContent="MODEL "+v+" · PROJEKCJA";
  $("hzv3-away-filter").textContent=game?.away||"GOŚCIE";
@@ -343,12 +348,14 @@ function refresh(){
     String(button.dataset.hzv3Market===(state.playerMarket||"PTS"))));
  if($("hzv3-query").value!==String(state.playerQuery||""))$("hzv3-query").value=state.playerQuery||"";
  if(premium?.entitled!==true){
+  $("hzv3-expand").hidden=true;
   $("hzv3-count").textContent="Premium";
   $("hzv3-roster").innerHTML=empty("Zaloguj się na konto Premium, aby zobaczyć projekcje.");
   $("hzv3-inspector").innerHTML=empty("Dane zawodników są dostępne wyłącznie dla Premium.");
   drawCharts(null);drawSummary();return;
  }
  if(players?.error){
+  $("hzv3-expand").hidden=true;
   $("hzv3-count").textContent="PROJEKCJE WSTRZYMANE";
   $("hzv3-roster").innerHTML=empty(String(players.error).slice(0,250));
   $("hzv3-inspector").innerHTML=empty("Brak potwierdzonej dostępności zawodników. Użyj odświeżania ESPN.");
@@ -364,6 +371,8 @@ function refresh(){
  showList(entries);drawInspector(chosen);drawCharts(chosen);drawSummary();
 }
 function render(args){
+ const key=[args.game?.id,args.model,args.premium?.entitled===true].join(":");
+ if(key!==fixtureKey){fixtureKey=key;projectionSort="";expanded=false;historyLines.clear();}
  active=args;
  root.hidden=false;
  refresh();
@@ -371,6 +380,11 @@ function render(args){
 root.addEventListener("click",event=>{
  if(!active)return;
  const target=event.target;
+ const sort=target.closest("[data-hzv3-sort]");
+ if(sort&&active.premium?.entitled===true){
+    projectionSort=projectionSort===sort.dataset.hzv3Sort?"":sort.dataset.hzv3Sort;refresh();return;
+ }
+ if(target.closest("#hzv3-expand")){expanded=!expanded;refresh();return;}
  if(target.closest("[data-hzv3-return]")){
    if(active.premium?.entitled===true&&active.state.fromProps)active.onReturn?.();
    return;
@@ -398,6 +412,13 @@ root.addEventListener("click",event=>{
     active.onHistory?.(item,m);
  }
 });
+$("hzv3-history-line").addEventListener("change",event=>{
+ const input=event.target;
+ const raw=input.value.trim(),line=/^\d+(?:[.,]\d{1,2})?$/.test(raw)?Number(raw.replace(",",".")):NaN;
+ const valid=Number.isFinite(line)&&line>=0&&line<=150;
+ input.setAttribute("aria-invalid",String(!valid));
+ if(valid){historyLines.set(input.dataset.key,line);refresh();}
+});
 $("hzv3-query").addEventListener("input",event=>{
  if(!active||active.premium?.entitled!==true)return;
  active.state.playerQuery=String(event.target.value||"").slice(0,80);
@@ -406,10 +427,7 @@ $("hzv3-query").addEventListener("input",event=>{
  $("hzv3-query").focus();
 });
 root.addEventListener("error",event=>{
- if(event.target?.matches?.(".hzv3-team-watermark img")){
-   event.target.closest(".hzv3-team-watermark")?.classList.remove("has-logo");
-   event.target.remove();
- }else if(event.target?.matches?.(".hzv3-face img,.hzv3-athlete-photo img")){
+ if(event.target?.matches?.(".hzv3-face img,.hzv3-athlete-photo img")){
    event.target.remove();
  }
 },true);

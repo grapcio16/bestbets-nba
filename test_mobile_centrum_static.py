@@ -11,14 +11,17 @@ FRONTEND = Path(__file__).resolve().parent / "bestbets_reference_frontend"
 HTML = (FRONTEND / "index.html").read_text(encoding="utf-8")
 CSS = (FRONTEND / "mobile.css").read_text(encoding="utf-8")
 CENTRE_JS = (FRONTEND / "centrum.js").read_text(encoding="utf-8")
+TEAM_LOGO_JS = (FRONTEND / "hoopzaro_team_logo.js").read_text(encoding="utf-8")
 
 
 class MobileCentrumStaticTests(unittest.TestCase):
-    def test_desktop_canvas_and_legacy_scaling_remain(self):
+    def test_desktop_centre_uses_native_width_and_legacy_routes_keep_scaling(self):
         self.assertIn("#app-shell{width:1231px", HTML)
         self.assertIn("#stage{width:1231px;height:691px", HTML)
-        self.assertIn("const scale=viewportWidth/1231;", HTML)
-        self.assertIn('root.style.transform="scale("+scale+")";', HTML)
+        self.assertIn('const desktopHome=!mobileLayout && state.page==="home";', HTML)
+        self.assertIn("const scale=nativeDesktop?1:viewportWidth/1231;", HTML)
+        self.assertIn('root.style.transform=nativeDesktop?"none":"scale("+scale+")";', HTML)
+        self.assertIn("const nativeDesktop=desktopHome||", HTML)
 
     def test_mobile_fluid_mode_and_orientation(self):
         self.assertIn("viewportWidth<=767", HTML)
@@ -87,9 +90,10 @@ class MobileCentrumStaticTests(unittest.TestCase):
         self.assertIn("#bestbets-centre .bc-bottom{display:none!important}", CSS)
 
     def test_team_icons_have_offline_fallbacks(self):
-        self.assertIn('bc-team-monogram', CENTRE_JS)
-        self.assertIn('data:image/png;base64,', CENTRE_JS)
-        self.assertIn(".bc-team-monogram", (FRONTEND / "centrum.css").read_text(encoding="utf-8"))
+        self.assertIn("HoopzaroTeamLogo.render", CENTRE_JS)
+        self.assertIn('class="hz-team-logo-mark"', TEAM_LOGO_JS)
+        self.assertIn('loading="lazy" decoding="async"', TEAM_LOGO_JS)
+        self.assertIn("!unavailable.has(record.image)", TEAM_LOGO_JS)
 
     def test_mobile_team_record_has_full_two_line_grid(self):
         self.assertIn("grid-template-columns:32px 48px minmax(0,1fr) 34px", CSS)

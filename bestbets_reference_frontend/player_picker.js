@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const KEY="bestbets.centrum.watchedPlayers.v1";
 let catalog=null,api=null,isOpen=false,filter="",nativeWatch="",refreshing=false;
-let teamLogos={},recentLeaders=[],watchPacket=null;
+let recentLeaders=[],watchPacket=null;
 let favorites=[];
 try{
  const rows=JSON.parse(localStorage.getItem(KEY)||"[]");
@@ -29,11 +29,8 @@ function positionBadge(p){
  return pos?'<span class="bc-pos-badge bc-watch-position" title="Pozycja zawodnika">'+escape(pos)+'</span>':"";
 }
 function teamBadge(code){
- const safe=escape(code||"NBA"),
-       uri=window.hzResolveTeamLogo?.(teamLogos[code])||"";
- const image=typeof uri==="string"&&uri.startsWith("data:image/png;base64,")?
-  '<img alt="" src="'+uri+'" loading="lazy">':"";
- return '<span class="bc-free-team">'+image+'<strong>'+safe+'</strong></span>';
+ return '<span class="bc-free-team">'+window.HoopzaroTeamLogo.render(code,"micro")+
+  '<strong>'+escape(code||"NBA")+'</strong></span>';
 }
 function avatar(p,cls){
  const abbrev=String(p.name||"").trim().split(/\s+/).slice(0,2).map(s=>s[0]||"").join("").toUpperCase();
@@ -73,19 +70,30 @@ function watch(){
     team:b.querySelector(".bc-free-team strong")?.textContent||"",
     position:b.querySelector(".bc-watch-position")?.textContent||""}));
  }
- node.innerHTML=rows.join("");
- // Only a verified recent leader entry is shown, never mislabelled as the
- // player's last appearance. More complete last-game data needs its own feed.
+ node.innerHTML=rows.length?rows.join(""):'<div class="bc-muted">Brak dostępnych występów. Możesz wybrać zawodników z katalogu NBA.</div>';
+ // Present a complete verified appearance separately from a leader's single metric.
  for(const button of node.querySelectorAll(".bc-watch-row>button:not(.bc-watch-star)")){
   const player=button.querySelector("[data-hoop-player]"),pid=String(player?.dataset.hoopId||"");
   const result=pid?recentLeaders.find(p=>String(p.athlete_id||"")===pid&&
     ["PTS","REB","AST","3PM"].includes(p.market)&&typeof p.value==="number"&&Number.isFinite(p.value)&&p.value>=0&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||"")):null;
   const detail=document.createElement("span");detail.className="bc-desktop-only bc-desktop-last";
+  const identity=document.createElement("span");identity.className="bc-watch-identity";
+  for(const item of button.querySelectorAll(".bc-free-team, .bc-watch-position"))identity.appendChild(item);
+  button.querySelector(".bc-watch-name")?.after(identity);
   const last=watchPacket?.rows?.[pid];
   const valid=last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date||"")&&[last.pts,last.reb,last.ast].every(v=>Number.isInteger(v)&&v>=0);
-  detail.textContent=valid?(false?"Last verified: ":"Ostatni potw.: ")+last.date+" · "+last.pts+"/"+last.reb+"/"+last.ast+" PTS/REB/AST"+(last.stale?" · "+(false?"delayed":"opóźnione"):last.partial?" · "+(false?"partial":"próba częściowa"):""):
-   result?(false?"Verified highlight: ":"Potw. występ: ")+result.value+" "+result.market+" · "+result.date:
-   false?"Recent appearance unavailable":"Brak potw. występu";
+  if(valid||result){
+   const metrics=valid?[["PTS",last.pts],["REB",last.reb],["AST",last.ast]]:[[result.market,result.value]];
+   const date=valid?last.date:result.date;
+   const qualifier=valid&&last.stale?" · opóźnione":valid&&last.partial?" · próba częściowa":"";
+   const summary=(valid?"Ostatni potw.: ":"Potw. występ: ")+date+qualifier;
+   detail.title=summary;
+   detail.innerHTML='<span class="bc-watch-metrics">'+metrics.map(([label,value])=>
+    '<span><b>'+value+'</b><small>'+label+'</small></span>').join("")+'</span>'+
+    '<span class="bc-watch-date">'+escape(date+qualifier)+'</span>';
+  }else{
+   detail.textContent="Brak potw. występu";
+  }
   button.appendChild(detail);
  }
  // Keep the free watch avatars as consistent HOOPZARO identity badges;
@@ -138,18 +146,20 @@ function options(){
  const list=node.querySelector(".bc-catalog-list");
  if(list)list.scrollTop=oldScroll;
 }
-function toggleFavorite(id,button){
+function toggleFavorite(id,button,verifiedTarget){
  const fromVisible=button?.closest(".bc-watch-row")?{
   id,name:button.dataset.bbWatchName,team:button.dataset.bbWatchTeam,
   position:button.dataset.bbWatchPosition}:null;
- const target=(catalog?.players||[]).find(p=>String(p.id)===id)||fromVisible;
- if(!target)return;
+ const target=(catalog?.players||[]).find(p=>String(p.id)===id)||fromVisible||verifiedTarget;
+ if(!target)return false;
  if(favorites.some(p=>p.id===id))favorites=favorites.filter(p=>p.id!==id);
  else if(favorites.length>=3){
   const msg=$("bc-catalog-help");if(msg){msg.textContent="Maksymalnie 3 obserwowani. Najpierw odznacz jednego.";msg.classList.add("bc-form-limit");}
-  return;
+  return false;
  }else favorites.push({id:String(target.id),name:target.name,team:target.team,position:safePosition(target.position)});
  save();watch();options();api?.loadWatch?.();
+ window.dispatchEvent(new CustomEvent("hoopzaro:watched-players"));
+ return true;
 }
 function install(){
  const centre=$("bestbets-centre");
@@ -191,25 +201,25 @@ function install(){
 }
 if(!window.BestBetsCentre)return;
 const originalInit=window.BestBetsCentre.init,originalRender=window.BestBetsCentre.render;
-let lastHomeSignature=null,lastCatalogSignature=null;
+let lastCatalogSignature=null;
 window.BestBetsCentre.init=function(ctx){api=ctx;originalInit(ctx);install();};
+window.BestBetsCentre.watchedPlayers=()=>favorites.map(player=>({...player}));
+window.BestBetsCentre.toggleWatchedPlayer=player=>{
+ const id=String(player?.id||"");
+ return /^\d{1,20}$/.test(id)&&!!player.name&&toggleFavorite(id,null,player);
+};
 window.BestBetsCentre.watchTargets=()=>[...new Set(Array.from(document.querySelectorAll(".bc-watch [data-hoop-id]"),node=>String(node.dataset.hoopId||"")).filter(id=>/^\d{1,12}$/.test(id)))].slice(0,3).sort();
 window.BestBetsCentre.updateWatchResults=packet=>{
  if(JSON.stringify(packet||null)===JSON.stringify(watchPacket||null))return;
  watchPacket=packet||null;watch();
 };
 window.BestBetsCentre.render=function(data,players,freeDetails){
- const homeSignature=JSON.stringify(data||null);
- const catalogSignature=JSON.stringify(players||null);
- const homeChanged=homeSignature!==lastHomeSignature;
+ const catalogSignature=JSON.stringify([players||null,window.HoopzaroTeamLogo.version()]);
  const catalogChanged=catalogSignature!==lastCatalogSignature;
- lastHomeSignature=homeSignature;
  lastCatalogSignature=catalogSignature;
- originalRender(data,freeDetails);
+ const homeChanged=originalRender(data,freeDetails);
  if(data&&homeChanged){
   recentLeaders=Array.isArray(data.players)?data.players:[];
-  teamLogos=Object.fromEntries((Array.isArray(data.form_options)?data.form_options:[])
-   .filter(t=>t&&typeof t.team==="string").map(t=>[t.team,t.logo]));
  }
  if(catalogChanged&&players&&typeof players==="object"){
   catalog=players;refreshing=false;
