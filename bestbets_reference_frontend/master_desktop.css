@@ -619,6 +619,7 @@
 #app-shell.hz-offer-mobile #hz-premium-pane { margin:0;padding:12px 12px 90px; }
 #app-shell.hz-offer-mobile :is(.hz-offer-plan-grid,.hz-offer-details) { grid-template-columns:minmax(0,1fr); }
 #app-shell.hz-offer-mobile :is(.hz-offer-strip,.hz-offer-footer) { flex-wrap:wrap; }
+#app-shell.hz-offer-mobile .hz-offer-head { overflow:clip; }
 #app-shell.hz-offer-mobile .hz-offer-head .props-orbit { opacity:.4; }
 /* Simulation Lab uses a common two-row desktop header and the existing model controls. */
 .hzm-header-orbit,.hzm-date-caption,.hzm-match-picker-copy > small,.hzm-fixture-ribbon { display:none; }
