@@ -914,3 +914,29 @@
 #app-shell.hz-desktop-settings #blank-pane .hza-tile:nth-child(3n+2) {
   border-color:#b86cf0; box-shadow:inset 0 0 18px #9220dd46,0 0 10px #ad48e43e;
 }
+
+.hzm-title-mark { display:none; }
+.hzm-intel-insight { order:3; border-color:#c568ec; box-shadow:inset 0 0 16px #a366ef36; }
+.hzm-intel-insight-rows { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.hzm-intel-insight-rows > div { border-left:1px solid #6c64a0; padding-left:8px; }
+@media (max-width:767px) {
+  .hzm-intel-insight-rows { grid-template-columns:1fr; }
+}
+#app-shell.hz-desktop-lab #simulations-pane .hzm-title-mark {
+  display:grid; place-items:center; width:39px;height:39px; flex:none;
+  color:#edb3ff; border:1px solid #db88fd; border-radius:8px;
+  background:linear-gradient(135deg,#402763,#1b1436); box-shadow:inset 0 0 9px #cc64f757,0 0 10px #d56eff67;
+}
+#app-shell.hz-desktop-lab #simulations-pane .hzm-title-mark svg { width:21px;height:21px; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] :is(.hzm-scenario-table-head,.hzm-scenario-table-row) {
+  min-height:20px; padding:3px 4px;
+}
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-compare { min-height:48px; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-delta { margin:4px 0!important; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-curve-wrap { min-height:0; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-curve-legend { margin-top:auto; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-status { margin-top:3px!important; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-v2-heading { min-height:0; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-insight { font-size:9px; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-caveat { order:4; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-main-grid :is(.hzm-intel-team-stat,.hzm-intel-factor-row) { padding-block:4px; }

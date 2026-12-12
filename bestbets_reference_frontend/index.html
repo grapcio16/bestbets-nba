@@ -586,7 +586,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   </section>
   <section id="simulations-pane" class="hzm" hidden aria-label="Symulacje NBA Premium">
     <header class="hzm-header">
-      <div class="hzm-title"><div class="hzm-title-copy"><h1>Simulation Lab <em>2.0</em></h1><strong class="hzm-lab-subtitle">Zaawansowane symulacje i projekcje NBA</strong></div><span class="hzm-premium"><span class="hz-premium-gem" aria-hidden="true"></span> PREMIUM</span></div>
+      <div class="hzm-title"><span class="hzm-title-mark" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-simulations"/></svg></span><div class="hzm-title-copy"><h1>Simulation Lab <em>2.0</em></h1><strong class="hzm-lab-subtitle">Zaawansowane symulacje i projekcje NBA</strong></div><span class="hzm-premium"><span class="hz-premium-gem" aria-hidden="true"></span> PREMIUM</span></div>
       <div class="props-orbit hzm-header-orbit" aria-hidden="true"></div>
       <button type="button" id="hzm-match-picker" class="hzm-match-picker" aria-expanded="false" aria-controls="hzm-match-list" aria-label="Wybierz mecz do symulacji"><span class="hzm-match-picker-copy"><small>Wybór spotkania</small><span id="hzm-match-picker-label">Wybierz mecz</span></span><span aria-hidden="true">⌄</span></button>
       <div class="hzm-model-choice">
@@ -1137,6 +1137,14 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             <h3>Tempo i zmienność spotkania</h3><div id="hzm-intel-variance-values"></div><div id="hzm-intel-variance-plot"></div>
           </section>
           </div><!-- /.hzm-intel-main-grid -->
+          <section class="hzm-master-lab-card hzm-intel-insight">
+            <h3>HOOPZARO Insight</h3>
+            <div class="hzm-intel-insight-rows">
+              <div><strong>Forma drużyn</strong><p id="hzm-intel-insight-form">—</p></div>
+              <div><strong>Składniki modelu</strong><p id="hzm-intel-insight-tempo">—</p></div>
+              <div><strong>Suma punktów</strong><p id="hzm-intel-insight-context">—</p></div>
+            </div>
+          </section>
           <p id="hzm-intel-caveat" class="hzm-intel-caveat">Prognoza eksperymentalna, nieskalibrowana. Historia i kontekst nie gwarantują wyniku ani zysku z zakładów.</p>
         </section>
         <section id="hzm-compare-panel" class="hzm-compare-panel" aria-label="Team Comparison — porównanie zweryfikowanych statystyk NBA" hidden>
@@ -1176,7 +1184,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             <div class="hzm-compare-row"><strong id="hzm-compare-away-off-rating">—</strong><span>OFFRTG · na 100 posiadań</span><strong id="hzm-compare-home-off-rating">—</strong></div>
             <div class="hzm-compare-row"><strong id="hzm-compare-away-def-rating">—</strong><span>DEFRTG · na 100 posiadań (niższe = lepiej)</span><strong id="hzm-compare-home-def-rating">—</strong></div>
           </section>
-          <aside class="hzm-compare-v2-profile" aria-label="Historyczny profil obu drużyn">
+          <section class="hzm-compare-v2-profile" aria-label="Historyczny profil obu drużyn">
             <header class="hzm-compare-v2-profile-title">
               <div><small>HOOPZARO · ESPN PREGAME</small><h3>Profil drużyn <span id="hzm-compare-profile-window">L10</span></h3></div>
               <span class="hzm-compare-v2-profile-symbol" aria-hidden="true">⌘</span>
@@ -1214,7 +1222,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             </div>
             <p class="hzm-compare-profile-method">Profil poglądowy na pięciu osiach ze stałymi skalami. Atak i dom/wyjazd: 85–145 pkt; obrona: 145–85 pkt straconych; forma: 0–100%; różnica: −30 do +30 pkt. <b>To nie są prognozy ani modelowane prawdopodobieństwa.</b></p>
             <div class="hzm-compare-v2-trust"><span aria-hidden="true">✓</span> Wyłącznie zakończone mecze sprzed tip-off · ESPN</div>
-          </aside>
+          </section>
           <div class="hzm-compare-sidecards">
             <section class="hzm-master-lab-card"><h3>Dom kontra wyjazd</h3><div id="hzm-compare-venue"></div></section>
             <section class="hzm-master-lab-card"><h3>Forma punktowa drużyn</h3><div id="hzm-compare-trend"></div></section>
@@ -1436,7 +1444,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div class="hz-paywall-main">
       <div class="hz-paywall-price-card">
         <div class="hz-paywall-price-eyebrow">PLAN PREMIUM</div>
-        <div class="hz-paywall-price"><span>$</span>9.99 <small>USD / miesiąc</small></div>
+        <button id="hz-paywall-offer" class="hz-paywall-buy" type="button">Zobacz plany Premium <span aria-hidden="true">›</span></button>
         <p>Zaawansowane narzędzia koszykarskie w jednym miejscu.</p>
         <a id="hz-paywall-checkout" class="hz-paywall-buy" href="#" target="_blank" rel="noopener noreferrer" hidden>Przejdź do zakupu Premium <span aria-hidden="true">↗</span></a>
         <button id="hz-paywall-settings" class="hz-paywall-buy" type="button">Przejdź do Ustawień <span aria-hidden="true">›</span></button>
@@ -1538,18 +1546,20 @@ function premiumRequired(){
 function showPremiumPaywall(){
   if(!premiumRequired())return;
   state.paywallOpen=true;
+  const code=state.page==="props"?state.payload.props_error_code:"";
+  $("hz-paywall-description").textContent=code==="quota_used"
+    ?"Wykorzystano dzisiejszą analizę Free. Limit odnowi się o północy czasu warszawskiego."
+    :code==="login"?"Zaloguj się w Ustawieniach, aby skorzystać z analizy Free."
+      :"Odkryj zaawansowaną analizę zawodników i symulacje NBA.";
   const url=String(state.payload.premium_checkout_url||"");
   const checkout=$("hz-paywall-checkout"),settings=$("hz-paywall-settings");
-  const validCheckout=/^https:\/\/(buy|checkout)\.stripe\.com\/[a-zA-Z0-9/_?=&%.-]+$/.test(url);
-  const testCheckout=/^https:\/\/(?:buy|checkout)\.stripe\.com\/(?:test_|c\/pay\/cs_test_)/.test(url);
+  const validCheckout=/^https:\/\/(?:buy\.stripe\.com\/test_|checkout\.stripe\.com\/c\/pay\/cs_test_)[a-zA-Z0-9/_?=&%.-]+$/.test(url);
   checkout.hidden=!validCheckout;
   checkout.href=validCheckout?url:"#";
-  checkout.firstChild.textContent=testCheckout?"Przetestuj zakup Premium ":"Przejdź do zakupu Premium ";
-  settings.hidden=validCheckout;
+  checkout.firstChild.textContent="Otwórz testowy Stripe ";
+  settings.hidden=false;
   $("hz-paywall-payment-note").textContent=validCheckout
-    ?(testCheckout
-      ?"Tryb testowy Stripe — to nie jest prawdziwy zakup. Cena i warunki subskrypcji są prezentowane przed potwierdzeniem."
-      :"Bezpieczne przekierowanie do Stripe. Finalną cenę i warunki potwierdzisz przed płatnością.")
+    ?"Testowa płatność Stripe. Cena w środowisku testowym może się różnić od oferty."
     :"Płatności są w przygotowaniu. Zaloguj się w Ustawieniach, aby sprawdzić dostęp.";
   $("hz-paywall-backdrop").hidden=false;
   $("hz-paywall-close").focus();
@@ -1892,10 +1902,11 @@ function renderPlayer(){
   text("hz-props-insight-rate",selectedRate?.label||"—");
   if(!p) take.textContent="Wyszukaj zawodnika i linię, aby zobaczyć analizę.";
   else if(selectedRate?.n){
-    const context=state.venue==="HOME"?" meczów domowych":state.venue==="AWAY"?" meczów wyjazdowych":" występów";
+    const {t}=window.HoopzaroLocale;
+    const context=state.venue==="HOME"?t(" meczów domowych"," home games"):state.venue==="AWAY"?t(" meczów wyjazdowych"," away games"):t(" występów"," appearances");
     take.innerHTML="<span class='green'>"+state.side+" "+fmt(state.line)+" "+escapeHtml(labels[state.market])+"</span> — "+escapeHtml(p.name)+
-      " osiągnął wskazaną stronę w "+selectedRate.wins+" z "+selectedRate.n+context+" ("+selectedRate.label+
-      "). Push: "+selectedRate.push+". Podstawa: wszystkie występy z próby.";
+      t(" osiągnął wskazaną stronę w "," covered this side in ")+selectedRate.wins+t(" z "," of ")+selectedRate.n+context+" ("+selectedRate.label+
+      "). Push: "+selectedRate.push+t(". Podstawa: wszystkie występy z próby.",". Includes all games in the sample.");
   }else take.textContent=state.venue==="HOME"?"Brak potwierdzonych występów domowych dla wybranego rynku."
     :state.venue==="AWAY"?"Brak potwierdzonych występów wyjazdowych dla wybranego rynku."
     :"Brak występów dla tego rynku i linii.";
@@ -2535,6 +2546,7 @@ $("hz-premium-pane").addEventListener("click",event=>{
  window.HoopzaroAccount.open(support.dataset.hzPremiumSupport);
 });
 $("hz-paywall-close").addEventListener("click",closePremiumPaywall);
+$("hz-paywall-offer").addEventListener("click",openPremiumOffer);
 $("hz-paywall-backdrop").addEventListener("click",function(e){if(e.target===this)closePremiumPaywall()});
 $("hz-paywall-settings").addEventListener("click",function(){closePremiumPaywall();state.page="settings";render()});
 document.addEventListener("keydown",function(e){

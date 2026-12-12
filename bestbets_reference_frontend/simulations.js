@@ -2065,7 +2065,14 @@ function showIntelVariance(sim){
  plot.innerHTML=compactSeries([{values:bins.map(bin=>bin.p),color:"#5ce9ff"}],"Histogram symulowanych punktów, udziały koszyków w procentach");
 }
 function showMatchIntelligence(game,sim,premium){
- showIntelVariance(premium?.entitled===true&&sim&&!sim.error?sim:null);
+ const accessible=premium?.entitled===true;
+ const accessibleModel=accessible&&sim&&!sim.error?sim:null;
+ showIntelVariance(accessibleModel);
+ const findings=buildSimulationFindings(game,accessibleModel,accessibleModel?.model_context,accessible,state.model);
+ for(const key of ["form","tempo","context"]){
+   const el=$("hzm-intel-insight-"+key);
+   if(el)el.textContent=findings[key];
+ }
  // All statistics come from the selected model's verified, pre-tipoff
  // context. No synthetic confidence scores or invented attribution.
  const set=(id,value)=>{

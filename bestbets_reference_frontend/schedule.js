@@ -46,6 +46,11 @@ function shortDate(day){
  return window.HoopzaroLocale?.language==="en"?new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",timeZone:"UTC"}).format(d):
    d.getUTCDate()+" "+MONTHS[d.getUTCMonth()];
 }
+function monthTitle(year,month){
+ const d=new Date(Date.UTC(year,month,1));
+ if(window.HoopzaroLocale?.language!=="en")return MONTH_CAP[month]+" "+year;
+ return new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).format(d);
+}
 function fullHistoryDate(start){
  const day=localDay(start);
  if(!safeDay(day))return "—";
@@ -148,7 +153,7 @@ function card(game,data){
 function dateNavigation(){
  const date=$("hzv-day-title");if(date)date.textContent=displayDate(selectedDay);
  const week=$("hzv-week-label"),picker=$("hzv-calendar-date");
- if(week)week.textContent=MONTH_CAP[noon(selectedDay).getUTCMonth()]+" "+noon(selectedDay).getUTCFullYear();
+ if(week){const day=noon(selectedDay);week.textContent=monthTitle(day.getUTCFullYear(),day.getUTCMonth());}
  if(picker){picker.value=selectedDay;picker.min=shiftDay(today(),-366);picker.max=shiftDay(today(),366);}
  const strip=$("hzs-date-strip");if(strip){
   const names=window.HoopzaroLocale?.language==="en"?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]:["Nd","Pn","Wt","Śr","Cz","Pt","Sb"];
@@ -176,7 +181,7 @@ function dateNavigation(){
 function renderCalendar(){
  const host=$("hzv-calendar-grid");if(!host)return;
  const base=noon(monthView||selectedDay),year=base.getUTCFullYear(),month=base.getUTCMonth();
- $("hzv-month-title").textContent=MONTH_CAP[month]+" "+year;
+ $("hzv-month-title").textContent=monthTitle(year,month);
  const first=new Date(Date.UTC(year,month,1,12)),days=new Date(Date.UTC(year,month+1,0,12)).getUTCDate();
  const leading=(first.getUTCDay()+6)%7;
  host.innerHTML=Array.from({length:leading},()=>'<span aria-hidden="true"></span>').join("")+
