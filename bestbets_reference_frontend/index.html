@@ -1159,14 +1159,14 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div id="hzm-compare-teams" class="hzm-compare-teams" aria-label="Porównywane drużyny">
             <div class="hzm-compare-team away">
               <span class="hzm-compare-side">GOŚCIE</span>
-              <strong id="hzm-compare-away-name">—</strong>
+              <div class="hzm-compare-identity"><span id="hzm-compare-away-logo" aria-hidden="true"></span><strong id="hzm-compare-away-name">—</strong></div>
               <small id="hzm-compare-away-observed">Próba: —</small>
               <span id="hzm-compare-away-record" class="hzm-compare-team-record">— W / — L</span>
             </div>
             <span class="hzm-compare-versus" aria-hidden="true">VS</span>
             <div class="hzm-compare-team home">
               <span class="hzm-compare-side">GOSPODARZE</span>
-              <strong id="hzm-compare-home-name">—</strong>
+              <div class="hzm-compare-identity"><span id="hzm-compare-home-logo" aria-hidden="true"></span><strong id="hzm-compare-home-name">—</strong></div>
               <small id="hzm-compare-home-observed">Próba: —</small>
               <span id="hzm-compare-home-record" class="hzm-compare-team-record">— W / — L</span>
             </div>
@@ -1622,7 +1622,6 @@ function resize(){
   shell.classList.toggle("hz-centre-desktop",desktopHome);
   const propsDesktop=!mobileLayout&&state.page==="props";
   shell.classList.toggle("hz-desktop-props",propsDesktop);
-  shell.classList.toggle("hz-master-shell",propsDesktop);
   const scheduleDesktop=!mobileLayout&&state.page==="games";
   shell.classList.toggle("hz-desktop-schedule",scheduleDesktop);
   const directoryDesktop=!mobileLayout&&["players","teams"].includes(state.page);

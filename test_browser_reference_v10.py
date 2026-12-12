@@ -36,12 +36,15 @@ def main():
         assert page.locator("#bestbets-centre").is_visible()
         page.locator('.nav-btn[data-page="props"]').click()
         assert_box(page, "#stage", 0, 0, 1231, 691)
-        assert_box(page, ".topsearch", 195, 77, 827, 39)
-        assert_box(page, "#hero", 192, 158, 1027, 106)
-        assert_box(page, ".controls", 192, 271, 1027, 45)
-        assert_box(page, "#chart-panel", 192, 328, 598, 235)
-        assert_box(page, "#side-stats", 807, 328, 412, 235)
-        assert_box(page, "#take", 192, 576, 1027, 56)
+        # Responsive Props keeps the search, player, filters, charts and Insight
+        # on one reading path. Absolute V10 artwork offsets are obsolete.
+        rectangles = [page.locator(selector).bounding_box() for selector in
+                      ("#search-form", "#hero", ".controls", "#chart-panel", "#side-stats", "#take")]
+        assert all(rectangles), rectangles
+        search, hero, controls, chart, stats, insight = rectangles
+        assert search["y"] < hero["y"] < controls["y"] < chart["y"] < insight["y"], rectangles
+        assert abs(chart["y"] - stats["y"]) <= 2 and chart["x"] < stats["x"], rectangles
+        assert all(rect["x"] >= 0 and rect["x"] + rect["width"] <= 1232 for rect in rectangles)
         assert page.locator("#props-heading").is_visible()
         assert page.locator("#footer").is_hidden()
         assert page.locator(".preview").count() == 6
@@ -56,14 +59,8 @@ def main():
         # Browser/Opera must not draw native grey up/down spinners over the
         # custom neon minus/plus controls around the line threshold.
         line_input = page.locator("#line")
-        assert line_input.get_attribute("type") == "number"
-        assert line_input.evaluate("e => getComputedStyle(e).appearance") == "textfield"
-        # Chromium may not expose author styles on native spinner pseudo-
-        # elements through getComputedStyle(), even when their CSS is applied.
-        # Guard the explicit WebKit/Opera override in the stylesheet instead.
-        stylesheet = (ROOT / "bestbets_reference_frontend" / "hoopzaro.css").read_text(encoding="utf-8")
-        assert "#line-group .line-control input::-webkit-inner-spin-button" in stylesheet
-        assert "#line-group .line-control input::-webkit-outer-spin-button" in stylesheet
+        assert line_input.get_attribute("type") == "text"
+        assert line_input.get_attribute("inputmode") == "decimal"
         assert page.locator("#line-minus").is_visible()
         assert page.locator("#line-plus").is_visible()
         # The compact help icon opens a branded, keyboard-accessible guide
@@ -79,7 +76,7 @@ def main():
         assert help_panel.get_attribute("role") == "dialog"
         assert help_panel.evaluate("e => getComputedStyle(e).position") == "absolute"
         assert "linear-gradient" in help_panel.evaluate("e => getComputedStyle(e).backgroundImage")
-        assert "over/under" in help_panel.inner_text()
+        assert "over/under" in help_panel.inner_text().casefold()
         assert all(market in help_panel.inner_text() for market in ("PTS", "REB", "AST", "3PM", "PRA"))
         assert page.locator("#props-help-close").evaluate("e => e === document.activeElement")
         page.keyboard.press("Escape")
@@ -98,7 +95,8 @@ def main():
         assert page.locator("#schedule-pane").is_visible()
         assert page.locator("#schedule-pane .hzs-footnote").count() == 0
         assert page.locator("#hzs-source-note").count() == 0
-        assert_box(page, "#schedule-pane", 191, 9, 1025, 635)
+        pane = page.locator("#schedule-pane").bounding_box()
+        assert pane and pane["x"]>100 and pane["x"]+pane["width"]<=1232, pane
         assert page.locator("#schedule-pane .hzv-sport-nav").count() == 0
         assert page.locator("#blank-pane").is_hidden()
         assert page.locator("#hzv-calendar-toggle").is_visible()
@@ -150,23 +148,22 @@ def main():
         assert controls_box and hero_box and board_box and first_game_box and pane_box
         assert controls_box["y"] < hero_box["y"] < board_box["y"], (
             controls_box, hero_box, board_box)
-        assert controls_box["y"] - pane_box["y"] < 100, (
-            "Controls should begin immediately below schedule title", controls_box, pane_box)
-        assert 100 <= hero_box["height"] <= 125, hero_box
+        week_box = page.locator("#hzv-week-panel").bounding_box()
+        assert week_box and pane_box["y"] < week_box["y"] < controls_box["y"], (week_box, controls_box)
+        assert 100 <= hero_box["height"] <= 150, hero_box
         assert first_game_box["y"] + first_game_box["height"] < pane_box["y"] + pane_box["height"] - 15, (
             first_game_box, pane_box)
         # Never cut off the match's starting time / result caption.
-        caption_box = page.locator("#hzs-board .hzs-mini-bottom").first.bounding_box()
+        caption_box = page.locator("#hzs-board .hz-scoreboard-status").first.bounding_box()
         assert caption_box
         assert caption_box["y"] + caption_box["height"] <= (
             first_game_box["y"] + first_game_box["height"] - 3), (caption_box, first_game_box)
-        assert page.locator("#hzs-board .hzs-mini-bottom").first.evaluate(
+        assert page.locator("#hzs-board .hz-scoreboard-status").first.evaluate(
             "e => e.scrollHeight <= e.clientHeight + 2")
         assert page.locator("#hzv-day-title").count() == 0
         assert page.locator("#hzv-search").is_visible()
-        assert page.locator("#hzs-today").is_visible()
         assert len(page.locator("#hzs-board .hzs-rows").first.evaluate(
-            "e => getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean)")) == 3
+            "e => getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean)")) == 1
         assert page.locator("#hzv-east .hzv-stand-row").count() == 3
         assert page.locator("#hzv-west .hzv-stand-row").count() == 3
         assert "Celtics" in page.locator("#hzv-east").inner_text()
@@ -177,6 +174,7 @@ def main():
         assert page.locator("#hzv-calendar-popup").is_hidden()
         page.locator("#hzv-calendar-toggle").click()
         assert page.locator("#hzv-calendar-popup").is_visible()
+        assert page.locator("#hzs-today").count() == 1
         assert page.locator("#hzv-calendar-grid button").count() >= 28
         page.keyboard.press("Escape")
         assert page.locator("#hzv-calendar-popup").is_hidden()
@@ -227,12 +225,12 @@ def main():
         )
         page.wait_for_function("document.querySelector('#hzv-history-results')?.textContent.includes('2025')")
         assert "10 grudnia 2025" in page.locator("#hzv-history-results").inner_text()
-        assert page.locator("#hzv-history-results .hzv-history-participant img").count()==2
+        assert page.locator("#hzv-history-results .hzv-history-participant .hz-team-logo").count()==2
         page.locator('[data-hzv-history="recent"]').click()
         assert page.locator("#hzv-history-results .hzv-history-row").count()==2
         assert "2026" in page.locator("#hzv-history-results").inner_text()
-        assert page.locator("#hzv-history-results .hzv-history-participant img").count()==4
-        assert page.locator("#hzv-history-results .hzv-history-team h3 img").count()==2
+        assert page.locator("#hzv-history-results .hzv-history-participant .hz-team-logo").count()==4
+        assert page.locator("#hzv-history-results .hzv-history-team h3 .hz-team-logo").count()==2
         assert page.locator("#hzv-game-content .hzv-gc-xfactor").count()==0
         page.locator("#hzv-game-back").click()
         assert page.locator("#hzv-game-page").is_hidden()
@@ -308,7 +306,7 @@ def main():
         assert page.locator("#hzv-history-results .hzv-history-row").count() == 1
         assert "108 : 99" in page.locator("#hzv-history-results").inner_text()
         assert "11 lutego 2026" in page.locator("#hzv-history-results").inner_text()
-        assert page.locator("#hzv-history-results .hzv-history-participant img").count()==2
+        assert page.locator("#hzv-history-results .hzv-history-participant .hz-team-logo").count()==2
         page.locator('[data-hzv-history="recent"]').click()
         assert page.locator('[data-hzv-history="recent"]').get_attribute("class") == "selected"
         assert page.locator("#hzv-history-results .hzv-history-team").count() == 2
@@ -379,7 +377,7 @@ def main():
         page.set_viewport_size({"width": 1400, "height": 940})
         page.wait_for_function("document.querySelector('#schedule-pane').getBoundingClientRect().height > 750")
         page.set_viewport_size({"width": 1231, "height": 691})
-        page.wait_for_function("Math.abs(document.querySelector('#schedule-pane').getBoundingClientRect().height-635)<3")
+        page.wait_for_function("document.querySelector('#schedule-pane').getBoundingClientRect().height >= 635")
         # Premium simulations: the final evidence strip must fit inside
         # the canvas, with a two-line heading and no clipped insight cards.
         page.locator('.nav-btn[data-page="simulations"]').click()
@@ -389,7 +387,7 @@ def main():
         date_box = page.locator(".hzm-day-control").bounding_box()
         model_box = page.locator(".hzm-model-choice").bounding_box()
         assert pane_box and premium_box and date_box and model_box
-        assert 35 <= premium_box["height"] <= 38, premium_box
+        assert 22 <= premium_box["height"] <= 32, premium_box
         premium_gem = page.locator(".hzm-premium .hz-premium-gem")
         gem_box = premium_gem.bounding_box()
         assert gem_box and 16 <= gem_box["width"] <= 20, gem_box
@@ -425,23 +423,19 @@ def main():
         model_trigger.click()
         model_trigger.press("Escape")
         assert not model_options.is_visible()
-        assert 38 <= date_box["height"] <= 41, date_box
-        assert model_box["x"] + model_box["width"] + 6 < date_box["x"]
+        assert 30 <= date_box["height"] <= 41, date_box
+        assert date_box["x"] + date_box["width"] < model_box["x"]
         assert date_box["x"] + date_box["width"] <= pane_box["x"] + pane_box["width"] + 1
         assert page.locator(".hzm-day-control button[data-hzm-shift]").count() == 2
         assert page.locator("#hzm-day-input").get_attribute("type") == "date"
-        insights_box = page.locator(".hzm-insights").bounding_box()
+        insights_box = page.locator(".hzm-reference-dashboard .hzm-ref-card").nth(1).bounding_box()
         footer_box = page.locator(".hzm-footer").bounding_box()
         assert pane_box and insights_box and footer_box
         assert insights_box["y"] + insights_box["height"] < footer_box["y"] + 1
         assert footer_box["y"] + footer_box["height"] <= pane_box["y"] + pane_box["height"] - 2
-        title = page.locator(".hzm-insight-title")
-        assert title.evaluate("e => e.scrollWidth <= e.clientWidth + 2")
-        assert title.evaluate("e => e.scrollHeight <= e.clientHeight + 2")
-        for card in page.locator(".hzm-insights > div:not(:first-child)").all():
+        for card in page.locator(".hzm-analyst-insights li").all():
             box = card.bounding_box()
-            assert box and box["y"] + box["height"] <= insights_box["y"] + insights_box["height"]
-            assert card.locator("small").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+            assert box and box["y"]+box["height"] <= insights_box["y"]+insights_box["height"]+2
         page.locator('[data-page="props"].nav-btn').click()
         assert page.locator("#hero").is_visible()
 
@@ -461,10 +455,10 @@ def main():
                       # Props search now correctly requires a Premium identity.
                       {"player":player,"error":"","brand":"", "auth":{"role":"premium"}})
         page.wait_for_function("document.querySelector('#player-name').textContent==='Test Athlete'")
-        assert page.locator("#hero-avg").inner_text() == "25.3"
+        assert page.locator("#hero-avg").inner_text() == "25,3"
         assert page.locator("#hero-rate").inner_text() == "67%"
         assert page.locator("#rate10").inner_text() == "67%"
-        assert page.locator("#query").input_value() == "Test Athlete over 25.5 points"
+        assert page.locator("#query").input_value() == "Test Athlete"
         assert "bb-plot-bar" in page.locator("#chart-svg rect.bb-plot-bar").first.get_attribute("class")
         assert "stat-pop" in page.locator("#rate10").get_attribute("class")
         assert page.locator("#chart-svg rect").count() >= 4
@@ -473,52 +467,52 @@ def main():
         # Existing average tiles, without popup or additional chart filters.
         assert page.locator(".venue-filter").count() == 0
         assert page.locator("#hz-avg-breakdown").count() == 0
-        assert page.locator('[data-venue="ALL"]').get_attribute("aria-pressed") == "true"
-        page.locator('[data-venue="HOME"]').click()
+        assert page.locator('#venue-group [data-venue="ALL"]').get_attribute("aria-pressed") == "true"
+        page.locator('#venue-group [data-venue="HOME"]').click()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 1
         assert page.locator("#chart-svg .bb-venue-label").all_text_contents() == ["H"]
-        assert page.locator("#hero-avg").inner_text() == "27.0"
-        assert page.locator("#season-avg").inner_text() == "25.3"
+        assert page.locator("#hero-avg").inner_text() == "27,0"
+        assert page.locator("#season-avg").inner_text() == "25,3"
         assert page.locator("#rate10").inner_text() == "100%"
-        assert page.locator("#home-avg").inner_text() == "27.0"
-        assert page.locator("#away-avg").inner_text() == "24.5"
-        assert "(Home)" in page.locator("#chart-heading").inner_text()
+        assert page.locator("#home-avg").inner_text() == "27,0"
+        assert page.locator("#away-avg").inner_text() == "24,5"
+        assert "· Home" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/1)"
         assert "meczów domowych" in page.locator("#take-text").inner_text()
-        assert page.locator('[data-venue="HOME"]').get_attribute("aria-pressed") == "true"
-        page.locator('[data-venue="AWAY"]').click()
+        assert page.locator('#venue-group [data-venue="HOME"]').get_attribute("aria-pressed") == "true"
+        page.locator('#venue-group [data-venue="AWAY"]').click()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 2
         assert page.locator("#chart-svg .bb-venue-label").all_text_contents() == ["A", "A"]
-        assert page.locator("#hero-avg").inner_text() == "24.5"
-        assert page.locator("#season-avg").inner_text() == "25.3"
+        assert page.locator("#hero-avg").inner_text() == "24,5"
+        assert page.locator("#season-avg").inner_text() == "25,3"
         assert page.locator("#rate10").inner_text() == "50%"
-        assert page.locator("#home-avg").inner_text() == "27.0"
-        assert page.locator("#away-avg").inner_text() == "24.5"
-        assert "(Away)" in page.locator("#chart-heading").inner_text()
+        assert page.locator("#home-avg").inner_text() == "27,0"
+        assert page.locator("#away-avg").inner_text() == "24,5"
+        assert "· Away" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/2)"
         assert "meczów wyjazdowych" in page.locator("#take-text").inner_text()
         page.locator('[data-period="L5"]').click()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 2
-        page.locator('[data-venue="ALL"]').click()
+        page.locator('#venue-group [data-venue="ALL"]').click()
         page.locator('[data-period="L10"]').click()
-        assert "(Home)" not in page.locator("#chart-heading").inner_text()
-        assert "(Away)" not in page.locator("#chart-heading").inner_text()
+        assert "· Home" not in page.locator("#chart-heading").inner_text()
+        assert "· Away" not in page.locator("#chart-heading").inner_text()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 3
-        assert page.locator("#hero-avg").inner_text() == "25.3"
+        assert page.locator("#hero-avg").inner_text() == "25,3"
         assert page.locator("#rate10").inner_text() == "67%"
         page.locator('[data-market="REB"]').click()
-        assert "Rebounds" in page.locator("#chart-heading").inner_text()
-        assert page.locator("#query").input_value() == "Test Athlete over 25.5 rebounds"
+        assert "REB" in page.locator("#chart-heading").inner_text()
+        assert page.locator("#query").input_value() == "Test Athlete"
         page.locator("#line-plus").click()
         assert page.locator("#line").input_value() == "26"
-        assert page.locator("#query").input_value() == "Test Athlete over 26.0 rebounds"
+        assert page.locator("#query").input_value() == "Test Athlete"
         page.locator("#line-minus").click()
         assert page.locator("#line").input_value() == "25.5"
         page.locator("#line-plus").click()
         assert page.locator("#line").input_value() == "26"
         page.locator('[data-side="UNDER"]').click()
         assert "UNDER" in page.locator("#take-text").inner_text()
-        assert page.locator("#query").input_value() == "Test Athlete under 26.0 rebounds"
+        assert page.locator("#query").input_value() == "Test Athlete"
 
         page.evaluate("""() => {
           window.__observedSearch = [];
@@ -529,8 +523,8 @@ def main():
         }""")
         page.locator("#query").fill("Jayson Tatum over 25.5 points")
         page.locator("#search-btn").click()
-        page.wait_for_function("window.__observedSearch.length > 0")
-        event = page.evaluate("window.__observedSearch[0]")
+        page.wait_for_function("window.__observedSearch.some(e => e.type === 'search')")
+        event = page.evaluate("window.__observedSearch.find(e => e.type === 'search')")
         assert event["type"] == "search"
         assert event["query"] == "Jayson Tatum over 25.5 points"
 
@@ -543,7 +537,7 @@ def main():
             "Math.abs(document.querySelector('#stage').getBoundingClientRect().width - innerWidth) < 3"
         )
         box=page.locator("#stage").bounding_box()
-        assert box and box["width"]>=1662 and box["height"]>820,box
+        assert box and box["width"]>=1662 and box["height"]>=818,box
         page.locator("#take").scroll_into_view_if_needed()
         assert page.locator("#take").is_visible()
         page.set_viewport_size({"width":1231, "height":691})

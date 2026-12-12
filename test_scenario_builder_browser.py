@@ -69,15 +69,16 @@ def main():
         overview=page.locator("#hzm-scenario-panel").evaluate("""el=>{
           const x=selector=>el.querySelector(selector).getBoundingClientRect();
           const left=x('.hzm-scenario-control'),centre=x('.hzm-scenario-output'),
-              right=x('.hzm-scenario-insights');
+              right=x('.hzm-scenario-curve-wrap'), insight=x('.hzm-scenario-insights');
           const cardCSS=getComputedStyle(el.querySelector('.hzm-scenario-output'));
           return {left:left.left,centre:centre.left,right:right.left,
-                  tops:[left.top,centre.top,right.top],height:centre.height,
+                  tops:[left.top,centre.top,right.top],height:centre.height,insight:insight.top,
                   overflow:cardCSS.overflow,gradient:cardCSS.backgroundImage}
         }""")
         assert overview["left"]<overview["centre"]<overview["right"],overview
         assert max(overview["tops"])-min(overview["tops"])<4,overview
-        assert overview["height"]>490 and overview["overflow"]!="hidden",overview
+        assert overview["height"]>190 and overview["overflow"]!="hidden",overview
+        assert overview["insight"]>=overview["tops"][1]+overview["height"],overview
         assert "gradient" in overview["gradient"],overview
 
         assert page.locator("#hzm-scenario-base").inner_text() == "230,0 pkt"

@@ -98,7 +98,11 @@
   animation:none;
 }
 #app-shell.hz-desktop-props #query { min-width:0; width:auto; flex:1; padding-inline:10px; font-size:clamp(14px,1vw,17px); }
-#app-shell.hz-desktop-props :is(#search-btn,#props-help-trigger) { display:none; }
+#app-shell.hz-desktop-props #search-btn {
+  flex:0 0 auto; margin:0 5px 0 0; min-height:27px; padding:0 7px;
+  color:#c0f5ff; background:#0b2943; border:1px solid #246786; border-radius:7px;
+}
+#app-shell.hz-desktop-props #props-help-trigger { width:27px; height:27px; flex-basis:27px; }
 #app-shell.hz-desktop-props #hz-props-clear { font-size:22px; background:none; box-shadow:none; width:35px; margin-right:4px; }
 #app-shell.hz-desktop-props .hz-props-toolbar-actions { display:flex; gap:clamp(10px,1vw,18px); align-items:center; }
 #app-shell.hz-desktop-props .hz-props-toolbar-actions button {
@@ -696,12 +700,13 @@
 }
 #app-shell.hz-desktop-lab #simulations-pane #hzm-insights { display:none; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-grid {
-  grid-template-columns:minmax(0,.92fr) minmax(0,1.11fr) minmax(0,2fr);
-  grid-template-rows:auto auto;
+  min-width:0;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.11fr) minmax(0,2fr)!important;
+  grid-template-rows:auto auto!important;
 }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] :is(.hzv3-roster-card,.hzv3-inspector,.hzv3-analytics) { grid-row:1; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-roster-card { grid-column:1; }
-#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-inspector { grid-column:2; }
+#app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-inspector { grid-column:2; min-height:min-content; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-analytics { grid-column:3; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="players"] .hzv3-summary { grid-column:1/-1;grid-row:2; }
 #app-shell.hz-desktop-lab #simulations-pane .hzv3-athlete-photo {
