@@ -2347,8 +2347,8 @@ function renderComparisonTrend(game,data,n){
  }).join("");
  trend.innerHTML='<svg class="hzm-comparison-trend-svg" viewBox="0 0 438 142" role="group" aria-label="'+
    comparisonText("Punkty obu drużyn w ostatnich zakończonych meczach","Team scoring in recent completed games")+'">'+
-   '<defs><linearGradient id="hzm-trend-fill-home" x2="0" y2="100%"><stop stop-color="#00d9f9" stop-opacity=".30"/><stop offset="1" stop-color="#00d9f9" stop-opacity=".02"/></linearGradient>'+
-   '<linearGradient id="hzm-trend-fill-away" x2="0" y2="100%"><stop stop-color="#e175fd" stop-opacity=".26"/><stop offset="1" stop-color="#8f55f0" stop-opacity=".07"/></linearGradient></defs>'+
+   '<defs><linearGradient id="hzm-trend-fill-home" x2="0" y2="100%"><stop stop-color="#05e7fb" stop-opacity=".43"/><stop offset=".5" stop-color="#0086bf" stop-opacity=".30"/><stop offset="1" stop-color="#155389" stop-opacity=".10"/></linearGradient>'+
+   '<linearGradient id="hzm-trend-fill-away" x2="0" y2="100%"><stop stop-color="#e674ff" stop-opacity=".32"/><stop offset=".57" stop-color="#7055d3" stop-opacity=".23"/><stop offset="1" stop-color="#382665" stop-opacity=".11"/></linearGradient></defs>'+
    '<g class="hzm-comparison-trend-grid">'+yGrid+'<path d="M'+left+' '+top+'V'+bottom+'H'+right+'"/>'+xLabels+'</g>'+plots+'</svg>'+
    '<div class="hzm-trend-legend">'+COMPARISON_SIDES.map(side=>'<span class="'+side+'"><i aria-hidden="true"></i>'+esc(game[side])+'</span>').join("")+'</div>';
 }
@@ -2377,7 +2377,7 @@ function renderComparisonInsight(game,data,n){
    summary.textContent=comparisonText("Wnioski pojawią się po wczytaniu zweryfikowanej historii.","Insights are available after verified history loads.");
    return;
  }
- const edges=[["pts","target","Przewaga ofensywna","Offensive edge"],["allowed","shield","Przewaga defensywna","Defensive edge"]];
+ const edges=[["pts","comparison-target","Przewaga ofensywna","Offensive edge"],["allowed","shield","Przewaga defensywna","Defensive edge"]];
  const neutral=comparisonText("Brak porównywalnej próby obu drużyn.","No comparable sample for both teams.");
  const item=(icon,tone,label,copy)=>'<div class="'+tone+'">'+comparisonIcon(icon)+'<div><strong>'+esc(label)+'</strong><p>'+esc(copy)+'</p></div></div>';
  const takeaways=edges.map(([field,icon,pl,en],i)=>{
@@ -2398,7 +2398,7 @@ function renderComparisonInsight(game,data,n){
    const value=Number.isInteger(rate)?String(rate):comparisonFmt(rate);
    return game[side]+" "+value+comparisonText("% w "+sample+" meczach","% in "+sample+" games");
  }).filter(Boolean).join(" · ");
- summary.innerHTML=takeaways.join("")+item("bars","form",comparisonText("Aktualna forma","Recent form"),form||neutral);
+ summary.innerHTML=takeaways.join("")+item("comparison-form","form",comparisonText("Aktualna forma","Recent form"),form||neutral);
 }
 
 function showTeamComparison(game,sim,premium){
