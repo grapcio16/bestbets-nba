@@ -51,7 +51,7 @@ function syncModelDropdown(){
       research_form_v74:["V7.4 · Forma + kontekst","V7.4 · Form + context"],
       legacy_v72:["V7.2 · Podstawowy","V7.2 · Baseline"],
     };
-    current.textContent=state.view==="comparison"?comparisonText(...labels[state.model]):
+    current.textContent=["results","players","scenario","intelligence","comparison"].includes(state.view)?comparisonText(...labels[state.model]):
       MODEL_CHOICES.find(item=>item.id===state.model)?.label||"";
   }
   MODEL_CHOICES.forEach(item=>{
@@ -214,6 +214,8 @@ function matchupTeamHTML(code,side,ctx){
    '<small class="hzm-team-long-name" title="'+esc(name)+'">'+esc(name)+'</small>'+
    (record?'<small class="hzm-team-record" title="Weryfikacja: 10 ostatnich meczów przed wybranym spotkaniem">'+
      esc(record)+'</small>':'')+
+   '<span class="hz-lab-role"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-'+
+   (side==="home"?"home":"plane")+'"/></svg>'+comparisonText(side==="home"?"GOSPODARZ · HOME":"GOŚCIE · AWAY",side==="home"?"HOME TEAM":"AWAY TEAM")+'</span>'+
    '</span></span>';
 }
 
@@ -527,6 +529,9 @@ function showDistributionOverview(sim,game,premium){
  set("hzm-result-favorite",paid?(sim.home_win_pct>=sim.away_win_pct?
    String(game.home)+" "+percent(sim.home_win_pct):String(game.away)+" "+percent(sim.away_win_pct)):"—");
  set("hzm-result-total",paid?fmt(sim.total_points):"—");
+ const bounds=valid&&Number.isFinite(dist?.p10)&&Number.isFinite(dist?.p90);
+ const precision=value=>Number.isInteger(value)?String(value):fmt(value);
+ set("hzr-central-range",bounds?precision(dist.p10)+" – "+precision(dist.p90):"—");
  const total=bins.reduce((sum,row)=>sum+row.p,0);
  const variance=total>0&&Number.isFinite(avg)?
    bins.reduce((sum,row)=>sum+Math.pow(row.x+2.5-avg,2)*row.p,0)/total:null;
@@ -854,6 +859,11 @@ function bindDeviationInfo(){
    Simulation Lab and its player views. The older STD-dev detail modal stays
    available and uses the same centered, blurred presentation. */
 const LAB_HELP_CONTENT=Object.freeze({
+ interval:{
+  title:"Zakres punktowy",
+  lead:"Wpisz dolną i górną granicę. Wynik pokazuje odsetek symulacji w tym przedziale.",
+  points:[["Granice","Obie granice wchodzą do przedziału."],["Symbol ≈","Oznacza oszacowanie na podstawie koszyków histogramu."]]
+ },
  scenario:{
   kicker:"SCENARIUSZE · ANALIZA WRAŻLIWOŚCI",
   title:"Jak działają scenariusze meczu?",
@@ -1325,6 +1335,11 @@ function showPlayerAnalytics(item){
 }
 function showPlayers(premium,players,game){
  const panel=$("hzm-players-panel"),button=$("hzm-expand-players"),rows=$("hzm-player-rows");
+ const projections=$("hzr-open-projections"),total=premium?.entitled===true&&Array.isArray(players?.players)?players.players.length:0;
+ if(projections){
+   projections.disabled=total===0;
+   projections.textContent=comparisonText("Zobacz wszystkie projekcje zawodników","View all player projections")+(total?" ("+total+")":"")+" ›";
+ }
  const focused=state.view==="players",withMinutes=state.model==="research_context_v75"&&focused;
  const version=$("hzm-player-version");
  if(version)version.textContent=state.model==="research_context_v75"?"V7.5":state.model==="research_form_v74"?"V7.4":"V7.2";
@@ -2080,7 +2095,23 @@ function showIntelVariance(sim){
  cards.innerHTML=[["PACE",pace],["Średnia punktów",dist?.average],
     ["Odchylenie ≈",sd],["Przedział 80%",range]].map(([label,value])=>
     '<div><small>'+label+'</small><strong>'+esc(typeof value==="string"?value:fmt(value))+'</strong></div>').join("");
- plot.innerHTML=compactSeries([{values:bins.map(bin=>bin.p),color:"#5ce9ff"}],"Histogram symulowanych punktów, udziały koszyków w procentach");
+ if(bins.length<2||weight<=0){
+   plot.innerHTML=compactSeries([],comparisonText("Brak rozkładu symulacji","No simulated distribution"));
+   return;
+ }
+ const first=bins[0].x,last=bins.at(-1).x;
+ const peak=Math.max(...bins.map(bin=>bin.p));
+ const xpos=v=>26+332*(v-first)/(last-first);
+ const points=bins.map(bin=>xpos(bin.x).toFixed(2)+","+(94-76*bin.p/peak).toFixed(2)).join(" ");
+ const ticks=Array.from({length:6},(_,i)=>Math.round(first+(last-first)*i/5));
+ const center=Number.isFinite(dist.average)&&dist.average>=first&&dist.average<=last?xpos(dist.average):null;
+ plot.innerHTML='<svg class="hz-intel-curve" viewBox="0 0 384 114" role="img" aria-label="'+
+   comparisonText("Histogram symulowanych punktów, udziały koszyków w procentach","Simulated points histogram, bucket percentages")+'">'+
+   '<defs><linearGradient id="hz-intel-curve-fill" x2="0" y2="100%"><stop stop-color="#b15bfc" stop-opacity=".78"/><stop offset="1" stop-color="#7928e9" stop-opacity=".12"/></linearGradient></defs>'+
+   '<path d="M26 94H358" stroke="#718fae"/>'+ticks.map(v=>'<text x="'+xpos(v)+'" y="109" text-anchor="middle">'+v+'</text>').join("")+
+   '<polygon points="26,94 '+points+' 358,94" fill="url(#hz-intel-curve-fill)"/>'+
+   (center===null?"":'<line x1="'+center+'" x2="'+center+'" y1="16" y2="94" stroke="#f2d5ff" stroke-dasharray="3 3"/>')+
+   '<polyline points="'+points+'" fill="none" stroke="#04eafa" stroke-width="2"/></svg>';
 }
 function showMatchIntelligence(game,sim,premium){
  const accessible=premium?.entitled===true;
@@ -2097,7 +2128,8 @@ function showMatchIntelligence(game,sim,premium){
    const el=$("hzm-intel-"+id);
    if(el)el.textContent=value;
  };
- const ids=["completed","source","advanced","away-sample","away-venue-sample",
+ const ids=["completed","source","advanced","feed","base-model","selected-model","away-venue-scored","away-venue-allowed",
+   "home-venue-scored","home-venue-allowed","away-sample","away-venue-sample",
    "away-rest","away-sd-sample","away-form","away-scored","away-allowed",
    "home-sample","home-venue-sample","home-rest","home-sd-sample","home-form",
    "home-scored","home-allowed","venue-away","venue-home","rest-away",
@@ -2109,11 +2141,13 @@ function showMatchIntelligence(game,sim,premium){
    factorInfo=$("hzm-intel-factors-info");
  if(!status||!caveat||!model)return;
  if(panel)panel.dataset.hzmIntelModel=state.model||"";
+ panel.dataset.ready="false";
  if(factorBody)factorBody.hidden=true;
  if(factorInfo)factorInfo.hidden=false;
  model.textContent=state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":"V7.5";
  model.title=modelLabel();
  const isV75=state.model==="research_context_v75";
+ set("selected-model",model.textContent);
  set("factor-title",isV75?"Rozbicie korekt średniej liczby punktów":
      "Co uwzględnia wybrany model?");
  set("factor-description",isV75?
@@ -2127,6 +2161,14 @@ function showMatchIntelligence(game,sim,premium){
    const code=game?.[side]||(side==="away"?"GOŚCIE":"GOSPODARZE");
    set(side+"-name",code);
    set("factor-"+side,code);
+   const logo=$("hz-intel-"+side+"-logo"),name=$("hz-intel-"+side+"-full-name"),form=$("hz-intel-"+side+"-last-results");
+   if(logo)logo.innerHTML=game?.[side]?window.HoopzaroTeamLogo.render(code,"slot"):"";
+   if(name)name.textContent=TEAM_LONG_NAMES[code]||code;
+   if(form)form.replaceChildren();
+   for(const kind of ["venue","rest","injury"]){
+     const cell=$("hzm-intel-"+kind+"-"+side);
+     cell?.style.removeProperty("--intel-impact");
+   }
  }
  caveat.textContent="Eksperymentalne prognozy modelowe, bez potwierdzonej kalibracji. "+
    "Zestawienie historycznych danych nie gwarantuje zwycięstwa ani wyniku zakładu.";
@@ -2143,6 +2185,7 @@ function showMatchIntelligence(game,sim,premium){
    status.textContent="Wybrany model nie udostępnił udokumentowanych czynników.";
    return;
  }
+ panel.dataset.ready="true";
  const asNumber=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n):null;
  const count=n=>Number.isInteger(n)&&n>=0?String(n):"—";
  const asRest=n=>asNumber(n)!==null&&Number(n)>=0?fmt(n)+" dni":"Brak danych";
@@ -2169,11 +2212,22 @@ function showMatchIntelligence(game,sim,premium){
    set(side+"-form",record(stats));
    set(side+"-scored",asPoints(stats?.pts10));
    set(side+"-allowed",asPoints(stats?.allowed10));
+   set(side+"-venue-scored",asPoints(stats?.venue_scored));
+   set(side+"-venue-allowed",asPoints(stats?.venue_allowed));
+   const form=$("hz-intel-"+side+"-last-results");
+   if(form&&Array.isArray(stats?.recent_games)){
+     form.innerHTML=stats.recent_games.slice(-10).filter(row=>Number.isFinite(row?.points)&&Number.isFinite(row?.allowed)&&row.points!==row.allowed)
+       .map(row=>row.points>row.allowed?'<span class="win">W</span>':'<span class="loss">L</span>').join("");
+   }
  }
  const factor=ctx.v75_factors;
  if(isV75&&factor&&typeof factor==="object"){
    if(factorBody)factorBody.hidden=false;
    if(factorInfo)factorInfo.hidden=true;
+   set("base-model","V7.4");
+   set("feed",factor.injuries_espn_fresh===true?comparisonText("Zweryfikowany","Verified"):comparisonText("Brak raportu","Report unavailable"));
+   const keys=["venue","rest","injury"];
+   const maxImpact=Math.max(0,...COMPARISON_SIDES.flatMap(side=>keys.map(key=>Math.abs(asNumber(factor[key+"_"+side+"_pts"])??0))));
    for(const side of ["away","home"]){
      const venue=asNumber(factor["venue_"+side+"_pts"]);
      const restPts=asNumber(factor["rest_"+side+"_pts"]);
@@ -2184,6 +2238,13 @@ function showMatchIntelligence(game,sim,premium){
      // evidence of a healthy or injury-free roster.
      set("injury-"+side,factor.injuries_espn_fresh===true?
        signed(injury):"Brak raportu");
+     for(const [key,value] of [["venue",venue],["rest",restPts],["injury",factor.injuries_espn_fresh===true?injury:null]]){
+       const cell=$("hzm-intel-"+key+"-"+side);
+       if(cell&&value!==null&&maxImpact>0){
+         cell.dataset.intelDirection=value<0?"negative":"positive";
+         cell.style.setProperty("--intel-impact",(Math.abs(value)/maxImpact*37)+"%");
+       }
+     }
      if([venue,restPts,injury].every(x=>x!==null)){
        set("total-"+side,signed(venue+restPts+injury));
      }
@@ -2598,7 +2659,7 @@ function render(home,premium,auth){
     const next=data.games.find(game=>game.state==="scheduled")||data.games[0];
     state.gameId=next?.id||"";state.chartLine={match:null,away:null,home:null};state.gamePending="";state.playersPending="";state.expanded=state.view==="players";state.playerIndex=-1;state.fromProps=null;state.scenarioPct=0;state.offAwayPct=0;state.offHomePct=0;state.scenarioPending="";state.minuteIndex=-1;state.minuteDelta=0;state.minutePending="";state.minuteUnavailable=null;state.minuteMenuOpen=false;state.minuteQuery="";state.minuteTeam="all";
   }
-  $("hzm-day-title").textContent=labelDay(state.day,state.view!=="comparison");
+  $("hzm-day-title").textContent=labelDay(state.day,!["results","players","scenario","intelligence","comparison"].includes(state.view));
   $("hzm-day-title").setAttribute("aria-label","Otwórz kalendarz: "+labelDay(state.day));
   $("hzm-day-input").value=state.day;
   if(!$("hzm-calendar-popover")?.hidden)renderCalendar();
@@ -2646,14 +2707,17 @@ function render(home,premium,auth){
     matchupTeamHTML(homeCode,"home",ctx);
   const ribbon=$("hzm-fixture-ribbon");
   if(ribbon){
-    const desktop=document.getElementById("app-shell")?.classList.contains("hz-desktop-lab");
+    const shell=document.getElementById("app-shell");
+    const desktop=shell?.classList.contains("hz-desktop-lab")||shell?.classList.contains("hz-native-lab");
     const headings={scenario:".hzm-scenario-v2-heading",intelligence:".hzm-intel-head"};
     const header=desktop&&headings[state.view]?document.querySelector(headings[state.view]):null;
     const nav=$("hzm-lab-nav");
     if(header&&ribbon.parentElement!==header)header.insertBefore(ribbon,header.lastElementChild);
     else if(!header&&ribbon.previousElementSibling!==nav)nav?.after(ribbon);
     ribbon.hidden=!game||!["players","scenario","intelligence"].includes(state.view);
-    ribbon.innerHTML=game?matchupTeamHTML(away,"away",ctx)+'<span aria-hidden="true">VS</span>'+matchupTeamHTML(homeCode,"home",ctx):"";
+    ribbon.innerHTML=game?matchupTeamHTML(away,"away",ctx)+
+      '<span class="hz-lab-match-bridge" aria-hidden="true"><b>'+esc(homeCode)+'</b> VS <b>'+esc(away)+'</b></span>'+
+      matchupTeamHTML(homeCode,"home",ctx):"";
   }
   $("hzm-away-code").textContent=away;$("hzm-home-code").textContent=homeCode;
   // Shared hero lives above all seven tabs. Always refresh model averages,
@@ -2667,7 +2731,9 @@ function render(home,premium,auth){
     ["hzm-hero-home-points",useMeans?fmt(sim.home_points):"—"]
   ]){const el=$(id);if(el)el.textContent=value;}
   const isValid=sim&&!sim.error;
-  $("hzm-score").textContent=isValid?Math.round(sim.away_points)+' : '+Math.round(sim.home_points):"— : —";
+  const scoreAway=isValid?String(Math.round(sim.away_points)):"—";
+  const scoreHome=isValid?String(Math.round(sim.home_points)):"—";
+  $("hzm-score").innerHTML='<span class="hzr-score-away">'+scoreAway+'</span><span> : </span><span class="hzr-score-home">'+scoreHome+'</span>';
   $("hzm-away-win").textContent=isValid?percent(sim.away_win_pct):"—";
   $("hzm-home-win").textContent=isValid?percent(sim.home_win_pct):"—";
   const chanceAvailable=isValid&&Number.isFinite(sim.away_win_pct);
@@ -3109,6 +3175,7 @@ function init(api){
     render(state.lastHome,state.lastPremium);
   });
   $("simulations-pane").addEventListener("click",event=>{
+    if(event.target.closest("#hzr-open-projections")){chooseView("players");return;}
     const resultTeam=event.target.closest("[data-hzm-result-team]");
     if(resultTeam&&["all","away","home"].includes(resultTeam.dataset.hzmResultTeam)){
       state.resultTeam=resultTeam.dataset.hzmResultTeam;

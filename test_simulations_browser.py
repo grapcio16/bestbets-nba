@@ -1,10 +1,11 @@
 """Visual smoke for Premium simulations; synthetic data exists only in this test."""
 from pathlib import Path
 from shutil import which
+from tempfile import gettempdir
 from playwright.sync_api import sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
-SCREENSHOT = Path("/tmp/hoopzaro-premium-simulations-smoke.png")
+SCREENSHOT = Path(gettempdir()) / "hoopzaro-premium-simulations-smoke.png"
 
 
 def main():
@@ -60,7 +61,7 @@ def main():
             payload,
         )
         page.wait_for_function("document.querySelectorAll('#hzm-matches button').length===4")
-        assert page.locator("#hzm-score").inner_text() == "115 : 116"
+        assert page.locator("#hzm-score").text_content() == "115 : 116"
         assert page.locator("#hzm-player-rows .hzm-player-row").count() == 5
         assert "Simulation Lab" in page.locator(".hzm-title h1").inner_text()
         assert page.locator("#hzm-lab-tab-flow").is_disabled()
@@ -79,7 +80,7 @@ def main():
         page.locator("#hzm-matches [data-hzm-game='40100000']").click()
         assert page.locator("#hzm-match-list").is_hidden()
         assert page.locator("#hzm-match-picker").get_attribute("aria-expanded")=="false"
-        assert page.locator("#hzm-score").inner_text() == "115 : 116"
+        assert page.locator("#hzm-score").text_content() == "115 : 116"
         page.locator("#hzm-lab-tab-players").click()
         assert page.locator("#hzm-lab-tab-players").get_attribute("aria-selected") == "true"
         assert page.locator("#hzm-detail-grid").is_hidden()
@@ -105,7 +106,7 @@ def main():
         assert page.locator("#hzv3-roster .hzv3-player").count() == 14
         page.locator("#hzm-lab-tab-results").click()
         assert page.locator(".hzm-chart-card").is_visible()
-        assert page.locator("#hzm-score").inner_text() == "115 : 116"
+        assert page.locator("#hzm-score").text_content() == "115 : 116"
         assert page.locator("#hzm-plot svg").count() == 1
         tabs = page.locator("#hzm-chart-tabs button")
         assert [tabs.nth(i).inner_text() for i in range(3)] == ["MECZ", "NYK", "IND"]
@@ -122,7 +123,7 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        assert "—" in page.locator("#hzm-score").inner_text()
+        assert "—" in page.locator("#hzm-score").text_content()
         assert page.locator("#hzm-player-rows .hzm-player-row").count() == 0
         assert "Premium" in page.locator("#hzm-plot").inner_text()
         assert page.locator("#hzm-lab-range").inner_text()=="Przedział 80%: —"
@@ -133,7 +134,7 @@ def main():
         assert "Test Player" not in page.locator("#hzv3-inspector").inner_text()
         assert "Premium" in page.locator("#hzv3-inspector").inner_text()
         page.locator("#hzm-lab-tab-results").click()
-        assert page.locator("#hzm-score").inner_text()=="— : —"
+        assert page.locator("#hzm-score").text_content()=="— : —"
         assert not errors, errors
         browser.close()
         print("Premium simulations: browser layout, dynamic tabs, expanded players and paywall OK")

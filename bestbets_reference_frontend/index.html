@@ -248,6 +248,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="backtest_premium_v2.css">
 <link rel="stylesheet" href="simulations_release_mobile_scroll.css">
 <link rel="stylesheet" href="settings_account_v2.css">
+<link rel="stylesheet" href="lab_reference_desktop.css">
 </head>
 <body>
 <!-- Original, reusable HOOPZARO icons: one visual language on desktop and mobile. -->
@@ -333,7 +334,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   <button class="sidebar-premium hz-premium-cta" id="hz-premium" type="button" aria-label="Otwórz Premium"><span class="hz-premium-gem" aria-hidden="true"></span><span class="hz-premium-text">PREMIUM</span><span class="hz-premium-arrow" aria-hidden="true">›</span></button>
 </aside>
 <div id="work">
-  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" hidden>◈ Zobacz prognozę w Simulation Lab <span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
+  <header class="props-heading" id="props-heading"><div class="props-heading-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-props"/></svg></div><div><h1>Player <em>Props</em></h1><p>Player prop analysis, stats &amp; context</p></div><button type="button" id="hz-props-open-simulation" class="hz-props-to-sim" aria-label="Zobacz prognozę w Simulation Lab" hidden><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-simulations"/></svg><span>Simulation Lab</span><span aria-hidden="true">›</span></button><span id="hz-props-bridge-note" class="hz-props-bridge-note" role="status" aria-live="polite" hidden></span><div class="props-orbit" aria-hidden="true"></div></header>
   <div class="hz-props-toolbar" id="hz-props-toolbar" hidden>
   <form class="topsearch" id="search-form"><span class="glass">⌕</span><input id="query" autocomplete="off" role="combobox" aria-controls="hz-props-options" aria-expanded="false" aria-autocomplete="list" placeholder="Jayson Tatum over 25.5 points" aria-label="Wyszukaj zawodnika, linię i rynek"><button id="props-help-trigger" type="button" aria-label="Jak korzystać z wyszukiwarki Player Props" aria-controls="props-help-panel" aria-haspopup="dialog" aria-expanded="false" title="Jak wyszukiwać?">i</button><button id="search-btn" type="submit" aria-label="Wyszukaj">⌕</button><button type="button" id="hz-props-clear" aria-label="Wyczyść wyszukiwanie">×</button><div id="hz-props-options" class="hz-props-options" role="listbox" aria-label="Zawodnicy NBA" hidden></div></form>
   <div class="hz-props-toolbar-actions">
@@ -530,7 +531,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
   </section>
   <section id="schedule-pane" class="hzv4" hidden aria-label="Terminarz NBA">
     <header class="hzv-head">
-      <div class="hzv-head-title"><span class="hzv-head-bar" aria-hidden="true"></span><div>
+      <div class="hzv-head-title"><span class="hzv-head-bar" aria-hidden="true"></span><span class="hzv-head-mark" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-games"/></svg></span><div>
         <h1>Terminarz <em>NBA</em> <span class="hzv-free">FREE</span></h1>
         <p>Wszystkie mecze NBA · Wyniki na żywo · Statystyki</p>
       </div></div>
@@ -696,6 +697,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div class="hzv3-grid">
             <div id="hzv3-inspector" class="hzv3-inspector" role="complementary" aria-label="Wybrany zawodnik"></div>
             <section class="hzv3-roster-card" aria-label="Tabela projekcji zawodników">
+              <h3 class="hz-lab-roster-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg>Projekcje zawodników</h3>
               <div class="hzv3-roster-head">
                 <span>ZAWODNIK</span><button type="button" class="hzv3-sort-label" id="hzv3-sort-pts" data-hzv3-sort="PTS" aria-pressed="false">PTS</button><button type="button" data-hzv3-sort="REB" aria-pressed="false">REB</button><button type="button" data-hzv3-sort="AST" aria-pressed="false">AST</button><button type="button" data-hzv3-sort="PRA" aria-pressed="false">PRA</button>
               </div>
@@ -728,6 +730,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               </div>
             </section>
             <div class="hzv3-summary">
+              <div class="hz-lab-insight-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bolt"/></svg><strong>HOOP<em>ZARO</em> Insight</strong><span>Projekcja zawodnika · Kontekst historyczny · Najważniejsze czynniki</span></div>
               <article class="hzv3-summary-card">
                 <h3><span>◈</span> Forma drużyn (L10)</h3>
                 <div id="hzv3-teamform"></div>
@@ -745,7 +748,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         </section>
         <div id="hzm-detail-grid" class="hzm-detail-grid">
           <section class="hzm-chart-card" aria-label="Rozkład punktów i prawdopodobieństwa progów punktowych">
-            <header><div><h2 id="hzm-chart-heading">Rozkład punktów meczu</h2><span id="hzm-chart-context">5000 symulacji · model punktowy</span></div><div id="hzm-chart-tabs" class="hzm-chart-tabs" role="group" aria-label="Wybierz rozkład punktów"><button type="button" data-hzm-chart="match" class="active">MECZ</button><button type="button" data-hzm-chart="away">GOŚCIE</button><button type="button" data-hzm-chart="home">GOSPODARZE</button></div></header>
+            <header><div><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bars"/></svg><h2 id="hzm-chart-heading">Rozkład punktów meczu</h2><span id="hzm-chart-context">5000 symulacji · model punktowy</span></div><div id="hzm-chart-tabs" class="hzm-chart-tabs" role="group" aria-label="Wybierz rozkład punktów"><button type="button" data-hzm-chart="match" class="active">MECZ</button><button type="button" data-hzm-chart="away">GOŚCIE</button><button type="button" data-hzm-chart="home">GOSPODARZE</button></div></header>
             <div class="hzm-chart-visual"><div id="hzm-plot" class="hzm-plot" aria-live="polite"><div class="hzm-no-chart">Wybierz spotkanie, aby zobaczyć rozkład punktów.</div></div><div class="hzm-probability-panel hzm-side-ou" role="complementary" aria-label="OVER UNDER dla wybranej linii punktowej">
               <strong>OVER / UNDER</strong>
               <label class="hzm-side-line"><span>LINIA</span><input type="text" id="hzm-ou-line" value="" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Wpisz linię punktową, np. 229,5" title="Wpisz linię zakończoną na ,5, np. 229,5" placeholder="229,5" /></label>
@@ -762,13 +765,13 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
                   <button type="button" data-hzm-interval-width="20" aria-pressed="true" title="Przedział 20 punktów">20</button>
                   <button type="button" data-hzm-interval-width="30" aria-pressed="false" title="Przedział 30 punktów">30</button>
                 </div></div>
-                <strong id="hzm-result-range">—</strong><span id="hzm-result-range-pct" aria-live="polite">—</span>
+                <strong id="hzm-result-range">—</strong><span id="hzm-result-range-pct" aria-live="polite">—</span><div class="hzr-central-kpi"><small>Przedział 80%</small><strong id="hzr-central-range">—</strong></div>
               </div><div class="hzm-sd-kpi"><div class="hzm-sd-kpi-title"><small>Odchylenie ≈</small><button id="hzm-sd-info-trigger" class="hzm-sd-info-trigger" type="button" aria-label="Wyjaśnij odchylenie standardowe" aria-expanded="false" aria-haspopup="dialog" aria-controls="hzm-sd-info-dialog" title="Co oznacza odchylenie?">i</button></div><strong id="hzm-result-sd">—</strong></div></div>
             <div class="hzm-chart-source"><span id="hzm-chart-source">Średnie wyłącznie z wykonanych symulacji.</span><strong id="hzm-lab-range">Przedział 80%: —</strong></div>
           </section>
           <section id="hzm-players-panel" class="hzm-players-panel" aria-label="Player Simulations — projekcje modelu">
             <header>
-              <h2>Projekcje zawodników <span class="hzm-player-version" id="hzm-player-version">V7.4</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">ALL</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
+              <h2><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg>Projekcje zawodników <span class="hzm-player-version" id="hzm-player-version">V7.4</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">ALL</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
               <div id="hzm-player-headings" class="hzm-player-headings"><span>PTS</span><span>REB</span><span>AST</span></div>
               <div class="hzm-player-focus-controls">
                 <div class="hzm-player-market-switch" role="group" aria-label="Wybierz statystykę projekcji zawodników">
@@ -830,7 +833,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
                 </div>
               </section>
             </div>
-            <button type="button" id="hzm-expand-players" class="hzm-expand" aria-expanded="false" aria-controls="hzm-player-rows">Rozwiń pełną listę zawodników <span aria-hidden="true">⌄</span></button>
+            <div class="hzr-results-actions"><button type="button" id="hzr-open-projections" class="hzr-open-projections" data-hzm-open-view="players">Zobacz wszystkie projekcje zawodników ›</button><button type="button" id="hzm-expand-players" class="hzm-expand" aria-expanded="false" aria-controls="hzm-player-rows" title="Rozwiń listę na tym ekranie">Rozwiń pełną listę zawodników <span aria-hidden="true">⌄</span></button></div>
           </section>
         </div>
         <section id="hzm-scenario-panel" class="hzm-scenario-panel hzm-scenario-premium hzm-scenario-premium-v2" aria-label="Scenario Lab — interaktywna analiza hipotetyczna" hidden>
@@ -1068,6 +1071,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <p id="hzm-intel-status" class="hzm-intel-status" role="status">Pobieranie zweryfikowanych danych modelu Premium…</p>
 
           <div class="hzm-intel-evidence" aria-label="Wiarygodność i źródła danych">
+            <h3 class="hz-intel-data-title">Model Data Quality</h3>
             <article class="hzm-intel-kpi">
               <span class="hzm-intel-kpi-icon" aria-hidden="true">▦</span>
               <div class="hzm-intel-kpi-copy">
@@ -1092,19 +1096,27 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
                 <span id="hzm-intel-advanced-note">Bez zastępowania braków danymi szacowanymi</span>
               </div>
             </article>
+
+            <article class="hzm-intel-kpi hz-intel-extra"><span class="hzm-intel-kpi-icon" aria-hidden="true">⌁</span><div class="hzm-intel-kpi-copy"><small>Raport kontuzji</small><strong id="hzm-intel-feed">—</strong></div></article>
+            <article class="hzm-intel-kpi hz-intel-extra"><span class="hzm-intel-kpi-icon" aria-hidden="true">◈</span><div class="hzm-intel-kpi-copy"><small>Model bazowy</small><strong id="hzm-intel-base-model">—</strong></div></article>
+            <article class="hzm-intel-kpi hz-intel-extra"><span class="hzm-intel-kpi-icon" aria-hidden="true">◇</span><div class="hzm-intel-kpi-copy"><small>Model wybrany</small><strong id="hzm-intel-selected-model">—</strong></div></article>
           </div>
 
           <div class="hzm-intel-main-grid">
           <div class="hzm-intel-teams" aria-label="Rzeczywiste statystyki obu drużyn przed rozpoczęciem meczu">
+            <h3 class="hz-intel-teams-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bars"/></svg>Kontekst przedmeczowy</h3>
             <article class="hzm-intel-team away">
               <header>
-                <div class="hzm-intel-team-identity"><small>GOŚCIE · HISTORIA ESPN</small><strong id="hzm-intel-away-name">GOŚCIE</strong></div>
+                <span class="hz-intel-team-logo" id="hz-intel-away-logo" aria-hidden="true"></span><div class="hzm-intel-team-identity"><small>GOŚCIE · HISTORIA ESPN</small><strong id="hzm-intel-away-name">GOŚCIE</strong><b class="hz-intel-team-full-name" id="hz-intel-away-full-name">—</b></div>
                 <span class="hzm-intel-side-badge">AWAY</span>
               </header>
               <div class="hzm-intel-team-sample"><span>Próba drużyny przed meczem</span><strong id="hzm-intel-away-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Forma ostatnich 10 meczów</span><strong id="hzm-intel-away-form">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Śr. zdobyte punkty · L10</span><strong id="hzm-intel-away-scored">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Śr. stracone punkty · L10</span><strong id="hzm-intel-away-allowed">—</strong></div>
+              <div class="hz-intel-form-ribbon" id="hz-intel-away-last-results" aria-label="Ostatnie wyniki"></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Zdobywane PTS · AWAY</span><strong id="hzm-intel-away-venue-scored">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone PTS · AWAY</span><strong id="hzm-intel-away-venue-allowed">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Mecze na wyjeździe</span><strong id="hzm-intel-away-venue-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Odpoczynek przed meczem</span><strong id="hzm-intel-away-rest">—</strong></div>
               <details class="hzm-intel-evidence-details">
@@ -1114,13 +1126,16 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             </article>
             <article class="hzm-intel-team home">
               <header>
-                <div class="hzm-intel-team-identity"><small>GOSPODARZE · HISTORIA ESPN</small><strong id="hzm-intel-home-name">GOSPODARZE</strong></div>
+                <span class="hz-intel-team-logo" id="hz-intel-home-logo" aria-hidden="true"></span><div class="hzm-intel-team-identity"><small>GOSPODARZE · HISTORIA ESPN</small><strong id="hzm-intel-home-name">GOSPODARZE</strong><b class="hz-intel-team-full-name" id="hz-intel-home-full-name">—</b></div>
                 <span class="hzm-intel-side-badge">HOME</span>
               </header>
               <div class="hzm-intel-team-sample"><span>Próba drużyny przed meczem</span><strong id="hzm-intel-home-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Forma ostatnich 10 meczów</span><strong id="hzm-intel-home-form">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Śr. zdobyte punkty · L10</span><strong id="hzm-intel-home-scored">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Śr. stracone punkty · L10</span><strong id="hzm-intel-home-allowed">—</strong></div>
+              <div class="hz-intel-form-ribbon" id="hz-intel-home-last-results" aria-label="Ostatnie wyniki"></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Zdobywane PTS · HOME</span><strong id="hzm-intel-home-venue-scored">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone PTS · HOME</span><strong id="hzm-intel-home-venue-allowed">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Mecze u siebie</span><strong id="hzm-intel-home-venue-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Odpoczynek przed meczem</span><strong id="hzm-intel-home-rest">—</strong></div>
               <details class="hzm-intel-evidence-details">
@@ -1155,7 +1170,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </section>
           </div><!-- /.hzm-intel-main-grid -->
           <section class="hzm-master-lab-card hzm-intel-insight">
-            <h3>HOOPZARO Insight</h3>
+            <h3><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bolt"/></svg>HOOP<em>ZARO</em> Insight</h3>
             <div class="hzm-intel-insight-rows">
               <div><strong>Forma drużyn</strong><p id="hzm-intel-insight-form">—</p></div>
               <div><strong>Składniki modelu</strong><p id="hzm-intel-insight-tempo">—</p></div>
@@ -1323,7 +1338,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </div>
 
     <div class="hzm-results-bottom">
-    <section id="hzm-interval-panel" class="hzm-interval-panel" aria-label="Zakres punktowy" hidden><div><h3>Zakres punktowy</h3><p>Szansa, że wynik zmieści się w wybranym przedziale.</p></div><div class="hzm-interval-fields"><label>Od <input id="hzm-interval-from" type="number" min="0" max="600" step="1"></label><label>Do <input id="hzm-interval-to" type="number" min="0" max="600" step="1"></label><output id="hzm-interval-chance" aria-live="polite">—</output></div></section>
+    <section id="hzm-interval-panel" class="hzm-interval-panel" aria-label="Zakres punktowy" hidden><div><h3><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-comparison-target"/></svg>Zakres punktowy <button class="hzm-help-trigger hz-lab-ref-icon" type="button" data-hzm-help="interval" aria-label="Wyjaśnij zakres punktowy" aria-controls="hzm-glossary-dialog">ⓘ</button></h3><p>Szansa, że wynik zmieści się w wybranym przedziale.</p></div><div class="hzm-interval-fields"><label>Od <input id="hzm-interval-from" type="number" min="0" max="600" step="1"></label><label>Do <input id="hzm-interval-to" type="number" min="0" max="600" step="1"></label><output id="hzm-interval-chance" aria-live="polite">—</output></div></section>
     <section id="hzm-reference-dashboard" class="hzm-reference-dashboard" aria-label="Skrót scenariuszy i wyników badań modelu">
       <article class="hzm-ref-card" aria-label="Scenariusz meczu">
         <h3><span aria-hidden="true">☷</span> Scenariusz meczu <button type="button" class="hzm-help-trigger" data-hzm-help="scenario" aria-label="Wyjaśnij scenariusze meczu" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak działają scenariusze meczu?">ⓘ</button></h3>
@@ -1334,7 +1349,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <button id="hzm-mini-run" class="hzm-mini-action" type="button">Przelicz scenariusz w Premium ›</button>
       </article>
       <article class="hzm-ref-card" aria-label="Kluczowe wnioski modelu">
-        <h3><span aria-hidden="true">✧</span> Kluczowe wnioski modelu <button type="button" class="hzm-mini-insights-info hzm-help-trigger" data-hzm-help="findings" aria-label="Wyjaśnij kluczowe wnioski modelu" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak powstają wnioski modelu?">ⓘ</button></h3>
+        <h3><span aria-hidden="true">✧</span><strong class="hzr-insight-brand"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bolt"/></svg>HOOP<em>ZARO</em> Insight</strong> <span class="hzr-insight-caption">Kluczowe wnioski modelu</span> <button type="button" class="hzm-mini-insights-info hzm-help-trigger" data-hzm-help="findings" aria-label="Wyjaśnij kluczowe wnioski modelu" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak powstają wnioski modelu?">ⓘ</button></h3>
         <ul class="hzm-mini-reasons hzm-analyst-insights" aria-live="polite" aria-label="Analiza prognozy wybranego spotkania">
           <li class="hzm-insight-winner"><span class="hzm-insight-copy"><b>Faworyt</b><span id="hzm-mini-finding-winner">Wybierz mecz, aby zobaczyć uzasadnienie zwycięzcy.</span></span></li>
           <li class="hzm-insight-points"><span class="hzm-insight-copy"><b>Suma punktów</b><span id="hzm-mini-finding-context">Prognoza punktów pojawi się po obliczeniu modelu.</span></span></li>
@@ -1692,8 +1707,23 @@ function resize(){
   shell.classList.toggle("hz-desktop-schedule",scheduleDesktop);
   const directoryDesktop=!mobileLayout&&["players","teams"].includes(state.page);
   shell.classList.toggle("hz-desktop-directory",directoryDesktop);
-  const comparisonDesktop=!mobileLayout&&state.page==="simulations"&&$("simulations-pane")?.dataset.hzmView==="comparison";
-  const masterDesktop=propsDesktop||scheduleDesktop||directoryDesktop||comparisonDesktop||(!mobileLayout&&["settings","premium"].includes(state.page));
+  const labView=$("simulations-pane")?.dataset.hzmView;
+  const comparisonDesktop=!mobileLayout&&state.page==="simulations"&&labView==="comparison";
+  const nativeLab=!mobileLayout&&state.page==="simulations"&&["results","players","scenario","intelligence"].includes(labView);
+  shell.classList.toggle("hz-native-lab",nativeLab);
+  const playerLab=$("hzv3");
+  if(playerLab&&state.page==="simulations"){
+    const roster=playerLab.querySelector(".hzv3-roster-card");
+    const toolbar=playerLab.querySelector(".hzv3-toolbar");
+    const markets=playerLab.querySelector(".hzv3-markets");
+    const rates=playerLab.querySelector(".hzv3-rates-card");
+    const desktopRoster=nativeLab&&labView==="players";
+    if(desktopRoster&&toolbar.parentElement!==roster)roster.querySelector(".hzv3-roster-head").before(toolbar);
+    if(!desktopRoster&&toolbar.parentElement!==playerLab)playerLab.querySelector(".hzv3-grid").before(toolbar);
+    if(desktopRoster&&markets.parentElement!==rates)rates.querySelector("#hzv3-history-line-label").before(markets);
+    if(!desktopRoster&&markets.parentElement===rates)playerLab.querySelector("#hzv3-model-context").before(markets);
+  }
+  const masterDesktop=propsDesktop||scheduleDesktop||directoryDesktop||comparisonDesktop||nativeLab||(!mobileLayout&&["settings","premium"].includes(state.page));
   shell.classList.toggle("hz-comparison-desktop",comparisonDesktop);
   shell.classList.toggle("hz-master-shell",masterDesktop);
   const nativeDesktop=desktopHome||masterDesktop;
@@ -1708,7 +1738,7 @@ function resize(){
   const mobileIntelligence=mobileLayout && state.page==="simulations" &&
     ["intelligence","comparison","scenario","players","results","backtest"].includes($("simulations-pane")?.dataset.hzmView);
   shell.classList.toggle("hz-mobile-intelligence",mobileIntelligence);
-  shell.classList.toggle("hz-desktop-lab",!mobileLayout&&state.page==="simulations"&&!comparisonDesktop);
+  shell.classList.toggle("hz-desktop-lab",!mobileLayout&&state.page==="simulations"&&!comparisonDesktop&&!nativeLab);
   shell.classList.toggle("hz-mobile-centre",mobileHome);
   shell.classList.toggle("hz-mobile-schedule",mobileSchedule);
   shell.classList.toggle("hz-independent-scroll",!mobileLayout);
@@ -1829,7 +1859,10 @@ function chartMarkup(games){
   const n=games.length;
   const gap=n>15?4:n>10?6:8;
   const bar=Math.min(46,(w-gap*(n-1))/n),step=w/n;
-  let svg='<g font-family="Arial,Helvetica,sans-serif">';
+  let svg='<defs>'+
+    '<linearGradient id="hz-props-hit" x2="0" y2="100%"><stop stop-color="#21ffa0"/><stop offset="1" stop-color="#00e96b"/></linearGradient>'+
+    '<linearGradient id="hz-props-miss" x2="0" y2="100%"><stop stop-color="#ff7566"/><stop offset="1" stop-color="#f8454c"/></linearGradient>'+
+    '</defs><g font-family="Arial,Helvetica,sans-serif">';
   for(let i=0;i<=4;i++){
     const v=max*i/4,y=Y(v);
     svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+y+'" y2="'+y+'" stroke="#23405f" stroke-width=".6"/>';
