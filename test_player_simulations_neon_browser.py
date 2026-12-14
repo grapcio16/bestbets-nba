@@ -100,7 +100,10 @@ def main():
             panel = page.locator("#hzv3")
             assert panel.is_visible()
             assert page.locator(".hzm-hero").is_hidden()
-            assert page.locator("#hzv3 .hzv4-eyebrow").is_visible()
+            native_desktop = width >= 1280
+            heading = panel.locator(".hz-lab-roster-title" if native_desktop else ".hzv4-eyebrow")
+            assert heading.is_visible()
+            assert heading.inner_text().strip()
             assert page.locator("#hzv3-model-context").inner_text() == "MODEL V7.4 · PROJEKCJA"
             assert "5000 symulacji" in page.locator("#hzv3 .hzv3-description").inner_text() or (
                 "Monte Carlo" in page.locator("#hzv3 .hzv3-description").inner_text())
@@ -109,10 +112,10 @@ def main():
             assert page.locator("#hzv3 .hzv3-headshot").count() == 0
             assert page.locator("#hzv3-hist-title button.hzm-help-trigger").count() == 1
             assert page.locator("#hzv3-trend-title button.hzm-help-trigger").count() == 1
-            styles=page.locator("#hzv3").evaluate("""el=>({
+            painted_board = panel.locator(".hzv3-inspector") if native_desktop else panel
+            styles=painted_board.evaluate("""el=>({
                gradient:getComputedStyle(el).backgroundImage,
-               shadow:getComputedStyle(el).boxShadow,
-               sourceFont:parseFloat(getComputedStyle(el.querySelector('.hzv3-description')).fontSize)
+               shadow:getComputedStyle(el).boxShadow
             })""")
             assert "gradient" in styles["gradient"] and "rgba" in styles["shadow"],styles
 

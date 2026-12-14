@@ -1709,7 +1709,7 @@ function resize(){
   shell.classList.toggle("hz-desktop-directory",directoryDesktop);
   const labView=$("simulations-pane")?.dataset.hzmView;
   const comparisonDesktop=!mobileLayout&&state.page==="simulations"&&labView==="comparison";
-  const nativeLab=!mobileLayout&&state.page==="simulations"&&["results","players","scenario","intelligence"].includes(labView);
+  const nativeLab=!mobileLayout&&viewportWidth>=1280&&state.page==="simulations"&&["results","players","scenario","intelligence"].includes(labView);
   shell.classList.toggle("hz-native-lab",nativeLab);
   const playerLab=$("hzv3");
   if(playerLab&&state.page==="simulations"){

@@ -447,7 +447,8 @@
   position:absolute;top:23px;right:0;z-index:23;width:auto;height:28px;padding:0 8px;
   color:#d8e6f4;border-color:#234561;background:#081626;box-shadow:none;font-size:11px;
 }
-:is(.hz-comparison-desktop,.hz-native-lab) #simulations-pane #hzm-lab-tab-flow { display:none!important; }
+.hz-comparison-desktop #simulations-pane #hzm-lab-tab-flow,
+.hz-native-lab #simulations-pane #hzm-lab-tab-flow[hidden] { display:none!important; }
 
 @media (min-width:1440px) {
   .hzm-compare-trend-card .hzm-compare-card-title span { white-space:nowrap; }
