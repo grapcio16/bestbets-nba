@@ -65,6 +65,16 @@ def verified_team_comparison(earlier: pd.DataFrame, home: str, away: str,
         w5, l5, wp5 = record(5)
         w10, l10, wp10 = record(10)
         adv = ratings[code] if full_advanced else {}
+        recent_games = []
+        for row in own.tail(10).itertuples(index=False):
+            is_home = row.home == code
+            recent_games.append({
+                "start": row.start_utc.isoformat(),
+                "opponent": row.away if is_home else row.home,
+                "venue": "H" if is_home else "A",
+                "points": int(row.home_score if is_home else row.away_score),
+                "allowed": int(row.away_score if is_home else row.home_score),
+            })
         return {
             "team": code,
             "sample": snapshot.get("sample", 0),
@@ -79,8 +89,8 @@ def verified_team_comparison(earlier: pd.DataFrame, home: str, away: str,
             "allowed10": snapshot.get("allowed10"),
             "margin10": snapshot.get("margin10"),
             "wins10": w10, "losses10": l10, "win_pct10": wp10,
-            "recent_points": [int(row["home_score"] if row["home"] == code else row["away_score"])
-                              for _, row in own.tail(10).iterrows()],
+            "recent_points": [game["points"] for game in recent_games],
+            "recent_games": recent_games,
             "venue": venue,
             "venue_sample": snapshot.get("venue_sample", 0),
             "venue_scored": snapshot.get("venue_scored"),

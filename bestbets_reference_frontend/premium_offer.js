@@ -73,12 +73,15 @@ const faq=[
   }
 ];
 const features=[
- ["Simulation Lab","Simulation Lab","Symulacje wyników, rozkłady punktowe i scenariusze.","Score simulations, point distributions and scenarios."],
- ["Player Props","Player Props","Historia występów, statystyki i analiza Over/Under.","Game logs, statistics and Over/Under analysis."],
- ["Projekcje zawodników","Player projections","Prognozy modelu i kontekst historyczny.","Model projections with historical context."],
- ["Zaawansowane statystyki","Advanced statistics","Forma, trendy i kontekst drużyn.","Form, trends and team context."]
+ ["Simulation Lab","Simulation Lab","Symulacje wyników, rozkłady punktowe i scenariusze.","Score simulations, point distributions and scenarios.","flask"],
+ ["Player Props","Player Props","Historia występów, statystyki i analiza Over/Under.","Game logs, statistics and Over/Under analysis.","target"],
+ ["Projekcje zawodników","Player projections","Prognozy modelu i kontekst historyczny.","Model projections with historical context.","players"],
+ ["Zaawansowane statystyki","Advanced statistics","Forma, trendy i kontekst drużyn.","Form, trends and team context.","performance"]
 ];
 const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function icon(name){
+ return '<i class="hz-offer-feature-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-'+name+'"/></svg></i>';
+}
 function render(payload){
  const {t,language}=window.HoopzaroLocale;
  const pane=document.getElementById("hz-offer-content");
@@ -109,10 +112,11 @@ function render(payload){
   t("Odblokuj pełny potencjał","Unlock everything in")+' <em>Hoopzaro</em></h1><p>'+
   t("Zaawansowana analityka NBA, projekcje i symulacje w jednym miejscu.","Advanced NBA analysis, projections and simulations in one place.")+
   '</p></div><div class="props-orbit" aria-hidden="true"></div></header>'+
-  '<div class="hz-offer-strip">'+features.map(([pl,en])=>'<span>'+t(pl,en)+'</span>').join("")+'</div>'+
+  '<div class="hz-offer-strip">'+[features[0],features[3],features[2],features[1]].map(([pl,en,,,symbol])=>
+    '<span>'+icon(symbol)+t(...(symbol==="target"?["Player Props bez limitu Free","Player Props without the Free limit"]:[pl,en]))+'</span>').join("")+'</div>'+
   '<div class="hz-offer-plan-grid">'+plan(false)+plan(true)+
   '<section class="hz-offer-benefits"><h2>'+t("Co zyskujesz w Premium?","What comes with Premium?")+'</h2>'+
-  features.map(([pl,en,desc,descEn])=>'<article><b>'+t(pl,en)+'</b><p>'+t(desc,descEn)+'</p></article>').join("")+'</section></div>'+
+  features.map(([pl,en,desc,descEn,symbol])=>'<article>'+icon(symbol)+'<b>'+t(pl,en)+'</b><p>'+t(desc,descEn)+'</p></article>').join("")+'</section></div>'+
   '<div class="hz-offer-details"><section class="hz-offer-compare"><h2>'+t("Porównaj dostęp","Compare access")+
   '</h2><table><thead><tr><th scope="col">'+t("Funkcjonalność","Feature")+'</th><th scope="col">Free</th><th scope="col">Premium</th></tr></thead><tbody>'+
   rows.map(row=>'<tr><th scope="row">'+escape(row[0])+'</th><td>'+escape(row[1])+'</td><td>'+escape(row[2])+'</td></tr>').join("")+

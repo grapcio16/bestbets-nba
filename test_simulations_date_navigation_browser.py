@@ -76,7 +76,7 @@ def main():
             # Arrow updates the input immediately, even without Premium.
             page.locator("#hzm-day-next").click()
             assert page.locator("#hzm-day-input").input_value() == next_day
-            assert "22 LISTOPADA" in page.locator("#hzm-day-title").inner_text()
+            assert "22 LISTOPADA" in page.locator("#hzm-day-title").inner_text().upper()
             page.wait_for_function(
                 "window.__calendarRequests.includes('2026-11-22')"
             )
@@ -112,7 +112,7 @@ def main():
             page.locator(f'[data-hzm-calendar-day="{chosen}"]').click()
             assert page.locator("#hzm-calendar-popover").is_hidden()
             assert page.locator("#hzm-day-input").input_value() == chosen
-            assert "24 LISTOPADA" in page.locator("#hzm-day-title").inner_text()
+            assert "24 LISTOPADA" in page.locator("#hzm-day-title").inner_text().upper()
             assert page.locator("#hzm-match-picker-label").inner_text() == "Wybierz mecz"
 
             # Server acknowledgment persists an arbitrary selected date.
