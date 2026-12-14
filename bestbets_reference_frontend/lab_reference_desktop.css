@@ -450,7 +450,7 @@
 }
 #app-shell.hz-native-lab #hzv3 .hz-lab-roster-title .hz-lab-ref-icon { color:var(--lab-cyan); }
 #app-shell.hz-native-lab #hzv3 .hzv3-toolbar {
-  display:grid;grid-template-columns:1fr!important;gap:8px;margin:0 0 8px;padding:0 2px;
+  display:grid;grid-template-columns:1fr!important;flex:none;height:auto;gap:8px;margin:0 0 8px;padding:0 2px;
 }
 #app-shell.hz-native-lab #hzv3 .hzv3-count { position:absolute;clip-path:inset(50%); }
 #app-shell.hz-native-lab #hzv3 .hzv3-teams {
@@ -906,4 +906,56 @@
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-disclaimer { margin:2px 0 0; }
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-availability-message,
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-availability-footnote { margin-block:3px; }
+}
+
+/* Keep roster warnings, interactive table headings and context within the reference rows. */
+#app-shell.hz-native-lab #hzv3 .hzv3-availability-banner {
+  margin:2px 3px 4px;padding:4px 6px;font-size:10px;line-height:1.2;
+}
+#app-shell.hz-native-lab #hzv3 .hzv3-roster:has(.hzv3-availability-banner) { max-height:247px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-roster:has(.hzv3-availability-banner):has(+button[aria-expanded="true"]) { max-height:440px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-roster:has(.hzv3-availability-banner) .hzv3-player { min-height:39px;height:39px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-summary { padding-block:6px;min-height:124px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-summary-card { min-height:0!important;padding-block:4px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-summary-card h3 { margin-bottom:5px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-summary-card :is(.hzv3-teamline,.hzv3-restline) { min-height:24px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-pace-cols { margin-top:4px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-pace-cols>div { padding-block:2px; }
+
+@media (min-width:1211px) {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-editor { gap:3px!important; }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-team-sliders { gap:4px; }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-factor { padding:4px 7px!important; }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-compare { min-height:70px;margin:2px 0; }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel :is(.hzm-scenario-table-head,.hzm-scenario-table-row) {
+    min-height:19px;padding-block:1px;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel #hzm-minute-panel { height:100%; }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insights {
+    min-height:114px!important;padding-block:6px!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insight { padding:4px 6px; }
+}
+
+/* The runnable action stays visible even when the editor or explanation wraps. */
+@media (min-width:1211px) {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control {
+    display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    align-content:stretch;gap:4px!important;overflow:visible!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-editor {
+    min-height:0!important;overflow:auto!important;scrollbar-width:thin;scrollbar-color:#376087 #071326;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-presets {
+    margin:1px 0!important;padding-top:1px!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel #hzm-scenario-run {
+    min-height:38px;margin-block:1px!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insight {
+    min-height:0!important;margin:0;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insight p {
+    margin:2px 0 0;line-height:1.2;
+  }
 }

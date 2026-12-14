@@ -9,7 +9,7 @@ const esc=value=>String(value==null?"":value).replace(/[&<>"']/g,char=>({
 const safeDate=day=>/^\d{4}-\d{2}-\d{2}$/.test(String(day||""));
 const WARSAW="Europe/Warsaw";
 const fmt=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))
-  ?Number(value).toFixed(1).replace(".",","):"—";
+  ?Number(value).toFixed(1).replace(".",window.HoopzaroLocale?.language==="en"?".":","):"—";
 const percent=value=>Number.isFinite(Number(value))?fmt(value)+"%":"—";
 const modelLabel=()=>state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":"V7.5 · PEŁNY KONTEKST (BADAWCZY)";
 const dayShift=(day,n)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -1523,14 +1523,15 @@ function scenarioCurveMarkup(baseDistribution,newDistribution){
    const val=Math.round((xmin+(xmax-xmin)*i/4)/5)*5;
    return '<text x="'+xx(val).toFixed(2)+'" y="151" text-anchor="middle" class="hzm-scenario-axis">'+val+'</text>';
  }).join('');
- function avgMarker(dist,key,style){
+ function avgMarker(dist,style){
    const mean=Number(dist?.average);
    if(!Number.isFinite(mean)||mean<xmin||mean>xmax)return "";
    const x=xx(mean),px=Math.max(left,Math.min(right-48,x-24));
+   const offset=style==="whatif"&&Math.abs(xx(Number(baseDistribution?.average))-x)<49?20:0;
    return '<line x1="'+x.toFixed(2)+'" x2="'+x.toFixed(2)+'" y1="26" y2="'+bottom+
      '" class="hzm-scenario-avg-guide '+style+'"/>'+
-     '<rect x="'+px.toFixed(2)+'" y="'+(style==="whatif"?"3":"3")+'" width="48" height="18" rx="5" class="hzm-scenario-avg-bg '+style+'"/>'+
-     '<text x="'+(px+24).toFixed(2)+'" y="16" text-anchor="middle" class="hzm-scenario-avg-label">'+fmt(mean)+'</text>';
+     '<rect x="'+px.toFixed(2)+'" y="'+(3+offset)+'" width="48" height="18" rx="5" class="hzm-scenario-avg-bg '+style+'"/>'+
+     '<text x="'+(px+24).toFixed(2)+'" y="'+(16+offset)+'" text-anchor="middle" class="hzm-scenario-avg-label">'+fmt(mean)+'</text>';
  }
  return '<defs>'+
    '<linearGradient id="hzm-scenario-fill-base" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#17e6f4" stop-opacity=".38"/><stop offset="1" stop-color="#08b7e4" stop-opacity=".02"/></linearGradient>'+
@@ -1543,8 +1544,8 @@ function scenarioCurveMarkup(baseDistribution,newDistribution){
    (n?'<path d="'+area(n,binsNew)+'" fill="url(#hzm-scenario-fill-new)"/>'+
       '<path class="hzm-scenario-line whatif glow" d="'+n+'" filter="url(#hzm-scenario-glow)"/>'+
       '<path class="hzm-scenario-line whatif" d="'+n+'"/>':"")+
-   avgMarker(baseDistribution,"base","base")+
-   (n?avgMarker(newDistribution,"whatif","whatif"):"");
+   avgMarker(baseDistribution,"base")+
+   (n?avgMarker(newDistribution,"whatif"):"");
 }
 function updateScenarioPremiumDetails(game,sim,premium){
  const {eligible,record,ready}=scenarioResultContext(game,sim,premium);
