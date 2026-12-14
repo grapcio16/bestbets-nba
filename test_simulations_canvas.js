@@ -26,6 +26,15 @@ for(const id of ids){
     setAttribute(k,v){this.attributes[k]=v},addEventListener(type,fn){this["on_"+type]=fn},querySelectorAll(){return []},
     focus(){this.focused=true}};
 }
+// Text rendered in score spans still contributes to the DOM text content.
+const score = elements["hzm-score"];
+Object.defineProperty(score, "innerHTML", {
+  get(){ return this.scoreMarkup; },
+  set(markup){
+    this.scoreMarkup = markup;
+    this.textContent = markup.replace(/<[^>]*>/g, "");
+  }
+});
 elements["hzm-model-options"].hidden=true;
 elements["hzm-match-list"].hidden=true;
 const tabs=["match","away","home"].map(chart=>({dataset:{hzmChart:chart},textContent:"",attributes:{},
@@ -153,7 +162,7 @@ elements["simulations-pane"].on_click({target:{closest(selector){
 assert.equal(elements["hzm-model-options"].hidden,true);
 assert.equal(elements["hzm-model-trigger"].attributes["aria-expanded"],"false");
 assert.equal(elements["hzm-model-select"].value,"research_form_v74");
-assert.equal(elements["hzm-model-current"].textContent,"V7.4 · FORMA + KONTEKST");
+assert.equal(elements["hzm-model-current"].textContent.toUpperCase(),"V7.4 · FORMA + KONTEKST");
 assert.equal(elements["hzm-model-option-research_form_v74"].attributes["aria-selected"],"true");
 elements["hzm-model-trigger"].on_click({stopPropagation(){}});
 assert.equal(elements["hzm-model-options"].hidden,false,

@@ -1,6 +1,7 @@
 (function(){
 "use strict";
 const entries=new Map([
+ ["Rozkłady z 5 000 symulacji","Distributions from 5,000 simulations"],
  ["Zmień tempo i ofensywę, aby sprawdzić wpływ na wynik i prawdopodobieństwa.","Adjust pace and offense to see the effect on the score and probabilities."],
  ["● Dane NBA","● NBA data"],
  ["MECZÓW","GAMES"],
@@ -291,6 +292,16 @@ const entries=new Map([
  ["Jak szukać?","How to search?"]
 ]);
 const dynamic=[
+ [/^≈([\d]+),(\d+)%$/,"≈$1.$2%"],
+ [/^5 000 symulacji · tempo: (.*?) · ofensywa ([A-Z]{3}): (.*?) \/ ([A-Z]{3}): (.*?)\.$/,"5,000 simulations · pace: $1 · offense $2: $3 / $4: $5."],
+ [/^(?:Zmieniono: (.*?)\. |Ustawienia bazowe, bez zmian\. )([A-Z]{3}) (.*?) pkt; ([A-Z]{3}) (.*?) pkt$/,(_full,changes,away,a,home,h)=>
+   (changes?"Changes: "+changes.replace(/\btempo\b/g,"pace").replace(/\batak\b/g,"offense")+". ":"Baseline settings. ")+away+" "+a+" pts; "+home+" "+h+" pts."],
+ [/^Przedział 80%: (.*?) pkt(?: \(baza (.*?)\))?\. (.*?)Wynik hipotetyczny; nie uwzględnia przeliczenia zmian składu\.$/,(_full,range,baseline,over)=>
+   "80% interval: "+range+" pts"+(baseline?" (baseline "+baseline+")":"")+". "+
+   over.replace("Brak dokładnych danych do porównania OVER.","Exact Over comparison unavailable.")+"Hypothetical outcome excludes lineup changes."],
+ [/^80% symulowanych sum: (.*?) pkt\. V7\.5: brak istotnych korekt dom\/wyjazd, odpoczynku lub absencji\.$/,"80% of simulated totals: $1 pts. V7.5: no material venue, rest or injury adjustments."],
+ [/^([\d.]+) pkt = ([A-Z]{3}) ([\d.]+) \+ ([A-Z]{3}) ([\d.]+)\. Podstawa modelu: PACE i ratingi NBA Advanced; forma ESPN, gdy wystarczy danych\.$/,
+   "$1 pts = $2 $3 + $4 $5. Model inputs: NBA Advanced pace and ratings, plus ESPN form when the sample is sufficient."],
  [/^Wynik meczu · (.*)$/,"Final score · $1"],
  [/^Sezon (\d{4}\/\d{2})$/,"$1 season"],
  [/^☆ Sezon zasadniczy (\S+) · maks\. (\d+) ulubione$/,"☆ Regular season $1 · up to $2 favorites"],
