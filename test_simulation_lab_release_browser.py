@@ -81,7 +81,8 @@ def check_visitor_gate(page, data):
         elif view == "intelligence":
             assert page.locator("#hzm-intel-away-scored").inner_text() == "—"
         elif view == "comparison":
-            assert page.locator("#hzm-compare-away-pace").inner_text() == "—"
+            assert page.locator("#hzm-compare-advanced").is_hidden()
+            assert page.locator("#hzm-compare-away-pace").text_content() == "—"
         elif view == "backtest":
             assert page.locator("#hzm-backtest-games").inner_text() == "—"
             assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
@@ -223,7 +224,8 @@ def run():
                 elif view == "intelligence":
                     assert page.locator("#hzm-intel-model").count() == 1
                 elif view == "comparison":
-                    assert page.locator("#hzm-compare-away-pace").inner_text() == "—", (
+                    assert page.locator("#hzm-compare-advanced").is_hidden()
+                    assert page.locator("#hzm-compare-away-pace").text_content() == "—", (
                         "Unverified NBA Advanced must stay unavailable", label,
                     )
                 elif view == "backtest":

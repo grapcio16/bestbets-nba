@@ -52,6 +52,19 @@ class TeamComparisonFactsTest(unittest.TestCase):
                 self.assertEqual(facts["losses" + str(length)], length-wins)
                 self.assertEqual(facts["win_pct" + str(length)],
                                  round(wins*100/length, 1))
+            recent = records.tail(10)
+            expected_games = []
+            for row in recent.itertuples(index=False):
+                is_home = row.home == code
+                expected_games.append({
+                    "start": row.start_utc.isoformat(),
+                    "opponent": row.away if is_home else row.home,
+                    "venue": "H" if is_home else "A",
+                    "points": int(row.home_score if is_home else row.away_score),
+                    "allowed": int(row.away_score if is_home else row.home_score),
+                })
+            self.assertEqual(facts["recent_games"], expected_games)
+            self.assertEqual(facts["recent_points"], [game["points"] for game in expected_games])
         self.assertTrue(value["advanced_available"])
         self.assertEqual(value["away"]["pace"], 100.1)
         self.assertEqual(value["home"]["off_rating"], 116.0)

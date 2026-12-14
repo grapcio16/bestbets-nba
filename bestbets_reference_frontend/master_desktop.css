@@ -775,25 +775,8 @@
 #hzm-intel-variance-values { display:grid;grid-template-columns:1fr 1fr;gap:5px; }
 #hzm-intel-variance-values div { display:grid;padding:4px 6px;border:1px solid #416996;border-radius:6px; }
 #hzm-intel-variance-values strong { font-size:17px;color:#e3faff; }
-#hzm-intel-variance-plot svg,#hzm-compare-trend svg { width:100%;height:auto;max-height:136px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-grid {
-  grid-template-columns:minmax(0,1.17fr) minmax(0,.85fr) minmax(0,1fr);gap:7px;
-}
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel :is(.hzm-compare-row,.hzm-compare-table-head) {
-  min-height:28px;padding:5px 7px;
-}
-.hzm-compare-sidecards { display:grid;align-content:start;gap:6px; }
-#hzm-compare-venue { display:grid;grid-template-columns:1fr 1fr;gap:5px; }
-#hzm-compare-venue > div { background:#0a283f;border:1px solid #32c3db;border-radius:8px;padding:5px; }
-#hzm-compare-venue > div + div { border-color:#c277ed;background:#312044; }
-#hzm-compare-venue > div p { display:flex;justify-content:space-between;gap:2px; }
-.hzm-compare-insight { margin-top:7px; border-color:#d571fc;box-shadow:inset 0 0 13px #d45de058,0 0 9px #ce69f76c; }
-#hzm-compare-insight,.hzm-trend-legend { display:flex;justify-content:space-between;gap:7px; }
-#hzm-compare-insight > div { flex:1;border-left:1px solid #6783a3;padding-left:8px; }
-@media (max-width:767px) {
-  .hzm-interval-panel { flex-wrap:wrap; }
-  #hzm-compare-insight { flex-direction:column; }
-}
+#hzm-intel-variance-plot svg { width:100%;height:auto;max-height:136px; }
+@media (max-width:767px) { .hzm-interval-panel { flex-wrap:wrap; } }
 /* Bring an extra closed FAQ row into the reference desktop viewport. */
 #app-shell.hz-desktop-settings .hz-offer-head { min-height:102px;padding-block:9px; }
 #app-shell.hz-desktop-settings .hz-offer-head h1 { line-height:1.04; }
@@ -828,17 +811,6 @@
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-insights .hzm-scenario-insight-list { margin-top:4px; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-evidence { margin:0; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-kpi { min-height:55px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-header {
-  display:grid;grid-template-columns: minmax(0,1.08fr) minmax(0,2fr) auto;gap:6px;align-items:center;padding:6px;
-}
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-teams { padding:0;margin:0;gap:4px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-team { min-height:0;padding:5px;grid-template-columns:minmax(0,1fr) auto; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-team .hzm-compare-side { font-size:7px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-team strong { font-size:16px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-team .hzm-compare-team-record { font-size:10px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:150px; height:auto; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart svg { height:auto; max-height:218px;width:100%; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-profile-method { padding:4px; }
 
 /* Keep the two desktop header rows clear of the projected score. */
 .hzm-results-bottom { display:contents; }
@@ -898,11 +870,6 @@
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-preset-grid button { min-height:35px; padding:3px 4px!important; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-run { min-height:26px!important; }
 
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart { min-height:178px;flex:none; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-chart svg { height:178px;max-height:178px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-row { min-height:27px; padding-block:4px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-panel .hzm-compare-v2-profile { gap:5px; }
-#app-shell.hz-desktop-lab #simulations-pane #hzm-compare-trend svg { height:77px; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-head { padding-block:8px; }
 #app-shell.hz-desktop-lab #simulations-pane[data-hzm-view="intelligence"] .hzm-intel-caveat { margin-block:3px; }
 
