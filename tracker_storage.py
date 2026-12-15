@@ -67,10 +67,13 @@ def save_players(summaries,season,config=None):
     return remote_store_players(cfg["url"],season,summaries)
 
 
-def settle_players(completed,config=None):
+def settle_players(completed,config=None,*,use_retry_queue=False):
     cfg=config or tracker_backend()
     if not cfg["remote"]:
         raise RuntimeError("Rozliczanie zawodników wymaga trwałego PostgreSQL")
+    if use_retry_queue:
+        from tracker_player_retry import settle_players_bounded
+        return settle_players_bounded(cfg["url"],completed)
     from tracker_postgres import remote_settle_players
     return remote_settle_players(cfg["url"],completed)
 

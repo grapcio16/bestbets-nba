@@ -335,7 +335,9 @@ def run_scheduled_job():
             save_player_forecasts=lambda records, target_season: save_players(
                 records, target_season, config=cfg),
             settle_player_results=lambda completed: settle_players(
-                completed, config=cfg),
+                completed, config=cfg, use_retry_queue=(
+                    os.environ.get("HOOPZARO_PLAYER_RETRY_ENABLED", "").lower()
+                    in ("1", "true", "yes"))),
             season=season,
             include_shadow_v76=shadow_enabled,
         )

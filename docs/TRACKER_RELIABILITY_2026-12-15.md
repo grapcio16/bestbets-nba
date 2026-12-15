@@ -26,3 +26,12 @@ Status: isolated candidate, not deployed. Based on main 9b148caf38fa8e7459cd7d3b
 
 ## Validation
 Run offline unit tests for tracker, player and quarter settlement; run existing CI as appropriate. Do not execute live collector from a test branch with production secrets. No production deployment until owner approval.
+
+## Phase 2A — bounded settlement candidate (disabled by default)
+- Separate additive sidecar tables: hoopzaro_player_settlement_retry_v1 and hoopzaro_player_dnp_evidence_v1. They are initialized only by the explicitly enabled worker, not by normal app reads.
+- Maximum 12 final game requests per cycle; two lanes prioritize recent fixtures and oldest overdue work. Retry after 2, 6, 24 and 72 hours; unresolved games after five attempts become REVIEW_REQUIRED. Review is not a DNP judgment.
+- DNP requires matching final ESPN event ID, teams, scores, explicit didNotPlay=true, exact athlete/team identity and no conflicting played evidence. DNP rows retain NULL actuals; no false zeros or change to forecast records.
+- Missing player rows are DATA_UNAVAILABLE; transport/unverified final data are RETRY_REQUIRED. The existing actual-stat settlement remains authoritative for played appearances.
+- The opt-in flag HOOPZARO_PLAYER_RETRY_ENABLED is NOT enabled in the workflow. Test with an isolated database and mock ESPN, then review the migration and permissions before enabling. Existing raw pending counts remain unchanged until a status-aware admin report is added.
+- Operator review: inspect sidecar states with read-only queries; only verified evidence may justify a manual requeue. No automatic deletion or rewriting of historical records.
+- Run python -m unittest -v test_tracker_player_retry test_player_simulation_tracker test_tracker_v720 in a clean checkout. Full CI and DB integration must be verified before merge. Durable boxscore cache, independent workers and T24/T6/T1 are separate follow-up work.
