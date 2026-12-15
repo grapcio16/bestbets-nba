@@ -1,4 +1,4 @@
-# Tracker phase 3 — verified DNP sidecar (not deployed)
+# Tracker phase 3 — verified DNP sidecar and admin counts
 
 Phase 2 diagnosed 868 historical model rows: 416 with explicit DNP, 446 absent
 from the matching boxscore and 6 listed but unverified. These were an audit,
@@ -18,7 +18,7 @@ contradictory/invalid DNP stats, so a fresh preview may differ.
 - Only aggregate counts go to stdout; no private forecasts, identities or DSNs.
 - The QA workflow uses a disposable PostgreSQL 16 fixture, never the secret.
 
-## Owner-controlled execution (not yet authorized for production)
+## Owner-controlled future execution
 
 Preview (credentials must be configured privately as TRACKER_DATABASE_URL):
 ```bash
@@ -32,10 +32,16 @@ days. If the count changes, obtain a new approval.
 
 ## Deliberate limitations
 
-This change is a standalone candidate; no production table has been created.
-It does not change player backtest logic, automatic settlement, admin/premium
-UI, public model selection, or cron. The legacy pending count stays unchanged
-until a separately tested admin status integration. Actual corrections can
-still settle normally and take precedence over a historical DNP fact.
-Further work: admin-only counts (played, DNP, unresolved), controlled future
-DNP evidence capture and corrections audit, after the historical dry-run.
+Owner approved the historical migration on 2026-12-15. It was first applied
+to a temporary Neon branch, predicted count asserted in the insert, then
+applied to production and the temporary branch removed. 211 distinct ESPN
+DNP facts (94 games, 416 model rows) were recorded. All 5207 original
+forecast rows had identical before/after fingerprints; no actuals changed.
+
+The admin-only monitor now distinguishes evaluated rows, verified DNP,
+unresolved started records and upcoming records. Legacy `pending` remains
+the total ungraded count for compatibility. Missing or unreadable evidence
+does not silently become zero DNP when the sidecar exists. Actual corrections
+take priority for every model. No public UI, backtest, cron or scheduled
+settlement logic is changed. Future DNP evidence still requires a separate
+controlled reconciliation; it is not automatically captured.

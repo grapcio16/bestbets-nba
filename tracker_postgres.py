@@ -438,6 +438,57 @@ def remote_record_tracker_run(url, summary):
     return {"recorded": True}
 
 
+# DNP facts are optional and additive: never initialize the sidecar here.
+# A later actual or a conflicting identity overrides the DNP fact for all
+# models. Keep the legacy pending count (all ungraded rows) compatible.
+_DNP_EFFECTIVE = """
+f.pts_actual IS NULL AND f.reb_actual IS NULL AND f.ast_actual IS NULL
+AND f.fg3m_actual IS NULL AND f.minutes_actual IS NULL AND f.settled_at_utc IS NULL
+AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+AND EXISTS (
+    SELECT 1 FROM bestbets_player_dnp_evidence d
+    WHERE d.season=f.season AND d.game_id=f.game_id AND d.player_id=f.player_id
+      AND d.team=f.team AND d.start_utc=f.start_utc
+)
+AND NOT EXISTS (
+    SELECT 1 FROM bestbets_player_forecasts p
+    WHERE p.season=f.season AND p.game_id=f.game_id AND p.player_id=f.player_id
+      AND (p.pts_actual IS NOT NULL OR p.reb_actual IS NOT NULL OR p.ast_actual IS NOT NULL
+           OR p.fg3m_actual IS NOT NULL OR p.minutes_actual IS NOT NULL
+           OR p.settled_at_utc IS NOT NULL OR p.team<>f.team OR p.start_utc<>f.start_utc)
+)
+"""
+
+
+def _player_status_counts(conn, season, as_of=None):
+    """Admin-only aggregate counts in one snapshot, with optional DNP evidence."""
+    clock = utc_timestamp(as_of if as_of is not None
+                          else datetime.now(timezone.utc)).to_pydatetime()
+    exists, readable = conn.execute("""SELECT
+        to_regclass('bestbets_player_dnp_evidence') IS NOT NULL,
+        COALESCE(has_table_privilege(to_regclass('bestbets_player_dnp_evidence'),'SELECT'),false)
+        """).fetchone()
+    predicate = _DNP_EFFECTIVE if exists and readable else "FALSE"
+    params = (clock, clock, str(season)) if exists and readable else (clock, str(season))
+    # predicate is a fixed module-owned SQL fragment, never request input.
+    total, played, future, dnp = map(int, conn.execute(f"""
+        SELECT COUNT(*) AS total,
+          COUNT(*) FILTER (WHERE f.pts_actual IS NOT NULL) AS played,
+          COUNT(*) FILTER (WHERE f.pts_actual IS NULL AND f.start_utc > %s) AS not_started,
+          COUNT(*) FILTER (WHERE {predicate}) AS dnp_verified
+        FROM bestbets_player_forecasts f WHERE f.season=%s
+        """, params).fetchone())
+    pending = total-played
+    if exists and not readable:
+        # Do not silently misclassify unavailable evidence as zero DNP.
+        return {"saved":total,"settled":played,"pending":pending,
+                "dnp_verified":None,"unresolved":None,"not_started":future,
+                "unresolved_started":None}
+    return {"saved":total,"settled":played,"pending":pending,
+            "dnp_verified":dnp,"unresolved":pending-dnp,"not_started":future,
+            "unresolved_started":pending-dnp-future}
+
+
 def remote_tracker_status(url, season):
     """Read-only summary for the admin panel; counts are forecast ROWS."""
     with connect(url) as conn:
@@ -450,17 +501,13 @@ def remote_tracker_status(url, season):
         team = conn.execute("""SELECT COUNT(*),
             COUNT(*) FILTER (WHERE home_score IS NOT NULL AND away_score IS NOT NULL)
             FROM bestbets_forecasts_by_model WHERE season=%s""", (str(season),)).fetchone()
-        players = conn.execute("""SELECT COUNT(*),
-            COUNT(*) FILTER (WHERE pts_actual IS NOT NULL)
-            FROM bestbets_player_forecasts WHERE season=%s""", (str(season),)).fetchone()
+        players = _player_status_counts(conn, season)
     team_total, team_settled = map(int, team or (0, 0))
-    player_total, player_settled = map(int, players or (0, 0))
     result = {
         "season": str(season),
         "team": {"saved": team_total, "settled": team_settled,
                  "pending": team_total-team_settled},
-        "players": {"saved": player_total, "settled": player_settled,
-                    "pending": player_total-player_settled},
+        "players": players,
         "last_run_utc": None, "last_run_age_hours": None,
         "stale": None, "last_player_status": None, "last_cycle": None,
     }

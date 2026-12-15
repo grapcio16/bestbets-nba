@@ -245,21 +245,51 @@ class TrackerMonitoringTest(unittest.TestCase):
             with self.subTest(hours=hours):
                 conn = MagicMock()
                 conn.__enter__.return_value = conn
-                cursors = [MagicMock() for _ in range(3)]
+                cursors = [MagicMock() for _ in range(4)]
                 cursors[0].fetchone.return_value = (
                     pd.Timestamp.now(tz="UTC")-pd.Timedelta(hours=hours),
                     2, 4, 6, 8, 5, 3, "temporarily_unavailable")
                 cursors[1].fetchone.return_value = (100, 82)
-                cursors[2].fetchone.return_value = (125, 41)
+                cursors[2].fetchone.return_value = (False, False)
+                cursors[3].fetchone.return_value = (125, 41, 12, 0)
                 conn.execute.side_effect = cursors
                 with patch.object(tracker_postgres, "connect", return_value=conn), \
                      patch.object(tracker_postgres, "init_remote"):
                     status = tracker_postgres.remote_tracker_status("ignored", "2026-27")
                 self.assertEqual(status["team"], {"saved": 100, "settled": 82, "pending": 18})
-                self.assertEqual(status["players"], {"saved": 125, "settled": 41, "pending": 84})
+                self.assertEqual(status["players"], {"saved": 125, "settled": 41,
+                    "pending": 84, "dnp_verified":0, "unresolved":84,
+                    "not_started":12, "unresolved_started":72})
                 self.assertEqual(status["last_cycle"]["player_new"], 6)
                 self.assertEqual(status["last_player_status"], "temporarily_unavailable")
                 self.assertEqual(status["stale"], expected_stale)
+
+    def test_player_status_dnp_is_separate_and_pending_remains_compatible(self):
+        conn = MagicMock()
+        cursors = [MagicMock(),MagicMock()]
+        cursors[0].fetchone.return_value = (True,True)
+        cursors[1].fetchone.return_value = (5207,4297,42,416)
+        conn.execute.side_effect = cursors
+        result = tracker_postgres._player_status_counts(conn,"2026-27",as_of=NOW)
+        self.assertEqual(result,{"saved":5207,"settled":4297,"pending":910,
+                                 "dnp_verified":416,"unresolved":494,"not_started":42,
+                                 "unresolved_started":452})
+        sql,params=conn.execute.call_args.args
+        self.assertIn("bestbets_player_dnp_evidence",sql)
+        self.assertIn("NOT EXISTS",sql)
+        self.assertEqual(params[-1],"2026-27")
+
+    def test_unreadable_dnp_evidence_is_not_reported_as_zero(self):
+        conn = MagicMock()
+        cursors = [MagicMock(),MagicMock()]
+        cursors[0].fetchone.return_value = (True,False)
+        cursors[1].fetchone.return_value = (125,41,12,0)
+        conn.execute.side_effect = cursors
+        result = tracker_postgres._player_status_counts(conn,"2026-27",as_of=NOW)
+        self.assertEqual(result["pending"],84)
+        self.assertIsNone(result["dnp_verified"])
+        self.assertIsNone(result["unresolved_started"])
+        self.assertNotIn("bestbets_player_dnp_evidence",conn.execute.call_args.args[0])
 
 
 class PipelineTest(unittest.TestCase):
@@ -294,3 +324,4 @@ class PipelineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
