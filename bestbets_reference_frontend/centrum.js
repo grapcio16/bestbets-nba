@@ -340,7 +340,7 @@ function renderGames(data){
  desktopHeader(data);renderDesktopAnalysis(data);renderSimulationPreview(data);
  const day=loadedGames(data,selectedDay);
  renderedDayRows=[];
- host.style.setProperty("--bc-visible-games","1");
+ host.style.setProperty("--bc-day-game-count","1");
  if(day.known && pendingDay===selectedDay)pendingDay="";
 
  const title=host.closest(".bc-panel").querySelector(".bc-panel-title");
@@ -370,7 +370,7 @@ function renderGames(data){
   return;
  }
  renderedDayRows=desktop()?games:games.slice(0,20);
- host.style.setProperty("--bc-visible-games",String(Math.min(3,renderedDayRows.length)));
+ host.style.setProperty("--bc-day-game-count",String(renderedDayRows.length));
  const note=fallback?'<div class="bc-muted">Brak meczów '+escapeHtml(displayDay(selectedDay))+' · Najbliższy: '+escapeHtml(displayDay(dayOfGame(fallback)))+' ('+escapeHtml(dayOfGame(fallback))+')</div>':"";
  if(fallback&&title)title.setAttribute("aria-label","Brak meczów "+selectedDay+". Najbliższy zaplanowany mecz: "+dayOfGame(fallback));
  host.innerHTML=note+renderedDayRows.map((g,i)=>{
