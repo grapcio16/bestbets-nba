@@ -1095,3 +1095,51 @@
   }
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-editor { overflow:visible!important; }
 }
+
+/* 008-D — show documented factors against a shared zero line, with clear source statuses. */
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-head {
+  background:radial-gradient(ellipse at 2% 12%,#0d607b85,transparent 58%) padding-box,
+    radial-gradient(ellipse at 98% 103%,#6924a47b,transparent 58%) padding-box,
+    linear-gradient(126deg,#10213b,#070e23 64%,#281340) padding-box,var(--lab-split-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-teams {
+  background:radial-gradient(ellipse at 2% 6%,#0b638089,transparent 54%) padding-box,
+    linear-gradient(153deg,#0c213b,#071325 67%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-team.home {
+  background:radial-gradient(ellipse at 2% 3%,#0879918b,transparent 65%),linear-gradient(147deg,#07334a,#08172f 79%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-team.away {
+  background:radial-gradient(ellipse at 95% 1%,#702da786,transparent 69%),linear-gradient(145deg,#241748,#100f32 79%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-team-stat strong { font-weight:850; }
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-factor-row:not(.total)>strong {
+  background:linear-gradient(90deg,transparent 39%,#6986af70 39% 40%,transparent 40%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-factor-row:not(.total)>strong::before {
+  top:5px; bottom:5px;
+  background:linear-gradient(180deg,#ffffffb8,currentColor 34%,currentColor 87%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-factor-row.total {
+  border-color:#916bcb;
+  background:linear-gradient(141deg,#382250,#171b38);
+}
+#app-shell.hz-native-lab #hzm-intel-panel #hzm-intel-variance-values div {
+  background:radial-gradient(ellipse at 5% 1%,#13568084,transparent 62%),linear-gradient(145deg,#0c2b49,#081329 76%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hz-intel-curve text { font-size:9.5px; fill:#c4dcf0; }
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-evidence {
+  background:radial-gradient(ellipse at 8% 2%,#12698873,transparent 52%) padding-box,
+    linear-gradient(151deg,#10223c,#061427 75%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-kpi {
+  min-height:66px;
+  background:radial-gradient(ellipse at 5% 2%,#17577a89,transparent 59%),linear-gradient(140deg,#122841,#061a2d 72%);
+}
+#app-shell.hz-native-lab #hzm-intel-panel[data-advanced-status="unavailable"] #hzm-intel-advanced,
+#app-shell.hz-native-lab #hzm-intel-panel[data-report-status="unavailable"] #hzm-intel-feed { color:#ffd598; }
+#app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-insight {
+  background:radial-gradient(ellipse at 3% 108%,#752da581,transparent 63%) padding-box,
+    radial-gradient(ellipse at 100% 1%,#5729886d,transparent 50%) padding-box,
+    linear-gradient(146deg,#21173c,#0b1429 70%) padding-box,var(--lab-violet-rim) border-box!important;
+}

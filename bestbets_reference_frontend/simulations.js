@@ -2115,8 +2115,12 @@ function showIntelVariance(sim){
  const center=Number.isFinite(dist.average)&&dist.average>=first&&dist.average<=last?xpos(dist.average):null;
  plot.innerHTML='<svg class="hz-intel-curve" viewBox="0 0 384 114" role="img" aria-label="'+
    comparisonText("Histogram symulowanych punktów, udziały koszyków w procentach","Simulated points histogram, bucket percentages")+'">'+
-   '<defs><linearGradient id="hz-intel-curve-fill" x2="0" y2="100%"><stop stop-color="#b15bfc" stop-opacity=".78"/><stop offset="1" stop-color="#7928e9" stop-opacity=".12"/></linearGradient></defs>'+
-   '<path d="M26 94H358" stroke="#718fae"/>'+ticks.map(v=>'<text x="'+xpos(v)+'" y="109" text-anchor="middle">'+v+'</text>').join("")+
+   '<defs><linearGradient id="hz-intel-curve-fill" x2="0" y2="100%"><stop stop-color="#cd62ff" stop-opacity=".76"/><stop offset="1" stop-color="#7928e9" stop-opacity=".12"/></linearGradient></defs>'+
+   [0,.5,1].map(fraction=>{
+     const y=94-76*fraction;
+     return '<line x1="26" x2="358" y1="'+y+'" y2="'+y+'" stroke="#45678c" stroke-dasharray="3 3"/>'+
+       '<text x="22" y="'+(y+3)+'" text-anchor="end">'+fmt(peak*fraction,0)+'%</text>';
+   }).join("")+ticks.map(v=>'<text x="'+xpos(v)+'" y="109" text-anchor="middle">'+v+'</text>').join("")+
    '<polygon points="26,94 '+points+' 358,94" fill="url(#hz-intel-curve-fill)"/>'+
    (center===null?"":'<line x1="'+center+'" x2="'+center+'" y1="16" y2="94" stroke="#f2d5ff" stroke-dasharray="3 3"/>')+
    '<polyline points="'+points+'" fill="none" stroke="#04eafa" stroke-width="2"/></svg>';
@@ -2150,6 +2154,8 @@ function showMatchIntelligence(game,sim,premium){
  if(!status||!caveat||!model)return;
  if(panel)panel.dataset.hzmIntelModel=state.model||"";
  panel.dataset.ready="false";
+ panel.dataset.advancedStatus="unknown";
+ panel.dataset.reportStatus="unknown";
  if(factorBody)factorBody.hidden=true;
  if(factorInfo)factorInfo.hidden=false;
  model.textContent=state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":"V7.5";
@@ -2206,6 +2212,7 @@ function showMatchIntelligence(game,sim,premium){
  };
  set("completed",count(ctx.completed_games));
  set("source",typeof ctx.source==="string"?ctx.source.slice(0,50):"Brak danych");
+ panel.dataset.advancedStatus=ctx.advanced_available===true?"available":"unavailable";
  set("advanced",ctx.advanced_available===true?"Dostępne":
      ctx.advanced_available===false?"Brak danych":"Niepotwierdzone");
  set("advanced-note",ctx.advanced_available===true?
@@ -2233,6 +2240,7 @@ function showMatchIntelligence(game,sim,premium){
    if(factorBody)factorBody.hidden=false;
    if(factorInfo)factorInfo.hidden=true;
    set("base-model","V7.4");
+   panel.dataset.reportStatus=factor.injuries_espn_fresh===true?"available":"unavailable";
    set("feed",factor.injuries_espn_fresh===true?comparisonText("Zweryfikowany","Verified"):comparisonText("Brak raportu","Report unavailable"));
    const keys=["venue","rest","injury"];
    const maxImpact=Math.max(0,...COMPARISON_SIDES.flatMap(side=>keys.map(key=>Math.abs(asNumber(factor[key+"_"+side+"_pts"])??0))));
