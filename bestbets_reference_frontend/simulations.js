@@ -419,17 +419,17 @@ function chartSvg(dist,code){
    " punktów; OVER "+percent(selection?.over)+"; UNDER "+percent(selection?.under))+'">'+
    '<defs>'+
      '<linearGradient id="hzm-curve-fill" x1="0%" y1="0%" x2="100%" y2="0%">'+
-       '<stop offset="0%" stop-color="#06e9f1" stop-opacity=".32"/>'+
-       '<stop offset="28%" stop-color="#17dffc" stop-opacity=".53"/>'+
-       '<stop offset="52%" stop-color="#387fe7" stop-opacity=".61"/>'+
-       '<stop offset="72%" stop-color="#9c52ef" stop-opacity=".57"/>'+
-       '<stop offset="100%" stop-color="#d65cf8" stop-opacity=".28"/>'+
+       '<stop offset="0%" stop-color="#00eefb" stop-opacity=".40"/>'+
+       '<stop offset="28%" stop-color="#03daff" stop-opacity=".64"/>'+
+       '<stop offset="52%" stop-color="#357cff" stop-opacity=".68"/>'+
+       '<stop offset="72%" stop-color="#b543f6" stop-opacity=".66"/>'+
+       '<stop offset="100%" stop-color="#f16afa" stop-opacity=".34"/>'+
      '</linearGradient>'+
      '<linearGradient id="hzm-curve-stroke" x1="0%" y1="0%" x2="100%" y2="0%">'+
        '<stop offset="0%" stop-color="#07f6f4"/>'+
        '<stop offset="32%" stop-color="#19ecfc"/>'+
        '<stop offset="62%" stop-color="#866dfa"/>'+
-       '<stop offset="100%" stop-color="#c969fb"/>'+
+       '<stop offset="100%" stop-color="#ef77ff"/>'+
      '</linearGradient>'+
      '<filter id="hzm-line-glow" x="-30%" y="-45%" width="170%" height="190%">'+
        '<feGaussianBlur stdDeviation="2.5"/>'+

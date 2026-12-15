@@ -959,3 +959,49 @@
     margin:2px 0 0;line-height:1.2;
   }
 }
+
+/* 008-A — score and distribution are separately lit, with the controls in the plot panel. */
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-hero {
+  background:radial-gradient(ellipse at 2% 73%,#008ba47c,transparent 55%) padding-box,
+    radial-gradient(ellipse at 100% 96%,#9225b475,transparent 56%) padding-box,
+    linear-gradient(118deg,#062a44,#08142d 49%,#280e44) padding-box,
+    linear-gradient(116deg,#44fcff,#427fde 47%,#f672ff) border-box;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-mark .hz-team-logo-mark {
+  background:linear-gradient(176deg,transparent 31%,#071228ef 43% 66%,transparent 77%) padding-box,
+    radial-gradient(ellipse at 16% 2%,var(--hz-club-light),var(--hz-club-dark) 58%,#06182c) padding-box,
+    linear-gradient(140deg,var(--hz-club-light),var(--hz-club-dark) 69%,var(--hz-club-light)) border-box;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] #hzm-score { font-weight:900; }
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-prob-label strong {
+  font-variant-numeric:tabular-nums;
+  font-weight:880;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-odds-bar:not(.hz-unavailable) {
+  background:linear-gradient(180deg,#ffffff77,transparent 42%,#07152b71),
+    linear-gradient(90deg,#00def4 calc(100% - var(--hz-odds-away,50%)),
+      #de67ff calc(100% - var(--hz-odds-away,50%)),#a832f5);
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-chart-card {
+  background:radial-gradient(ellipse at 1% 2%,#0a68937b,transparent 53%) padding-box,
+    radial-gradient(ellipse at 107% 114%,#5e19936a,transparent 62%) padding-box,
+    linear-gradient(151deg,#101835,#061126 72%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-side-ou {
+  border-color:#6b94c5;
+  background:radial-gradient(ellipse at 1% 8%,#164e7690,transparent 65%),linear-gradient(157deg,#0e2540,#071327 73%);
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] #hzm-players-panel {
+  background:radial-gradient(ellipse at 100% 2%,#5b289792,transparent 49%) padding-box,
+    radial-gradient(ellipse at 0% 112%,#10617d5b,transparent 55%) padding-box,
+    linear-gradient(151deg,#16152f,#071327 69%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] #hzm-interval-panel {
+  background:radial-gradient(ellipse at 7% 0%,#1066848c,transparent 56%) padding-box,
+    linear-gradient(139deg,#0f233e,#061326 70%) padding-box,var(--lab-blue-rim) border-box;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-reference-dashboard .hzm-ref-card:nth-child(2) {
+  background:radial-gradient(ellipse at 97% 109%,#6b269a87,transparent 57%) padding-box,
+    radial-gradient(ellipse at 0% 10%,#4c237288,transparent 60%) padding-box,
+    linear-gradient(145deg,#191637,#091329 68%) padding-box,var(--lab-violet-rim) border-box!important;
+}
