@@ -564,8 +564,13 @@ def remote_store_quarters(url, season, forecasts, captured_at=None):
     return {"saved": saved, "duplicates_or_rejected": len(forecasts)-saved}
 
 
+# One bounded SQL round-trip can settle every pending model for up to 256
+# verified game/quarter keys. Keep the existing immutable actuals and cutoff.
+QUARTER_SETTLEMENT_BATCH_SIZE = 256
+
+
 def remote_settle_quarters(url, completed_games, settled_at=None):
-    """Grade only actual complete, non-overtime regulation line scores."""
+    """Grade verified regulation quarters without revisiting settled keys."""
     from simulation_quarter_shadow import complete_quarter_history
 
     stamp = utc_timestamp(settled_at if settled_at is not None
@@ -573,24 +578,45 @@ def remote_settle_quarters(url, completed_games, settled_at=None):
     verified = complete_quarter_history(completed_games, stamp)
     if verified.empty:
         return 0
+    captured = stamp.to_pydatetime()
+    actuals = {}
+    for game in verified.to_dict("records"):
+        gid = str(game.get("game_id") or "")
+        if not gid.isdecimal():
+            continue
+        for q in range(1, 5):
+            actuals[(gid, q)] = (int(game[f"away_q{q}"]), int(game[f"home_q{q}"]))
+    if not actuals:
+        return 0
+
     settled = 0
     with connect(url) as conn:
         init_remote(conn)
-        for game in verified.to_dict("records"):
-            gid = str(game.get("game_id") or "")
-            if not gid.isdecimal():
-                continue
-            for q in range(1, 5):
-                away = int(game[f"away_q{q}"])
-                home = int(game[f"home_q{q}"])
-                cur = conn.execute("""
-                    UPDATE bestbets_quarter_forecasts
-                    SET away_actual=%s,home_actual=%s,settled_at_utc=%s
-                    WHERE game_id=%s AND quarter=%s AND
-                    away_actual IS NULL AND home_actual IS NULL
-                    AND forecast_time_utc<start_utc AND start_utc<=%s
-                """, (away,home,stamp.to_pydatetime(),gid,q,stamp.to_pydatetime()))
-                settled += cur.rowcount
+        pending = conn.execute("""
+            SELECT DISTINCT game_id, quarter FROM bestbets_quarter_forecasts
+            WHERE away_actual IS NULL AND home_actual IS NULL
+              AND settled_at_utc IS NULL
+              AND forecast_time_utc < start_utc AND start_utc <= %s
+        """, (captured,)).fetchall()
+        candidates = sorted(set((str(gid), int(q)) for gid, q in pending) & actuals.keys())
+        for offset in range(0, len(candidates), QUARTER_SETTLEMENT_BATCH_SIZE):
+            keys = candidates[offset:offset + QUARTER_SETTLEMENT_BATCH_SIZE]
+            # Values are bound as arrays, never interpolated into SQL.
+            cur = conn.execute("""
+                UPDATE bestbets_quarter_forecasts AS f
+                SET away_actual = a.away_actual, home_actual = a.home_actual,
+                    settled_at_utc = %s
+                FROM unnest(%s::text[], %s::smallint[],
+                            %s::smallint[], %s::smallint[])
+                    AS a(game_id, quarter, away_actual, home_actual)
+                WHERE f.game_id = a.game_id AND f.quarter = a.quarter
+                  AND f.away_actual IS NULL AND f.home_actual IS NULL
+                  AND f.settled_at_utc IS NULL
+                  AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+            """, (captured, [gid for gid, _ in keys], [q for _, q in keys],
+                  [actuals[key][0] for key in keys], [actuals[key][1] for key in keys],
+                  captured))
+            settled += cur.rowcount
         conn.commit()
     return settled
 
