@@ -45,3 +45,10 @@ Run offline unit tests for tracker, player and quarter settlement; run existing 
 - QA: python -m unittest -v test_tracker_final_cache test_tracker_player_retry test_tracker_injury_v75 test_player_simulation_tracker test_espn_matchup_latency test_tracker_v720. Test isolated PostgreSQL permissions, cache hit consistency, latency and quota; review data provider retention rights before enabling persistent cache. Do not enable either experimental flag in production without approval.
 
 Cache validation also requires complete team minute totals (240 plus 25 per overtime, same overtime count for both teams, with up to 5 minutes rounding tolerance). The 14-day TTL controls reuse, not physical deletion; retention and quota policy remain release gates.
+
+## Phase 3A — stage fault isolation candidate
+- Opt-in HOOPZARO_ISOLATED_PIPELINE_ENABLED; the scheduled workflow remains unchanged and flag disabled. No additional job or schedule.
+- Forecast team/player/quarter before historical settlements; if team forecast fails, skip dependent quarter generation, but continue independent player forecast and all settlements. A missing/stale schedule blocks new forecasts but not settlement of verified final history. Unverified final history remains a hard stop.
+- Preserve successful forecast counts even if subsequent settlement fails; stage status and exception type only, partial cycle exits nonzero after heartbeat attempt. Existing heartbeat schema is unchanged.
+- This is exception isolation inside one process, NOT isolation against process death, hard timeout or OOM. Separate workers with durable parent snapshot handoff, bounded deadlines and independent scheduling remain future work. No changes to model weights, forecast identities or production DB.
+- Seven offline orchestration unit tests passed against locally generated files; verify exact Git blob hashes and run integration tests on the real worker and isolated DB before activation.

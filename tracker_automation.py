@@ -192,7 +192,8 @@ def run_cycle(schedule, history, now, save_forecasts, settle_results,
     season = season or active_nba_season(stamp)
     completed = verified_history(history, stamp)
     # Settle first: a partial ESPN schedule failure must not block settlement.
-    settled = int(_timed_stage("team_settlement", settle_results, completed))
+    settled = (int(_timed_stage("team_settlement", settle_results, completed))
+               if settle_results is not None else 0)
     upcoming = upcoming_events(schedule, stamp, horizon_hours=horizon_hours)
     candidates, skipped = _timed_stage(
         "team_forecast_build", build_automatic_forecasts, upcoming, completed, stamp,
@@ -232,7 +233,8 @@ def run_quarter_cycle(schedule, history, now, save_quarter_forecasts,
     saved = (_timed_stage("quarter_forecast_save", save_quarter_forecasts,
                           forecasts, season) if forecasts
              else {"saved": 0, "duplicates_or_rejected": 0})
-    settled = int(_timed_stage("quarter_settlement", settle_quarter_results, completed))
+    settled = (int(_timed_stage("quarter_settlement", settle_quarter_results, completed))
+               if settle_quarter_results is not None else 0)
     return {
         "status": "research_only",
         "quarter_model_ids": list(MODEL_IDS.values()),
@@ -270,7 +272,8 @@ def run_player_cycle(schedule, history, now, save_player_forecasts,
     stored = (_timed_stage("player_forecast_save", save_player_forecasts,
                            forecasts, season) if forecasts
               else {"saved": 0, "duplicates_or_rejected": 0})
-    matched = int(_timed_stage("player_settlement", settle_player_results, completed))
+    matched = (int(_timed_stage("player_settlement", settle_player_results, completed))
+               if settle_player_results is not None else 0)
     return {
         "model_id": "auto_player_form_v74",
         "pregame_games_checked": coverage["attempted_games"],
@@ -308,8 +311,17 @@ def run_scheduled_job():
             "ESPN nie dostarczył aktualnej, kompletnej historii zakończonych meczów. "
             "Nie archiwizujemy ani nie rozliczamy prognoz na niepewnych danych."
         )
-    upcoming, meta = _timed_stage("espn_schedule", espn_schedule, refresh=True)
-    if meta.get("stale") or upcoming.empty:
+    isolated = os.environ.get("HOOPZARO_ISOLATED_PIPELINE_ENABLED", "").lower() in (
+        "1", "true", "yes")
+    try:
+        upcoming, meta = _timed_stage("espn_schedule", espn_schedule, refresh=True)
+        schedule_available = not meta.get("stale") and not upcoming.empty
+    except Exception:
+        if not isolated:
+            raise
+        upcoming = pd.DataFrame()
+        schedule_available = False
+    if not schedule_available and not isolated:
         raise RuntimeError(
             "Niepełny lub nieaktualny terminarz ESPN. "
             "Ponowne wykonanie nastąpi przy następnym harmonogramie."
@@ -326,6 +338,59 @@ def run_scheduled_job():
         from tracker_final_cache import FinalBoxscoreCache
         final_cache = FinalBoxscoreCache(cfg["url"])
         fetch_logs = partial(matchup_espn_logs, boxscore_reader=final_cache.read_rows)
+    if isolated:
+        from tracker_pipeline import execute_pipeline
+        retry_enabled = os.environ.get("HOOPZARO_PLAYER_RETRY_ENABLED", "").lower() in (
+            "1", "true", "yes")
+        completed = verified_history(finals, now)
+
+        def forecast_teams():
+            summary = run_cycle(
+                upcoming, finals, now,
+                save_forecasts=lambda snapshots, target_season: save(
+                    snapshots, target_season, config=cfg),
+                settle_results=None, season=season,
+                availability_provider=PregameAvailabilityFeed(fetch_logs=fetch_logs),
+                include_shadow_v76=shadow_enabled, quarter_sink=parent_scenarios)
+            summary.pop("matched_forecast_rows_settled", None)
+            return summary
+
+        def forecast_players():
+            summary = run_player_cycle(
+                upcoming, finals, pd.Timestamp.now(tz="UTC"),
+                save_player_forecasts=lambda records, target_season: save_players(
+                    records, target_season, config=cfg),
+                settle_player_results=None, season=season, fetch_logs=fetch_logs,
+                include_shadow_v76=shadow_enabled)
+            summary.pop("player_rows_settled", None)
+            return summary
+
+        def forecast_quarters():
+            summary = run_quarter_cycle(
+                upcoming, finals, pd.Timestamp.now(tz="UTC"),
+                save_quarter_forecasts=lambda records, target_season: save_quarters(
+                    records, target_season, config=cfg),
+                settle_quarter_results=None, season=season,
+                parent_scenarios=parent_scenarios)
+            summary.pop("quarter_rows_settled", None)
+            return summary
+
+        return execute_pipeline(
+            season=season, checked_at=now.isoformat(),
+            schedule_available=schedule_available,
+            team_forecast=forecast_teams, player_forecast=forecast_players,
+            quarter_forecast=forecast_quarters,
+            team_settlement=lambda: int(_timed_stage("team_settlement", settle,
+                                                     completed, config=cfg)),
+            player_settlement=lambda: int(_timed_stage("player_settlement", settle_players,
+                                                       completed, config=cfg,
+                                                       use_retry_queue=retry_enabled)),
+            quarter_settlement=lambda: int(_timed_stage("quarter_settlement", settle_quarters,
+                                                        completed, config=cfg)),
+            heartbeat=lambda summary: _timed_stage("heartbeat", record_tracker_run,
+                                                   summary, config=cfg),
+            cache_summary=final_cache.summary if final_cache is not None else None)
+
     result = run_cycle(
         upcoming, finals, now,
         save_forecasts=lambda snapshots, target_season: save(
@@ -384,4 +449,7 @@ def run_scheduled_job():
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_scheduled_job(), ensure_ascii=False))
+    summary = run_scheduled_job()
+    print(json.dumps(summary, ensure_ascii=False), flush=True)
+    if summary.get("pipeline_status") == "partial":
+        sys.exit(1)
