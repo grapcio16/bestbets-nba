@@ -120,6 +120,9 @@ function markup(team){
 }
 function feature(){
  const team=byCode.get(selected)||DATA[0];
+ const spotlight=$("hzt-feature-mark").closest(".hzt-spotlight");
+ spotlight.style.setProperty("--hzt-accent",team.accent);
+ spotlight.style.setProperty("--hzt-rgb",team.rgb);
  $("hzt-feature-mark").innerHTML=global.HoopzaroTeamLogo.render(team.code,"slot");
  $("hzt-feature-name").textContent=team.name;
  $("hzt-feature-conference").textContent=team.conference==="east"?"Wschód":"Zachód";
@@ -130,20 +133,22 @@ function feature(){
  let chart='<p>Brak potwierdzonej próby do wykresu.</p>';
  if(trend.length>1){
    const min=Math.min(...trend)-2,max=Math.max(...trend)+2;
-   const coordinates=trend.map((points,i)=>[12+i*246/(trend.length-1),67-(points-min)*54/(max-min)]);
+   const coordinates=trend.map((points,i)=>[32+i*226/(trend.length-1),67-(points-min)*54/(max-min)]);
    const trace=coordinates.map(point=>point.join(",")).join(" ");
    chart='<svg role="img" aria-label="Punkty w ostatnich meczach" viewBox="0 0 270 80">'+
       '<defs><linearGradient id="hzt-trend-fill" x2="0" y2="100%"><stop stop-color="#10f4e3" stop-opacity=".46"/><stop offset="1" stop-color="#036274" stop-opacity=".1"/></linearGradient></defs>'+
-      '<path d="M12 67H258 M12 40H258 M12 13H258" stroke="#284365" stroke-dasharray="3 2"/>'+
-      '<polygon fill="url(#hzt-trend-fill)" points="12,67 '+trace+' 258,67"/>'+
+      '<path d="M32 67H258 M32 40H258 M32 13H258" stroke="#37577c" stroke-dasharray="3 2"/>'+
+      [[min,67],[(min+max)/2,40],[max,13]].map(([value,y])=>
+        '<text x="27" y="'+(y+3)+'" fill="#b9d1ec" font-size="8" text-anchor="end">'+Math.round(value)+'</text>').join("")+
+      '<polygon fill="url(#hzt-trend-fill)" points="32,67 '+trace+' 258,67"/>'+
       '<polyline fill="none" stroke="#32f4fa" stroke-width="2.4" points="'+trace+'"/>'+
       coordinates.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#b5fbff"/>').join("")+'</svg>';
  }
  const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
- insight.innerHTML='<header><strong>HOOPZARO Insight</strong><small>Analiza drużyny · '+team.code+'</small></header>'+
+ insight.innerHTML= '<header><strong>HOOP<em>ZARO</em> Insight</strong><small>'+team.name+'</small></header>'+
    '<div><b>Trend punktowy</b>'+chart+'</div>'+
    '<div><b>Kluczowe wskaźniki</b><p>Net Rating <strong>'+rating+'</strong></p><p>Pace <strong>'+fmt(data?.pace)+'</strong></p></div>'+
-   '<div><b>Dane historyczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Ostatnie występy: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p></div>';
+    '<div><b>Wnioski analityczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Potwierdzona próba: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p></div>';
  $("hzt-feature-status").textContent=home?.form_stale?"Dane ESPN opóźnione":
    home?.form_available?"Sezon "+(home.form_period||"2026/27"):"Bilans sezonu niedostępny";
 }

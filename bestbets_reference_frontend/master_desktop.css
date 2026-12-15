@@ -1480,3 +1480,45 @@
 .hzp-insight-name { font-weight:800; }
 .hzp-insight-metric { display:inline-flex; gap:5px; align-items:baseline; }
 .hzp-insight-metric strong { color:#43edfa; }
+
+/* 005 — use each club's palette across both its compact and spotlight cards. */
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-spotlight {
+  --hzt-highlight:var(--hzt-accent,#25f5d6);
+  border:1px solid var(--hzt-highlight);
+  background:linear-gradient(139deg,transparent 11%,rgba(var(--hzt-rgb,13,220,192),.42) 27%,transparent 34%),
+    radial-gradient(ellipse at 2% 2%,rgba(var(--hzt-rgb,13,220,192),.40),transparent 54%),
+    radial-gradient(ellipse at 98% 118%,rgba(var(--hzt-rgb,13,220,192),.28),transparent 48%),linear-gradient(123deg,#082438,#041524 62%);
+  box-shadow:inset 0 0 17px rgba(var(--hzt-rgb,13,220,192),.48),0 0 14px rgba(var(--hzt-rgb,13,220,192),.33);
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-heading {
+  background:radial-gradient(ellipse at 75% -41%,#6e21a08f,transparent 61%),linear-gradient(132deg,#0b152d,#090f25);
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane :is(.hzt-card-mark,.hzt-spotlight-logo) .hz-team-logo-mark {
+  background:linear-gradient(174deg,transparent 31%,#060f22ea 43% 63%,transparent 76%) padding-box,
+    radial-gradient(ellipse at 12% 1%,var(--hz-club-light),var(--hz-club-dark) 67%,#061329) padding-box,
+    linear-gradient(147deg,#e1faff,var(--hz-club-light) 25%,var(--hz-club-dark) 70%,var(--hz-club-light)) border-box;
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-team-card {
+  background:linear-gradient(133deg,transparent 41%,rgba(var(--hzt-rgb),.24) 56%,transparent 63%),
+    radial-gradient(ellipse at 3% 3%,rgba(var(--hzt-rgb),.36),transparent 68%),
+    linear-gradient(141deg,#0a1a2e,#071227 62%,rgba(var(--hzt-rgb),.13));
+  border-color:color-mix(in srgb,var(--hzt-accent) 70%,#1d3860);
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-card-metrics b { font-size:clamp(14px,1.14vw,19px); }
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-form i {
+  min-width:clamp(14px,1.05vw,18px);
+  text-align:center;
+  background:linear-gradient(160deg,#146851,#092d31);
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-form i.loss { background:linear-gradient(160deg,#a32962,#461632); }
+#app-shell.hz-desktop-directory #hzt-teams-pane :is(.hzt-card-link,#hzt-feature-analysis) {
+  border-color:var(--hzt-accent,#0cebd1);
+  background:linear-gradient(157deg,rgba(var(--hzt-rgb,13,220,192),.32),#06192d 81%);
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-insight {
+  background:radial-gradient(ellipse at 4% 110%,#8d28bf83,transparent 46%) padding-box,
+    radial-gradient(ellipse at 104% 13%,#612ac879,transparent 39%) padding-box,
+    linear-gradient(142deg,#191233,#061121 58%,#141632) padding-box,
+    linear-gradient(114deg,#f383ff,#19e6fd 47%,#bd5cf4) border-box;
+}
+#app-shell.hz-desktop-directory #hzt-teams-pane .hzt-insight > div > b { color:#b5eff8; }
