@@ -128,8 +128,10 @@ jobs:
       - run: python -m py_compile tracker_player_dnp.py tracker_player_backlog_audit.py test_tracker_player_dnp.py
       - name: Local evidence and disposable PostgreSQL only
         run: python -m unittest -v test_tracker_player_backlog_audit test_tracker_player_dnp test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_player_simulation_tracker
-      - name: Admin DNP presentation (synthetic data only)
-        run: node test_tracker_admin_dnp_ui.js
+      - name: Admin monitor authorization and presentation (synthetic data only)
+        run: |
+          python -m unittest -v test_tracker_admin_monitor_integration
+          node test_tracker_admin_dnp_ui.js
 
   tracker-player-dnp-public-preview:
     if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-player-dnp-2026-12-15') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-player-dnp-2026-12-15')
