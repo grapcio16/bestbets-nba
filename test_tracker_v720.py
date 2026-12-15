@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import tempfile
+import io
+import json
+from contextlib import redirect_stderr
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +13,7 @@ import pandas as pd
 
 from tracker_automation import (
     active_nba_season, upcoming_events, build_automatic_forecasts,
-    run_cycle, run_scheduled_job,
+    run_cycle, run_scheduled_job, _timed_stage,
 )
 from performance_tracker import (
     store_forecasts, settle_forecasts, read_forecasts,
@@ -131,6 +134,21 @@ class AutomaticTrackerTests(unittest.TestCase):
         c,_=build_automatic_forecasts(
             upcoming_events(self.schedule,self.now),short,self.now)
         self.assertEqual(c,[])
+
+    def test_stage_logs_are_immediate_and_sanitized(self):
+        stream = io.StringIO()
+        with redirect_stderr(stream):
+            self.assertEqual(_timed_stage("probe", lambda: 7), 7)
+            def fail():
+                raise RuntimeError("private connection string")
+            with self.assertRaises(RuntimeError):
+                _timed_stage("probe_failure", fail)
+        events = [json.loads(line) for line in stream.getvalue().splitlines()]
+        self.assertEqual([x["status"] for x in events],
+                         ["started", "completed", "started", "failed"])
+        self.assertEqual(events[-1]["error_type"], "RuntimeError")
+        self.assertGreaterEqual(events[-1]["seconds"], 0)
+        self.assertNotIn("private connection string", stream.getvalue())
 
     def test_scheduled_worker_refuses_unconfigured_ephemeral_storage(self):
         with patch("tracker_storage.tracker_backend",
