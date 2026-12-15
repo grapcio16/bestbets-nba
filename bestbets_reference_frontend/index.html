@@ -893,8 +893,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div class="hzm-scenario-output hzm-scenario-card" aria-live="polite">
             <header class="hzm-scenario-card-head"><span class="hzm-scenario-head-icon" aria-hidden="true">▥</span><strong>Porównanie scenariuszy</strong><span class="hzm-scenario-eyebrow">BAZA VS WHAT-IF</span></header>
             <div class="hzm-scenario-compare">
-              <div><small>Model bazowy</small><strong id="hzm-scenario-base">—</strong></div>
-              <div><small>Nowy scenariusz</small><strong id="hzm-scenario-whatif">—</strong><em id="hzm-scenario-delta-badge">—</em></div>
+              <div><small>Model bazowy</small><b class="hzm-scenario-score" id="hzm-scenario-base-score">—</b><strong id="hzm-scenario-base">—</strong></div>
+              <div><small>Nowy scenariusz</small><b class="hzm-scenario-score" id="hzm-scenario-whatif-score">—</b><strong id="hzm-scenario-whatif">—</strong><em id="hzm-scenario-delta-badge">—</em></div>
             </div>
             <div class="hzm-scenario-delta" aria-live="polite">Zmiana średniej sumy punktów: <strong id="hzm-scenario-delta">—</strong></div>
             <div class="hzm-scenario-table" role="table" aria-label="Porównanie wartości bazowych i nowego scenariusza">
@@ -913,7 +913,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </div>
 
           <div class="hzm-scenario-insights hzm-scenario-card" role="complementary" aria-label="Kluczowe wnioski wybranego scenariusza">
-            <header class="hzm-scenario-card-head"><span class="hzm-scenario-head-icon" aria-hidden="true">✧</span><strong>Kluczowe wnioski scenariusza</strong><button type="button" class="hzm-help-trigger" data-hzm-help="scenario" aria-label="Wyjaśnij wnioski scenariusza" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog">ⓘ</button></header>
+            <header class="hzm-scenario-card-head"><span class="hzm-scenario-head-icon" aria-hidden="true">✧</span><strong>HOOPZARO Insight</strong><button type="button" class="hzm-help-trigger" data-hzm-help="scenario" aria-label="Wyjaśnij wnioski scenariusza" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog">ⓘ</button></header>
             <div class="hzm-scenario-insight-list" aria-live="polite">
               <article class="hzm-scenario-insight"><span class="hzm-scenario-insight-icon winner" aria-hidden="true">★</span><div><strong id="hzm-scenario-insight-winner-title">Faworyt meczu</strong><p id="hzm-scenario-insight-winner">Wynik symulacji wskaże faworyta i zmianę szans na zwycięstwo.</p></div></article>
               <article class="hzm-scenario-insight"><span class="hzm-scenario-insight-icon total" aria-hidden="true">Σ</span><div><strong id="hzm-scenario-insight-total-title">Suma punktów</strong><p id="hzm-scenario-insight-total">Porównanie pokaże, jak zmieniła się przewidywana suma punktów.</p></div></article>

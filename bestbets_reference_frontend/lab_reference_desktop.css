@@ -1042,3 +1042,56 @@
     radial-gradient(ellipse at 104% 1%,#4d237b69,transparent 51%) padding-box,
     linear-gradient(144deg,#1a183a,#081125 71%) padding-box,var(--lab-violet-rim) border-box!important;
 }
+
+/* 008-C — scenario controls and computed alternatives size from their content. */
+.hzm-scenario-score { color:#e4f9ff;font-weight:880;font-size:clamp(14px,1.42vw,24px); }
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control {
+  background:radial-gradient(ellipse at 2% 2%,#12678884,transparent 58%) padding-box,
+    linear-gradient(151deg,#0d213a,#051225 74%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-factor {
+  background:linear-gradient(146deg,#12344e,#091831 78%);
+  border-color:#346888;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-slider-line input { accent-color:#14e9fc; }
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-off-away { accent-color:#df6cfa; }
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-compare > div {
+  padding:7px 8px;
+  min-width:0;
+  background:radial-gradient(ellipse at 2% 1%,#19739886,transparent 66%),linear-gradient(145deg,#133653,#071b30);
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-compare > div + div {
+  background:radial-gradient(ellipse at 2% 1%,#6a298c89,transparent 66%),linear-gradient(145deg,#3b2056,#1a1631);
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-compare strong { font-size:clamp(17px,1.28vw,22px); }
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-curve-wrap {
+  background:radial-gradient(ellipse at 6% 2%,#0d547a77,transparent 57%) padding-box,
+    radial-gradient(ellipse at 100% 110%,#611e8c67,transparent 55%) padding-box,
+    linear-gradient(147deg,#111a36,#071327 73%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-minute-panel {
+  background:radial-gradient(ellipse at 6% 2%,#4829808d,transparent 62%) padding-box,
+    linear-gradient(154deg,#171c39,#07142b 73%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-availability-panel {
+  background:radial-gradient(ellipse at 8% 2%,#105a7e83,transparent 57%) padding-box,
+    linear-gradient(154deg,#10213b,#081126 73%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insights {
+  background:radial-gradient(ellipse at 0% 105%,#732da885,transparent 57%) padding-box,
+    radial-gradient(ellipse at 102% 0%,#34196396,transparent 57%) padding-box,
+    linear-gradient(150deg,#1d173a,#0a1429 70%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+@media (min-width:1211px) {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel {
+    grid-template-rows:minmax(88px,auto) minmax(316px,auto) minmax(217px,auto) minmax(113px,auto)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel :is(.hzm-scenario-output,.hzm-scenario-curve-wrap,#hzm-minute-panel) {
+    height:auto!important;
+    max-height:none!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control {
+    grid-template-rows:auto auto auto auto auto auto;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-editor { overflow:visible!important; }
+}
