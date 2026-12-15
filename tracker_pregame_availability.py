@@ -38,7 +38,8 @@ class PregameAvailabilityFeed:
     venue/rest fallback and other automatic models remain available.
     """
 
-    def __init__(self, *, clock=None):
+    def __init__(self, *, clock=None, fetch_logs=None):
+        self._fetch_logs = fetch_logs
         self._injury_snapshot = None
         self._injury_checked = False
         self._clock = clock or (lambda: pd.Timestamp.now(tz="UTC"))
@@ -63,7 +64,8 @@ class PregameAvailabilityFeed:
                 return None
 
             from espn_player_data import matchup_espn_logs
-            selected, source = matchup_espn_logs(history, game, games_per_team=7)
+            reader = self._fetch_logs or matchup_espn_logs
+            selected, source = reader(history, game, games_per_team=7)
             if selected.empty:
                 return None
             logs = normalize_logs(selected)

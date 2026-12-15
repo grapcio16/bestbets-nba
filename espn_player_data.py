@@ -406,7 +406,7 @@ def prefetch_matchup_boxscores(history, game, games_per_team=7):
     return submitted
 
 
-def matchup_espn_logs(history, game, games_per_team=7):
+def matchup_espn_logs(history, game, games_per_team=7, *, boxscore_reader=None):
     """Fetch only real, final ESPN boxscores for the TWO selected teams.
 
     Called on demand from details or an entitled Premium projection. Shared
@@ -424,6 +424,12 @@ def matchup_espn_logs(history, game, games_per_team=7):
         return pd.DataFrame(),{'source':'ESPN','coverage':'Brak ostatnich meczów tych drużyn w ESPN'}
     def obtain(g):
         eid=str(g['game_id'])
+        if boxscore_reader is not None:
+            try:
+                rows = boxscore_reader(g)
+                return eid, rows, bool(rows)
+            except (ValueError, KeyError, TypeError, RuntimeError, OSError):
+                return eid, [], False
         with _BOX_PREFETCH_LOCK:
             future=_BOX_PREFETCH_PENDING.get(eid)
         return future.result() if future is not None else _obtain_final_boxscore(g)

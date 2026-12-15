@@ -319,13 +319,20 @@ def run_scheduled_job():
     now = pd.Timestamp.now(tz="UTC")
     # No DB URL/credentials in printed summaries, logs, or thrown errors.
     parent_scenarios = []
+    final_cache = fetch_logs = None
+    if os.environ.get("HOOPZARO_FINAL_CACHE_ENABLED", "").lower() in ("1", "true", "yes"):
+        from functools import partial
+        from espn_player_data import matchup_espn_logs
+        from tracker_final_cache import FinalBoxscoreCache
+        final_cache = FinalBoxscoreCache(cfg["url"])
+        fetch_logs = partial(matchup_espn_logs, boxscore_reader=final_cache.read_rows)
     result = run_cycle(
         upcoming, finals, now,
         save_forecasts=lambda snapshots, target_season: save(
             snapshots, target_season, config=cfg),
         settle_results=lambda completed: settle(completed, config=cfg),
         season=season,
-        availability_provider=PregameAvailabilityFeed(),
+        availability_provider=PregameAvailabilityFeed(fetch_logs=fetch_logs),
         include_shadow_v76=shadow_enabled,
         quarter_sink=parent_scenarios,
     )
@@ -339,6 +346,7 @@ def run_scheduled_job():
                     os.environ.get("HOOPZARO_PLAYER_RETRY_ENABLED", "").lower()
                     in ("1", "true", "yes"))),
             season=season,
+            fetch_logs=fetch_logs,
             include_shadow_v76=shadow_enabled,
         )
     except (ValueError, TypeError, KeyError, RuntimeError, OSError,
@@ -362,6 +370,8 @@ def run_scheduled_job():
         # A research-model failure must not risk existing team/player archives.
         result["quarter_tracking"] = {
             "status": "temporarily_unavailable", "error_type": type(exc).__name__}
+    if final_cache is not None:
+        result["final_boxscore_cache"] = final_cache.summary()
     try:
         result["monitoring"] = _timed_stage("heartbeat", record_tracker_run, result, config=cfg)
     except (ValueError, TypeError, KeyError, RuntimeError, OSError,
