@@ -120,7 +120,9 @@ function status(player){
  return {text:"Status ESPN: "+(v||"brak potwierdzenia"),kind:"neutral",icon:"ⓘ"};
 }
 function drawInspector(player){
- const pane=$("hzv3-inspector"),{model,state,players}=active;
+ const pane=$("hzv3-inspector"),{model,state}=active;
+ const insight=$("hzv3-selected-insight");
+ insight.textContent="";
  if(!player){pane.innerHTML='<div class="hzv3-muted">Wybierz zawodnika, aby zobaczyć projekcje i historię ESPN.</div>';return;}
  const badge=status(player),rows=history(player,state.playerMarket),avg=mean(rows,5);
  const minuteRows=history(player,"MIN");
@@ -136,9 +138,17 @@ function drawInspector(player){
  const minutesSample=projectedMinutes
    ?int(player.minutes_sample)
    :minuteRows.length;
- const metrics=["PTS","REB","AST","PRA"].map(k=>
-   '<div class="hzv3-metric" data-hzv3-metric="'+k+'" data-active="'+(k===state.playerMarket)+'">'+
-   '<small>'+k+'</small><strong>'+fmt(metric(player,k))+'</strong></div>').join("");
+ const metrics=["PTS","REB","AST","PRA","MIN"].map(k=>{
+   const value=k==="MIN"?(projectedMinutes?minutes:null):metric(player,k);
+   return '<div class="hzv3-metric" data-hzv3-metric="'+k+'" data-active="'+(k===state.playerMarket)+'">'+
+     '<small>'+k+'</small><strong>'+fmt(value)+'</strong></div>';
+ }).join("");
+ const t=window.HoopzaroLocale.t, projection=metric(player,state.playerMarket);
+ if(projection!==null){
+   const context=[player.name,t("Projekcja","Projection")+" "+fmt(projection)+" "+state.playerMarket];
+   if(avg!==null)context.push(t("Średnia ESPN L5","ESPN L5 average")+" "+fmt(avg));
+   insight.textContent=context.join(" · ");
+ }
  const actions=["PTS","REB","AST","PRA"].map(k=>
    '<button type="button" data-hzv3-props="'+k+'"'+(metric(player,k)===null?' disabled':'')+
    '>Historia '+k+' ›</button>').join("");
@@ -162,24 +172,16 @@ function drawInspector(player){
 function empty(label){
  return '<p class="hzv3-muted">'+esc(label)+'</p>';
 }
-/* Empirical Gaussian kernel density, normalized over displayed bins.
-   This smoothing is descriptive and explicitly NOT a player-model PDF. */
+// Each bar is a share of verified appearances in the labeled range.
 function histogram(player,m){
  const rows=history(player,m),projected=metric(player,m),plot=$("hzv3-hist");
  if(rows.length<3){plot.innerHTML=empty("Wykres wymaga minimum 3 potwierdzonych występów.");return;}
- const values=rows.map(x=>x.value);
- const n=values.length,average=values.reduce((a,b)=>a+b,0)/n;
- const sd=Math.sqrt(values.reduce((a,b)=>a+(b-average)**2,0)/Math.max(1,n-1));
- const bw=Math.max(1.25,1.06*Math.max(sd,1)*Math.pow(n,-.2));
- const min=Math.max(0,Math.floor(Math.min(...values,projected??Infinity)-2*bw));
- const max=Math.max(min+8,Math.ceil(Math.max(...values,projected??0)+2*bw));
- const bins=24,dx=(max-min)/bins;
- const densities=Array.from({length:bins},(_,i)=>{
-   const x=min+(i+.5)*dx;
-   return values.reduce((acc,v)=>acc+Math.exp(-.5*((x-v)/bw)**2),0);
- });
- const sum=densities.reduce((a,b)=>a+b,0);
- const probs=densities.map(d=>100*d/sum);
+ const values=rows.map(x=>x.value),n=values.length,bins=24;
+ const min=Math.max(0,Math.floor(Math.min(...values,projected??Infinity))-1);
+ const max=Math.max(min+6,Math.ceil(Math.max(...values,projected??0))+1);
+ const dx=(max-min)/bins, counts=Array(bins).fill(0);
+ for(const value of values)counts[Math.min(bins-1,Math.floor((value-min)/dx))]++;
+ const probs=counts.map(count=>100*count/n);
  const w=555,h=190,x0=40,x1=543,y0=20,y1=158;
  const ceiling=Math.max(12,Math.ceil(Math.max(...probs)/4)*4);
  const x=v=>x0+(v-min)/(max-min)*(x1-x0);
@@ -193,8 +195,8 @@ function histogram(player,m){
  const bars=probs.map((v,i)=>{
    const bx=x0+i*(x1-x0)/bins+1, barw=(x1-x0)/bins-1.5;
    return '<rect x="'+bx.toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+barw.toFixed(1)+
-      '" height="'+Math.max(0,y1-y(v)).toFixed(1)+'" fill="'+(i<bins*.5?'url(#hzv3-cyan)':'url(#hzv3-purple)')+
-      '" opacity="'+(.8+.2*v/ceiling).toFixed(2)+'"/>';
+      '" height="'+Math.max(0,y1-y(v)).toFixed(1)+'" rx="2" fill="'+(i<bins*.5?'url(#hzv3-cyan)':'url(#hzv3-purple)')+
+      '" data-count="'+counts[i]+'"><title>'+fmt(min+i*dx)+' – '+fmt(min+(i+1)*dx)+': '+counts[i]+'/'+n+' ('+fmt(v)+'%)</title></rect>';
  }).join("");
  const xt=Array.from({length:7},(_,i)=>{
    const value=min+i*(max-min)/6;
@@ -208,7 +210,7 @@ function histogram(player,m){
     '<rect x="'+Math.max(x0,Math.min(x1-67,mx-33))+'" y="1" width="67" height="21" rx="4" fill="#9c29c9"/>'+
     '<text x="'+Math.max(x0+33,Math.min(x1-34,mx))+'" y="16" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+'</text>';
  }
- plot.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Wygładzony histogram historycznych '+m+
+ plot.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Histogram wcześniejszych '+m+
   ' z '+n+' meczów. Nie jest prognozą przyszłego rozkładu."><defs>'+
   '<linearGradient id="hzv3-cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#25f8ff"/><stop offset="1" stop-color="#006bc3"/></linearGradient>'+
   '<linearGradient id="hzv3-purple" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fa58f8"/><stop offset="1" stop-color="#6820ad"/></linearGradient></defs>'+

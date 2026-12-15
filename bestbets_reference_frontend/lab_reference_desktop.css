@@ -1005,3 +1005,40 @@
     radial-gradient(ellipse at 0% 10%,#4c237288,transparent 60%) padding-box,
     linear-gradient(145deg,#191637,#091329 68%) padding-box,var(--lab-violet-rim) border-box!important;
 }
+
+/* 008-B — the forecast, observed distribution and analysis are distinct surfaces. */
+#hzv3-selected-insight { grid-column:1/-1;margin:0;padding:4px 10px 6px;color:#c6e7ff;font-weight:720; }
+#hzv3-selected-insight:empty { display:none; }
+#app-shell.hz-native-lab #hzv3 .hzv3-roster-card {
+  background:radial-gradient(ellipse at 2% 2%,#0d5f7c80,transparent 58%) padding-box,
+    linear-gradient(153deg,#0d213c,#061427 71%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzv3 [data-hzv3-sort][aria-pressed="true"] { color:#74f9ff;background:#0b465f; }
+#app-shell.hz-native-lab #hzv3 .hzv3-inspector {
+  background:radial-gradient(ellipse at 4% 2%,#41559772,transparent 60%) padding-box,
+    radial-gradient(ellipse at 101% 5%,#702a918d,transparent 56%) padding-box,
+    linear-gradient(143deg,#1d1938,#090e28 71%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzv3 .hzv3-athlete-top { min-height:115px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-athlete-name { font-size:clamp(20px,1.67vw,28px); }
+#app-shell.hz-native-lab #hzv3 .hzv3-metrics { grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+#app-shell.hz-native-lab #hzv3 .hzv3-metric { grid-column:span 2; background:linear-gradient(154deg,#163d59,#10172f 75%); }
+#app-shell.hz-native-lab #hzv3 .hzv3-metric:nth-child(n+4) { grid-column:span 3; }
+#app-shell.hz-native-lab #hzv3 .hzv3-metric strong { font-weight:900; }
+#app-shell.hz-native-lab #hzv3 .hzv3-metric[data-active="true"] { background:linear-gradient(151deg,#73318b,#261945);border-color:#e48cff; }
+#app-shell.hz-native-lab #hzv3 :is(.hzv3-hist-card,.hzv3-trend-card) {
+  background:radial-gradient(ellipse at 96% 1%,#4a2d7f61,transparent 57%) padding-box,
+    radial-gradient(ellipse at 0% 112%,#10688765,transparent 63%) padding-box,
+    linear-gradient(152deg,#181637,#071126 65%) padding-box,var(--lab-violet-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzv3 .hzv3-rates-card {
+  background:radial-gradient(ellipse at 3% 95%,#08607d7c,transparent 72%) padding-box,
+    linear-gradient(148deg,#102440,#08132b 65%) padding-box,var(--lab-blue-rim) border-box!important;
+}
+#app-shell.hz-native-lab #hzv3 .hzv3-rates>div { border-color:#1de7fc;background:linear-gradient(146deg,#0b5470,#071c32); }
+#app-shell.hz-native-lab #hzv3 .hzv3-rates>div + div { border-color:#db74fb;background:linear-gradient(144deg,#462060,#1c1536); }
+#app-shell.hz-native-lab #hzv3 .hzv3-summary {
+  background:radial-gradient(ellipse at 4% 108%,#7723997f,transparent 58%) padding-box,
+    radial-gradient(ellipse at 104% 1%,#4d237b69,transparent 51%) padding-box,
+    linear-gradient(144deg,#1a183a,#081125 71%) padding-box,var(--lab-violet-rim) border-box!important;
+}

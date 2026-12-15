@@ -931,7 +931,7 @@ const LAB_HELP_CONTENT=Object.freeze({
   points:[
    ["Wierzchołki rozkładu","Najczęściej występujące wyniki lub ich grupy w badanej próbie."],
    ["Szeroki rozkład","Wyniki historyczne znacznie się różnią; mała próbka może dodatkowo wzmocnić ten efekt."],
-   ["Wygładzenie","Wygładzona linia jest wizualizacją częstości historycznej, nie dokładnym prawdopodobieństwem prognozowanej liczby punktów."]
+   ["Częstość historyczna","Każdy słupek pokazuje udział potwierdzonych występów w danym przedziale statystyki. Linia projekcji ma znaczenie porównawcze."]
   ],
   note:"Danych z wcześniejszych meczów nie należy utożsamiać z 5 000 symulacji przyszłego spotkania."
  },
