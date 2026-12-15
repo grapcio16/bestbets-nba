@@ -52,3 +52,5 @@ Cache validation also requires complete team minute totals (240 plus 25 per over
 - Preserve successful forecast counts even if subsequent settlement fails; stage status and exception type only, partial cycle exits nonzero after heartbeat attempt. Existing heartbeat schema is unchanged.
 - This is exception isolation inside one process, NOT isolation against process death, hard timeout or OOM. Separate workers with durable parent snapshot handoff, bounded deadlines and independent scheduling remain future work. No changes to model weights, forecast identities or production DB.
 - Seven offline orchestration unit tests passed against locally generated files; verify exact Git blob hashes and run integration tests on the real worker and isolated DB before activation.
+
+Added four mocked scheduled-worker wiring regressions and included the new tracker modules in the existing regression suite. These integration-wiring tests and the complete GitHub CI suite are pending execution; no new workflow or schedule was created.
