@@ -14,7 +14,7 @@ GAME = {"game_id":"401001234","home":"BOS","away":"NYK",
 def rows():
     return [{"GAME_ID":GAME["game_id"],"GAME_DATE":str(GAME["start_utc"]),
              "PLAYER_NAME":f"Player {i}","PLAYER_ID":str(i),
-             "TEAM_ABBREVIATION":team,"MIN":24,"PTS":pts,"REB":4,"AST":2}
+             "TEAM_ABBREVIATION":team,"MIN":48,"PTS":pts,"REB":4,"AST":2}
             for team,offset,pts in (("BOS",0,22),("NYK",5,20))
             for i in range(offset+1,offset+6)]
 
@@ -24,6 +24,7 @@ class CacheTests(unittest.TestCase):
         self.conn = MagicMock()
         self.conn.__enter__.return_value = self.conn
         self.conn.execute.return_value.fetchone.return_value = None
+        self.conn.execute.return_value.rowcount = 1
         self.fetch = MagicMock(return_value=(rows(),set()))
         self.cache = FinalBoxscoreCache("unused",connect=lambda _: self.conn,
                                         fetch=self.fetch,clock=lambda: NOW)
@@ -36,9 +37,18 @@ class CacheTests(unittest.TestCase):
 
     def test_invalid_or_partial_payload(self):
         for bad in (rows()[:-1], [dict(r,PTS=1) for r in rows()],
-                    [dict(r,PLAYER_ID="1") for r in rows()]):
+                    [dict(r,PLAYER_ID="1") for r in rows()],
+                    [dict(r,MIN=24) for r in rows()]):
             with self.assertRaises(ValueError):
                 complete_payload(self.key,bad)
+
+    def test_overtime_minutes_must_match_for_both_teams(self):
+        overtime = [dict(r,MIN=53) for r in rows()]
+        self.assertEqual(len(complete_payload(self.key,overtime)["rows"]),10)
+        overtime[0]["MIN"] = 48
+        overtime[1]["MIN"] = 48
+        with self.assertRaises(ValueError):
+            complete_payload(self.key,overtime)
 
     def test_verified_hit_needs_no_source_request(self):
         self.conn.execute.return_value.fetchone.return_value = (

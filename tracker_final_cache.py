@@ -41,6 +41,7 @@ def complete_payload(key, rows):
         raise ValueError("incomplete boxscore")
     totals = {key["home"]: 0, key["away"]: 0}
     counts = dict.fromkeys(totals, 0)
+    minutes = dict.fromkeys(totals, 0.0)
     seen, clean = set(), []
     for row in rows:
         team, pid = str(row["TEAM_ABBREVIATION"]), str(row["PLAYER_ID"])
@@ -61,10 +62,18 @@ def complete_payload(key, rows):
                 raise ValueError("fractional player count")
         totals[team] += int(row["PTS"])
         counts[team] += 1
+        minutes[team] += float(row["MIN"])
         clean.append({field: row.get(field) for field in FIELDS})
     if (min(counts.values()) < 5 or totals[key["home"]] != key["home_score"]
             or totals[key["away"]] != key["away_score"]):
         raise ValueError("incomplete team scoring")
+    # Each team plays 240 regulation player-minutes plus 25 per overtime.
+    # ESPN rounds some minute fields, so permit a small team-wide rounding gap.
+    overtime = round((minutes[key["home"]] - 240) / 25)
+    expected = 240 + 25 * overtime
+    if overtime < 0 or overtime > 6 or any(
+            abs(value - expected) > 5 for value in minutes.values()):
+        raise ValueError("incomplete team minutes")
     payload = {"schema": 1, "source": "ESPN verified final player boxscore",
                "game": key, "rows": clean}
     if len(json.dumps(payload, allow_nan=False).encode("utf-8")) > MAX_BYTES:
@@ -132,7 +141,7 @@ class FinalBoxscoreCache:
             return
         try:
             with self._connect(self._url) as conn:
-                conn.execute("""
+                cursor = conn.execute("""
                     INSERT INTO hoopzaro_final_player_cache_v1
                         (game_id,observed_at,payload) VALUES (%s,%s,%s::jsonb)
                     ON CONFLICT (game_id) DO UPDATE SET
@@ -142,7 +151,8 @@ class FinalBoxscoreCache:
                 """, (key["game_id"], observed,
                       json.dumps(payload, allow_nan=False)))
                 conn.commit()
-            self._count("stored")
+            if cursor.rowcount > 0:
+                self._count("stored")
         except Exception:
             self._count("cache_errors")
 
