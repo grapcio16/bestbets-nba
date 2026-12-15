@@ -26,3 +26,6 @@ Status: isolated candidate, not deployed. Based on main 9b148caf38fa8e7459cd7d3b
 
 ## Validation
 Run offline unit tests for tracker, player and quarter settlement; run existing CI as appropriate. Do not execute live collector from a test branch with production secrets. No production deployment until owner approval.
+
+## Stabilization-only candidate
+Branch fix/tracker-stabilization-2026-12-15 deliberately contains phase 1 only plus finite-minute validation and fixture-only QA. No retry sidecars, durable cache, isolated pipeline, Model Battle, model weight changes, or production schema changes. The existing BestBets MVP quality checks workflow selects a focused manual job on this branch, with a disposable PostgreSQL 16 service and no production credentials. Test execution and explicit owner approval remain required before merging. Existing 10-minute production timeout is not changed by creating this branch; after release, check successful run heartbeat, V7.5/V7.6 pregame coverage and stage timing. Revert the candidate if a regression is detected. Do not mix the entire research branch into the immediate stabilization release.

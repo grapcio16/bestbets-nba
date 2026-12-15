@@ -188,6 +188,7 @@ class PlayerDatabaseTest(unittest.TestCase):
         conn.execute.return_value.fetchall.return_value = [
             (GAME["game_id"], "123", "BOS"),
             (GAME["game_id"], "456", "NYK"),
+            (GAME["game_id"], "987", "BOS"),
         ]
         conn.execute.return_value.rowcount = 1
         finals = pd.DataFrame([{**GAME, "status_code": 3,
@@ -199,6 +200,9 @@ class PlayerDatabaseTest(unittest.TestCase):
                     {"GAME_ID": GAME["game_id"], "PLAYER_ID": "456",
                      "TEAM_ABBREVIATION": "NYK", "PTS": 0,
                      "REB": 0, "AST": 0, "MIN": 0},
+                    {"GAME_ID": GAME["game_id"], "PLAYER_ID": "987",
+                     "TEAM_ABBREVIATION": "BOS", "PTS": 12,
+                     "REB": 4, "AST": 3, "MIN": float("nan")},
                     # Already settled athlete must never trigger another SQL UPDATE.
                     {"GAME_ID": GAME["game_id"], "PLAYER_ID": "789",
                      "TEAM_ABBREVIATION": "BOS", "PTS": 12,
