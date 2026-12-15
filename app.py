@@ -5,7 +5,9 @@ from pathlib import Path
 import subprocess
 from urllib.parse import urlsplit
 
+import certifi
 import psycopg
+from psycopg.conninfo import make_conninfo
 import streamlit as st
 
 
@@ -64,13 +66,14 @@ database_keys = (
     "HOOPZARO_BILLING_SANDBOX_WEBHOOK_DATABASE_URL",
 )
 conflicts = [key for key in database_keys if isolated and (os.environ.get(key) or st.secrets.get(key))]
+quota_connection = make_conninfo(url, sslrootcert=certifi.where()) if isolated else ""
 regular_quota = os.environ.get("HOOPZARO_PROPS_QUOTA_DATABASE_URL", "")
-if isolated and regular_quota and regular_quota != url:
+if isolated and regular_quota and regular_quota != quota_connection:
     conflicts.append("HOOPZARO_PROPS_QUOTA_DATABASE_URL")
 for key in ("STRIPE_SECRET_KEY", "STRIPE_API_KEY", "HOOPZARO_STRIPE_SECRET_KEY"):
     if isolated and str(os.environ.get(key) or st.secrets.get(key) or "").startswith("sk_live_"):
         conflicts.append(key)
-ready = isolated and not conflicts and quota_database_ready(url)
+ready = isolated and not conflicts and quota_database_ready(quota_connection)
 if not ready or st.query_params.get("preview_status") == "1":
     st.title("Hoopzaro Preview")
     st.text("Wdrożenie " + deployment_revision())
@@ -90,7 +93,7 @@ if not ready or st.query_params.get("preview_status") == "1":
     st.stop()
 
 os.environ["HOOPZARO_ACCOUNT_HMAC_KEY"] = secret
-os.environ["HOOPZARO_PROPS_QUOTA_DATABASE_URL"] = url
+os.environ["HOOPZARO_PROPS_QUOTA_DATABASE_URL"] = quota_connection
 
 from bestbets_custom_screen import main
 
