@@ -301,11 +301,15 @@ function renderTicker(data){
    ?'<span class="bc-ticker-progress" role="progressbar" aria-label="Przybliżony upływ czasu regulaminowego" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+quarter.progress+'"><i style="width:'+quarter.progress+'%"></i></span>':'';
   const time=live||final?scoreboard(g):localTime(g.start);
   const desktopMark={desktopOnly:true};
+  const desktopCaption=live?quarter.compact||dc("W toku","In progress"):final?dc("Koniec","Final"):tickerDay(g.start);
   const desktopCard=window.HoopzaroTeamLogo.render(g.away,"ticker",desktopMark)+
-   '<span class="bc-desktop-only bc-desktop-ticker-time"><b>'+escapeHtml(time)+
-   '</b><small>'+escapeHtml(caption)+'</small></span>'+window.HoopzaroTeamLogo.render(g.home,"ticker",desktopMark);
+   '<span class="bc-desktop-only bc-desktop-ticker-time"><b>'+escapeHtml(time)+'</b>'+
+   '<span class="bc-desktop-ticker-matchup" aria-hidden="true">'+away+' – '+home+'</span>'+
+   '<small>'+(live?'<span class="bc-desktop-ticker-live">LIVE</span> ':'')+
+   escapeHtml(desktopCaption)+'</small></span>'+window.HoopzaroTeamLogo.render(g.home,"ticker",desktopMark);
   return '<button type="button" class="bc-ticker-card'+(live?' live':final?' final':' upcoming')+'" data-centre-game="'+index+'" aria-label="'+
-    dc("Szczegóły meczu ","Game details ")+away+' – '+home+'">'+
+    dc("Szczegóły meczu ","Game details ")+away+' – '+home+', '+escapeHtml(time)+
+    ', '+escapeHtml(live?quarter.label:desktopCaption)+'">'+
     '<span class="bc-ticker-card-top">'+top+'</span><strong>'+score+'</strong><small>'+escapeHtml(caption)+'</small>'+progress+desktopCard+'</button>';
  }).join("");
  host.scrollLeft=scrollLeft;
