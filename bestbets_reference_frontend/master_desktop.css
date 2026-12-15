@@ -1429,3 +1429,54 @@
 }
 #app-shell.hz-desktop-schedule #hzv-insight-counts { display:flex; flex-wrap:wrap; gap:5px 13px; align-items:center; }
 #app-shell.hz-desktop-schedule #hzv-insight-counts > span + span { padding-inline-start:13px; border-inline-start:1px solid #49668a; }
+
+/* 004 — directory and spotlight use separate cyan and violet lighting. */
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-head {
+  background:radial-gradient(ellipse at 86% -23%,#7226b28a,transparent 58%),linear-gradient(112deg,#0d1930,#070e23 70%);
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-table-card {
+  background:radial-gradient(ellipse at 2% 2%,#005f7979,transparent 47%),
+    radial-gradient(ellipse at 107% 113%,#1a377b58,transparent 49%),linear-gradient(154deg,#0b1930,#051024 65%);
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-player-entry:nth-child(even) { background:#17365829; }
+#app-shell.hz-desktop-directory #hzp-players-pane [data-hzp-sort].selected {
+  color:#baffff;
+  background:linear-gradient(163deg,#14738f,#07304c);
+  border-color:#24ecff;
+  box-shadow:inset 0 0 6px #15b9d985;
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-player-row .is-sorted {
+  color:#51f2fc; font-weight:850;
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight {
+  background:radial-gradient(ellipse at 99% 7%,#6f219da8,transparent 51%),
+    radial-gradient(ellipse at 0% 40%,#07557985,transparent 58%),linear-gradient(148deg,#16132e,#060f24 62%,#211136);
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-hero {
+  background:radial-gradient(ellipse at 2% 42%,#00a4c560,transparent 51%),
+    radial-gradient(ellipse at 103% 86%,#a735da64,transparent 46%),linear-gradient(130deg,#0b1c38,#0e122c 59%,#351452);
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-avatar {
+  border:3px solid transparent;
+  background:radial-gradient(ellipse at 22% 14%,#1d577b,#0c1031 72%) padding-box,
+    linear-gradient(139deg,#83f7ff,#0bdef4 46%,#9954ff 78%,#e76aff) border-box;
+  box-shadow:0 0 15px #25e3f36b;
+}
+#app-shell.hz-desktop-directory #hzp-players-pane :is(.hzp-spotlight-points,.hzp-spotlight-metric) {
+  min-height:clamp(62px,4.35vw,73px);
+  background:radial-gradient(ellipse at 8% 3%,#24477777,transparent 47%),linear-gradient(143deg,#101e37,#081226 72%);
+}
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-points {
+  border-color:#4092c2;
+}
+#app-shell.hz-desktop-directory #hzp-players-pane :is(.hzp-spotlight-points,.hzp-spotlight-metric) strong { font-weight:870; }
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-meter > span { background:linear-gradient(90deg,#01bbde,#47f5ef); }
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-bottom-card {
+  background:radial-gradient(ellipse at 1% 110%,#8629a681,transparent 52%),
+    radial-gradient(ellipse at 101% 116%,#0a679d73,transparent 43%),linear-gradient(130deg,#241440,#090e25 61%);
+}
+#hzp-insight-summary { display:flex; flex-wrap:wrap; gap:4px 12px; color:#d5e9fb; }
+#hzp-insight-summary:empty { display:none; }
+.hzp-insight-name { font-weight:800; }
+.hzp-insight-metric { display:inline-flex; gap:5px; align-items:baseline; }
+.hzp-insight-metric strong { color:#43edfa; }
