@@ -46,8 +46,25 @@ class BattleTests(unittest.TestCase):
     def test_incomplete_late_or_unsettled_excluded(self):
         for patch in ({"missing":{MODELS[-1]:"error"}},
                       {"issued_at":NOW+pd.Timedelta(hours=4)},
-                      {"actual_home":None},{"protocol":"different"}):
+                      {"actual_home":None},{"protocol":"different"},
+                      {"evidence_cutoff":NOW+pd.Timedelta(seconds=1)}):
             self.assertEqual(compare_rows([dict(self.cohort(),**patch)]),[])
+
+    def test_same_games_across_all_three_horizons(self):
+        base=self.cohort()
+        start=base["start_utc"]
+        rows=[]
+        for name,hours in (("T24",24),("T6",5),("T1",1)):
+            at=start-pd.Timedelta(hours=hours)
+            rows.append(dict(base,horizon=name,issued_at=at,
+                             evidence_cutoff=at-pd.Timedelta(seconds=1)))
+        rows.append(dict(base,game_id="456"))
+        result=compare_rows(rows,matched_horizons=True)
+        self.assertEqual(len(result),15)
+        self.assertTrue(all(r["n"]==1 for r in result))
+        self.assertEqual(compare_rows(rows[:-2],matched_horizons=True),[])
+        rows[2]["actual_home"]=111
+        self.assertEqual(compare_rows(rows,matched_horizons=True),[])
 
     def test_duplicate_cohort_rejected(self):
         with self.assertRaises(ValueError):

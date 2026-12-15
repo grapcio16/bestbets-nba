@@ -57,8 +57,22 @@ def validate_batch(forecasts, missing):
     return bool(forecasts)
 
 
-def compare_rows(rows):
-    """Pure paired evaluation: complete cohorts only, separated by horizon."""
+def compare_rows(rows, *, matched_horizons=False):
+    """Paired models per horizon, optionally identical games across all three."""
+    rows=list(rows)
+    if matched_horizons:
+        eligible={}
+        for r in rows:
+            if compare_rows([r]):
+                eligible.setdefault(str(r["game_id"]),[]).append(r)
+        common=set()
+        for gid, group in eligible.items():
+            if (len(group)==len(WINDOWS)
+                    and {r["horizon"] for r in group}==set(WINDOWS)
+                    and len({(r["actual_home"],r["actual_away"],
+                              pd.Timestamp(r["start_utc"])) for r in group})==1):
+                common.add(gid)
+        rows=[r for gid,group in eligible.items() if gid in common for r in group]
     out = {}
     seen = set()
     for r in rows:
@@ -72,7 +86,9 @@ def compare_rows(rows):
             continue
         if window_at(r["start_utc"],r["issued_at"]) != r["horizon"]:
             continue
-        if window_at(r["start_utc"],r["evidence_cutoff"]) != r["horizon"]:
+        if (window_at(r["start_utc"],r["evidence_cutoff"]) != r["horizon"]
+                or pd.to_datetime(r["evidence_cutoff"],utc=True)
+                > pd.to_datetime(r["issued_at"],utc=True)):
             continue
         h,a = float(r["actual_home"]),float(r["actual_away"])
         if not (55 <= h <= 200 and 55 <= a <= 200 and h != a):
@@ -160,8 +176,14 @@ def run_battle(url, schedule, finals, season, *, availability_provider=None, clo
         horizon=window_at(g["start_utc"],now)
         if horizon and (g["game_id"],horizon) not in existing:
             due.append((g,horizon))
+    # Prioritize the window that closes first, not just earliest game.
+    # This prevents near-closing T6 from being blocked by fresh T1.
+    due.sort(key=lambda pair: (pd.Timestamp(pair[0]["start_utc"])
+                              -pd.Timedelta(seconds=WINDOWS[pair[1]][0]),
+                              pair[0]["game_id"]))
     report={"due":len(due),"budget_deferred":max(0,len(due)-MAX_GAMES),
-            "saved":0,"complete":0,"partial":0,"missed_window":0,"no_evidence":0}
+            "saved":0,"complete":0,"partial":0,"missed_window":0,
+            "no_evidence":0,"not_inserted":0}
     for g,horizon in due[:MAX_GAMES]:
         if window_at(g["start_utc"],clock()) != horizon:
             report["missed_window"]+=1
@@ -231,6 +253,7 @@ def run_battle(url, schedule, finals, season, *, availability_provider=None, clo
             conn.commit()
         report["saved"]+=n
         report["complete" if not missing else "partial"]+=n
+        report["not_inserted"]+=int(n==0)
     return report
 
 
@@ -243,8 +266,12 @@ def settle_battle(url, finals, now):
     with connect(url) as conn:
         conn.execute(DDL)
         for g in history.to_dict("records"):
-            h,a=int(g["home_score"]),int(g["away_score"])
-            if h==a:
+            try:
+                h,a=int(g["home_score"]),int(g["away_score"])
+                if (h==a or h!=g["home_score"] or a!=g["away_score"]
+                        or not str(g["game_id"]).isdecimal()):
+                    continue
+            except (ValueError,TypeError,KeyError,OverflowError):
                 continue
             cur=conn.execute("""UPDATE hoopzaro_model_battle_v1
                 SET actual_home=%s,actual_away=%s,settled_at=clock_timestamp()
