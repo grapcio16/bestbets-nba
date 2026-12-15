@@ -116,8 +116,8 @@ def main():
         players["injury_watch"]["valid_until"] = "2026-11-21T13:00:00+00:00"
         game["model_context"]["v75_factors"]["injuries_espn_fresh"] = False
         render()
-        assert "Synthetic Forward" in page.locator("#hzm-availability-home-list").inner_text()
-        assert "korekta OUT niedostępna" in page.locator("#hzm-availability-home-impact").inner_text()
+        expect(page.locator("#hzm-availability-home-list")).to_contain_text("Synthetic Forward")
+        expect(page.locator("#hzm-availability-home-impact")).to_contain_text("korekta OUT niedostępna")
 
         # Switch to V7.4 and keep report informational only.
         game["model_context"]["v75_factors"]["injuries_espn_fresh"] = True
@@ -126,8 +126,8 @@ def main():
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_form_v74").click()
         render()
-        assert "Synthetic Forward" in page.locator("#hzm-availability-home-list").inner_text()
-        assert "brak korekty prognozy" in page.locator("#hzm-availability-home-impact").inner_text()
+        expect(page.locator("#hzm-availability-home-impact")).to_contain_text("brak korekty prognozy")
+        expect(page.locator("#hzm-availability-home-list")).to_contain_text("Synthetic Forward")
         game["model_id"] = "research_context_v75"
         players["model_id"] = "research_context_v75"
 
