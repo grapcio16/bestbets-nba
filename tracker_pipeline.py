@@ -9,7 +9,7 @@ from __future__ import annotations
 def execute_pipeline(*, season, checked_at, schedule_available,
                      team_forecast, player_forecast, quarter_forecast,
                      team_settlement, player_settlement, quarter_settlement,
-                     heartbeat, cache_summary=None):
+                     heartbeat, cache_summary=None, model_battle=None, battle_settlement=None):
     report = {"season": season, "checked_at_utc": checked_at,
               "storage": "PostgreSQL", "pipeline_stages": {},
               "player_tracking": {}, "quarter_tracking": {}}
@@ -51,6 +51,14 @@ def execute_pipeline(*, season, checked_at, schedule_available,
         report["player_tracking"]["status"] = "schedule_unavailable"
         report["quarter_tracking"]["status"] = "schedule_unavailable"
 
+    if model_battle is not None:
+        if schedule_available:
+            ok, value = run("model_battle", model_battle)
+            if ok:
+                report["model_battle"] = value
+        else:
+            skip("model_battle", "schedule_unavailable")
+
     # Always attempt settlement, even if a forecast stage or schedule failed.
     ok, value = run("team_settlement", team_settlement)
     if ok:
@@ -63,6 +71,10 @@ def execute_pipeline(*, season, checked_at, schedule_available,
     ok, value = run("quarter_settlement", quarter_settlement)
     if ok:
         report["quarter_tracking"]["quarter_rows_settled"] = value
+    if battle_settlement is not None:
+        ok, value = run("battle_settlement", battle_settlement)
+        if ok:
+            report["battle_rows_settled"] = value
     if cache_summary is not None:
         ok, value = run("cache_summary", cache_summary)
         if ok:

@@ -375,6 +375,16 @@ def run_scheduled_job():
             summary.pop("quarter_rows_settled", None)
             return summary
 
+        battle_forecast = battle_settlement = None
+        if os.environ.get("HOOPZARO_MODEL_BATTLE_ENABLED", "").lower() in ("1", "true", "yes"):
+            from tracker_model_battle import run_battle, settle_battle
+            battle_forecast = lambda: _timed_stage(
+                "model_battle", run_battle, cfg["url"], upcoming, finals, season,
+                availability_provider=PregameAvailabilityFeed(fetch_logs=fetch_logs))
+            battle_settlement = lambda: _timed_stage(
+                "battle_settlement", settle_battle, cfg["url"], completed,
+                pd.Timestamp.now(tz="UTC"))
+
         return execute_pipeline(
             season=season, checked_at=now.isoformat(),
             schedule_available=schedule_available,
@@ -389,7 +399,8 @@ def run_scheduled_job():
                                                         completed, config=cfg)),
             heartbeat=lambda summary: _timed_stage("heartbeat", record_tracker_run,
                                                    summary, config=cfg),
-            cache_summary=final_cache.summary if final_cache is not None else None)
+            cache_summary=final_cache.summary if final_cache is not None else None,
+            model_battle=battle_forecast, battle_settlement=battle_settlement)
 
     result = run_cycle(
         upcoming, finals, now,
