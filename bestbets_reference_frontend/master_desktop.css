@@ -1572,3 +1572,59 @@
     linear-gradient(158deg,#102441,#061226) padding-box,
     linear-gradient(121deg,#12eaff,#3c739b,#d975f6) border-box;
 }
+
+/* 007 — weekly cyan, monthly gold, with disabled checkout kept legible. */
+.hz-offer-value {
+  margin-left:auto;
+  align-self:flex-start;
+  max-width:9ch;
+  padding:4px 7px;
+  border-radius:8px;
+  background:linear-gradient(146deg,#fff1a0,#f6ba40);
+  color:#3e2305;
+  font-size:clamp(9px,.73vw,12px);
+  font-weight:900;
+  line-height:1.13;
+  text-align:center;
+}
+.hz-offer-gem .hz-offer-feature-icon,
+.hz-offer-plan header > b .hz-offer-feature-icon { width:58%;height:58%;color:inherit; }
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-head {
+  background:radial-gradient(ellipse at 86% -23%,#7724bc99,transparent 58%),
+    radial-gradient(ellipse at 3% 95%,#4430568c,transparent 48%),linear-gradient(125deg,#151229,#071026 68%,#211039);
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan.weekly {
+  background:radial-gradient(ellipse at 4% 1%,#006a8b97,transparent 53%) padding-box,
+    radial-gradient(ellipse at 97% 113%,#0061817a,transparent 63%) padding-box,
+    linear-gradient(137deg,#082540,#051526 64%) padding-box,
+    linear-gradient(129deg,#59ffff,#0fa3bc 54%,#37d5ec) border-box;
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan.monthly {
+  background:radial-gradient(ellipse at 12% -8%,#ad6a30ae,transparent 60%) padding-box,
+    radial-gradient(ellipse at 108% 122%,#895226a1,transparent 65%) padding-box,
+    linear-gradient(131deg,#35263a,#151120 58%,#382440) padding-box,
+    linear-gradient(130deg,#fff1a2,#d48429 49%,#ffe47a) border-box;
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan.monthly header > b {
+  background:radial-gradient(ellipse at 24% 14%,#81603f,#231b27 77%);
+  color:#ffe78b;
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-price strong { font-weight:900; }
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan.weekly button {
+  background:linear-gradient(180deg,#61f4ff,#0bc2d9 35%,#0aafc9);
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan.monthly button {
+  background:linear-gradient(180deg,#fff4a8,#f9c556 38%,#e99835);
+  color:#281702;
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan button:disabled { cursor:not-allowed; }
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-benefits {
+  background:radial-gradient(ellipse at 3% 2%,#57278796,transparent 58%),linear-gradient(153deg,#211637,#061125 72%);
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-compare {
+  background:radial-gradient(ellipse at 0% 3%,#12527487,transparent 54%),linear-gradient(141deg,#111e35,#061125 73%);
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-faq {
+  background:radial-gradient(ellipse at 98% 0%,#4426867a,transparent 55%),linear-gradient(148deg,#101d39,#070f25 74%);
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-faq summary:focus-visible { outline-offset:-2px; }
