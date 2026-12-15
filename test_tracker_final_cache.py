@@ -56,6 +56,17 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(len(self.cache.read_rows(GAME)),10)
         self.fetch.assert_not_called()
         self.assertEqual(self.cache.summary()["hits"],1)
+        self.assertEqual(self.cache.summary()["db_hits"],1)
+
+    def test_memory_hit_avoids_db_and_is_not_mutable_by_caller(self):
+        first = self.cache.read_rows(GAME)
+        first[0]["PTS"] = 999
+        self.conn.execute.reset_mock()
+        again = self.cache.read_rows(GAME)
+        self.assertEqual(again[0]["PTS"],22)
+        self.conn.execute.assert_not_called()
+        self.fetch.assert_called_once()
+        self.assertEqual(self.cache.summary()["memory_hits"],1)
 
     def test_expired_or_mismatched_cache_refreshes(self):
         p = complete_payload(self.key,rows())
@@ -63,9 +74,12 @@ class CacheTests(unittest.TestCase):
                             (NOW-pd.Timedelta(hours=1),dict(p,game={})),
                             (NOW+pd.Timedelta(seconds=1),p)):
             self.conn.execute.return_value.fetchone.return_value = (at,payload)
-            self.assertEqual(len(self.cache.read_rows(GAME)),10)
+            # A separate worker starts with empty memory.
+            cache = FinalBoxscoreCache("unused",connect=lambda _: self.conn,
+                                       fetch=self.fetch,clock=lambda: NOW)
+            self.assertEqual(len(cache.read_rows(GAME)),10)
+            self.assertEqual(cache.summary()["stored"],1)
         self.assertEqual(self.fetch.call_count,3)
-        self.assertEqual(self.cache.summary()["stored"],3)
 
     def test_partial_source_never_persisted(self):
         self.fetch.return_value = (rows()[:-1],set())

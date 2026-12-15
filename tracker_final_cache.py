@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+from collections import OrderedDict
+from copy import deepcopy
 from threading import Lock
 from datetime import timedelta
 
@@ -9,6 +11,7 @@ import pandas as pd
 
 TTL = timedelta(days=14)
 MAX_BYTES = 128 * 1024
+MEMORY_LIMIT = 128
 DDL = """CREATE TABLE IF NOT EXISTS hoopzaro_final_player_cache_v1 (
     game_id TEXT PRIMARY KEY,
     observed_at TIMESTAMPTZ NOT NULL,
@@ -93,8 +96,9 @@ class FinalBoxscoreCache:
         self._url, self._connect, self._fetch = url, connect, fetch
         self._clock = clock or (lambda: pd.Timestamp.now(tz="UTC"))
         self._lock = Lock()
+        self._memory = OrderedDict()
         self._counts = dict.fromkeys(
-            ("hits", "misses", "source_fetches", "source_errors",
+            ("hits", "memory_hits", "db_hits", "misses", "source_fetches", "source_errors",
              "cache_errors", "stored", "partial_not_stored"), 0)
         self._enabled = True
         try:
@@ -112,6 +116,28 @@ class FinalBoxscoreCache:
     def summary(self):
         with self._lock:
             return {**self._counts, "storage_available": self._enabled}
+
+    def _memory_read(self, key, now):
+        with self._lock:
+            cached = self._memory.get(key["game_id"])
+            if cached is None:
+                return None
+            observed, original_key, rows = cached
+            if original_key != key or not now-TTL <= observed <= now:
+                self._memory.pop(key["game_id"], None)
+                return None
+            self._memory.move_to_end(key["game_id"])
+            return deepcopy(rows)
+
+    def _remember(self, key, observed, rows):
+        with self._lock:
+            existing = self._memory.get(key["game_id"])
+            if existing is not None and existing[0] > observed:
+                return
+            self._memory[key["game_id"]] = (observed, deepcopy(key), deepcopy(rows))
+            self._memory.move_to_end(key["game_id"])
+            while len(self._memory) > MEMORY_LIMIT:
+                self._memory.popitem(last=False)
 
     def _read(self, key, now):
         if not self._enabled:
@@ -131,7 +157,7 @@ class FinalBoxscoreCache:
                     or payload.get("source") != "ESPN verified final player boxscore"
                     or payload.get("game") != key):
                 return None
-            return complete_payload(key, payload["rows"])["rows"]
+            return pd.to_datetime(observed, utc=True), complete_payload(key, payload["rows"])["rows"]
         except Exception:
             self._count("cache_errors")
             return None
@@ -160,10 +186,18 @@ class FinalBoxscoreCache:
         """Cache miss fetches fresh, verified evidence; never returns stale fallback."""
         now = pd.to_datetime(self._clock(), utc=True)
         key = game_key(game, now)
+        local = self._memory_read(key, now)
+        if local is not None:
+            self._count("hits")
+            self._count("memory_hits")
+            return local
         cached = self._read(key, now)
         if cached is not None:
+            observed, rows = cached
+            self._remember(key, observed, rows)
             self._count("hits")
-            return cached
+            self._count("db_hits")
+            return rows
         self._count("misses")
         self._count("source_fetches")
         try:
@@ -178,5 +212,7 @@ class FinalBoxscoreCache:
             # but is never promoted into the durable cache.
             self._count("partial_not_stored")
             return rows
-        self._write(key, payload, pd.to_datetime(self._clock(), utc=True))
+        observed = pd.to_datetime(self._clock(), utc=True)
+        self._write(key, payload, observed)
+        self._remember(key, observed, payload["rows"])
         return payload["rows"]
