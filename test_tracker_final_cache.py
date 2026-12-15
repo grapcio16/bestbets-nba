@@ -87,6 +87,21 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(self.cache.summary()["partial_not_stored"],1)
         self.assertEqual(self.cache.summary()["stored"],0)
 
+    def test_invalid_partial_source_is_never_used_by_models(self):
+        invalid = rows()[:-1]
+        invalid[0]["PLAYER_ID"] = invalid[1]["PLAYER_ID"]
+        self.fetch.return_value = (invalid,set())
+        self.assertEqual(self.cache.read_rows(GAME),[])
+        self.assertEqual(self.cache.summary()["invalid_source"],1)
+        self.assertEqual(self.cache.summary()["stored"],0)
+
+    def test_points_above_final_are_invalid_not_partial(self):
+        invalid = rows()
+        invalid[0]["PTS"] += 1
+        self.fetch.return_value = (invalid,set())
+        self.assertEqual(self.cache.read_rows(GAME),[])
+        self.assertEqual(self.cache.summary()["invalid_source"],1)
+
     def test_database_failure_does_not_block_source(self):
         self.conn.execute.side_effect = RuntimeError("private connection")
         self.assertEqual(len(self.cache.read_rows(GAME)),10)

@@ -63,3 +63,9 @@ Added four mocked scheduled-worker wiring regressions and included the new track
 - Seven offline protocol tests added to existing CI; not yet executed. PostgreSQL integration, real input adapter and runtime/coverage tests required. Public models and legacy archives untouched. No new schedules or production writes.
 
 Cross-horizon evaluation can also restrict the sample to identical complete games with matching final results at T24, T6 and T1. A missed SQL insert is reported separately (duplicate/concurrent write or window closure). No inference of improvement from different game cohorts.
+
+## Phase 4A — QA hardening (no production activation)
+- Invalid identity/duplicate/score-overflow source rows fail closed instead of being returned as usable partial evidence. Valid but incomplete score/minute coverage remains eligible only for existing partial sample checks.
+- Reject non-finite observed minutes in settlement (NaN must not become an actual appearance).
+- Paired evaluation rejects duplicate cohorts even in matched-horizon mode and excludes fractional actual final scores. Wiring tests explicitly disable the Model Battle flag.
+- Read-only schedule coverage audit on 110 observed V8 boxscores, 25 Nov–15 Dec 2026 UTC: current five cron opportunities per day cover 110/110 T24, 49/110 T6, 37/110 T1 in ideal on-time execution. Every two hours at :25 would offer 110/110 T24/T6 and 51/110 T1; hourly at :25 gives 110/110 each. These are potential windows only, ignoring runner delay, runtime, missing input, caps and provider coverage. No schedule change approved. Prioritize a stabilization-only release and a measured T6 pilot before broad Model Battle activation.

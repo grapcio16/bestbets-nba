@@ -46,7 +46,7 @@ class BattleTests(unittest.TestCase):
     def test_incomplete_late_or_unsettled_excluded(self):
         for patch in ({"missing":{MODELS[-1]:"error"}},
                       {"issued_at":NOW+pd.Timedelta(hours=4)},
-                      {"actual_home":None},{"protocol":"different"},
+                      {"actual_home":None},{"actual_home":110.5},{"protocol":"different"},
                       {"evidence_cutoff":NOW+pd.Timedelta(seconds=1)}):
             self.assertEqual(compare_rows([dict(self.cohort(),**patch)]),[])
 
@@ -69,6 +69,8 @@ class BattleTests(unittest.TestCase):
     def test_duplicate_cohort_rejected(self):
         with self.assertRaises(ValueError):
             compare_rows([self.cohort(),self.cohort()])
+        with self.assertRaises(ValueError):
+            compare_rows([self.cohort(),self.cohort()],matched_horizons=True)
 
 
 if __name__=="__main__":

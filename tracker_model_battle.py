@@ -60,6 +60,9 @@ def validate_batch(forecasts, missing):
 def compare_rows(rows, *, matched_horizons=False):
     """Paired models per horizon, optionally identical games across all three."""
     rows=list(rows)
+    cohort_keys=[(str(r["game_id"]),r["horizon"]) for r in rows]
+    if len(set(cohort_keys)) != len(cohort_keys):
+        raise ValueError("duplicate cohort")
     if matched_horizons:
         eligible={}
         for r in rows:
@@ -91,7 +94,8 @@ def compare_rows(rows, *, matched_horizons=False):
                 > pd.to_datetime(r["issued_at"],utc=True)):
             continue
         h,a = float(r["actual_home"]),float(r["actual_away"])
-        if not (55 <= h <= 200 and 55 <= a <= 200 and h != a):
+        if not (55 <= h <= 200 and 55 <= a <= 200 and h != a
+                and h.is_integer() and a.is_integer()):
             continue
         for model,v in r["forecasts"].items():
             f = clean_forecast(v["home_points"],v["away_points"],

@@ -366,7 +366,7 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                 # 3-point split. Keep the verified stats and leave 3PM NULL.
                 if fg3m is not None and not 0 <= fg3m <= 20:
                     fg3m = None
-                if (not pid.isdecimal() or minutes <= 0 or minutes > 60
+                if (not pid.isdecimal() or not 0 < minutes <= 60
                     or not all(0 <= val <= limit for val, limit in (
                         (pts, 100), (reb, 50), (ast, 40)))):
                     continue

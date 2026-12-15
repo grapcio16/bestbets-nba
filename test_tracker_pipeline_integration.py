@@ -18,6 +18,7 @@ class ScheduledPipelineTests(unittest.TestCase):
             "HOOPZARO_ISOLATED_PIPELINE_ENABLED": "1",
             "HOOPZARO_FINAL_CACHE_ENABLED": "0",
             "HOOPZARO_PLAYER_RETRY_ENABLED": "0",
+            "HOOPZARO_MODEL_BATTLE_ENABLED": "0",
         }))
         now = pd.Timestamp.now(tz="UTC")
         self.final = pd.DataFrame([{

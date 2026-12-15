@@ -38,10 +38,14 @@ def game_key(game, now):
             "away": away, "home_score": hs, "away_score": aws}
 
 
+class IncompleteBoxscore(ValueError):
+    """Structurally valid but not complete enough for permanent reuse."""
+
+
 def complete_payload(key, rows):
     """Only store unique played identities and complete, score-matching teams."""
-    if not isinstance(rows, list) or not 10 <= len(rows) <= 50:
-        raise ValueError("incomplete boxscore")
+    if not isinstance(rows, list) or len(rows) > 50:
+        raise ValueError("invalid boxscore shape")
     totals = {key["home"]: 0, key["away"]: 0}
     counts = dict.fromkeys(totals, 0)
     minutes = dict.fromkeys(totals, 0.0)
@@ -67,16 +71,20 @@ def complete_payload(key, rows):
         counts[team] += 1
         minutes[team] += float(row["MIN"])
         clean.append({field: row.get(field) for field in FIELDS})
-    if (min(counts.values()) < 5 or totals[key["home"]] != key["home_score"]
+    if any(totals[team] > key[side + "_score"]
+           for side,team in (("home",key["home"]),("away",key["away"]))):
+        raise ValueError("player points exceed final score")
+    if (len(rows) < 10 or min(counts.values()) < 5
+            or totals[key["home"]] != key["home_score"]
             or totals[key["away"]] != key["away_score"]):
-        raise ValueError("incomplete team scoring")
+        raise IncompleteBoxscore("incomplete team scoring")
     # Each team plays 240 regulation player-minutes plus 25 per overtime.
     # ESPN rounds some minute fields, so permit a small team-wide rounding gap.
     overtime = round((minutes[key["home"]] - 240) / 25)
     expected = 240 + 25 * overtime
     if overtime < 0 or overtime > 6 or any(
             abs(value - expected) > 5 for value in minutes.values()):
-        raise ValueError("incomplete team minutes")
+        raise IncompleteBoxscore("incomplete team minutes")
     payload = {"schema": 1, "source": "ESPN verified final player boxscore",
                "game": key, "rows": clean}
     if len(json.dumps(payload, allow_nan=False).encode("utf-8")) > MAX_BYTES:
@@ -99,7 +107,7 @@ class FinalBoxscoreCache:
         self._memory = OrderedDict()
         self._counts = dict.fromkeys(
             ("hits", "memory_hits", "db_hits", "misses", "source_fetches", "source_errors",
-             "cache_errors", "stored", "partial_not_stored"), 0)
+             "cache_errors", "stored", "partial_not_stored", "invalid_source"), 0)
         self._enabled = True
         try:
             with self._connect(self._url) as conn:
@@ -207,11 +215,14 @@ class FinalBoxscoreCache:
             return []
         try:
             payload = complete_payload(key, rows)
-        except (ValueError, KeyError, TypeError, OverflowError):
-            # A partial response may be used by existing coverage checks,
-            # but is never promoted into the durable cache.
+        except IncompleteBoxscore:
+            # Only structurally valid but incomplete evidence may continue
+            # through the existing matchup coverage checks.
             self._count("partial_not_stored")
             return rows
+        except (ValueError, KeyError, TypeError, OverflowError):
+            self._count("invalid_source")
+            return []
         observed = pd.to_datetime(self._clock(), utc=True)
         self._write(key, payload, observed)
         self._remember(key, observed, payload["rows"])
