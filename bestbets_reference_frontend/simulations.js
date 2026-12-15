@@ -1709,8 +1709,9 @@ function showScenario(game,sim,premium){
  const scoreSummary=row=>valid(row?.home_points)&&valid(row?.away_points)
    ?[game.home+" "+Math.round(row.home_points),Math.round(row.away_points)+" "+game.away].join(" – ")
    :"—";
- set("hzm-scenario-base-score",eligible?scoreSummary(sim):"—");
- set("hzm-scenario-whatif-score","—");
+ const baselineScore=$("hzm-scenario-base-score"),changedScore=$("hzm-scenario-whatif-score");
+ baselineScore.textContent=eligible?scoreSummary(sim):"—";
+ changedScore.textContent="—";
  const wins=v=>valid(v)&&Number(v)>=0&&Number(v)<=100?fmt(v)+"%":"—";
  for(const side of ["away","home"]){
    const code=$("hzm-scenario-"+side+"-code"),pt=$("hzm-scenario-"+side+"-points"),win=$("hzm-scenario-"+side+"-win");
@@ -1735,8 +1736,8 @@ function showScenario(game,sim,premium){
    if(data.error){status.textContent=String(data.error).slice(0,180);return}
    const total=data.scenario?.total_points,base=data.baseline?.total_points;
    if(valid(total)&&valid(base)){
-     set("hzm-scenario-base-score",scoreSummary(data.baseline));
-     set("hzm-scenario-whatif-score",scoreSummary(data.scenario));
+     baselineScore.textContent=scoreSummary(data.baseline);
+     changedScore.textContent=scoreSummary(data.scenario);
      changed.textContent=fmt(total)+" pkt";
      delta.textContent=(total-base>0?"+":"")+fmt(total-base)+" pkt";
      for(const side of ["away","home"]){
