@@ -725,55 +725,23 @@
 }
 
 /* 001: team-coloured identity badges and internal lighting at the native scale. */
-#app-shell.hz-centre-desktop #bestbets-centre .hz-team-logo { --bc-club-light:#38e7ff; --bc-club-dark:#1855c6; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="ATL"] { --bc-club-light:#ff545a; --bc-club-dark:#a8163d; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="BKN"] { --bc-club-light:#dbe5f1; --bc-club-dark:#525a72; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="BOS"] { --bc-club-light:#43f49b; --bc-club-dark:#08704b; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="CHA"] { --bc-club-light:#38e5ef; --bc-club-dark:#6938c9; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="CHI"] { --bc-club-light:#ff4971; --bc-club-dark:#9b103f; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="CLE"] { --bc-club-light:#ffca68; --bc-club-dark:#a61653; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="DAL"] { --bc-club-light:#68d9ff; --bc-club-dark:#1e50b0; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="DEN"] { --bc-club-light:#ffd454; --bc-club-dark:#2c4fa8; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="DET"] { --bc-club-light:#ff536c; --bc-club-dark:#2359c1; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="GSW"] { --bc-club-light:#ffdc5d; --bc-club-dark:#3160d4; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="HOU"] { --bc-club-light:#ff4765; --bc-club-dark:#9b1641; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="IND"] { --bc-club-light:#ffdc53; --bc-club-dark:#33478e; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="LAC"] { --bc-club-light:#4abfff; --bc-club-dark:#a81b59; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="LAL"] { --bc-club-light:#ffe476; --bc-club-dark:#7c2dcb; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="MEM"] { --bc-club-light:#a0c9ff; --bc-club-dark:#415e9e; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="MIA"] { --bc-club-light:#ff466e; --bc-club-dark:#a31546; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="MIL"] { --bc-club-light:#87df9a; --bc-club-dark:#176b4d; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="MIN"] { --bc-club-light:#a4f376; --bc-club-dark:#265db3; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="NOP"] { --bc-club-light:#f6cb7e; --bc-club-dark:#3a478b; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="NYK"] { --bc-club-light:#ffad43; --bc-club-dark:#245ad1; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="OKC"] { --bc-club-light:#53e2ff; --bc-club-dark:#c64e26; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="ORL"] { --bc-club-light:#4abfff; --bc-club-dark:#1c4fad; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="PHI"] { --bc-club-light:#59ceff; --bc-club-dark:#a71555; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="PHX"] { --bc-club-light:#ffa543; --bc-club-dark:#7137bc; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="POR"] { --bc-club-light:#ff5468; --bc-club-dark:#762a44; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="SAC"] { --bc-club-light:#cb84ff; --bc-club-dark:#6631c0; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="SAS"] { --bc-club-light:#e4edf5; --bc-club-dark:#5c6986; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="TOR"] { --bc-club-light:#ff506b; --bc-club-dark:#a01a47; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="UTA"] { --bc-club-light:#bd8cff; --bc-club-dark:#6941cc; }
-#app-shell.hz-centre-desktop #bestbets-centre [data-team="WAS"] { --bc-club-light:#ff626f; --bc-club-dark:#253f9d; }
-
 #app-shell.hz-centre-desktop #bestbets-centre .hz-team-logo-mark {
   background:
     linear-gradient(172deg, transparent 26%, #08102be6 42%, #070c23f5 63%, transparent 77%) padding-box,
     linear-gradient(151deg,transparent 11%,#06132b73 12%,transparent 23% 74%,#050a2166 75%,transparent 86%) padding-box,
-    radial-gradient(ellipse at 22% 12%,var(--bc-club-light),transparent 54%) padding-box,
-    radial-gradient(ellipse at 83% 86%,var(--bc-club-dark),transparent 75%) padding-box,
-    linear-gradient(155deg,color-mix(in srgb,var(--bc-club-dark) 58%,#101b38),#071027) padding-box,
-    linear-gradient(133deg,#fff 2%,var(--bc-club-light) 25%,var(--bc-club-dark) 58%,var(--bc-club-light) 92%) border-box;
+    radial-gradient(ellipse at 22% 12%,var(--hz-club-light),transparent 54%) padding-box,
+    radial-gradient(ellipse at 83% 86%,var(--hz-club-dark),transparent 75%) padding-box,
+    linear-gradient(155deg,color-mix(in srgb,var(--hz-club-dark) 58%,#101b38),#071027) padding-box,
+    linear-gradient(133deg,#fff 2%,var(--hz-club-light) 25%,var(--hz-club-dark) 58%,var(--hz-club-light) 92%) border-box;
   box-shadow:inset 0 0 0 1px #0a1028b0,
-    0 0 8px color-mix(in srgb,var(--bc-club-light) 51%,transparent);
+    0 0 8px color-mix(in srgb,var(--hz-club-light) 51%,transparent);
   font-weight:900;
   font-variant-numeric:tabular-nums;
   text-shadow:0 1px 2px #010613;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-desktop-analysis .hz-team-logo-mark {
   border-width:3px;
-  box-shadow:inset 0 0 0 1px #c5dfff61,0 0 12px color-mix(in srgb,var(--bc-club-light) 65%,transparent);
+  box-shadow:inset 0 0 0 1px #c5dfff61,0 0 12px color-mix(in srgb,var(--hz-club-light) 65%,transparent);
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker-card {
   background:radial-gradient(ellipse at 4% 10%,#03517863,transparent 48%) padding-box,
