@@ -129,6 +129,29 @@ jobs:
       - name: Local evidence and disposable PostgreSQL only
         run: python -m unittest -v test_tracker_player_backlog_audit test_tracker_player_dnp test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_player_simulation_tracker
 
+  tracker-player-dnp-public-preview:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-player-dnp-2026-12-15') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-player-dnp-2026-12-15')
+    needs: tracker-player-dnp-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy requests
+      - name: Fresh public finals only (no database or internal keys)
+        run: |
+          set -o pipefail
+          python -u tracker_player_backlog_audit.py --season 2026-27 --first-date 2026-11-20 --last-date 2026-12-13 | tee tracker-dnp-public-preview.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracker-dnp-public-preview
+          path: tracker-dnp-public-preview.jsonl
+          retention-days: 7
+
   regression:
     if: github.event_name != 'workflow_dispatch' || (github.ref_name != 'fix/tracker-stabilization-2026-12-15' && github.ref_name != 'fix/tracker-quarter-backlog-audit-2026-12-15' && github.ref_name != 'fix/tracker-player-dnp-2026-12-15')
     runs-on: ubuntu-latest
