@@ -45,6 +45,13 @@ class RetryTests(unittest.TestCase):
         _,dnp=final_player_evidence(p,GAME)
         self.assertNotIn(("123","BOS"),dnp)
 
+    def test_dnp_row_with_positive_minutes_is_not_confirmed(self):
+        p=payload()
+        p["boxscore"]["players"][0]["statistics"][0]["athletes"][0]["stats"]=[
+            "11","2","1","1"]
+        _,dnp=final_player_evidence(p,GAME)
+        self.assertNotIn(("123","BOS"),dnp)
+
     def test_wrong_event_score_or_live_rejected(self):
         for kind in ("event","score","live"):
             p=payload()
@@ -100,6 +107,8 @@ class RetryTests(unittest.TestCase):
         state=[c.args for c in conn.execute.call_args_list
                if "INSERT INTO hoopzaro_player_settlement_retry" in c.args[0]]
         self.assertEqual(state[0][1][2],"DATA_UNAVAILABLE")
+        self.assertEqual(state[0][1][3],NOW)
+        self.assertEqual(state[0][1][4],NOW+pd.Timedelta(hours=2))
         self.assertFalse(any("UPDATE bestbets_player_forecasts" in c.args[0]
                              for c in conn.execute.call_args_list))
 

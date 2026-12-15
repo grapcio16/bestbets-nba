@@ -80,7 +80,7 @@ def next_retry(attempts, now, missing, verified):
 
 def final_player_evidence(payload, game):
     """Require a matching, completed ESPN header and matching final team scores."""
-    from espn_player_data import ALIASES, parse_summary
+    from espn_player_data import ALIASES, minutes, parse_summary
 
     gid = str(game["game_id"])
     if int(game["status_code"]) != 3:
@@ -130,7 +130,16 @@ def final_player_evidence(payload, game):
                     continue
                 identity = (pid, team)
                 identities_by_player.setdefault(pid, set()).add(team)
-                if item.get("didNotPlay") is True:
+                # Reject an internally contradictory DNP row with positive minutes.
+                labels = [str(x).upper() for x in
+                          (group.get("labels") or group.get("names") or [])]
+                stats = item.get("stats") or []
+                time_played = None
+                if isinstance(stats, list) and len(stats) == len(labels):
+                    values = dict(zip(labels, stats))
+                    time_played = minutes(values.get("MIN") or values.get("MINUTES"))
+                if item.get("didNotPlay") is True and not (
+                        time_played is not None and time_played > 0):
                     explicit_dnp.add(identity)
                 else:
                     conflicting.add(identity)
@@ -177,6 +186,7 @@ def settle_players_bounded(url, completed, *, fetch_evidence=None, now=None,
 
     if completed is None or completed.empty:
         return 0
+    fixed_clock = now is not None
     now = pd.Timestamp.now(tz="UTC") if now is None else pd.to_datetime(now, utc=True)
     if pd.isna(now):
         raise ValueError("invalid clock")
@@ -207,7 +217,8 @@ def settle_players_bounded(url, completed, *, fetch_evidence=None, now=None,
         try:
             rows, dnp = reader(finals[gid])
             evidence[gid] = (rows, dnp, True)
-        except (KeyError, ValueError, TypeError, RuntimeError, OSError, OverflowError):
+        except (KeyError, ValueError, TypeError, AttributeError, RuntimeError,
+                OSError, OverflowError):
             evidence[gid] = ([], set(), False)
     if not batch:
         return 0
@@ -217,8 +228,7 @@ def settle_players_bounded(url, completed, *, fetch_evidence=None, now=None,
         settled_at=now)
     confirmed_count = 0
     review_count = 0
-    checked = pd.Timestamp.now(tz="UTC") if now is None else max(
-        now, pd.Timestamp.now(tz="UTC"))
+    checked = now if fixed_clock else max(now, pd.Timestamp.now(tz="UTC"))
     with connect(url) as conn:
         remaining = _pending(conn, now, evidence)
         for entry in batch:
