@@ -1707,9 +1707,14 @@ function showScenario(game,sim,premium){
  const valid=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
  const points=v=>valid(v)?fmt(v)+" pkt":"—";
  const scoreSummary=row=>valid(row?.home_points)&&valid(row?.away_points)
-   ?[game.home+" "+Math.round(row.home_points),Math.round(row.away_points)+" "+game.away].join(" – ")
+   ?[Math.round(row.home_points),Math.round(row.away_points)].join(" – ")
    :"—";
  const baselineScore=$("hzm-scenario-base-score"),changedScore=$("hzm-scenario-whatif-score");
+ setScenarioScoreTeams("hzm-scenario-base-teams");
+ setScenarioScoreTeams("hzm-scenario-whatif-teams");
+ function setScenarioScoreTeams(id){
+   $(id).textContent=eligible?game.home+" · "+game.away:"";
+ }
  baselineScore.textContent=eligible?scoreSummary(sim):"—";
  changedScore.textContent="—";
  const wins=v=>valid(v)&&Number(v)>=0&&Number(v)<=100?fmt(v)+"%":"—";
@@ -2110,7 +2115,7 @@ function showIntelVariance(sim){
  }
  const first=bins[0].x,last=bins.at(-1).x;
  const peak=Math.max(...bins.map(bin=>bin.p));
- const xpos=v=>26+332*(v-first)/(last-first);
+ const xpos=v=>35+323*(v-first)/(last-first);
  const points=bins.map(bin=>xpos(bin.x).toFixed(2)+","+(94-76*bin.p/peak).toFixed(2)).join(" ");
  const ticks=Array.from({length:6},(_,i)=>Math.round(first+(last-first)*i/5));
  const center=Number.isFinite(dist.average)&&dist.average>=first&&dist.average<=last?xpos(dist.average):null;
@@ -2119,10 +2124,10 @@ function showIntelVariance(sim){
    '<defs><linearGradient id="hz-intel-curve-fill" x2="0" y2="100%"><stop stop-color="#cd62ff" stop-opacity=".76"/><stop offset="1" stop-color="#7928e9" stop-opacity=".12"/></linearGradient></defs>'+
    [0,.5,1].map(fraction=>{
      const y=94-76*fraction;
-     return '<line x1="26" x2="358" y1="'+y+'" y2="'+y+'" stroke="#45678c" stroke-dasharray="3 3"/>'+
-       '<text x="22" y="'+(y+3)+'" text-anchor="end">'+fmt(peak*fraction,0)+'%</text>';
+     return '<line x1="35" x2="358" y1="'+y+'" y2="'+y+'" stroke="#45678c" stroke-dasharray="3 3"/>'+
+       '<text x="31" y="'+(y+3)+'" text-anchor="end">'+Math.round(peak*fraction)+'%</text>';
    }).join("")+ticks.map(v=>'<text x="'+xpos(v)+'" y="109" text-anchor="middle">'+v+'</text>').join("")+
-   '<polygon points="26,94 '+points+' 358,94" fill="url(#hz-intel-curve-fill)"/>'+
+   '<polygon points="35,94 '+points+' 358,94" fill="url(#hz-intel-curve-fill)"/>'+
    (center===null?"":'<line x1="'+center+'" x2="'+center+'" y1="16" y2="94" stroke="#f2d5ff" stroke-dasharray="3 3"/>')+
    '<polyline points="'+points+'" fill="none" stroke="#04eafa" stroke-width="2"/></svg>';
 }

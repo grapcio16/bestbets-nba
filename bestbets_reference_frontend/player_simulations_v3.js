@@ -130,6 +130,7 @@ function drawInspector(player){
  const position=["PG","SG","SF","PF","C","G","F"].includes(player.position)?player.position:"";
  const minutes=model==="research_context_v75"?num(player.minutes):null;
  const projectedMinutes=minutes!==null&&player.availability!=="Out";
+ pane.dataset.projectedMinutes=String(projectedMinutes);
  // V7.2/V7.4 have NO predicted minutes; display actual ESPN L5 minutes,
  // clearly labeled as history, rather than a misleading empty projection.
  const minutesLabel=projectedMinutes?fmt(minutes)+" min":
