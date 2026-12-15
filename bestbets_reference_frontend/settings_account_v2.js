@@ -43,13 +43,15 @@ function render(visible,payload){
  const name=logged?String(auth.name||"Użytkownik"):"Gość";
  const initials=logged?name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]||"").join("").toUpperCase():"HZ";
  const label=role==="admin"?"ADMINISTRATOR · PREMIUM":premium?"PREMIUM":logged?"FREE":"GOŚĆ";
- txt("hza-hero-initials",initials||"HZ");txt("hza-avatar",initials||"HZ");txt("hza-profile-avatar",initials||"HZ");
+ txt("hza-hero-initials",initials||"HZ");txt("hza-profile-avatar",initials||"HZ");
  $("hz-account").dataset.role=role;txt("hza-modules",premium?"Aktywne":logged?"Free":"Publiczne");
  txt("hza-plan",premium?"Premium":logged?"Free":"Gość");
  txt("hza-access",role==="admin"?"Administrator":premium?"Pełny":"Podstawowy");
  txt("hza-profile-name",name);txt("hza-profile-email",logged?String(auth.email||"Brak zweryfikowanego adresu"):"—");txt("hza-profile-role",label);txt("hza-current-plan",label);
  txt("hza-billing-state",role==="admin"?"Dostęp bez opłat. Brak wymaganej subskrypcji.":"Płatności produkcyjne nie są uruchomione.");
  txt("hza-plan-explanation",role==="admin"?"Bezpłatny dostęp administracyjny; nie wymaga subskrypcji.":premium?"Dostęp Premium potwierdzony przez serwer.":logged?"Konto podstawowe.":"Zaloguj się, aby sprawdzić uprawnienia.");
+ txt("hza-preview-name-label",t("Nazwa użytkownika","User name"));
+ txt("hza-preview-provider-label",t("Metoda logowania","Sign-in method"));
  txt("hza-summary-profile",name);txt("hza-summary-plan",premium?"Premium":logged?"Free":"Gość");
  txt("hza-preview-email",logged?String(auth.email||"Brak zweryfikowanego adresu"):"Zaloguj się do konta");txt("hza-preview-access",premium?"Pełny":logged?"Podstawowy":"Publiczny");
  txt("hza-current-language",t("Polski","English"));txt("hza-summary-preferences",t("Polski · Ciemny","English · Dark"));txt("hza-summary-notifications","W przygotowaniu");

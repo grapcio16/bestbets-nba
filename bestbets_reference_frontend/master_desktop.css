@@ -1522,3 +1522,53 @@
     linear-gradient(114deg,#f383ff,#19e6fd 47%,#bd5cf4) border-box;
 }
 #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-insight > div > b { color:#b5eff8; }
+
+/* 006 — keep provider and subscription state visible as account facts. */
+#app-shell.hz-desktop-settings #blank-pane .hza-page-head {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 90% -13%,#7718b487,transparent 58%),linear-gradient(116deg,#131027,#060e24);
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-page-head .props-orbit { opacity:.9; }
+#app-shell.hz-desktop-settings #blank-pane .hza-hero {
+  background:radial-gradient(ellipse at 2% 54%,#17498092,transparent 46%) padding-box,
+    radial-gradient(ellipse at 44% 113%,#7727ba89,transparent 52%) padding-box,
+    radial-gradient(ellipse at 103% 3%,#24467c87,transparent 60%) padding-box,
+    linear-gradient(121deg,#19123a,#080e27 68%,#131a43) padding-box,
+    linear-gradient(121deg,#a465ec,#2b9ee7 37%,#6454bf 75%,#9f44f3) border-box;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-hero-mark {
+  background:radial-gradient(ellipse at 20% 12%,#215775,#0b142d 60%,#351543) padding-box,
+    linear-gradient(132deg,#98fdff,#18e6ff 46%,#b749fc 84%) border-box;
+  border-color:transparent;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-facts span {
+  background:radial-gradient(ellipse at 5% 1%,#14457678,transparent 66%),linear-gradient(157deg,#0d2340,#06132c);
+  border-color:#4b88ad;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-facts > span:first-child .hza-svg { color:#ffe67e; }
+#app-shell.hz-desktop-settings #blank-pane .hza-grid .hza-tile {
+  background:radial-gradient(ellipse at 3% 2%,#0a587a87,transparent 54%) padding-box,
+    radial-gradient(ellipse at 97% 109%,#12468550,transparent 45%) padding-box,
+    linear-gradient(143deg,#101d39,#041125 71%) padding-box,
+    linear-gradient(127deg,#14e3f7,#2474ac 58%,#4764a8) border-box;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-grid :is(.hza-tile-plan,.hza-tile-privacy) {
+  background:radial-gradient(ellipse at 4% 2%,#62269192,transparent 64%) padding-box,
+    radial-gradient(ellipse at 96% 109%,#3b247a66,transparent 60%) padding-box,
+    linear-gradient(139deg,#191731,#070e23 70%) padding-box,
+    linear-gradient(131deg,#ea6cff,#774adc 55%,#ce52f4) border-box;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-preview-row b { color:#d5ecff; }
+#app-shell.hz-desktop-settings #blank-pane .hza-tile-profile .hza-preview-row b {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#app-shell.hz-desktop-settings #blank-pane .hza-support .hza-tile {
+  background:radial-gradient(ellipse at 0% 104%,#00587c89,transparent 58%) padding-box,
+    radial-gradient(ellipse at 100% 10%,#5f229d66,transparent 48%) padding-box,
+    linear-gradient(158deg,#102441,#061226) padding-box,
+    linear-gradient(121deg,#12eaff,#3c739b,#d975f6) border-box;
+}
