@@ -185,7 +185,11 @@ class PlayerDatabaseTest(unittest.TestCase):
     def test_only_matching_final_boxscore_player_can_be_settled(self):
         conn = MagicMock()
         conn.__enter__.return_value = conn
-        conn.execute.return_value.fetchall.return_value = [(GAME["game_id"],)]
+        conn.execute.return_value.fetchall.return_value = [
+            (GAME["game_id"], "123", "BOS"),
+            (GAME["game_id"], "456", "NYK"),
+            (GAME["game_id"], "987", "BOS"),
+        ]
         conn.execute.return_value.rowcount = 1
         finals = pd.DataFrame([{**GAME, "status_code": 3,
                                 "start_utc": NOW-pd.Timedelta(hours=3),
@@ -195,7 +199,14 @@ class PlayerDatabaseTest(unittest.TestCase):
                      "REB": 6, "AST": 4, "FG3M": float("nan"), "MIN": 33},
                     {"GAME_ID": GAME["game_id"], "PLAYER_ID": "456",
                      "TEAM_ABBREVIATION": "NYK", "PTS": 0,
-                     "REB": 0, "AST": 0, "MIN": 0}]
+                     "REB": 0, "AST": 0, "MIN": 0},
+                    {"GAME_ID": GAME["game_id"], "PLAYER_ID": "987",
+                     "TEAM_ABBREVIATION": "BOS", "PTS": 12,
+                     "REB": 4, "AST": 3, "MIN": float("nan")},
+                    # Already settled athlete must never trigger another SQL UPDATE.
+                    {"GAME_ID": GAME["game_id"], "PLAYER_ID": "789",
+                     "TEAM_ABBREVIATION": "BOS", "PTS": 12,
+                     "REB": 4, "AST": 3, "MIN": 22}]
         with patch.object(tracker_postgres, "connect", return_value=conn), \
              patch.object(tracker_postgres, "init_remote"):
             matched = tracker_postgres.remote_settle_players(
@@ -205,6 +216,7 @@ class PlayerDatabaseTest(unittest.TestCase):
         self.assertEqual(len(updates), 1)
         self.assertEqual(updates[0].args[1][3], None)
         self.assertIn("forecast_time_utc < start_utc", updates[0].args[0])
+        self.assertEqual(updates[0].args[1][7:9], ("123", "BOS"))
 
 
 class TrackerMonitoringTest(unittest.TestCase):
@@ -251,6 +263,21 @@ class TrackerMonitoringTest(unittest.TestCase):
 
 
 class PipelineTest(unittest.TestCase):
+    def test_player_forecasts_are_saved_before_settlement(self):
+        calls = []
+        def save(rows, season):
+            calls.append("save")
+            return {"saved": len(rows)}
+        def settle(completed):
+            calls.append("settle")
+            raise TimeoutError("settlement interrupted")
+        with patch("player_simulation_tracker.build_player_forecasts", return_value=(
+            [{"player_id": "123"}], {"attempted_games": 1, "projected_games": 1})):
+            with self.assertRaises(TimeoutError):
+                run_player_cycle(pd.DataFrame([{**GAME}]), pd.DataFrame(), NOW,
+                                 save, settle, season="2026-27")
+        self.assertEqual(calls, ["save", "settle"])
+
     def test_player_cycle_is_independent_and_idempotent_friendly(self):
         source = pd.DataFrame([{**GAME}])
         with patch("player_simulation_tracker.build_player_forecasts",return_value=(

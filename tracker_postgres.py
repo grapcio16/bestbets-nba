@@ -333,14 +333,18 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
         return 0
     with connect(url) as conn:
         init_remote(conn)
-        pending = {str(row[0]) for row in conn.execute("""
-            SELECT DISTINCT game_id FROM bestbets_player_forecasts
+        # Select exact unresolved identities, not just games. Repeated
+        # settlement must not issue UPDATEs for already graded athletes.
+        pending = {}
+        for gid, pid, team in conn.execute("""
+            SELECT DISTINCT game_id, player_id, team FROM bestbets_player_forecasts
             WHERE pts_actual IS NULL AND forecast_time_utc < start_utc
               AND start_utc <= %s
-        """, (stamp.to_pydatetime(),)).fetchall()}
+        """, (stamp.to_pydatetime(),)).fetchall():
+            pending.setdefault(str(gid), set()).add((str(pid), str(team)))
     reader = fetch_boxscore or official_boxscore
     updates = []
-    for gid in sorted(pending & finals.keys()):
+    for gid in sorted(pending.keys() & finals.keys()):
         try:
             player_rows = reader(finals[gid])
         except (KeyError, ValueError, TypeError, OverflowError, RuntimeError,
@@ -351,6 +355,9 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                 if str(row.get("GAME_ID")) != gid:
                     continue
                 pid = str(row.get("PLAYER_ID") or "")
+                team = str(row.get("TEAM_ABBREVIATION") or "")
+                if (pid, team) not in pending[gid]:
+                    continue
                 pts, reb, ast = (float(row[name]) for name in ("PTS", "REB", "AST"))
                 minutes = float(row["MIN"])
                 fg3m = row.get("FG3M")
@@ -359,13 +366,12 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                 # 3-point split. Keep the verified stats and leave 3PM NULL.
                 if fg3m is not None and not 0 <= fg3m <= 20:
                     fg3m = None
-                if (not pid.isdecimal() or minutes <= 0 or minutes > 60
+                if (not pid.isdecimal() or not 0 < minutes <= 60
                     or not all(0 <= val <= limit for val, limit in (
                         (pts, 100), (reb, 50), (ast, 40)))):
                     continue
                 updates.append((pts, reb, ast, fg3m, minutes, stamp.to_pydatetime(),
-                                gid, pid, str(row.get("TEAM_ABBREVIATION") or ""),
-                                stamp.to_pydatetime()))
+                                gid, pid, team, stamp.to_pydatetime()))
             except (KeyError, ValueError, TypeError, OverflowError):
                 continue
     matched = 0

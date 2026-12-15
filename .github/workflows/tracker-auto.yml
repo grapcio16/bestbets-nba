@@ -18,11 +18,12 @@ concurrency:
 jobs:
   tracker-auto:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
       # Archive a separate V7.6 research model; public simulations stay V7.2/V7.4/V7.5.
       HOOPZARO_V76_SHADOW_ENABLED: "1"
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,4 +38,4 @@ jobs:
       - name: Install worker dependencies
         run: python -m pip install -q pandas numpy requests 'psycopg[binary]>=3.2,<4'
       - name: Archive pregame snapshots and settle completed NBA results
-        run: python tracker_automation.py
+        run: python -u tracker_automation.py
