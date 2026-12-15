@@ -1628,3 +1628,31 @@
   background:radial-gradient(ellipse at 98% 0%,#4426867a,transparent 55%),linear-gradient(148deg,#101d39,#070f25 74%);
 }
 #app-shell.hz-master-shell #hz-premium-pane .hz-offer-faq summary:focus-visible { outline-offset:-2px; }
+
+/* Fit existing header artwork and keep icon SVGs inside the account and plan controls. */
+.hz-offer-gem > .hz-offer-badge-icon,
+.hz-offer-plan header > b > .hz-offer-badge-icon {
+  display:block;
+  place-self:center;
+  width:58%;
+  height:58%;
+}
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-gem,
+#app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan header > b {
+  display:grid;
+  place-items:center;
+  line-height:1;
+}
+:is(.hzp-head-orbit,.hzt-head-orbit) { display:none; }
+#app-shell.hz-desktop-directory :is(.hzp-head,.hzt-heading) { position:relative; isolation:isolate; overflow:hidden; }
+#app-shell.hz-desktop-directory :is(.hzp-head-orbit,.hzt-head-orbit) {
+  display:block;
+  z-index:-1;
+  pointer-events:none;
+  top:-29px;
+  right:43px;
+  width:clamp(107px,10.8vw,182px);
+  height:clamp(87px,8.75vw,147px);
+}
+#app-shell.hz-desktop-directory .hzp-head-orbit { opacity:.63; }
+#app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-points { flex-direction:column; }
