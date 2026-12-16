@@ -34,3 +34,8 @@ jobs:
           path: v79.json
           if-no-files-found: ignore
           retention-days: 90
+      - name: Save V7.13 player estimates before tipoff
+        if: ${{ !cancelled() }}
+        run: python research/v713_capture.py
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
