@@ -655,7 +655,7 @@ function freeAvatar(p,studioOnly=false,identity=false){
 function renderFreeLeaders(data){
  const host=document.querySelector(".bc-pick-list");if(!host)return;
  const rows=Array.isArray(data?.free_leaders)?data.free_leaders:[];
- const signature=JSON.stringify([rows,data?.free_leader_day,data?.free_warning,data?.free_leader_lines]);
+ const signature=JSON.stringify([desktop(),rows,data?.free_leader_day,data?.free_warning,data?.free_leader_lines]);
  if(signature===freeRenderSignature)return;
  freeRenderSignature=signature;
  if(!data?.free_leader_day || data?.free_warning){
@@ -663,27 +663,30 @@ function renderFreeLeaders(data){
     "Brak potwierdzonych liderów zakończonych spotkań NBA. Sprawdź ponownie po meczach.")+'</div>';return;
  }
  const focusedKey=host.contains(document.activeElement)?document.activeElement.dataset.centreFreeKey:"";
- host.innerHTML=Object.keys(freeLabels).map(market=>{
-  const p=rows.find(r=>r.market===market && /^[0-9a-f]{64}$/.test(r.detail_key||""));
+ const categories=Object.keys(freeLabels);
+ const entries=desktop()?window.HoopzaroCentreDesktop.performances(rows,data.free_leader_lines,categories):
+  categories.map(market=>({market,player:rows.find(r=>r.market===market&&/^[0-9a-f]{64}$/.test(r.detail_key||""))}));
+ host.innerHTML=entries.map(({market,player:p,awards,stats,stale})=>{
   if(!p)return '<div class="bc-pick bc-free-missing"><span class="bc-pick-tag">'+market+
     '</span><span>Brak pełnych danych '+market+' · '+escapeHtml(data.free_leader_day)+' NBA/ET</span></div>';
-  const line=data.free_leader_lines?.[p.detail_key];
+  const line=stats||data.free_leader_lines?.[p.detail_key];
   const values=Object.keys(freeLabels).map(category=>{
-   const active=category===market;
-   const observed=active?p.value:line?.[category];
+   const winner=awards?.get(category)||(category===market?p:null);
+   const active=!!winner;
+   const observed=active?winner.value:line?.[category];
    const value=Number.isSafeInteger(observed)&&observed>=0?observed:"—";
    return '<span class="bc-leader-stat'+(active?' is-leader':'')+'"'+
-    (active?' aria-label="'+escapeHtml(freeLabels[market]+" — "+value)+'"':'')+'><b>'+
+    (active?' aria-label="'+escapeHtml(freeLabels[category]+" — "+value)+'"':'')+'><b>'+
     value+'</b><small>'+category+'</small></span>';
   }).join("");
   return '<button class="bc-pick" type="button" data-centre-free-key="'+p.detail_key+
-    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(freeLabels[market])+
+    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
     (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small class="bc-desktop-only bc-leader-game">'+
     escapeHtml(p.team+' vs '+p.opponent+' · '+p.date)+(p.tie_count>1?' · ex aequo':'')+
     '</small><small class="bc-leader-mobile">'+escapeHtml(freeLabels[market])+
     (p.tie_count>1?' · ex aequo':'')+'</small></span>'+
-    '<span class="bc-leader-stats"'+(line?.stale?' title="Statystyki z pamięci podręcznej ESPN"':'')+'>'+values+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
+    '<span class="bc-leader-stats"'+(stale||line?.stale?' title="Statystyki z pamięci podręcznej ESPN"':'')+'>'+values+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
     teamBadge(p.opponent)+'<br><i>'+escapeHtml(p.date)+' NBA/ET</i></span>'+
     '<span class="bc-mini-btn">Szczegóły ›</span></button>';
  }).join("");

@@ -260,7 +260,8 @@ function drawCharts(player){
    if(button)h.append(button);
    h.title=label;
  }
- titleWithHelp("hzv3-hist-title","Rozkład historyczny — "+titles[m]+" · "+(player?.name||"zawodnik"));
+ titleWithHelp("hzv3-hist-title","Rozkład historyczny — "+m);
+ if(player?.name)$("hzv3-hist-title").title+=" · "+player.name;
  $("hzv3-rates-title").textContent="Historyczne Over / Under ("+m+")";
  titleWithHelp("hzv3-trend-title","Forma historyczna — "+titles[m]);
  $("hzv3-averages-title").textContent="Średnie "+titles[m];

@@ -109,14 +109,19 @@ function gameOfDay(games,data){let winner=null,high=-Infinity;
 function teamLogo(code){
  return '<span class="hzs-team-mark">'+window.HoopzaroTeamLogo.render(code,"slot")+'</span>';
 }
-function codeLabel(data,code){const name=seasonRow(data,code)?.name||code;return String(name||code)}
+function codeLabel(data,code){
+ const given=String(seasonRow(data,code)?.name||"").trim();
+ return window.HoopzaroTeams?.fullName?.(code)||given||code;
+}
 function score(g){if(g.state==="scheduled")return localTime(g.start);
  return Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)?g.away_score+" – "+g.home_score:"—"}
 function badge(g){return g.state==="live"?"NA ŻYWO":g.state==="final"?"KONIEC":"WKRÓTCE"}
 function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
-function teamLabel(data,code){
+function teamLabel(data,code,side){
  const row=verified(data,code);
- return '<span class="hzv-team-caption"><strong>'+esc(code)+'</strong><small>'+esc(codeLabel(data,code))+'</small>'+
+ const name=codeLabel(data,code);
+ return '<span class="hzv-team-caption"><strong>'+esc(code)+'<span class="hzv-venue">'+side+'</span></strong>'+
+   (name===code?"":'<small>'+esc(name)+'</small>')+
    (row?'<small>'+esc(row.wins+"–"+row.losses+(Number.isFinite(row.ppg)?" · "+row.ppg.toFixed(1)+" PPG":""))+'</small>':"")+'</span>';
 }
 function sharedScore(game){
@@ -135,17 +140,17 @@ function heroMarkup(game,data){
  if(!game)return '<div class="hzv-skeleton">Brak zweryfikowanego meczu dnia dla wybranej daty</div>';
  const away=String(game.away||""),home=String(game.home||"");
  return '<button type="button" id="hzv-featured-button" class="hzv-featured-button'+winnerTone(game)+'" data-hzs-game="'+esc(game.id)+'" aria-label="Szczegóły meczu '+esc(away)+' – '+esc(home)+'">'+
- '<span class="hzv-featured-team hzv-away">'+teamLogo(away)+teamLabel(data,away)+'</span>'+
+ '<span class="hzv-featured-team hzv-away">'+teamLogo(away)+teamLabel(data,away,"AWAY")+'</span>'+
  '<span class="hzv-featured-center"><span class="hzv-featured-label">MECZ DNIA</span>'+sharedScore(game)+'</span>'+
- '<span class="hzv-featured-team hzv-home">'+teamLogo(home)+teamLabel(data,home)+'</span></button>';
+ '<span class="hzv-featured-team hzv-home">'+teamLogo(home)+teamLabel(data,home,"HOME")+'</span></button>';
 }
 function card(game,data){
  const a=String(game.away||"NBA"),h=String(game.home||"NBA"),id=String(game.id||"");
  return '<div class="hzs-game-shell'+(favGame(game)?' hzs-favorite-game':'')+winnerTone(game)+'" data-hzs-shell-id="'+esc(id)+'">'+
  '<button type="button" class="hzs-game hzs-'+esc(game.state||"scheduled")+'" data-hzs-game="'+esc(id)+
  '" aria-label="'+esc("Otwórz Game Center: "+codeLabel(data,a)+" – "+codeLabel(data,h))+'">'+
- '<span class="hzs-mini-middle"><span class="hzs-mini-team hzv-away">'+teamLogo(a)+teamLabel(data,a)+'</span>'+
- sharedScore(game)+'<span class="hzs-mini-team hzv-home">'+teamLogo(h)+teamLabel(data,h)+'</span></span>'+
+ '<span class="hzs-mini-middle"><span class="hzs-mini-team hzv-away">'+teamLogo(a)+teamLabel(data,a,"AWAY")+'</span>'+
+ sharedScore(game)+'<span class="hzs-mini-team hzv-home">'+teamLogo(h)+teamLabel(data,h,"HOME")+'</span></span>'+
  '<span class="hzs-mini-bottom">'+(game.state==="scheduled"?"Planowany początek: ":"Wynik meczu · ")+
  esc(fullHistoryDate(game.start))+'</span></button>'+
  star(a,id,"away")+star(h,id,"home")+'</div>';
@@ -216,9 +221,10 @@ function standings(data,conference){
   const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0/,"");
   const outcomes=window.HoopzaroCentreDesktop.recentForm(teamRecent,row.team)?.outcomes||[];
   const streak=outcomes.length?outcomes.map(outcome=>'<b class="'+(outcome==="L"?"loss":"")+'">'+outcome+'</b>').join(""):"—";
-  const name=String(row.name||row.team).replace(/^(?:Los Angeles|New York|Golden State|Oklahoma City|Portland|San Antonio|New Orleans|Minnesota|Philadelphia|Sacramento)\s+/,"");
+  const fullName=codeLabel(data,row.team);
+  const name=fullName.replace(/^(?:Los Angeles|New York|Golden State|Oklahoma City|Portland|San Antonio|New Orleans|[A-Za-z]+)\s+/,"");
   return '<div class="hzv-stand-row"><span>'+(i+1)+'</span><span class="hzv-stand-team">'+teamLogo(row.team)+
-   '<b title="'+esc(row.name||row.team)+'">'+esc(name)+'</b></span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span><span class="hzv-stand-form">'+streak+'</span></div>';
+   '<b title="'+esc(fullName)+'">'+esc(name)+'</b></span><span>'+row.wins+'</span><span>'+row.losses+'</span><span>'+pct+'</span><span class="hzv-stand-form">'+streak+'</span></div>';
  }).join("")+'<p class="hzv-standing-foot">Kolejność wg % zwycięstw · ESPN'+(data?.form_stale?' · dane opóźnione':'')+'</p>';
  document.querySelector('[data-hzv-table="'+conference+'"]')?.setAttribute("aria-expanded",String(expandedTables.has(conference)));
  const control=document.querySelector('[data-hzv-table="'+conference+'"]');

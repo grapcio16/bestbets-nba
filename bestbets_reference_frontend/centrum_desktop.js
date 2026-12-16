@@ -80,5 +80,28 @@
    streak:reliable?(newest?"W":"L")+(streak===rows.length?"≥":"")+streak:"—",
    partial:!reliable||n<5,stale:packet.stale===true};
  }
- return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm};
+ // Group awards only within one performance. An absent box score must
+ // never turn a missing category into zero or borrow another game's stats.
+ function performances(rows,lines,markets){
+  const grouped=new Map(),output=[];
+  for(const market of markets){
+   const player=rows.find(p=>p?.market===market&&/^[0-9a-f]{64}$/.test(p.detail_key||""));
+   if(!player){output.push({market});continue;}
+   const game=player.game_id||[player.date,player.team,player.opponent].join("/");
+   const id=player.athlete_id&&game!=="//"?player.athlete_id+":"+game:player.detail_key;
+   if(!grouped.has(id)){
+    const item={market,player,awards:new Map(),stats:{},stale:false};
+    grouped.set(id,item);output.push(item);
+   }
+   const item=grouped.get(id),line=lines?.[player.detail_key];
+   item.awards.set(market,player);
+   if(!line)continue;
+   for(const key of markets){
+    if(Number.isSafeInteger(line[key])&&line[key]>=0)item.stats[key]=line[key];
+   }
+   item.stale ||= line.stale===true;
+  }
+  return output;
+ }
+ return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances};
 });

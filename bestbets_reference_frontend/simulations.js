@@ -2168,7 +2168,7 @@ function showMatchIntelligence(game,sim,premium){
  model.title=modelLabel();
  const isV75=state.model==="research_context_v75";
  set("selected-model",model.textContent);
- set("factor-title",isV75?"Rozbicie korekt średniej liczby punktów":
+ set("factor-title",isV75?comparisonText("Wpływ czynników na model V7.5","Factor impact on V7.5"):
      "Co uwzględnia wybrany model?");
  set("factor-description",isV75?
      "Wpływ udokumentowanych czynników na średnią V7.4, w punktach.":
@@ -2249,7 +2249,8 @@ function showMatchIntelligence(game,sim,premium){
    panel.dataset.reportStatus=factor.injuries_espn_fresh===true?"available":"unavailable";
    set("feed",factor.injuries_espn_fresh===true?comparisonText("Zweryfikowany","Verified"):comparisonText("Brak raportu","Report unavailable"));
    const keys=["venue","rest","injury"];
-   const maxImpact=Math.max(0,...COMPARISON_SIDES.flatMap(side=>keys.map(key=>Math.abs(asNumber(factor[key+"_"+side+"_pts"])??0))));
+   const visibleKeys=keys.filter(key=>key!=="injury"||factor.injuries_espn_fresh===true);
+   const maxImpact=Math.max(0,...COMPARISON_SIDES.flatMap(side=>visibleKeys.map(key=>Math.abs(asNumber(factor[key+"_"+side+"_pts"])??0))));
    for(const side of ["away","home"]){
      const venue=asNumber(factor["venue_"+side+"_pts"]);
      const restPts=asNumber(factor["rest_"+side+"_pts"]);
@@ -2262,9 +2263,9 @@ function showMatchIntelligence(game,sim,premium){
        signed(injury):"Brak raportu");
      for(const [key,value] of [["venue",venue],["rest",restPts],["injury",factor.injuries_espn_fresh===true?injury:null]]){
        const cell=$("hzm-intel-"+key+"-"+side);
-       if(cell&&value!==null&&maxImpact>0){
+       if(cell&&value!==null&&value!==0&&maxImpact>0){
          cell.dataset.intelDirection=value<0?"negative":"positive";
-         cell.style.setProperty("--intel-impact",(Math.abs(value)/maxImpact*37)+"%");
+         cell.style.setProperty("--intel-impact",(Math.abs(value)/maxImpact*30)+"%");
        }
      }
      if([venue,restPts,injury].every(x=>x!==null)){
