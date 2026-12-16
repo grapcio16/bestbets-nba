@@ -368,8 +368,20 @@ def run_scheduled_job():
         # roll back correctly frozen game/player predictions.
         result["monitoring"] = {
             "recorded": False, "error_type": type(exc).__name__}
+    # Optional terminal evidence is isolated from model settlement and heartbeat.
+    # No forecast mutation, no schema initialization, no logging source payloads.
+    try:
+        from tracker_terminal_evidence import record_recent_terminal_evidence
+        result["terminal_evidence"] = _timed_stage(
+            "terminal_evidence", record_recent_terminal_evidence, cfg["url"], season, finals)
+    except Exception as exc:
+        # This supplementary audit must not turn a successful tracker cycle into
+        # a failure, even if a sidecar or upstream service becomes unavailable.
+        result["terminal_evidence"] = {
+            "status": "temporarily_unavailable", "error_type": type(exc).__name__}
     return result
 
 
 if __name__ == "__main__":
     print(json.dumps(run_scheduled_job(), ensure_ascii=False))
+
