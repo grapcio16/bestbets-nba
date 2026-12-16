@@ -1042,6 +1042,20 @@
     radial-gradient(ellipse at 104% 1%,#4d237b69,transparent 51%) padding-box,
     linear-gradient(144deg,#1a183a,#081125 71%) padding-box,var(--lab-violet-rim) border-box!important;
 }
+@media (min-width:1320px) {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="players"] .hzm-fixture-ribbon:not([hidden]) {
+    margin-bottom:6px;
+  }
+  #app-shell.hz-native-lab #hzv3 .hzv3-summary .hz-lab-insight-title {
+    grid-row:1;grid-column:1;min-height:34px;
+  }
+  #app-shell.hz-native-lab #hzv3 .hzv3-summary .hz-lab-insight-title > span { display:none; }
+  #app-shell.hz-native-lab #hzv3 #hzv3-selected-insight {
+    grid-row:1;grid-column:2/-1;align-content:center;
+    margin-bottom:4px;padding-block:0;border-bottom:1px solid #9966b4;
+  }
+  #app-shell.hz-native-lab #hzv3 #hzv3-selected-insight:empty { display:block; }
+}
 
 /* 008-C — scenario controls and computed alternatives size from their content. */
 .hzm-scenario-score { color:#e4f9ff;font-weight:880;font-size:clamp(14px,1.42vw,24px); }
@@ -1188,6 +1202,12 @@
   }
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insight {
     gap:6px;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insight-list {
+    grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-insights {
+    padding-block:4px!important;
   }
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-lead { margin:0 0 3px!important; }
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-minute-link {

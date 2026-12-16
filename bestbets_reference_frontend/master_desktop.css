@@ -1395,13 +1395,38 @@
   border-color:#16e4fc;
 }
 #app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button {
-  background:radial-gradient(ellipse at 0% 50%,#007fa786,transparent 49%),
-    radial-gradient(ellipse at 103% 53%,#7226b692,transparent 58%),
-    linear-gradient(104deg,#062b3c,#06122a 47%,#1d1037);
+  --hzv-featured-floor:linear-gradient(104deg,#062b3c,#06122a 47%,#1d1037);
+  position:relative;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 3% 0%,#008da798,transparent 43%),
+    radial-gradient(ellipse at 104% 0%,#8526cdb5,transparent 62%),var(--hzv-featured-floor);
+  box-shadow:inset 4px 0 15px #1cecf162,inset -4px 0 18px #ee5dff72,0 0 14px #b33bf588;
 }
 #app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button:is(.hzv-won-away,.hzv-won-home) {
-  background:linear-gradient(var(--hzv-win-direction),#0582806f,transparent 56%),
-    radial-gradient(ellipse at 102% 111%,#823be58c,transparent 59%),linear-gradient(121deg,#06162e,#070e23 60%,#191138);
+  --hzv-featured-floor:linear-gradient(var(--hzv-win-direction),#0582806f,transparent 56%),
+    linear-gradient(121deg,#06162e,#070e23 60%,#191138);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button::before,
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button::after {
+  content:"";
+  position:absolute;
+  top:9px;
+  width:clamp(43px,8vw,130px);
+  height:14px;
+  pointer-events:none;
+  z-index:-1;
+  background:radial-gradient(circle,#fff 6%,#72edff 19%,#0bd4ff60 37%,transparent 59%) 0 0 / 14px 14px repeat-x;
+  mask-image:linear-gradient(90deg,black 15%,transparent);
+  filter:drop-shadow(0 0 4px #21e5ff);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button::before {
+  left:10px;
+  transform:skewY(5deg);
+}
+#app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-button::after {
+  right:10px;
+  transform:scaleX(-1) skewY(5deg);
+  filter:hue-rotate(70deg) drop-shadow(0 0 4px #b366ff);
 }
 #app-shell.hz-desktop-schedule #schedule-pane :is(.hzv-featured-team,.hzs-mini-team,.hzv-stand-team) .hz-team-logo-mark {
   background:linear-gradient(176deg,transparent 29%,#051020ec 42% 62%,transparent 77%) padding-box,
@@ -1628,6 +1653,20 @@
   background:radial-gradient(ellipse at 98% 0%,#4426867a,transparent 55%),linear-gradient(148deg,#101d39,#070f25 74%);
 }
 #app-shell.hz-master-shell #hz-premium-pane .hz-offer-faq summary:focus-visible { outline-offset:-2px; }
+@media (min-width:1320px) {
+  #app-shell.hz-master-shell:not(.hz-offer-mobile) #hz-offer-content {
+    margin-inline:10px 5px;
+    gap:clamp(12px,.85vw,15px);
+  }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-head {
+    min-height:110px;
+    padding-block:11px;
+  }
+  #app-shell.hz-master-shell #hz-premium-pane :is(.hz-offer-plan,.hz-offer-benefits) { padding-block:11px; }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-benefits article { padding-block:6px; }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-compare :is(th,td) { padding-block:3px; }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-footer { min-height:50px; }
+}
 
 /* Fit existing header artwork and keep icon SVGs inside the account and plan controls. */
 .hz-offer-gem > .hz-offer-badge-icon,
