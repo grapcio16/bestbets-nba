@@ -201,31 +201,67 @@ def remote_store(url,season,summaries,captured_at=None):
             "invalid_or_past":invalid}
 
 
-def remote_settle(url,completed_games,settled_at=None):
+TEAM_SETTLEMENT_BATCH_SIZE = 256
+
+
+def remote_settle(url, completed_games, settled_at=None):
+    """Grade only unresolved, pregame records against verified final scores.
+
+    Select pending game keys once, then bind bounded batches. Never revisit
+    settled actuals; conflicting duplicate final scores stay unresolved.
+    """
+    from math import isfinite
+
     if completed_games is None or completed_games.empty:
         return 0
-    stamp=utc_timestamp(settled_at if settled_at is not None
-                        else datetime.now(timezone.utc))
+    stamp = utc_timestamp(settled_at if settled_at is not None
+                          else datetime.now(timezone.utc)).to_pydatetime()
+    actuals, conflicting = {}, set()
+    for game in completed_games.to_dict("records"):
+        try:
+            if float(game.get("status_code") or 0) != 3:
+                continue
+            gid = str(game.get("game_id") or "")
+            a,h = float(game["away_score"]),float(game["home_score"])
+            if (not gid.isascii() or not gid.isdecimal() or len(gid)>20
+                    or not all(isfinite(x) and x==int(x) and 55<=x<=200
+                               for x in (a,h)) or a==h):
+                continue
+            scores = (int(a),int(h))
+            if gid in actuals and actuals[gid]!=scores:
+                conflicting.add(gid)
+            actuals[gid]=scores
+        except (ValueError,TypeError,KeyError,OverflowError):
+            continue
+    for gid in conflicting:
+        actuals.pop(gid,None)
+    if not actuals:
+        return 0
     count=0
     with connect(url) as conn:
         init_remote(conn)
-        for g in completed_games.to_dict("records"):
-            try:
-                if int(g.get("status_code") or 0)!=3:
-                    continue
-                gid=str(g.get("game_id") or "")
-                a,h=int(g["away_score"]),int(g["home_score"])
-                if not gid.isdecimal() or min(a,h)<55 or max(a,h)>200 or a==h:
-                    continue
-                cursor=conn.execute(
-                    """UPDATE bestbets_forecasts_by_model SET away_score=%s,
-                    home_score=%s,settled_at_utc=%s WHERE game_id=%s
-                    AND away_score IS NULL AND home_score IS NULL
-                    AND forecast_time_utc<start_utc AND start_utc<=%s""",
-                    (a,h,stamp.to_pydatetime(),gid,stamp.to_pydatetime()))
-                count+=cursor.rowcount
-            except (ValueError,TypeError,KeyError):
-                continue
+        pending=conn.execute("""
+            SELECT DISTINCT game_id FROM bestbets_forecasts_by_model
+            WHERE away_score IS NULL AND home_score IS NULL
+              AND settled_at_utc IS NULL
+              AND forecast_time_utc < start_utc AND start_utc <= %s
+        """,(stamp,)).fetchall()
+        candidates=sorted({str(row[0]) for row in pending} & actuals.keys())
+        for offset in range(0,len(candidates),TEAM_SETTLEMENT_BATCH_SIZE):
+            keys=candidates[offset:offset+TEAM_SETTLEMENT_BATCH_SIZE]
+            cur=conn.execute("""
+                UPDATE bestbets_forecasts_by_model AS f
+                SET away_score=a.away_score,home_score=a.home_score,
+                    settled_at_utc=%s
+                FROM unnest(%s::text[],%s::integer[],%s::integer[])
+                  AS a(game_id,away_score,home_score)
+                WHERE f.game_id=a.game_id
+                  AND f.away_score IS NULL AND f.home_score IS NULL
+                  AND f.settled_at_utc IS NULL
+                  AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+            """,(stamp,keys,[actuals[g][0] for g in keys],
+                  [actuals[g][1] for g in keys],stamp))
+            count+=cur.rowcount
         conn.commit()
     return count
 
@@ -683,3 +719,4 @@ def remote_read_quarters(url, season=None):
                     ORDER BY start_utc DESC,quarter""")
             records = cur.fetchall()
     return pd.DataFrame(records)
+
