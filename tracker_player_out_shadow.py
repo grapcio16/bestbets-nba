@@ -45,6 +45,10 @@ def confirmed_out_names(logs,injuries,meta,game,observed_at):
     logs["_id"]=logs["PLAYER_ID"].astype(str)
     logs["_name"]=logs["PLAYER_NAME"].map(_name)
     ids_by_name=logs.groupby("_name")["_id"].agg(set).to_dict()
+    # An ambiguous feed must never let row order pick an athlete.
+    feed_ids = injuries["athlete_id"].fillna("").astype(str)
+    feed_names = injuries["player"].fillna("").map(_name)
+    feed_ids_by_name = feed_ids.groupby(feed_names).agg(set).to_dict()
     per_team={}
     ids=set()
     for pid,records in injuries.assign(_id=injuries["athlete_id"].astype(str)).groupby("_id"):
@@ -67,7 +71,7 @@ def confirmed_out_names(logs,injuries,meta,game,observed_at):
         if (len(names)!=1 or names!=report_names):
             continue
         name=next(iter(names))
-        if not name or ids_by_name.get(name)!= {pid}:
+        if not name or ids_by_name.get(name) != {pid} or feed_ids_by_name.get(name) != {pid}:
             continue
         # The verified ID is converted to the name used by eligible_roster
         # only after all of the above exact identity checks.

@@ -157,7 +157,7 @@ def build_player_forecasts(upcoming, completed, now, *, fetch_logs=None,
                             injury_checked = True
                             if fetch_injuries is None:
                                 from sources import injuries
-                                injury_snapshot = injuries(refresh=True)
+                                injury_snapshot = injuries(refresh=True, preserve_ids=True)
                             else:
                                 injury_snapshot = fetch_injuries()
                         if injury_snapshot is not None:

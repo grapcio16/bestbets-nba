@@ -27,6 +27,30 @@ def out(pid="1001",team="BOS",name="Fixture BOS 1",status="Out"):
     return {"athlete_id":pid,"team":team,"player":name,"status":status}
 
 class OutEvidenceTests(unittest.TestCase):
+    def test_feed_collision_is_order_independent_and_default_is_unchanged(self):
+        from sources import injuries
+        def entry(pid, name="Fixture BOS 1", status="Out"):
+            return {"athlete": {"id": pid, "displayName": name,
+                                "team": {"abbreviation": "BOS"}}, "status": status}
+        valid = entry("1001")
+        for other in (entry("9999"), entry(None), entry("9999", "Fixture BOS-1"),
+                      entry("9999", status="Questionable")):
+            for rows in ([valid, other], [other, valid]):
+                with patch("sources.memoized_json", return_value=({"injuries": rows}, META)):
+                    feed, meta = injuries(refresh=True, preserve_ids=True)
+                    self.assertEqual(len(feed), 2)
+                    self.assertFalse(confirmed_out_names(logs(), feed, meta, GAME, NOW)[1])
+                    if other["status"] == "Out" and other["athlete"]["displayName"] == "Fixture BOS 1":
+                        self.assertEqual(len(injuries()[0]), 1)
+
+    def test_identical_repeated_out_still_matches(self):
+        from sources import injury_rows
+        row = {"athlete": {"id": "1001", "displayName": "Fixture BOS 1"},
+               "teamAbbreviation": "BOS", "status": "Out"}
+        feed = injury_rows([row, row], preserve_ids=True)
+        self.assertEqual(len(feed), 1)
+        self.assertEqual(confirmed_out_names(logs(), feed, META, GAME, NOW)[1], {"1001"})
+
     def test_exact_unambiguous_identity_only(self):
         rows=[out(),out("1002","BOS","Fixture BOS 2","Questionable"),
               out("1003","NYK","Fixture BOS 3"),out("2002","NYK","Incorrect name"),

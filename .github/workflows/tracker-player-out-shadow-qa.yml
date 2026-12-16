@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - sources.py
       - tracker_player_out_shadow.py
       - player_simulation_tracker.py
       - tracker_automation.py
