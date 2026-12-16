@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id);
 const KEY="bestbets.centrum.watchedPlayers.v1";
 let catalog=null,api=null,isOpen=false,filter="",nativeWatch="",refreshing=false;
-let recentLeaders=[],watchPacket=null;
+let recentLeaders=[],watchPacket=null,leaderSnapshot=null;
 let favorites=[];
 try{
  const rows=JSON.parse(localStorage.getItem(KEY)||"[]");
@@ -80,7 +80,7 @@ function watch(){
   const identity=document.createElement("span");identity.className="bc-watch-identity";
   for(const item of button.querySelectorAll(".bc-free-team, .bc-watch-position"))identity.appendChild(item);
   button.querySelector(".bc-watch-name")?.after(identity);
-  const last=watchPacket?.rows?.[pid];
+  const last=watchPacket?.rows?.[pid]||window.HoopzaroCentreDesktop?.verifiedWatchLine?.(result,leaderSnapshot);
   const valid=last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date||"")&&[last.pts,last.reb,last.ast].every(v=>Number.isInteger(v)&&v>=0);
   if(valid||result){
    const metrics=valid?[["PTS",last.pts],["REB",last.reb],["AST",last.ast]]:[[result.market,result.value]];
@@ -218,6 +218,8 @@ window.BestBetsCentre.render=function(data,players,freeDetails){
  const catalogChanged=catalogSignature!==lastCatalogSignature;
  lastCatalogSignature=catalogSignature;
  const homeChanged=originalRender(data,freeDetails);
+ const linesChanged=JSON.stringify(leaderSnapshot?.free_leader_lines)!==JSON.stringify(data?.free_leader_lines);
+ leaderSnapshot=data;
  if(data&&homeChanged){
   recentLeaders=Array.isArray(data.players)?data.players:[];
  }
@@ -239,6 +241,7 @@ window.BestBetsCentre.render=function(data,players,freeDetails){
  // watch fallback with our already-enhanced rows, and destroys the search
  // field while the user types in the player picker.
  if(watchBox&&homeChanged){nativeWatch=watchBox.innerHTML;watch();}
+ else if(watchBox&&linesChanged)watch();
  if(homeChanged||catalogChanged)options();
 };
 })();

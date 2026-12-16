@@ -957,6 +957,7 @@
     & .bc-ticker-card { border:1px solid #337fc1;box-shadow:inset 0 0 .65rem #005db855; }
     & .bc-ticker-card strong { font-size:1.04rem; }
     & .bc-ticker-arrow { color:#54ffff;filter:drop-shadow(0 0 .36rem #00deff); }
+    & .bc-game-list:has(.bc-game:nth-child(3)) .bc-game .hz-team-logo { --hz-logo-size:2.79rem; }
     & .bc-lock-preview { --hz-surface-fill:radial-gradient(ellipse at 2% 125%,#c309ffab,transparent 36%),
       radial-gradient(ellipse at 110% 120%,#aa0eff94,transparent 44%),
       radial-gradient(ellipse at 58% 17%,#2714656b,transparent 64%),linear-gradient(134deg,#140b2e,#030925 61%,#180439); }

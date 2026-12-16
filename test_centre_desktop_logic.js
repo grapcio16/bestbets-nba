@@ -1,6 +1,17 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const d=require("./bestbets_reference_frontend/centrum_desktop.js");
+test("watch card reuses only a complete matching box score across UTC and NBA day boundaries",()=>{
+ const player={athlete_id:"101",team:"BOS",date:"2026-12-16",market:"PTS",value:38};
+ const key="d".repeat(64),leader={...player,game_id:"401000001",detail_key:key,date:"2026-12-15",event_date:"2026-12-16T01:00:00Z"};
+ const home={free_leaders:[leader],free_leader_lines:{[key]:{PTS:38,REB:12,AST:0}}};
+ assert.deepEqual(d.verifiedWatchLine(player,home),{pts:38,reb:12,ast:0,date:player.date,stale:false});
+ for(const change of [{athlete_id:"102"},{team:"PHI"},{value:39},{date:"2026-12-15"}])
+  assert.equal(d.verifiedWatchLine({...player,...change},home),null);
+ assert.equal(d.verifiedWatchLine(player,{...home,free_leaders:[leader,leader]}),null);
+ delete home.free_leader_lines[key].AST;
+ assert.equal(d.verifiedWatchLine(player,home),null);
+});
 test("one performance retains all leader awards and only that game's verified line",()=>{
  const pts={athlete_id:"101",game_id:"401000001",detail_key:"a".repeat(64),market:"PTS",value:38};
  const reb={...pts,market:"REB",detail_key:"b".repeat(64),value:17};

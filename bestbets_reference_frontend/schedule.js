@@ -120,7 +120,7 @@ function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Nu
 function teamLabel(data,code,side){
  const row=verified(data,code);
  const name=codeLabel(data,code);
- return '<span class="hzv-team-caption"><strong>'+esc(code)+'<span class="hzv-venue">'+side+'</span></strong>'+
+ return '<span class="hzv-team-caption"><strong>'+esc(code)+' <span class="hzv-venue">'+side+'</span></strong>'+
    (name===code?"":'<small>'+esc(name)+'</small>')+
    (row?'<small>'+esc(row.wins+"–"+row.losses+(Number.isFinite(row.ppg)?" · "+row.ppg.toFixed(1)+" PPG":""))+'</small>':"")+'</span>';
 }

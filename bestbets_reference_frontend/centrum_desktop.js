@@ -103,5 +103,19 @@
   }
   return output;
  }
- return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances};
+ // Recent leaders use a UTC day; the separate awards feed uses NBA/ET.
+ // Match the source timestamp, not the display day, before reusing a box score.
+ function verifiedWatchLine(result,home){
+  if(!result?.athlete_id||!result.team||!dayValid(result.date)||home?.free_warning)return null;
+  const leaders=Array.isArray(home?.free_leaders)?home.free_leaders:[];
+  const hits=leaders.filter(p=>p&&String(p.athlete_id)===String(result.athlete_id)&&
+    p.team===result.team&&p.market===result.market&&p.value===result.value&&
+    /^\d+$/.test(String(p.game_id))&&/^[a-f0-9]{64}$/.test(p.detail_key||"")&&
+    Number.isFinite(Date.parse(p.event_date))&&new Date(p.event_date).toISOString().slice(0,10)===result.date);
+  if(hits.length!==1)return null;
+  const row=home.free_leader_lines?.[hits[0].detail_key];
+  if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
+  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
+ }
+ return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });
