@@ -59,12 +59,24 @@ def persist(rows):
             PRIMARY KEY(game_id,collected_at),
             CHECK (payload->>'game_id'=game_id)
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS public.hoopzaro_research_player_review (
+            game_id text NOT NULL, collected_at timestamptz NOT NULL,
+            payload jsonb NOT NULL, reference_totals jsonb NOT NULL,
+            PRIMARY KEY(game_id,collected_at)
+        )""")
         inserted = 0
         for gid, stamp, body, fingerprint, totals in rows:
             game = db.execute("""SELECT home,home_score,home_fga,home_fta,away,away_score,away_fga,away_fta
                 FROM public.hoopzaro_v8_boxscores WHERE game_id=%s AND season=%s
                 AND start_utc=%s""",(gid,json.loads(body)["season"],json.loads(body)["start_utc"])).fetchone()
-            require(game and all(totals[game[i]][1:]==list(game[i+1:i+4]) for i in (0,4)), "team totals "+gid)
+            require(game and set(totals)=={game[0],game[4]}, "team identity "+gid)
+            reference = {game[i]:list(game[i+1:i+4]) for i in (0,4)}
+            if any(totals[k][1:]!=v for k,v in reference.items()):
+                db.execute("""INSERT INTO public.hoopzaro_research_player_review
+                    (game_id,collected_at,payload,reference_totals) VALUES (%s,%s,%s::jsonb,%s::jsonb)
+                    ON CONFLICT DO NOTHING""",(gid,stamp,body,json.dumps(reference)))
+                print("::warning::Excluded from training, team total mismatch "+gid)
+                continue
             saved = db.execute("""INSERT INTO public.hoopzaro_research_player_snapshots
                 (game_id,collected_at,roster_sha256,payload) VALUES (%s,%s,%s,%s::jsonb)
                 ON CONFLICT DO NOTHING""",(gid,stamp,fingerprint,body)).rowcount
