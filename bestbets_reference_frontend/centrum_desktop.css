@@ -899,7 +899,7 @@
   background:#446c92;
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-schedule .bc-game-list {
-  grid-auto-rows:minmax(47px,calc(100% / min(var(--bc-games-per-panel), var(--bc-day-game-count, 1))));
+  grid-auto-rows:max(47px,calc(100% / max(1,min(var(--bc-games-per-panel),var(--bc-day-game-count,1)))));
 }
 #app-shell.hz-centre-desktop #bestbets-centre .bc-ticker {
   --hz-surface-fill:radial-gradient(ellipse at 18% 0%,#07556f67,transparent 36%),
