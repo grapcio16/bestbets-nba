@@ -109,15 +109,16 @@ function playerRow(player,active){
   const info=dataFor(player),games=statFor(info,"games");
   const gpCell=make("span","hzp-games "+games.status,games.text);
   gpCell.title=games.title;
+  gpCell.classList.toggle("is-sorted",entitled()&&sortKey==="games");
   if(!entitled())gpCell.setAttribute("aria-label","Liczba meczów Premium");
   row.append(gpCell);
   const pts=statFor(info,"pts");
   const ptsCell=make("span","hzp-stat hzp-stat-primary "+pts.status,pts.text);
-  ptsCell.title=pts.title;row.append(ptsCell);
+  ptsCell.title=pts.title;ptsCell.classList.toggle("is-sorted",entitled()&&sortKey==="pts");row.append(ptsCell);
   for(const [label,field] of [["REB","reb"],["AST","ast"],["3PM","three_pm"]]){
     const stat=statFor(info,field),cell=make("span","hzp-stat "+stat.status,stat.text);
     cell.setAttribute("aria-label",label+" "+stat.text);
-    cell.title=stat.title;row.append(cell);
+    cell.title=stat.title;cell.classList.toggle("is-sorted",entitled()&&sortKey===field);row.append(cell);
   }
   row.addEventListener("click",()=>{
     selectedKey=keyFor(player);lastSelectedPlayer=player;
@@ -144,6 +145,7 @@ function watchButton(player){
 }
 function renderSpotlight(player,note){
   const target=$("hzp-spotlight-body");target.replaceChildren();
+  const insight=$("hzp-insight-summary");insight.replaceChildren();
   $("hzp-spotlight-props").hidden=!player||!entitled();
   if(!player){target.append(make("div","hzp-empty",note||"Wybierz zawodnika z listy."));return;}
   const info=dataFor(player);
@@ -185,6 +187,16 @@ function renderSpotlight(player,note){
   const gpValue=make("strong",gp.status,gp.text);gpValue.title=gp.title;
   games.append(gpValue,make("span","","ROZEGRANYCH\nMECZÓW"));bottom.append(games);
   target.append(bottom);
+  const t=global.HoopzaroLocale.t;
+  if(entitled()){
+    insight.append(make("span","hzp-insight-name",player.name));
+    for(const [label,stat] of [[t("Mecze","Games"),gp],["PTS",pts],["3P%",pct]]){
+      if(stat.status)continue;
+      const item=make("span","hzp-insight-metric");
+      item.append(make("small","",label),make("strong","",stat.text));
+      insight.append(item);
+    }
+  }
   const last=make("div","hzp-recent");
   const average=statFor(info,"l5_pts");
   last.append(make("span","","Średnia PTS · ostatnie występy"),make("strong",average.status,average.text));
@@ -248,8 +260,8 @@ function render(nextCatalog,nextAverages,nextRole){
     (sortKey?" · Sortowanie wg dostępnych danych: "+matches.filter(p=>Number.isFinite(dataFor(p).data?.[sortKey])).length+"/"+matches.length:"")+
     (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
     " · średnie z potwierdzonych występów · najedź na statystykę, aby sprawdzić próbkę";
-  $("hzp-cta-title").textContent=entitled()?"Chcesz przeanalizować kolejny mecz?":"Odblokuj statystyki zawodników";
-  $("hzp-cta-text").textContent=entitled()?"Prognozy, linie OVER/UNDER i symulacje znajdziesz w Player Props.":
+  $("hzp-cta-title").textContent=entitled()?"Hoopzaro Insight":"Odblokuj statystyki zawodników";
+  $("hzp-cta-text").textContent=entitled()?global.HoopzaroLocale.t("Zweryfikowana próba zawodnika","Verified player sample"):
     "Średnie PTS, REB, AST, 3PM, 3PA i 3P% dostępne z Hoopzaro Premium.";
   $("hzp-cta").firstChild.textContent=entitled()?"Otwórz Player Props ":"Zobacz Premium ";
   if(entitled()&&catalog&&visible.length&&typeof callbacks.requestAverages==="function"){

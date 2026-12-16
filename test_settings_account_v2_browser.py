@@ -42,7 +42,11 @@ def run():
             page.wait_for_function("()=>document.querySelector('#hz-account-role').textContent==='KONTO FREE'")
             assert page.locator(".hza-tile").count()==7
             assert page.locator(".hza-page-head").is_visible()
-            assert page.locator(".hza-preview-row").count()==14
+            assert page.locator(".hza-tile:not(.hza-tile-profile) .hza-preview-row").count()==14
+            profile = page.locator(".hza-tile-profile")
+            assert profile.locator(".hza-preview-row b").all_text_contents() == [
+                "QA Example", "qa@example.invalid", "Konto Google"
+            ]
             assert page.locator(".hza-ball-art").is_visible()
             assert page.locator("#hza-hero-ball-gradient").count()==1
             assert page.locator("#hza-ball-gradient").count()==1

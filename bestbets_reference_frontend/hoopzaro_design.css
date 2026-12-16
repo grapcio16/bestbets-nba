@@ -159,6 +159,39 @@
   filter: drop-shadow(0 0 4px #f099ff9e) drop-shadow(0 0 8px #ca42ea91);
 }
 
+/* Club identity colours for neutral TeamLogo emblems. */
+.hz-team-logo { --hz-club-light:#38e7ff; --hz-club-dark:#1855c6; }
+.hz-team-logo[data-team="ATL"] { --hz-club-light:#ff545a; --hz-club-dark:#a8163d; }
+.hz-team-logo[data-team="BKN"] { --hz-club-light:#dbe5f1; --hz-club-dark:#525a72; }
+.hz-team-logo[data-team="BOS"] { --hz-club-light:#43f49b; --hz-club-dark:#08704b; }
+.hz-team-logo[data-team="CHA"] { --hz-club-light:#38e5ef; --hz-club-dark:#6938c9; }
+.hz-team-logo[data-team="CHI"] { --hz-club-light:#ff4971; --hz-club-dark:#9b103f; }
+.hz-team-logo[data-team="CLE"] { --hz-club-light:#ffca68; --hz-club-dark:#a61653; }
+.hz-team-logo[data-team="DAL"] { --hz-club-light:#68d9ff; --hz-club-dark:#1e50b0; }
+.hz-team-logo[data-team="DEN"] { --hz-club-light:#ffd454; --hz-club-dark:#2c4fa8; }
+.hz-team-logo[data-team="DET"] { --hz-club-light:#ff536c; --hz-club-dark:#2359c1; }
+.hz-team-logo[data-team="GSW"] { --hz-club-light:#ffdc5d; --hz-club-dark:#3160d4; }
+.hz-team-logo[data-team="HOU"] { --hz-club-light:#ff4765; --hz-club-dark:#9b1641; }
+.hz-team-logo[data-team="IND"] { --hz-club-light:#ffdc53; --hz-club-dark:#33478e; }
+.hz-team-logo[data-team="LAC"] { --hz-club-light:#4abfff; --hz-club-dark:#a81b59; }
+.hz-team-logo[data-team="LAL"] { --hz-club-light:#ffe476; --hz-club-dark:#7c2dcb; }
+.hz-team-logo[data-team="MEM"] { --hz-club-light:#a0c9ff; --hz-club-dark:#415e9e; }
+.hz-team-logo[data-team="MIA"] { --hz-club-light:#ff466e; --hz-club-dark:#a31546; }
+.hz-team-logo[data-team="MIL"] { --hz-club-light:#87df9a; --hz-club-dark:#176b4d; }
+.hz-team-logo[data-team="MIN"] { --hz-club-light:#a4f376; --hz-club-dark:#265db3; }
+.hz-team-logo[data-team="NOP"] { --hz-club-light:#f6cb7e; --hz-club-dark:#3a478b; }
+.hz-team-logo[data-team="NYK"] { --hz-club-light:#ffad43; --hz-club-dark:#245ad1; }
+.hz-team-logo[data-team="OKC"] { --hz-club-light:#53e2ff; --hz-club-dark:#c64e26; }
+.hz-team-logo[data-team="ORL"] { --hz-club-light:#4abfff; --hz-club-dark:#1c4fad; }
+.hz-team-logo[data-team="PHI"] { --hz-club-light:#59ceff; --hz-club-dark:#a71555; }
+.hz-team-logo[data-team="PHX"] { --hz-club-light:#ffa543; --hz-club-dark:#7137bc; }
+.hz-team-logo[data-team="POR"] { --hz-club-light:#ff5468; --hz-club-dark:#762a44; }
+.hz-team-logo[data-team="SAC"] { --hz-club-light:#cb84ff; --hz-club-dark:#6631c0; }
+.hz-team-logo[data-team="SAS"] { --hz-club-light:#e4edf5; --hz-club-dark:#5c6986; }
+.hz-team-logo[data-team="TOR"] { --hz-club-light:#ff506b; --hz-club-dark:#a01a47; }
+.hz-team-logo[data-team="UTA"] { --hz-club-light:#bd8cff; --hz-club-dark:#6941cc; }
+.hz-team-logo[data-team="WAS"] { --hz-club-light:#ff626f; --hz-club-dark:#253f9d; }
+
 .hz-team-logo {
   --hz-logo-size: 24px;
   --hz-logo-accent: #529ef0;

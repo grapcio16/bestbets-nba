@@ -82,6 +82,9 @@ const escape=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<"
 function icon(name){
  return '<i class="hz-offer-feature-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-'+name+'"/></svg></i>';
 }
+function badgeIcon(name){
+ return '<svg class="hz-ui-icon hz-offer-badge-icon" aria-hidden="true"><use href="#hz-icon-'+name+'"/></svg>';
+}
 function render(payload){
  const {t,language}=window.HoopzaroLocale;
  const pane=document.getElementById("hz-offer-content");
@@ -94,8 +97,9 @@ function render(payload){
    const name=month?"Monthly":"Weekly";
    const price=month?t("14,99 USD","$14.99"):t("5,99 USD","$5.99");
    const period=month?t("miesiąc","month"):t("7 dni","7 days");
-   return '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+(month?"♛":"ϟ")+'</b><div><h2>Premium '+name+'</h2><p>'+
-     escape(month?t("Miesięczny dostęp","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div></header>'+
+   return  '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+badgeIcon(month?"crown":"bolt")+'</b><div><h2>Premium '+name+'</h2><p>'+
+     escape(month?t("Miesięczny dostęp","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div>'+
+     (month?'<span class="hz-offer-value">'+escape(t("Najlepsza wartość","Best value"))+'</span>':"")+'</header>'+
      '<p class="hz-offer-price"><strong>'+price+'</strong> / '+period+'</p>'+
      (month?'<p class="hz-offer-saving">'+t("37,4% mniej niż 4 pakiety Weekly (28 dni)","37.4% less than 4 Weekly passes (28 days)")+'</p>':"")+
      '<ul>'+featuresList.map(name=>'<li>'+escape(name)+'</li>').join("")+'</ul>'+
@@ -108,7 +112,7 @@ function render(payload){
   ["Player Props",t("1 dziennie · konto Free","1 per day · Free account"),t("Bez limitu Free","No Free limit")],
   ...(featuresList.filter(name=>name!=="Player Props").map(name=>[name,"—","✓"]))
  ];
- pane.innerHTML='<header class="hz-offer-head"><span class="hz-offer-gem" aria-hidden="true">♛</span><div><div>HOOPZARO PREMIUM</div><h1>'+
+ pane.innerHTML='<header class="hz-offer-head"><span class="hz-offer-gem" aria-hidden="true">'+badgeIcon("crown")+'</span><div><div>HOOPZARO PREMIUM</div><h1>'+
   t("Odblokuj pełny potencjał","Unlock everything in")+' <em>Hoopzaro</em></h1><p>'+
   t("Zaawansowana analityka NBA, projekcje i symulacje w jednym miejscu.","Advanced NBA analysis, projections and simulations in one place.")+
   '</p></div><div class="props-orbit" aria-hidden="true"></div></header>'+

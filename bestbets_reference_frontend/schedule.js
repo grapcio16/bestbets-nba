@@ -247,7 +247,19 @@ function renderBoard(data){
  const insight=$("hzv-insight-counts");
  if(insight){
   const count=state=>games.filter(game=>game.state===state&&!window.HoopzaroCentreDesktop.unavailableStatus(game)).length;
-  insight.textContent=shortDate(selectedDay)+" · "+games.length+" spotk. · "+count("final")+" zakończonych · "+count("live")+" na żywo · "+count("scheduled")+" zaplanowanych";
+  const t=window.HoopzaroLocale.t;
+  const summary=[
+   shortDate(selectedDay),
+   games.length+t(" spotk."," games"),
+   count("final")+t(" zakończonych"," final"),
+   count("live")+t(" na żywo"," live"),
+   count("scheduled")+t(" zaplanowanych"," scheduled")
+  ];
+  insight.replaceChildren(...summary.map(value=>{
+   const item=document.createElement("span");
+   item.textContent=value;
+   return item;
+  }));
  }
  const alert=selected.error?'<div class="hzs-alert">'+esc(selected.error.slice(0,150))+'</div>':"";
  let filtered=selectedFilter==="all"?games:selectedFilter==="favorites"?games.filter(favGame):games.filter(g=>g.state===selectedFilter);

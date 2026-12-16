@@ -75,6 +75,13 @@
  function trackerMonitor(monitor){
    const issue=monitor?.error||"";
    const last=monitor?.last_cycle||{},team=monitor?.team||{},players=monitor?.players||{};
+   const hasDnp=typeof players.dnp_verified==="number"&&Number.isFinite(players.dnp_verified);
+   const playerPending=hasDnp?"DNP: "+number(players.dnp_verified)+" · Nierozliczone: "+number(players.unresolved):
+     "Oczekuje: "+number(players.pending);
+   const dnpNote=hasDnp?'<p class="hz-admin-players-note">Zawodnicy: nierozliczone po rozpoczęciu <b>'+
+     number(players.unresolved_started)+'</b> · przed rozpoczęciem <b>'+number(players.not_started)+
+     '</b>. Potwierdzone DNP nie są oceniane jako zero.</p>':
+     players.dnp_verified===null?'<p class="hz-admin-players-note">Status DNP jest niedostępny; pokazujemy wszystkie nieocenione rekordy.</p>':"";
    const running=!!monitor?.last_run_utc;
    const impaired=monitor?.last_player_status&&monitor.last_player_status!=="ok";
    const badge=monitor?.stale?"OPÓŹNIONY":impaired?"WYMAGA UWAGI":running?"AKTYWNY":"OCZEKUJE";
@@ -89,8 +96,8 @@
        metric("Prognozy meczów",number(team.saved),"Zapisane rekordy modeli")+
        metric("Mecze · rozliczone rekordy",number(team.settled),"Oczekuje: "+number(team.pending))+
        metric("Prognozy zawodników",number(players.saved),"Zapisane występy modeli")+
-       metric("Zawodnicy · ocenione",number(players.settled),"Oczekuje: "+number(players.pending))+
-     '</div><p class="hz-admin-players-note">Ostatni cykl: nowe rekordy meczów <b>'+number(last.team_new)+
+       metric("Zawodnicy · ocenione",number(players.settled),playerPending)+
+     '</div>'+dnpNote+'<p class="hz-admin-players-note">Ostatni cykl: nowe rekordy meczów <b>'+number(last.team_new)+
      '</b>, zawodników <b>'+number(last.player_new)+'</b>; rozliczone rekordy meczowe <b>'+number(last.team_settled)+
      '</b>, zawodników <b>'+number(last.player_settled)+'</b>. Sprawdzono <b>'+number(last.player_games_checked)+
      '</b> meczów pod kątem graczy, prognozy powstały dla <b>'+number(last.player_games_projected)+'</b>.</p>'+
@@ -264,3 +271,4 @@
  }
  window.HoopzaroAdmin={render};
 })();
+
