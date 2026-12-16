@@ -1,0 +1,45 @@
+name: Tracker terminal evidence QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tracker_terminal_evidence.py
+      - tracker_automation.py
+      - tracker_player_dnp.py
+      - tracker_player_backlog_audit.py
+      - tracker_postgres.py
+      - test_tracker_terminal_evidence.py
+      - tests/fixtures/quarter_overtime_schema.sql
+      - .github/workflows/tracker-terminal-evidence-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terminal-evidence-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoopzaro_tracker_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HOOPZARO_TRACKER_LOCAL_PG_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
+      - run: python -m py_compile tracker_terminal_evidence.py tracker_automation.py test_tracker_terminal_evidence.py
+      - name: Evidence and settlement fixtures only, no production secrets
+        run: python -m unittest -v test_tracker_terminal_evidence test_tracker_player_dnp test_tracker_player_backlog_audit test_tracker_quarter_settlement_batch test_tracker_stabilization_pg test_tracker_v720 test_player_simulation_tracker
