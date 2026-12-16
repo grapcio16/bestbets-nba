@@ -339,6 +339,10 @@ def remote_store_players(url, season, forecasts, captured_at=None):
     return {"saved": saved, "duplicates_or_rejected": len(forecasts)-saved}
 
 
+# Bounded sets of exact event/athlete/team identities.
+PLAYER_SETTLEMENT_BATCH_SIZE = 256
+
+
 def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_at=None):
     """Attach verified final boxscores by ESPN game AND athlete ID.
 
@@ -379,7 +383,7 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
         """, (stamp.to_pydatetime(),)).fetchall():
             pending.setdefault(str(gid), set()).add((str(pid), str(team)))
     reader = fetch_boxscore or official_boxscore
-    updates = []
+    updates = {}
     for gid in sorted(pending.keys() & finals.keys()):
         try:
             player_rows = reader(finals[gid])
@@ -406,23 +410,33 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                     or not all(0 <= val <= limit for val, limit in (
                         (pts, 100), (reb, 50), (ast, 40)))):
                     continue
-                updates.append((pts, reb, ast, fg3m, minutes, stamp.to_pydatetime(),
-                                gid, pid, team, stamp.to_pydatetime()))
+                # Preserve the old first-valid-row semantics for duplicate
+                # identities: subsequent UPDATEs could never replace actuals.
+                updates.setdefault((gid,pid,team),(pts,reb,ast,fg3m,minutes))
             except (KeyError, ValueError, TypeError, OverflowError):
                 continue
     matched = 0
     if updates:
         with connect(url) as conn:
             init_remote(conn)
-            for values in updates:
+            keys = sorted(updates)
+            for offset in range(0,len(keys),PLAYER_SETTLEMENT_BATCH_SIZE):
+                batch = keys[offset:offset+PLAYER_SETTLEMENT_BATCH_SIZE]
+                values = [updates[key] for key in batch]
                 cursor = conn.execute("""
-                    UPDATE bestbets_player_forecasts SET
-                    pts_actual=%s,reb_actual=%s,ast_actual=%s,fg3m_actual=%s,
-                    minutes_actual=%s,settled_at_utc=%s
-                    WHERE game_id=%s AND player_id=%s AND team=%s
-                      AND pts_actual IS NULL AND forecast_time_utc < start_utc
-                      AND start_utc <= %s
-                """, values)
+                    UPDATE bestbets_player_forecasts AS f SET
+                    pts_actual=a.pts,reb_actual=a.reb,ast_actual=a.ast,fg3m_actual=a.fg3m,
+                    minutes_actual=a.minutes,settled_at_utc=%s
+                    FROM unnest(%s::text[],%s::text[],%s::text[],
+                                %s::double precision[],%s::double precision[],
+                                %s::double precision[],%s::double precision[],
+                                %s::double precision[])
+                    AS a(game_id,player_id,team,pts,reb,ast,fg3m,minutes)
+                    WHERE f.game_id=a.game_id AND f.player_id=a.player_id AND f.team=a.team
+                      AND f.pts_actual IS NULL AND f.forecast_time_utc < f.start_utc
+                      AND f.start_utc <= %s
+                """, (stamp.to_pydatetime(),*[list(col) for col in zip(*batch)],
+                      *[list(col) for col in zip(*values)],stamp.to_pydatetime()))
                 matched += cursor.rowcount
             conn.commit()
     return matched

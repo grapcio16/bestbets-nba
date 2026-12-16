@@ -214,9 +214,9 @@ class PlayerDatabaseTest(unittest.TestCase):
         self.assertEqual(matched, 1)
         updates = [c for c in conn.execute.call_args_list if "UPDATE bestbets_player_forecasts" in c.args[0]]
         self.assertEqual(len(updates), 1)
-        self.assertEqual(updates[0].args[1][3], None)
-        self.assertIn("forecast_time_utc < start_utc", updates[0].args[0])
-        self.assertEqual(updates[0].args[1][7:9], ("123", "BOS"))
+        self.assertEqual(updates[0].args[1][7], [None])
+        self.assertIn("f.forecast_time_utc < f.start_utc", updates[0].args[0])
+        self.assertEqual(updates[0].args[1][2:4], (["123"], ["BOS"]))
 
 
 class TrackerMonitoringTest(unittest.TestCase):
@@ -324,4 +324,5 @@ class PipelineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
