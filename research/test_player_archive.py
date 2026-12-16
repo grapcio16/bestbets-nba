@@ -61,3 +61,19 @@ class PlayerArchiveTests(unittest.TestCase):
                     doc["header"]["competitions"][0]["status"]["type"]["completed"] = False
                 with self.assertRaises(ValueError):
                     extract(doc, BASE)
+
+    def test_missing_minutes_are_not_a_dnp_or_zero(self):
+        doc = fixture()
+        group = doc["boxscore"]["players"][0]["statistics"][0]
+        group["labels"].extend(["STL","BLK","PF","OREB","DREB","+/-"])
+        for athlete in group["athletes"][:-1]:
+            athlete["stats"].extend(["0"]*6)
+        stats = ["--","0","0-0","0-0","0-0","0","0","0"]+["0"]*6
+        group["athletes"].append({"athlete":{"id":"99"},"stats":stats})
+        row = next(r for r in extract(doc,BASE)["players"] if r["player_id"]=="99")
+        self.assertEqual(row["status"],"unresolved")
+        self.assertIsNone(row["minutes"])
+        self.assertNotIn("pts",row)
+        stats[6] = "1"
+        with self.assertRaises(ValueError):
+            extract(doc,BASE)
