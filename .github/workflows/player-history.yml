@@ -1,4 +1,4 @@
-name: Preserve verified player history
+name: Preserve verified player history # check totals
 on:
   push:
     branches: [main, research/retain-player-history-1217]
