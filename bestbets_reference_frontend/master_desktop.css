@@ -1530,7 +1530,7 @@
   overflow:hidden;
   background:radial-gradient(ellipse at 90% -13%,#7718b487,transparent 58%),linear-gradient(116deg,#131027,#060e24);
 }
-#app-shell.hz-desktop-settings #blank-pane .hza-page-head .props-orbit { opacity:.9; }
+#app-shell.hz-desktop-settings #blank-pane .hza-page-head .props-orbit { display:block;opacity:.9; }
 #app-shell.hz-desktop-settings #blank-pane .hza-hero {
   background:radial-gradient(ellipse at 2% 54%,#17498092,transparent 46%) padding-box,
     radial-gradient(ellipse at 44% 113%,#7727ba89,transparent 52%) padding-box,
