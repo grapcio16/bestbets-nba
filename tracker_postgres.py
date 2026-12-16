@@ -201,31 +201,67 @@ def remote_store(url,season,summaries,captured_at=None):
             "invalid_or_past":invalid}
 
 
-def remote_settle(url,completed_games,settled_at=None):
+TEAM_SETTLEMENT_BATCH_SIZE = 256
+
+
+def remote_settle(url, completed_games, settled_at=None):
+    """Grade only unresolved, pregame records against verified final scores.
+
+    Select pending game keys once, then bind bounded batches. Never revisit
+    settled actuals; conflicting duplicate final scores stay unresolved.
+    """
+    from math import isfinite
+
     if completed_games is None or completed_games.empty:
         return 0
-    stamp=utc_timestamp(settled_at if settled_at is not None
-                        else datetime.now(timezone.utc))
+    stamp = utc_timestamp(settled_at if settled_at is not None
+                          else datetime.now(timezone.utc)).to_pydatetime()
+    actuals, conflicting = {}, set()
+    for game in completed_games.to_dict("records"):
+        try:
+            if float(game.get("status_code") or 0) != 3:
+                continue
+            gid = str(game.get("game_id") or "")
+            a,h = float(game["away_score"]),float(game["home_score"])
+            if (not gid.isascii() or not gid.isdecimal() or len(gid)>20
+                    or not all(isfinite(x) and x==int(x) and 55<=x<=200
+                               for x in (a,h)) or a==h):
+                continue
+            scores = (int(a),int(h))
+            if gid in actuals and actuals[gid]!=scores:
+                conflicting.add(gid)
+            actuals[gid]=scores
+        except (ValueError,TypeError,KeyError,OverflowError):
+            continue
+    for gid in conflicting:
+        actuals.pop(gid,None)
+    if not actuals:
+        return 0
     count=0
     with connect(url) as conn:
         init_remote(conn)
-        for g in completed_games.to_dict("records"):
-            try:
-                if int(g.get("status_code") or 0)!=3:
-                    continue
-                gid=str(g.get("game_id") or "")
-                a,h=int(g["away_score"]),int(g["home_score"])
-                if not gid.isdecimal() or min(a,h)<55 or max(a,h)>200 or a==h:
-                    continue
-                cursor=conn.execute(
-                    """UPDATE bestbets_forecasts_by_model SET away_score=%s,
-                    home_score=%s,settled_at_utc=%s WHERE game_id=%s
-                    AND away_score IS NULL AND home_score IS NULL
-                    AND forecast_time_utc<start_utc AND start_utc<=%s""",
-                    (a,h,stamp.to_pydatetime(),gid,stamp.to_pydatetime()))
-                count+=cursor.rowcount
-            except (ValueError,TypeError,KeyError):
-                continue
+        pending=conn.execute("""
+            SELECT DISTINCT game_id FROM bestbets_forecasts_by_model
+            WHERE away_score IS NULL AND home_score IS NULL
+              AND settled_at_utc IS NULL
+              AND forecast_time_utc < start_utc AND start_utc <= %s
+        """,(stamp,)).fetchall()
+        candidates=sorted({str(row[0]) for row in pending} & actuals.keys())
+        for offset in range(0,len(candidates),TEAM_SETTLEMENT_BATCH_SIZE):
+            keys=candidates[offset:offset+TEAM_SETTLEMENT_BATCH_SIZE]
+            cur=conn.execute("""
+                UPDATE bestbets_forecasts_by_model AS f
+                SET away_score=a.away_score,home_score=a.home_score,
+                    settled_at_utc=%s
+                FROM unnest(%s::text[],%s::integer[],%s::integer[])
+                  AS a(game_id,away_score,home_score)
+                WHERE f.game_id=a.game_id
+                  AND f.away_score IS NULL AND f.home_score IS NULL
+                  AND f.settled_at_utc IS NULL
+                  AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+            """,(stamp,keys,[actuals[g][0] for g in keys],
+                  [actuals[g][1] for g in keys],stamp))
+            count+=cur.rowcount
         conn.commit()
     return count
 
@@ -333,14 +369,18 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
         return 0
     with connect(url) as conn:
         init_remote(conn)
-        pending = {str(row[0]) for row in conn.execute("""
-            SELECT DISTINCT game_id FROM bestbets_player_forecasts
+        # Select exact unresolved identities, not just games. Repeated
+        # settlement must not issue UPDATEs for already graded athletes.
+        pending = {}
+        for gid, pid, team in conn.execute("""
+            SELECT DISTINCT game_id, player_id, team FROM bestbets_player_forecasts
             WHERE pts_actual IS NULL AND forecast_time_utc < start_utc
               AND start_utc <= %s
-        """, (stamp.to_pydatetime(),)).fetchall()}
+        """, (stamp.to_pydatetime(),)).fetchall():
+            pending.setdefault(str(gid), set()).add((str(pid), str(team)))
     reader = fetch_boxscore or official_boxscore
     updates = []
-    for gid in sorted(pending & finals.keys()):
+    for gid in sorted(pending.keys() & finals.keys()):
         try:
             player_rows = reader(finals[gid])
         except (KeyError, ValueError, TypeError, OverflowError, RuntimeError,
@@ -351,6 +391,9 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                 if str(row.get("GAME_ID")) != gid:
                     continue
                 pid = str(row.get("PLAYER_ID") or "")
+                team = str(row.get("TEAM_ABBREVIATION") or "")
+                if (pid, team) not in pending[gid]:
+                    continue
                 pts, reb, ast = (float(row[name]) for name in ("PTS", "REB", "AST"))
                 minutes = float(row["MIN"])
                 fg3m = row.get("FG3M")
@@ -359,13 +402,12 @@ def remote_settle_players(url, completed_games, *, fetch_boxscore=None, settled_
                 # 3-point split. Keep the verified stats and leave 3PM NULL.
                 if fg3m is not None and not 0 <= fg3m <= 20:
                     fg3m = None
-                if (not pid.isdecimal() or minutes <= 0 or minutes > 60
+                if (not pid.isdecimal() or not 0 < minutes <= 60
                     or not all(0 <= val <= limit for val, limit in (
                         (pts, 100), (reb, 50), (ast, 40)))):
                     continue
                 updates.append((pts, reb, ast, fg3m, minutes, stamp.to_pydatetime(),
-                                gid, pid, str(row.get("TEAM_ABBREVIATION") or ""),
-                                stamp.to_pydatetime()))
+                                gid, pid, team, stamp.to_pydatetime()))
             except (KeyError, ValueError, TypeError, OverflowError):
                 continue
     matched = 0
@@ -432,6 +474,57 @@ def remote_record_tracker_run(url, summary):
     return {"recorded": True}
 
 
+# DNP facts are optional and additive: never initialize the sidecar here.
+# A later actual or a conflicting identity overrides the DNP fact for all
+# models. Keep the legacy pending count (all ungraded rows) compatible.
+_DNP_EFFECTIVE = """
+f.pts_actual IS NULL AND f.reb_actual IS NULL AND f.ast_actual IS NULL
+AND f.fg3m_actual IS NULL AND f.minutes_actual IS NULL AND f.settled_at_utc IS NULL
+AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+AND EXISTS (
+    SELECT 1 FROM bestbets_player_dnp_evidence d
+    WHERE d.season=f.season AND d.game_id=f.game_id AND d.player_id=f.player_id
+      AND d.team=f.team AND d.start_utc=f.start_utc
+)
+AND NOT EXISTS (
+    SELECT 1 FROM bestbets_player_forecasts p
+    WHERE p.season=f.season AND p.game_id=f.game_id AND p.player_id=f.player_id
+      AND (p.pts_actual IS NOT NULL OR p.reb_actual IS NOT NULL OR p.ast_actual IS NOT NULL
+           OR p.fg3m_actual IS NOT NULL OR p.minutes_actual IS NOT NULL
+           OR p.settled_at_utc IS NOT NULL OR p.team<>f.team OR p.start_utc<>f.start_utc)
+)
+"""
+
+
+def _player_status_counts(conn, season, as_of=None):
+    """Admin-only aggregate counts in one snapshot, with optional DNP evidence."""
+    clock = utc_timestamp(as_of if as_of is not None
+                          else datetime.now(timezone.utc)).to_pydatetime()
+    exists, readable = conn.execute("""SELECT
+        to_regclass('bestbets_player_dnp_evidence') IS NOT NULL,
+        COALESCE(has_table_privilege(to_regclass('bestbets_player_dnp_evidence'),'SELECT'),false)
+        """).fetchone()
+    predicate = _DNP_EFFECTIVE if exists and readable else "FALSE"
+    params = (clock, clock, str(season)) if exists and readable else (clock, str(season))
+    # predicate is a fixed module-owned SQL fragment, never request input.
+    total, played, future, dnp = map(int, conn.execute(f"""
+        SELECT COUNT(*) AS total,
+          COUNT(*) FILTER (WHERE f.pts_actual IS NOT NULL) AS played,
+          COUNT(*) FILTER (WHERE f.pts_actual IS NULL AND f.start_utc > %s) AS not_started,
+          COUNT(*) FILTER (WHERE {predicate}) AS dnp_verified
+        FROM bestbets_player_forecasts f WHERE f.season=%s
+        """, params).fetchone())
+    pending = total-played
+    if exists and not readable:
+        # Do not silently misclassify unavailable evidence as zero DNP.
+        return {"saved":total,"settled":played,"pending":pending,
+                "dnp_verified":None,"unresolved":None,"not_started":future,
+                "unresolved_started":None}
+    return {"saved":total,"settled":played,"pending":pending,
+            "dnp_verified":dnp,"unresolved":pending-dnp,"not_started":future,
+            "unresolved_started":pending-dnp-future}
+
+
 def remote_tracker_status(url, season):
     """Read-only summary for the admin panel; counts are forecast ROWS."""
     with connect(url) as conn:
@@ -444,17 +537,13 @@ def remote_tracker_status(url, season):
         team = conn.execute("""SELECT COUNT(*),
             COUNT(*) FILTER (WHERE home_score IS NOT NULL AND away_score IS NOT NULL)
             FROM bestbets_forecasts_by_model WHERE season=%s""", (str(season),)).fetchone()
-        players = conn.execute("""SELECT COUNT(*),
-            COUNT(*) FILTER (WHERE pts_actual IS NOT NULL)
-            FROM bestbets_player_forecasts WHERE season=%s""", (str(season),)).fetchone()
+        players = _player_status_counts(conn, season)
     team_total, team_settled = map(int, team or (0, 0))
-    player_total, player_settled = map(int, players or (0, 0))
     result = {
         "season": str(season),
         "team": {"saved": team_total, "settled": team_settled,
                  "pending": team_total-team_settled},
-        "players": {"saved": player_total, "settled": player_settled,
-                    "pending": player_total-player_settled},
+        "players": players,
         "last_run_utc": None, "last_run_age_hours": None,
         "stale": None, "last_player_status": None, "last_cycle": None,
     }
@@ -558,8 +647,13 @@ def remote_store_quarters(url, season, forecasts, captured_at=None):
     return {"saved": saved, "duplicates_or_rejected": len(forecasts)-saved}
 
 
+# One bounded SQL round-trip can settle every pending model for up to 256
+# verified game/quarter keys. Keep the existing immutable actuals and cutoff.
+QUARTER_SETTLEMENT_BATCH_SIZE = 256
+
+
 def remote_settle_quarters(url, completed_games, settled_at=None):
-    """Grade only actual complete, non-overtime regulation line scores."""
+    """Grade verified regulation quarters without revisiting settled keys."""
     from simulation_quarter_shadow import complete_quarter_history
 
     stamp = utc_timestamp(settled_at if settled_at is not None
@@ -567,24 +661,45 @@ def remote_settle_quarters(url, completed_games, settled_at=None):
     verified = complete_quarter_history(completed_games, stamp)
     if verified.empty:
         return 0
+    captured = stamp.to_pydatetime()
+    actuals = {}
+    for game in verified.to_dict("records"):
+        gid = str(game.get("game_id") or "")
+        if not gid.isdecimal():
+            continue
+        for q in range(1, 5):
+            actuals[(gid, q)] = (int(game[f"away_q{q}"]), int(game[f"home_q{q}"]))
+    if not actuals:
+        return 0
+
     settled = 0
     with connect(url) as conn:
         init_remote(conn)
-        for game in verified.to_dict("records"):
-            gid = str(game.get("game_id") or "")
-            if not gid.isdecimal():
-                continue
-            for q in range(1, 5):
-                away = int(game[f"away_q{q}"])
-                home = int(game[f"home_q{q}"])
-                cur = conn.execute("""
-                    UPDATE bestbets_quarter_forecasts
-                    SET away_actual=%s,home_actual=%s,settled_at_utc=%s
-                    WHERE game_id=%s AND quarter=%s AND
-                    away_actual IS NULL AND home_actual IS NULL
-                    AND forecast_time_utc<start_utc AND start_utc<=%s
-                """, (away,home,stamp.to_pydatetime(),gid,q,stamp.to_pydatetime()))
-                settled += cur.rowcount
+        pending = conn.execute("""
+            SELECT DISTINCT game_id, quarter FROM bestbets_quarter_forecasts
+            WHERE away_actual IS NULL AND home_actual IS NULL
+              AND settled_at_utc IS NULL
+              AND forecast_time_utc < start_utc AND start_utc <= %s
+        """, (captured,)).fetchall()
+        candidates = sorted(set((str(gid), int(q)) for gid, q in pending) & actuals.keys())
+        for offset in range(0, len(candidates), QUARTER_SETTLEMENT_BATCH_SIZE):
+            keys = candidates[offset:offset + QUARTER_SETTLEMENT_BATCH_SIZE]
+            # Values are bound as arrays, never interpolated into SQL.
+            cur = conn.execute("""
+                UPDATE bestbets_quarter_forecasts AS f
+                SET away_actual = a.away_actual, home_actual = a.home_actual,
+                    settled_at_utc = %s
+                FROM unnest(%s::text[], %s::smallint[],
+                            %s::smallint[], %s::smallint[])
+                    AS a(game_id, quarter, away_actual, home_actual)
+                WHERE f.game_id = a.game_id AND f.quarter = a.quarter
+                  AND f.away_actual IS NULL AND f.home_actual IS NULL
+                  AND f.settled_at_utc IS NULL
+                  AND f.forecast_time_utc < f.start_utc AND f.start_utc <= %s
+            """, (captured, [gid for gid, _ in keys], [q for _, q in keys],
+                  [actuals[key][0] for key in keys], [actuals[key][1] for key in keys],
+                  captured))
+            settled += cur.rowcount
         conn.commit()
     return settled
 
@@ -604,3 +719,4 @@ def remote_read_quarters(url, season=None):
                     ORDER BY start_utc DESC,quarter""")
             records = cur.fetchall()
     return pd.DataFrame(records)
+

@@ -11,6 +11,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import os
+import json
+import sys
+from time import monotonic
 
 import pandas as pd
 
@@ -32,6 +35,23 @@ AUTO_MODELS = (
     ("auto_legacy_v72", legacy_matchup_means),
     ("auto_research_form_v74", matchup_means),
 )
+
+
+def _timed_stage(name, operation, *args, **kwargs):
+    """Flush stage progress immediately, without exception text or secrets."""
+    started = monotonic()
+    def emit(status, **extra):
+        print(json.dumps({"tracker_stage": name, "status": status, **extra}),
+              file=sys.stderr, flush=True)
+    emit("started")
+    try:
+        result = operation(*args, **kwargs)
+    except Exception as exc:
+        emit("failed", seconds=round(monotonic()-started, 3),
+             error_type=type(exc).__name__)
+        raise
+    emit("completed", seconds=round(monotonic()-started, 3))
+    return result
 
 
 def active_nba_season(now):
@@ -172,14 +192,14 @@ def run_cycle(schedule, history, now, save_forecasts, settle_results,
     season = season or active_nba_season(stamp)
     completed = verified_history(history, stamp)
     # Settle first: a partial ESPN schedule failure must not block settlement.
-    settled = int(settle_results(completed))
+    settled = int(_timed_stage("team_settlement", settle_results, completed))
     upcoming = upcoming_events(schedule, stamp, horizon_hours=horizon_hours)
-    candidates, skipped = build_automatic_forecasts(
-        upcoming, completed, stamp,
+    candidates, skipped = _timed_stage(
+        "team_forecast_build", build_automatic_forecasts, upcoming, completed, stamp,
         availability_provider=availability_provider,
         include_shadow_v76=include_shadow_v76,
         quarter_sink=quarter_sink)
-    saved_result = (save_forecasts(candidates, season)
+    saved_result = (_timed_stage("team_forecast_save", save_forecasts, candidates, season)
                     if candidates else {"saved": 0, "duplicates_or_rejected": 0})
     return {
         "season": season,
@@ -206,11 +226,13 @@ def run_quarter_cycle(schedule, history, now, save_quarter_forecasts,
         raise ValueError("Invalid UTC decision timestamp")
     season = season or active_nba_season(stamp)
     completed = verified_history(history, stamp)
-    settled = int(settle_quarter_results(completed))
     scenarios = parent_scenarios or []
-    forecasts = build_quarter_forecasts(completed, scenarios)
-    saved = (save_quarter_forecasts(forecasts, season) if forecasts
+    forecasts = _timed_stage("quarter_forecast_build", build_quarter_forecasts,
+                             completed, scenarios)
+    saved = (_timed_stage("quarter_forecast_save", save_quarter_forecasts,
+                          forecasts, season) if forecasts
              else {"saved": 0, "duplicates_or_rejected": 0})
+    settled = int(_timed_stage("quarter_settlement", settle_quarter_results, completed))
     return {
         "status": "research_only",
         "quarter_model_ids": list(MODEL_IDS.values()),
@@ -238,14 +260,17 @@ def run_player_cycle(schedule, history, now, save_player_forecasts,
         raise ValueError("Nieprawidłowa data UTC")
     season = season or active_nba_season(stamp)
     completed = verified_history(history, stamp)
-    matched = int(settle_player_results(completed))
     upcoming = upcoming_events(schedule, stamp)
     kwargs = {"fetch_logs": fetch_logs} if fetch_logs is not None else {}
     if include_shadow_v76:
         kwargs["shadow_v76"] = True
-    forecasts, coverage = build_player_forecasts(upcoming, completed, stamp, **kwargs)
-    stored = (save_player_forecasts(forecasts, season) if forecasts
+    # Pregame evidence is time-critical; historical settlement is retryable.
+    forecasts, coverage = _timed_stage("player_forecast_build", build_player_forecasts,
+                                       upcoming, completed, stamp, **kwargs)
+    stored = (_timed_stage("player_forecast_save", save_player_forecasts,
+                           forecasts, season) if forecasts
               else {"saved": 0, "duplicates_or_rejected": 0})
+    matched = int(_timed_stage("player_settlement", settle_player_results, completed))
     return {
         "model_id": "auto_player_form_v74",
         "pregame_games_checked": coverage["attempted_games"],
@@ -276,14 +301,14 @@ def run_scheduled_job():
         "1", "true", "yes")
     # ESPN data is intentionally refreshed: do not settle against stale cached
     # finals or archive future predictions from unavailable schedules.
-    finals, notes = historical_espn_results(
-        season, refresh=True, lookback_months=3)
+    finals, notes = _timed_stage("espn_history", historical_espn_results,
+                                 season, refresh=True, lookback_months=3)
     if notes or finals is None or finals.empty:
         raise RuntimeError(
             "ESPN nie dostarczył aktualnej, kompletnej historii zakończonych meczów. "
             "Nie archiwizujemy ani nie rozliczamy prognoz na niepewnych danych."
         )
-    upcoming, meta = espn_schedule(refresh=True)
+    upcoming, meta = _timed_stage("espn_schedule", espn_schedule, refresh=True)
     if meta.get("stale") or upcoming.empty:
         raise RuntimeError(
             "Niepełny lub nieaktualny terminarz ESPN. "
@@ -336,7 +361,7 @@ def run_scheduled_job():
         result["quarter_tracking"] = {
             "status": "temporarily_unavailable", "error_type": type(exc).__name__}
     try:
-        result["monitoring"] = record_tracker_run(result, config=cfg)
+        result["monitoring"] = _timed_stage("heartbeat", record_tracker_run, result, config=cfg)
     except (ValueError, TypeError, KeyError, RuntimeError, OSError,
             ConnectionError, TimeoutError) as exc:
         # A heartbeat failure is visible in the worker summary, but must not
@@ -347,5 +372,4 @@ def run_scheduled_job():
 
 
 if __name__ == "__main__":
-    import json
     print(json.dumps(run_scheduled_job(), ensure_ascii=False))

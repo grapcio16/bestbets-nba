@@ -185,7 +185,11 @@ class PlayerDatabaseTest(unittest.TestCase):
     def test_only_matching_final_boxscore_player_can_be_settled(self):
         conn = MagicMock()
         conn.__enter__.return_value = conn
-        conn.execute.return_value.fetchall.return_value = [(GAME["game_id"],)]
+        conn.execute.return_value.fetchall.return_value = [
+            (GAME["game_id"], "123", "BOS"),
+            (GAME["game_id"], "456", "NYK"),
+            (GAME["game_id"], "987", "BOS"),
+        ]
         conn.execute.return_value.rowcount = 1
         finals = pd.DataFrame([{**GAME, "status_code": 3,
                                 "start_utc": NOW-pd.Timedelta(hours=3),
@@ -195,7 +199,14 @@ class PlayerDatabaseTest(unittest.TestCase):
                      "REB": 6, "AST": 4, "FG3M": float("nan"), "MIN": 33},
                     {"GAME_ID": GAME["game_id"], "PLAYER_ID": "456",
                      "TEAM_ABBREVIATION": "NYK", "PTS": 0,
-                     "REB": 0, "AST": 0, "MIN": 0}]
+                     "REB": 0, "AST": 0, "MIN": 0},
+                    {"GAME_ID": GAME["game_id"], "PLAYER_ID": "987",
+                     "TEAM_ABBREVIATION": "BOS", "PTS": 12,
+                     "REB": 4, "AST": 3, "MIN": float("nan")},
+                    # Already settled athlete must never trigger another SQL UPDATE.
+                    {"GAME_ID": GAME["game_id"], "PLAYER_ID": "789",
+                     "TEAM_ABBREVIATION": "BOS", "PTS": 12,
+                     "REB": 4, "AST": 3, "MIN": 22}]
         with patch.object(tracker_postgres, "connect", return_value=conn), \
              patch.object(tracker_postgres, "init_remote"):
             matched = tracker_postgres.remote_settle_players(
@@ -205,6 +216,7 @@ class PlayerDatabaseTest(unittest.TestCase):
         self.assertEqual(len(updates), 1)
         self.assertEqual(updates[0].args[1][3], None)
         self.assertIn("forecast_time_utc < start_utc", updates[0].args[0])
+        self.assertEqual(updates[0].args[1][7:9], ("123", "BOS"))
 
 
 class TrackerMonitoringTest(unittest.TestCase):
@@ -233,24 +245,69 @@ class TrackerMonitoringTest(unittest.TestCase):
             with self.subTest(hours=hours):
                 conn = MagicMock()
                 conn.__enter__.return_value = conn
-                cursors = [MagicMock() for _ in range(3)]
+                cursors = [MagicMock() for _ in range(4)]
                 cursors[0].fetchone.return_value = (
                     pd.Timestamp.now(tz="UTC")-pd.Timedelta(hours=hours),
                     2, 4, 6, 8, 5, 3, "temporarily_unavailable")
                 cursors[1].fetchone.return_value = (100, 82)
-                cursors[2].fetchone.return_value = (125, 41)
+                cursors[2].fetchone.return_value = (False, False)
+                cursors[3].fetchone.return_value = (125, 41, 12, 0)
                 conn.execute.side_effect = cursors
                 with patch.object(tracker_postgres, "connect", return_value=conn), \
                      patch.object(tracker_postgres, "init_remote"):
                     status = tracker_postgres.remote_tracker_status("ignored", "2026-27")
                 self.assertEqual(status["team"], {"saved": 100, "settled": 82, "pending": 18})
-                self.assertEqual(status["players"], {"saved": 125, "settled": 41, "pending": 84})
+                self.assertEqual(status["players"], {"saved": 125, "settled": 41,
+                    "pending": 84, "dnp_verified":0, "unresolved":84,
+                    "not_started":12, "unresolved_started":72})
                 self.assertEqual(status["last_cycle"]["player_new"], 6)
                 self.assertEqual(status["last_player_status"], "temporarily_unavailable")
                 self.assertEqual(status["stale"], expected_stale)
 
+    def test_player_status_dnp_is_separate_and_pending_remains_compatible(self):
+        conn = MagicMock()
+        cursors = [MagicMock(),MagicMock()]
+        cursors[0].fetchone.return_value = (True,True)
+        cursors[1].fetchone.return_value = (5207,4297,42,416)
+        conn.execute.side_effect = cursors
+        result = tracker_postgres._player_status_counts(conn,"2026-27",as_of=NOW)
+        self.assertEqual(result,{"saved":5207,"settled":4297,"pending":910,
+                                 "dnp_verified":416,"unresolved":494,"not_started":42,
+                                 "unresolved_started":452})
+        sql,params=conn.execute.call_args.args
+        self.assertIn("bestbets_player_dnp_evidence",sql)
+        self.assertIn("NOT EXISTS",sql)
+        self.assertEqual(params[-1],"2026-27")
+
+    def test_unreadable_dnp_evidence_is_not_reported_as_zero(self):
+        conn = MagicMock()
+        cursors = [MagicMock(),MagicMock()]
+        cursors[0].fetchone.return_value = (True,False)
+        cursors[1].fetchone.return_value = (125,41,12,0)
+        conn.execute.side_effect = cursors
+        result = tracker_postgres._player_status_counts(conn,"2026-27",as_of=NOW)
+        self.assertEqual(result["pending"],84)
+        self.assertIsNone(result["dnp_verified"])
+        self.assertIsNone(result["unresolved_started"])
+        self.assertNotIn("bestbets_player_dnp_evidence",conn.execute.call_args.args[0])
+
 
 class PipelineTest(unittest.TestCase):
+    def test_player_forecasts_are_saved_before_settlement(self):
+        calls = []
+        def save(rows, season):
+            calls.append("save")
+            return {"saved": len(rows)}
+        def settle(completed):
+            calls.append("settle")
+            raise TimeoutError("settlement interrupted")
+        with patch("player_simulation_tracker.build_player_forecasts", return_value=(
+            [{"player_id": "123"}], {"attempted_games": 1, "projected_games": 1})):
+            with self.assertRaises(TimeoutError):
+                run_player_cycle(pd.DataFrame([{**GAME}]), pd.DataFrame(), NOW,
+                                 save, settle, season="2026-27")
+        self.assertEqual(calls, ["save", "settle"])
+
     def test_player_cycle_is_independent_and_idempotent_friendly(self):
         source = pd.DataFrame([{**GAME}])
         with patch("player_simulation_tracker.build_player_forecasts",return_value=(
@@ -267,3 +324,4 @@ class PipelineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

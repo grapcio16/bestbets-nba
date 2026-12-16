@@ -9,7 +9,189 @@ permissions:
   contents: read
 
 jobs:
+  tracker-stabilization-local:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-stabilization-2026-12-15'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoopzaro_tracker_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HOOPZARO_TRACKER_LOCAL_PG_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
+      - run: python -m py_compile tracker_automation.py tracker_postgres.py tracker_storage.py test_tracker_stabilization_pg.py
+      - name: Focused regression and local PostgreSQL
+        run: python -m unittest -v test_tracker_v720 test_player_simulation_tracker test_tracker_injury_v75 test_v78_tracker test_tracker_stabilization_pg
+
+  tracker-quarter-batch-local:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-quarter-backlog-audit-2026-12-15'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoopzaro_tracker_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HOOPZARO_TRACKER_LOCAL_PG_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
+      - run: python -m py_compile tracker_postgres.py tracker_player_backlog_audit.py test_tracker_quarter_settlement_batch.py test_tracker_player_backlog_audit.py
+      - name: Fixture regression, SQL batching and real disposable PostgreSQL
+        run: python -m unittest -v test_tracker_v720 test_player_simulation_tracker test_tracker_injury_v75 test_v78_tracker test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_tracker_player_backlog_audit
+
+  tracker-backlog-public-evidence:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-quarter-backlog-audit-2026-12-15'
+    needs: tracker-quarter-batch-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy requests
+      - name: Public ESPN evidence only (no production connection or forecast inputs)
+        run: |
+          set -o pipefail
+          python -u tracker_player_backlog_audit.py --season 2026-27 --first-date 2026-11-20 --last-date 2026-12-13 | tee tracker-public-player-evidence.jsonl
+      - name: Save public evidence (no internal forecasts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tracker-public-player-evidence
+          path: tracker-public-player-evidence.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+  tracker-player-dnp-local:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-player-dnp-2026-12-15') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-player-dnp-2026-12-15')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoopzaro_tracker_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HOOPZARO_TRACKER_LOCAL_PG_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
+      - run: python -m py_compile tracker_player_dnp.py tracker_player_backlog_audit.py test_tracker_player_dnp.py
+      - name: Local evidence and disposable PostgreSQL only
+        run: python -m unittest -v test_tracker_player_backlog_audit test_tracker_player_dnp test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_player_simulation_tracker
+      - name: Admin monitor authorization and presentation (synthetic data only)
+        run: |
+          python -m unittest -v test_tracker_admin_monitor_integration
+          node test_tracker_admin_dnp_ui.js
+
+  tracker-player-dnp-public-preview:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-player-dnp-2026-12-15') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-player-dnp-2026-12-15')
+    needs: tracker-player-dnp-local
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy requests
+      - name: Fresh public finals only (no database or internal keys)
+        run: |
+          set -o pipefail
+          python -u tracker_player_backlog_audit.py --season 2026-27 --first-date 2026-11-20 --last-date 2026-12-13 | tee tracker-dnp-public-preview.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracker-dnp-public-preview
+          path: tracker-dnp-public-preview.jsonl
+          retention-days: 7
+
+  tracker-team-batch-local:
+    if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-team-batch-2026-12-16') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-team-batch-2026-12-16')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: hoopzaro_tracker_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoopzaro_tracker_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HOOPZARO_TRACKER_LOCAL_PG_TEST: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
+      - run: python -m py_compile tracker_postgres.py test_tracker_team_settlement_batch.py
+      - name: Tracker settlement regression on disposable PostgreSQL only
+        run: python -m unittest -v test_tracker_v720 test_performance_tracker test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_tracker_player_dnp test_tracker_player_backlog_audit test_tracker_team_settlement_batch test_player_simulation_tracker
+      - name: Admin authorization and presentation
+        run: |
+          python -m unittest -v test_tracker_admin_monitor_integration
+          node test_tracker_admin_dnp_ui.js
+
   regression:
+    if: github.event_name != 'workflow_dispatch' || (github.ref_name != 'fix/tracker-stabilization-2026-12-15' && github.ref_name != 'fix/tracker-quarter-backlog-audit-2026-12-15' && github.ref_name != 'fix/tracker-player-dnp-2026-12-15' && github.ref_name != 'fix/tracker-team-batch-2026-12-16')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -191,3 +373,5 @@ jobs:
           print('HOLDOUT:',summary)
           print('DATA NOTES:',notes)
           PY
+
+
