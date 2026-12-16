@@ -19,7 +19,7 @@ import requests
 
 SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
 ALIASES = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP",
-           "UT": "UTA", "PHO": "PHX", "WSH": "WAS", "BRK": "BKN"}
+           "UT": "UTA", "UTAH": "UTA", "PHO": "PHX", "WSH": "WAS", "BRK": "BKN"}
 PAIR = re.compile(r"^\s*(\d{1,3})\s*-\s*(\d{1,3})\s*$")
 
 
@@ -168,7 +168,7 @@ def parse_espn_summary(payload, expected):
         "away_fga": a["fga"], "away_fta": a["fta"],
         "away_oreb": a["oreb"], "away_tov": a["tov"],
         "home_poss": h["poss"], "away_poss": a["poss"],
-        "source": "ESPN game summary — observed team boxscore, estimated possessions",
+        "source": "ESPN game summary - observed team boxscore, estimated possessions",
     }
 
 
