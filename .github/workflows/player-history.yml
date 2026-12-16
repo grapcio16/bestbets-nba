@@ -1,0 +1,59 @@
+name: Preserve verified player history
+on:
+  push:
+    branches: [main, research/retain-player-history-1217]
+    paths: ['.github/workflows/player-history.yml']
+  workflow_run:
+    workflows: ['Individual shooting archive research']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      archive_run:
+        description: Individual shooting archive research run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch validated outputs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id || inputs.archive_run }}
+        run: |
+          set -eu
+          if [ -n "$RUN" ]; then
+            [[ "$RUN" =~ ^[0-9]+$ ]]
+            runs="$RUN"
+          else
+            runs="49882271173 49882825797 49882982795 49881791391"
+          fi
+          for id in $runs; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '.total_count')
+            if [ "$count" = 0 ] && [ -n "$RUN" ]; then
+              echo "No archive in run $id"
+              exit 0
+            fi
+            name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq '.artifacts[0].name')
+            gh run download "$id" -n "$name" -D "inputs/$id"
+            test -n "$(find "inputs/$id" -maxdepth 1 -name '*.json' -print -quit)"
+          done
+      - if: hashFiles('inputs/**/*.json') != ''
+        run: python -m research.player_history
+      - if: github.ref == 'refs/heads/main' && hashFiles('inputs/**/*.json') != ''
+        run: python -m pip install -q 'psycopg[binary]>=3.2,<4'
+      - if: github.ref == 'refs/heads/main' && hashFiles('inputs/**/*.json') != ''
+        run: python -m research.player_history --save
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
