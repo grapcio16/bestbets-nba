@@ -1,0 +1,35 @@
+name: Individual shooting archive research
+on:
+  schedule:
+    - cron: '45 8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/research-player-archive.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'pandas>=2.2,<3' 'requests>=2.31,<3' 'psycopg[binary]>=3.2,<4'
+      - run: python -m unittest research.test_player_archive test_v8_shadow_data
+      - run: python -m research.player_archive_index
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
+      - run: python -m research.player_archive games.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: player-research-${{ github.run_id }}-${{ github.run_attempt }}
+          path: player_archive/*.json
+          retention-days: 90
+          if-no-files-found: ignore

@@ -39,6 +39,19 @@ def source():
 
 
 class DataTest(unittest.TestCase):
+    def test_utah_alias_in_header_and_boxscore(self):
+        for side, index in (("home", 0), ("away", 1)):
+            for alias in ("UTAH", "UT", "UTA"):
+                with self.subTest(side=side, alias=alias):
+                    sample = source()
+                    header = sample["header"]["competitions"][0]["competitors"]
+                    header[index]["team"]["abbreviation"] = alias
+                    sample["boxscore"]["teams"][1-index]["team"]["abbreviation"] = alias
+                    parsed = parse_espn_summary(sample, dict(BASE, **{side: "UTA"}))
+                    self.assertEqual(parsed[side], "UTA")
+                    with self.assertRaises(ValueError):
+                        parse_espn_summary(sample, BASE)
+
     def test_complete_team_evidence_and_physical_possessions(self):
         parsed = parse_espn_summary(source(),BASE)
         self.assertEqual(parsed["home_score"],125)
