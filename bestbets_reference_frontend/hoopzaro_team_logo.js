@@ -34,9 +34,13 @@
     if (image) unavailable.add(image);
   }
 
-  function render(team, size = "compact", { desktopOnly = false } = {}) {
+  function teamKey(team) {
     const key = String(team ?? "").trim().toUpperCase();
-    const abbreviation = Object.hasOwn(aliases, key) ? aliases[key] : key;
+    return Object.hasOwn(aliases, key) ? aliases[key] : key;
+  }
+
+  function render(team, size = "compact", { desktopOnly = false } = {}) {
+    const abbreviation = teamKey(team);
     const record = byKey.get(abbreviation);
     const code = record?.code || (/^[A-Z]{3}$/.test(abbreviation) ? abbreviation : "NBA");
     const image = record?.image && !unavailable.has(record.image)
@@ -47,5 +51,5 @@
       '<span class="hz-team-logo-mark">' + code + "</span>" + image + "</span>";
   }
 
-  return { configure, markUnavailable, render, version: () => version };
+  return { configure, markUnavailable, render, teamKey, version: () => version };
 });

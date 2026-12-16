@@ -6,6 +6,10 @@ test("watch card reuses only a complete matching box score across UTC and NBA da
  const key="d".repeat(64),leader={...player,game_id:"401000001",detail_key:key,date:"2026-12-15",event_date:"2026-12-16T01:00:00Z"};
  const home={free_leaders:[leader],free_leader_lines:{[key]:{PTS:38,REB:12,AST:0}}};
  assert.deepEqual(d.verifiedWatchLine(player,home),{pts:38,reb:12,ast:0,date:player.date,stale:false});
+ const {teamKey}=require("./bestbets_reference_frontend/hoopzaro_team_logo.js");
+ const spurs={...home,free_leaders:[{...leader,team:"SAS"}]};
+ assert.equal(d.verifiedWatchLine({...player,team:"SA"},spurs,teamKey).reb,12);
+ assert.equal(d.verifiedWatchLine({...player,team:"SAC"},spurs,teamKey),null);
  for(const change of [{athlete_id:"102"},{team:"PHI"},{value:39},{date:"2026-12-15"}])
   assert.equal(d.verifiedWatchLine({...player,...change},home),null);
  assert.equal(d.verifiedWatchLine(player,{...home,free_leaders:[leader,leader]}),null);

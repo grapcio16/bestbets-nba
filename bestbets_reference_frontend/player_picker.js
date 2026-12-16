@@ -80,7 +80,7 @@ function watch(){
   const identity=document.createElement("span");identity.className="bc-watch-identity";
   for(const item of button.querySelectorAll(".bc-free-team, .bc-watch-position"))identity.appendChild(item);
   button.querySelector(".bc-watch-name")?.after(identity);
-  const last=watchPacket?.rows?.[pid]||window.HoopzaroCentreDesktop?.verifiedWatchLine?.(result,leaderSnapshot);
+  const last=watchPacket?.rows?.[pid]||window.HoopzaroCentreDesktop?.verifiedWatchLine?.(result,leaderSnapshot,window.HoopzaroTeamLogo.teamKey);
   const valid=last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date||"")&&[last.pts,last.reb,last.ast].every(v=>Number.isInteger(v)&&v>=0);
   if(valid||result){
    const metrics=valid?[["PTS",last.pts],["REB",last.reb],["AST",last.ast]]:[[result.market,result.value]];

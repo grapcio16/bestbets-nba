@@ -105,11 +105,11 @@
  }
  // Recent leaders use a UTC day; the separate awards feed uses NBA/ET.
  // Match the source timestamp, not the display day, before reusing a box score.
- function verifiedWatchLine(result,home){
+ function verifiedWatchLine(result,home,teamKey=code=>code){
   if(!result?.athlete_id||!result.team||!dayValid(result.date)||home?.free_warning)return null;
   const leaders=Array.isArray(home?.free_leaders)?home.free_leaders:[];
   const hits=leaders.filter(p=>p&&String(p.athlete_id)===String(result.athlete_id)&&
-    p.team===result.team&&p.market===result.market&&p.value===result.value&&
+    p.team&&teamKey(p.team)===teamKey(result.team)&&p.market===result.market&&p.value===result.value&&
     /^\d+$/.test(String(p.game_id))&&/^[a-f0-9]{64}$/.test(p.detail_key||"")&&
     Number.isFinite(Date.parse(p.event_date))&&new Date(p.event_date).toISOString().slice(0,10)===result.date);
   if(hits.length!==1)return null;
