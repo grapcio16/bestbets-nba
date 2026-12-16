@@ -28,7 +28,8 @@ def _valid_float(value, maximum):
 
 
 def build_player_forecasts(upcoming, completed, now, *, fetch_logs=None,
-                           shadow_v76=False):
+                           shadow_v76=False, shadow_out=False, fetch_injuries=None,
+                           injury_clock=None):
     """Reproduce the ESPN-only V7.4 player simulation, without changing it.
 
     The public UI may additionally have NBA Advanced data cached. This
@@ -53,8 +54,13 @@ def build_player_forecasts(upcoming, completed, now, *, fetch_logs=None,
     reader = fetch_logs or matchup_espn_logs
     rows = []
     attempted = covered = 0
+    out_covered = 0
+    injury_snapshot = None
+    injury_checked = False
+    injury_clock = injury_clock or (lambda: pd.Timestamp.now(tz="UTC"))
     if upcoming is None or upcoming.empty:
-        return rows, {"attempted_games": 0, "projected_games": 0}
+        return rows, {"attempted_games": 0, "projected_games": 0,
+                      **({"out_shadow_games": 0} if shadow_out else {})}
     for event in upcoming.to_dict("records"):
         game = {"game_id": str(event.get("game_id") or ""),
                 "start_utc": event.get("start_utc"),
@@ -141,11 +147,52 @@ def build_player_forecasts(upcoming, completed, now, *, fetch_logs=None,
                             "ESPN · 5,000 symulacji · V7.6 shadow (trend minut)"))
                     except (ValueError, KeyError, TypeError, RuntimeError, OSError):
                         pass
+                # Preserve the old model IDs as unchanged control samples.
+                # This distinct shadow measures only the OUT roster effect.
+                if shadow_out:
+                    try:
+                        from tracker_player_out_shadow import (
+                            OUT_SHADOW_MODEL_ID, MIN_ACTIVE_ROSTER, confirmed_out_names)
+                        if not injury_checked:
+                            injury_checked = True
+                            if fetch_injuries is None:
+                                from sources import injuries
+                                injury_snapshot = injuries(refresh=True, preserve_ids=True)
+                            else:
+                                injury_snapshot = fetch_injuries()
+                        if injury_snapshot is not None:
+                            report, meta = injury_snapshot
+                            observed = injury_clock()
+                            by_team, out_ids, snapshot = confirmed_out_names(
+                                logs, report, meta, game, observed)
+                            # Only archive materially different experiments.
+                            if out_ids & {r["player_id"] for r in selected}:
+                                filtered = [
+                                    eligible_roster(logs, code, opponent,
+                                        injuries=by_team.get(code), asof=game["start_utc"])
+                                    for code, opponent in ((game["home"],game["away"]),
+                                                           (game["away"],game["home"]))]
+                                if min(map(len,filtered)) >= MIN_ACTIVE_ROSTER:
+                                    _, alt, _, _ = simulate_game(game,mean,filtered[0],filtered[1])
+                                    candidate = selected_rows(alt,OUT_SHADOW_MODEL_ID,
+                                        "ESPN · V7.7 OUT shadow · " + snapshot.isoformat())
+                                    # Fail closed if an exclusion was not honored,
+                                    # a team disappeared, or the game is too close.
+                                    if (candidate and
+                                        {r["team"] for r in candidate}=={game["home"],game["away"]} and
+                                        not out_ids & {r["player_id"] for r in candidate} and
+                                        near_tipoff(game,injury_clock())):
+                                        rows.extend(candidate)
+                                        out_covered += 1
+                    except (ValueError,KeyError,TypeError,RuntimeError,OSError,
+                            ConnectionError,TimeoutError,AttributeError,OverflowError):
+                        pass
         except (ValueError, KeyError, TypeError, RuntimeError, OSError,
                 ConnectionError, TimeoutError):
             # Missing ESPN evidence must never create synthetic player rows.
             continue
-    return rows, {"attempted_games": attempted, "projected_games": covered}
+    return rows, {"attempted_games": attempted, "projected_games": covered,
+                  **({"out_shadow_games": out_covered} if shadow_out else {})}
 
 
 def player_model_report(frame, *, season, game_forecasts=None):
@@ -228,3 +275,4 @@ def player_model_report(frame, *, season, game_forecasts=None):
             "recent": recent,
         })
     return result
+

@@ -247,7 +247,7 @@ def run_quarter_cycle(schedule, history, now, save_quarter_forecasts,
 
 def run_player_cycle(schedule, history, now, save_player_forecasts,
                      settle_player_results, season=None, fetch_logs=None,
-                     include_shadow_v76=False):
+                     include_shadow_v76=False, include_out_shadow=False):
     """Independent prospective evaluation of the existing player projections.
 
     Player tracking cannot overwrite or alter team-score forecasts. Missing
@@ -264,6 +264,8 @@ def run_player_cycle(schedule, history, now, save_player_forecasts,
     kwargs = {"fetch_logs": fetch_logs} if fetch_logs is not None else {}
     if include_shadow_v76:
         kwargs["shadow_v76"] = True
+    if include_out_shadow:
+        kwargs["shadow_out"] = True
     # Pregame evidence is time-critical; historical settlement is retryable.
     forecasts, coverage = _timed_stage("player_forecast_build", build_player_forecasts,
                                        upcoming, completed, stamp, **kwargs)
@@ -276,6 +278,7 @@ def run_player_cycle(schedule, history, now, save_player_forecasts,
         "pregame_games_checked": coverage["attempted_games"],
         "games_with_player_projections": coverage["projected_games"],
         "candidate_player_rows": len(forecasts),
+        **({"out_shadow_games": coverage.get("out_shadow_games",0)} if include_out_shadow else {}),
         "new_player_snapshots": int(stored["saved"]),
         "player_rows_settled": matched,
         "duplicates_or_rejected": int(stored.get("duplicates_or_rejected", 0)),
@@ -338,6 +341,7 @@ def run_scheduled_job():
                 completed, config=cfg),
             season=season,
             include_shadow_v76=shadow_enabled,
+            include_out_shadow=os.environ.get("HOOPZARO_PLAYER_OUT_SHADOW_ENABLED","").lower() in ("1","true","yes"),
         )
     except (ValueError, TypeError, KeyError, RuntimeError, OSError,
             ConnectionError, TimeoutError) as exc:

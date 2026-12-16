@@ -294,7 +294,7 @@ def scoreboard(refresh=False):
     return memoized_json('nba-scoreboard-today',NBA_CDN_SCOREBOARD,ttl_seconds=5*60,refresh=refresh)
 
 
-def injury_rows(payload):
+def injury_rows(payload, *, preserve_ids=False):
     """Normalize public ESPN team-based injury feed, preserving ambiguous statuses."""
     out=[];seen=set()
     def traverse(node,team=''):
@@ -329,6 +329,8 @@ def injury_rows(payload):
             player_id=str(player_id) if player_id is not None else ''
             if not player_id.isdigit() or len(player_id)>20:player_id=''
             k=(str(player),str(team),str(status))
+            if preserve_ids:
+                k += (player_id,)
             if k not in seen:
                 out.append({'player':player,'team':team,'status':str(status),'note':note,
                             'athlete_id':player_id});seen.add(k)
@@ -338,9 +340,9 @@ def injury_rows(payload):
     return pd.DataFrame(out,columns=['player','team','status','note','athlete_id'])
 
 
-def injuries(refresh=False):
+def injuries(refresh=False, *, preserve_ids=False):
     raw,meta=memoized_json('espn-injuries',ESPN_INJURIES,ttl_seconds=45*60,refresh=refresh)
-    return injury_rows(raw),meta
+    return injury_rows(raw, preserve_ids=preserve_ids),meta
 
 
 def current_odds(api_key,regions='eu',refresh=False,markets='h2h,totals'):
