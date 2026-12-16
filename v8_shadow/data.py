@@ -168,7 +168,7 @@ def parse_espn_summary(payload, expected):
         "away_fga": a["fga"], "away_fta": a["fta"],
         "away_oreb": a["oreb"], "away_tov": a["tov"],
         "home_poss": h["poss"], "away_poss": a["poss"],
-        "source": "ESPN game summary - observed team boxscore, estimated possessions",
+        "source": "ESPN game summary — observed team boxscore, estimated possessions",
     }
 
 
