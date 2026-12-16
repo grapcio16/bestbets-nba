@@ -82,5 +82,7 @@ if __name__=="__main__":
     for gid, stamp, body, fingerprint, totals in rows:
         games.setdefault(gid,set()).add(fingerprint)
     print("Snapshots",len(rows),"games",len(games),"changed",sum(len(v)>1 for v in games.values()),flush=True)
+    for gid,stamp,body,fp,totals in rows:
+        print("Audit",gid,json.loads(body)["start_utc"],totals)
     if sys.argv[1:]==["--save"]:
         persist(rows)
