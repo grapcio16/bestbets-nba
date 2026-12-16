@@ -298,11 +298,13 @@ def remote_store_players(url, season, forecasts, captured_at=None):
     from math import isfinite
     from player_simulation_tracker import MODEL_ID
     from simulation_shadow_v76 import SHADOW_PLAYER_MODEL_ID
-    allowed_models = {MODEL_ID, SHADOW_PLAYER_MODEL_ID}
+    from tracker_player_out_shadow import OUT_SHADOW_MODEL_ID
+    allowed_models = {MODEL_ID, SHADOW_PLAYER_MODEL_ID, OUT_SHADOW_MODEL_ID}
 
     stamp = utc_timestamp(captured_at if captured_at is not None
                           else datetime.now(timezone.utc))
     saved = 0
+    paired_control_games = {}
     with connect(url) as conn:
         init_remote(conn)
         for row in forecasts:
@@ -322,6 +324,19 @@ def remote_store_players(url, season, forecasts, captured_at=None):
                     or not all(isfinite(v) for v in vals)
                     or not all(0 <= v <= limit for v, limit in zip(vals, (80, 35, 30, 15, 50)))):
                     continue
+                if model_id == OUT_SHADOW_MODEL_ID:
+                    # An OUT research sample is archived only against the
+                    # control's first same-cycle frozen game snapshot.
+                    # A later injury report cannot be compared as though it
+                    # was known when an earlier control forecast was captured.
+                    if gid not in paired_control_games:
+                        paired_control_games[gid] = bool(conn.execute("""
+                            SELECT COUNT(*)>0 AND COALESCE(bool_and(forecast_time_utc=%s),FALSE)
+                            FROM bestbets_player_forecasts
+                            WHERE season=%s AND game_id=%s AND model_id=%s
+                        """,(stamp.to_pydatetime(),str(season),gid,MODEL_ID)).fetchone()[0])
+                    if not paired_control_games[gid]:
+                        continue
                 cur = conn.execute("""
                     INSERT INTO bestbets_player_forecasts
                     (game_id,model_id,player_id,season,forecast_time_utc,start_utc,
