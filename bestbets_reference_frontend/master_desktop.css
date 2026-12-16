@@ -1727,11 +1727,18 @@
     & #side-stats { grid-template-rows:auto auto minmax(7.25rem,1fr); }
     & #side-stats > div { padding-block:.31rem; }
     & #side-stats .rate-title, & #side-stats .avg-box small { font-size:.86rem; }
-    & #side-stats .rate-title br { display:none!important; }
+    & #side-stats .rate-caption { display:none; }
     & #side-stats .rate small { font-size:.77rem; }
     & #side-stats .rate, & #side-stats .avg-box { padding-block:.18rem; }
-    & #side-stats .rate:has(strong) { background:linear-gradient(145deg,#10203e,#08172c); }
-    & #side-stats .defense-box .defense-badge { top:2rem;width:4rem;height:4rem; }
+    & #side-stats .rate { background:linear-gradient(145deg,#10203e,#08172c); }
+    & #side-stats .rate.is-current { border-color:#06f6ff;background:linear-gradient(145deg,#064f69,#032034);box-shadow:inset 0 0 .58rem #00d9ff70,0 0 .37rem #06eeff8a; }
+    & #side-stats .defense-box { display:grid;grid-template-columns:4.5rem minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;gap:.12rem .45rem; }
+    & #side-stats .defense-box .defense-heading { position:static;grid-column:1/-1; }
+    & #side-stats .defense-box .defense-badge { position:static;width:auto;display:grid;place-items:center; }
+    & #side-stats .defense-box #defense-logo { width:auto;height:auto; }
+    & #side-stats .defense-box #defense-logo .hz-team-logo { display:grid;place-items:center;--hz-logo-size:3.85rem; }
+    & #side-stats .defense-box #defense-logo .hz-team-logo-mark { display:grid;place-items:center;line-height:1;font-size:1.04rem; }
+    & #side-stats .defense-box #defense-details { position:static;min-width:0; }
     & #side-stats .rate strong, & #side-stats .avg-box strong { font-size:1.46rem;line-height:1.07; }
     & #side-stats .defense-details { font-size:.99rem;line-height:1.3; }
     & #take .take-text { font-size:1.01rem;line-height:1.2; }
@@ -1741,6 +1748,7 @@
     }
   }
   #app-shell.hz-desktop-schedule #schedule-pane.hzv4 {
+    & .hzv-head { overflow:clip; }
     & .hzv-venue { display:inline-block;vertical-align:middle;letter-spacing:.04em;margin-inline:.4rem;padding:.1rem .35rem;border:1px solid currentColor;border-radius:.42rem;font:800 .69rem/1.1 Arial;color:#f788ff; }
     & .hzv-home .hzv-venue { color:#20faff; }
     & .hzv-team-caption small { color:#eff6ff;font-size:.95rem;line-height:1.14; }
@@ -1752,6 +1760,8 @@
     & .hzv-standing-card { border:2px solid #00cce7;box-shadow:inset 0 0 .95rem #029eff52,0 0 .75rem #00dcff59; }
     & .hzv-stand-row { grid-template-columns:1.3rem minmax(0,1.35fr) 2rem 2rem 3.3rem 1fr;min-height:1.84rem;font-size:.98rem; }
     & .hzv-stand-row.hzv-stand-head { min-height:1.25rem; }
+    & .hzv-standing-card header button { font-size:.8rem; }
+    & .hzv-stand-form { justify-content:center; }
     & .hzv-standing-foot { margin-block:.24rem; }
     & .hzv-stand-team b { font-size:.95rem;color:#f3f5ff; }
     & .hzv-stand-team .hzs-team-mark { width:1.6rem;height:1.6rem;flex:0 0 1.6rem; }
@@ -1838,4 +1848,6 @@
     & .hz-offer-compare { border:2px solid #09dfff; }
     & .hz-offer-footer { border-color:#75a7e8; }
   }
+  #app-shell.hz-offer-page #stage aside .nav-btn { gap:1.03rem;padding-inline:.96rem; }
+  #app-shell.hz-offer-page #stage aside .settings .nav-btn { padding-inline:0; }
 }

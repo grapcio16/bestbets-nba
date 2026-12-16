@@ -1305,7 +1305,29 @@
   #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] {
     & .hzm-hero { box-shadow:inset 0 0 1.4rem #7134ff6e,-.25rem 0 .75rem #00e3ff70,.3rem 0 .75rem #fc20ff7a!important; }
     & .hzm-chart-card { box-shadow:inset 0 0 1.25rem #0066c24d,0 0 .5rem #038aff75!important; }
-    & #hzm-players-panel:not(.expanded) .hzm-player-rows { display:grid;grid-auto-rows:20%;gap:0;align-content:start; }
+    & .hzm-projected-splits.hzm-premium-averages { width:min(100%,19rem)!important;gap:.77rem!important;height:2.74rem!important; }
+    & .hzm-premium-averages .hzm-average-card {
+      max-width:9rem!important;height:2.74rem!important;min-height:2.74rem!important;
+      padding:.08rem .4rem!important;border-radius:.58rem!important;
+    }
+    & .hzm-average-card .hzm-average-label { font-size:.7rem!important;line-height:1.12!important;height:auto!important; }
+    & .hzm-average-card strong { line-height:1.02; }
+    & #hzm-ou-line {
+      flex:0 0 4.25rem!important;width:4.25rem!important;min-width:4.25rem!important;max-width:4.25rem!important;
+      height:1.62rem!important;font-size:1rem!important;line-height:1.12!important;
+    }
+    & .hzm-side-ou { display:flex!important;flex-direction:column;justify-content:center;gap:.45rem!important; }
+    & .hzm-side-line { min-height:2.08rem!important;padding:.18rem .34rem!important; }
+    & .hzm-side-line span { font-size:.84rem!important; }
+    & .hzm-side-ou-results { gap:.44rem!important;height:auto!important; }
+    & .hzm-side-ou-results > div { height:auto!important;min-height:2.05rem!important;padding:.25rem .4rem!important; }
+    & .hzm-side-ou-results :is(span,strong) { height:auto!important;line-height:1.15!important; }
+    & #hzm-players-panel:not(.expanded) .hzm-player-rows { display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:0;align-content:start; }
+    & #hzm-players-panel:not(.expanded) .hzm-player-rows:has(.hzm-conditional-warning) { grid-template-rows:1.4rem repeat(5,minmax(0,1fr)); }
+    & #hzm-players-panel .hzm-conditional-warning { margin:0;padding:.1rem .42rem;min-height:0;line-height:1.22;font-size:.73rem; }
+    & #hzm-players-panel .hzm-player-row .hzm-player-initials { width:1.92rem;height:1.92rem;flex-basis:1.92rem; }
+    & #hzm-players-panel .hzm-player-row .hzm-result-roster-bar { height:2px;margin-top:0; }
+    & #hzm-players-panel .hzm-no-players { grid-row:1/-1; }
     & #hzm-players-panel:not(.expanded) .hzm-player-row { font-size:1rem;min-height:0!important;height:100%!important;padding-block:0; }
     & #hzm-players-panel .hzm-player-row .hzm-player-info small { line-height:1.02; }
     & #hzm-expand-players::after { content:"";position:absolute;inset:30% auto auto 37%;width:.58rem;height:.58rem;border:solid #00fcff;border-width:0 2px 2px 0;transform:rotate(45deg); }
@@ -1317,6 +1339,7 @@
   #app-shell.hz-native-lab #hzv3 {
     & .hzv3-athlete-top { gap:1.1rem;align-items:center; }
     & .hzv3-athlete-photo { width:6.25rem;height:6.25rem;box-shadow:0 0 1rem #00d9ffab,inset 0 0 1rem #912fff91; }
+    & #hzv3-roster .hzv3-player { min-height:2.33rem;padding-block:.1rem; }
     & .hzv3-facts { font-size:.9rem; }
     & .hzv3-fact { padding-block:.42rem; }
     & .hzv3-analytics-card { border:1px solid #cc52fc;box-shadow:inset 0 0 .81rem #932bfa52,0 0 .56rem #bd31fc5e; }
@@ -1325,15 +1348,60 @@
     & .hzv3-summary-card { background:transparent;border-radius:0;border:0;border-left:1px solid #9168bb; }
     & .hzv3-rates>div strong { font-size:1.35rem; }
   }
-  #app-shell.hz-native-lab #hzm-scenario-panel {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel {
+    & .hzm-scenario-control .hzm-scenario-editor { display:flex;flex-direction:column;gap:.22rem; }
+    & .hzm-scenario-factor { min-height:0!important;padding-block:.14rem!important; }
+    & .hzm-scenario-factor label { font-size:.84rem!important; }
+    & .hzm-scenario-slider-line { height:1.4rem; }
+    & .hzm-scenario-slider-line input { height:1.35rem!important; }
+    & .hzm-scenario-slider-line output { padding-block:0;line-height:1.05; }
+    & .hzm-scenario-control .hzm-scenario-minute-link { min-height:1.72rem;padding:0!important;font-size:.7rem; }
+    & .hzm-scenario-presets .hzm-scenario-preset-grid button { min-height:2.46rem; }
+    & .hzm-scenario-output {
+      display:flex;flex-direction:column;gap:.08rem;padding:.29rem .75rem!important;
+      & > * { flex:none;margin-block:0!important; }
+      & .hzm-scenario-card-head { min-height:1.85rem!important;padding-bottom:0!important; }
+      & .hzm-scenario-compare { min-height:5.24rem; }
+      & .hzm-scenario-compare>div { min-height:5.24rem;gap:.07rem; }
+      & .hzm-scenario-delta { line-height:1.15;font-size:.69rem; }
+      & .hzm-scenario-table-head, & .hzm-scenario-table-row { font-size:.73rem!important;line-height:1.05;min-height:1.14rem!important;padding-block:.05rem!important; }
+      & .hzm-scenario-table-head { font-size:.65rem!important;white-space:nowrap; }
+      & .hzm-scenario-table-row :is(b,strong,span,label) { font-size:.75rem!important;line-height:1.13!important; }
+      & #hzm-scenario-status, & #hzm-scenario-context { font-size:.625rem!important;line-height:1.14!important; }
+    }
+    & #hzm-minute-panel {
+      & .hzm-minute-head>strong { font-size:1.04rem!important; }
+      & .hzm-minute-note, & .hzm-minute-status { font-size:.65rem!important;line-height:1.14!important; }
+      & .hzm-minute-table-row, & .hzm-minute-table-head, & .hzm-minute-adjust, & #hzm-minute-run { font-size:.71rem!important; }
+      & .hzm-minute-table-row { min-height:1.58rem;line-height:1.1; }
+      & #hzm-minute-delta-output { font-size:.8rem!important;min-width:3rem; }
+      & .hzm-minute-slider-line input { min-width:0;accent-color:#00efff; }
+    }
+    & #hzm-availability-panel {
+      padding:.5rem .76rem!important;
+      & .hzm-availability-head { display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:.3rem!important;align-items:center; }
+      & .hzm-availability-head strong { min-width:0;font-size:.95rem!important;line-height:1.07; }
+      & #hzm-availability-refresh { font-size:.68rem;min-height:1.65rem;padding-inline:.38rem!important; }
+      & #hzm-availability-freshness { max-width:6.7rem;white-space:normal;text-align:center;line-height:1.12; }
+      & #hzm-availability-message { font-size:.69rem;line-height:1.16; }
+      & .hzm-availability-team { padding:.34rem .5rem; }
+      & .hzm-availability-list { min-height:1.35rem;line-height:1.2;font-size:.72rem; }
+      & .hzm-availability-warning { margin:.12rem 0 0;font-size:.65rem;line-height:1.11; }
+    }
     & .hzm-scenario-factor { font-size:1rem;border-color:#1178a0; }
     & .hzm-scenario-compare strong { margin-top:0!important; }
     & .hzm-scenario-compare .hzm-scenario-score { line-height:1.06;font-size:1.34rem; }
-    & .hzm-scenario-compare small { font-size:.8rem;line-height:1.05; }
+    & .hzm-scenario-compare small { font-size:.76rem!important;line-height:1.05!important; }
     & .hzm-scenario-score-teams { line-height:1; }
     & .hzm-scenario-factor input[type=range], & .hzm-minute-slider-line input { accent-color:#00efff;cursor:pointer; }
     & .hzm-scenario-ticks { font-size:.8rem; }
-    & .hzm-scenario-control .hzm-scenario-editor { justify-content:space-between; }
+    & .hzm-scenario-control .hzm-scenario-editor {
+      display:grid;grid-template-rows:1.15fr 2fr auto;align-content:stretch;
+    }
+    & .hzm-scenario-team-sliders { display:grid;grid-template-rows:1fr 1fr;gap:.22rem; }
+    & .hzm-scenario-factor { display:grid;align-content:center; }
+    & .hzm-scenario-ticks span { font-size:.65rem; }
+    & .hzm-scenario-preset-grid button strong { font-size:.85rem!important; }
     & .hzm-minute-table-row b { font-size:.91rem; }
     & .hzm-minute-slider-line output { font-size:1rem;color:#22faff; }
     & .hzm-scenario-card-head { font-size:1.14rem; }

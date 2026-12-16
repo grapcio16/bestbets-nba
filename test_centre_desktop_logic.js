@@ -1,6 +1,17 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const d=require("./bestbets_reference_frontend/centrum_desktop.js");
+test("one performance retains all leader awards and only that game's verified line",()=>{
+ const pts={athlete_id:"101",game_id:"401000001",detail_key:"a".repeat(64),market:"PTS",value:38};
+ const reb={...pts,market:"REB",detail_key:"b".repeat(64),value:17};
+ const ast={...pts,market:"AST",detail_key:"c".repeat(64),game_id:"401000002",value:13};
+ const rows=d.performances([pts,reb,ast],{[reb.detail_key]:{PTS:38,REB:17,AST:0}},["PTS","REB","AST"]);
+ assert.equal(rows.length,2);
+ assert.deepEqual([...rows[0].awards.keys()],["PTS","REB"]);
+ assert.deepEqual(rows[0].stats,{PTS:38,REB:17,AST:0});
+ assert.equal(rows[1].stats.PTS,undefined);
+ assert.equal(rows[1].awards.get("AST").value,13);
+});
 const now=Date.parse("2026-12-09T14:00:00Z");
 const final={id:"401000001",day:"2026-12-09",start:"2026-12-09T01:00:00Z",away:"BOS",home:"ATL",state:"final"};
 const future={id:"401000002",day:"2026-12-11",start:"2026-12-11T00:00:00Z",away:"DET",home:"PHI",state:"scheduled"};

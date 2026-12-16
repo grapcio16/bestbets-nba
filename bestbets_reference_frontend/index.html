@@ -411,7 +411,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     <div id="chart-placeholder" class="chart-placeholder">Wpisz zawodnika, aby zobaczyć historię rzeczywistych meczów.</div>
   </section>
   <section id="side-stats">
-    <div class="hz-props-rate-card"><h2 id="hz-props-rate-title">Skuteczność (Hit Rate)</h2><div class="rates"><div class="rate"><div class="rate-title">L5<br>Hit Rate</div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<br>Hit Rate</div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<br>Hit Rate</div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<br>Hit Rate</div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div></div>
+    <div class="hz-props-rate-card"><h2 id="hz-props-rate-title">Skuteczność (Hit Rate)</h2><div class="rates"><div class="rate"><div class="rate-title">L5<span class="rate-caption"><br>Hit Rate</span></div><strong id="rate5">—</strong><small id="sample5">—</small></div><div class="rate"><div class="rate-title">L10<span class="rate-caption"><br>Hit Rate</span></div><strong id="rate10">—</strong><small id="sample10">—</small></div><div class="rate"><div class="rate-title">L15<span class="rate-caption"><br>Hit Rate</span></div><strong id="rate15">—</strong><small id="sample15">—</small></div><div class="rate"><div class="rate-title">Season<span class="rate-caption"><br>Hit Rate</span></div><strong id="rate-season">—</strong><small id="sample-season">—</small></div></div></div>
     <div class="hz-props-avg-card"><h2 id="hz-props-avg-title">Średnie wartości</h2><div class="averages">
       <button type="button" class="avg-box" data-venue="ALL" aria-pressed="true" aria-label="Pokaż wszystkie mecze na wykresie"><small>Season AVG</small><strong id="season-avg">—</strong></button>
       <button type="button" class="avg-box" data-venue="HOME" aria-pressed="false" aria-label="Pokaż tylko mecze domowe na wykresie"><small>⌂ Home</small><strong id="home-avg">—</strong></button>
@@ -1983,7 +1983,13 @@ function renderPlayer(){
   text("hz-props-avg-title",t("Średnie wartości","Averages")+" — "+labels[state.market]);
   renderChart(p);
   const windows=[["rate5","sample5",m&&m.l5],["rate10","sample10",m&&m.l10],["rate15","sample15",m&&m.l15],["rate-season","sample-season",m&&m.season]];
-  windows.forEach(function(pair){const r=pair[2];text(pair[0],r?r.label:"—");text(pair[1],r?"("+r.wins+"/"+r.n+(r.push?", push: "+r.push:"")+")":"—")});
+  windows.forEach(function(pair,index){
+    const r=pair[2],period=["L5","L10","L15","Season"][index];
+    text(pair[0],r?r.label:"—");
+    text(pair[1],r?"("+r.wins+"/"+r.n+(r.push?", push: "+r.push:"")+")":"—");
+    const card=$(pair[0]).closest(".rate");
+    card.classList.toggle("is-current",state.period===period);
+  });
   text("season-avg",p?fmt(averageGames(p.games.filter(function(g){return finite(g[state.market])}))):"—");
   text("home-avg",m?fmt(m.home):"—");text("away-avg",m?fmt(m.away):"—");
   document.querySelectorAll(".avg-box").forEach(function(box,i){
@@ -2063,6 +2069,11 @@ function requestHomeData(){
 }
 let scheduleFormRequestedAt=-Infinity,centreWatchRequestAt=-Infinity,centreExtrasTimer=null;
 let leaderLinesRequestedAt=-Infinity,leaderLinesRequestedFor="";
+function needsRecentForm(){
+  const recent=state.payload.team_recent_results;
+  const retry=!recent||recent.stale===true||["partial","unavailable"].includes(recent.coverage);
+  return retry&&Date.now()-scheduleFormRequestedAt>=120000;
+}
 function requestCentreExtras(){
   if(centreExtrasTimer!==null)clearTimeout(centreExtrasTimer);
   centreExtrasTimer=setTimeout(()=>{
@@ -2071,7 +2082,7 @@ function requestCentreExtras(){
     const desktop=!window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)").matches;
     const ids=window.BestBetsCentre.watchTargets?.()||[];
     const current=(state.payload.centre_watch?.ids||[]).slice().sort();
-    const needsForm=desktop&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000;
+    const needsForm=desktop&&needsRecentForm();
     const stamp=Date.parse(state.payload.centre_watch?.as_of_utc||"");
     const needsWatch=desktop&&ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||!Number.isFinite(stamp)||Date.now()-stamp>=300000);
     const home=state.payload.home;
@@ -2173,7 +2184,7 @@ function render(){
     // The existing watchdog retries after 6.5s if the host never responds.
   }
   if(schedule && window.HoopzaroSchedule)window.HoopzaroSchedule.render(state.payload.home||null,state.payload.schedule_game_details||null,state.payload.team_recent_results);
-  if((schedule||teams)&&!state.payload.team_recent_results&&Date.now()-scheduleFormRequestedAt>=120000){
+  if((schedule||teams)&&needsRecentForm()){
     scheduleFormRequestedAt=Date.now();
     notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,id:Date.now()+"-directory-team-form"}});
   }

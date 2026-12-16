@@ -183,7 +183,8 @@ function histogram(player,m){
  const dx=(max-min)/bins, counts=Array(bins).fill(0);
  for(const value of values)counts[Math.min(bins-1,Math.floor((value-min)/dx))]++;
  const probs=counts.map(count=>100*count/n);
- const w=555,h=190,x0=40,x1=543,y0=20,y1=158;
+ const desktop=!!plot.closest(".hz-native-lab");
+ const w=555,h=desktop?243:190,x0=40,x1=543,y0=desktop?46:20,y1=h-32;
  const ceiling=Math.max(12,Math.ceil(Math.max(...probs)/4)*4);
  const x=v=>x0+(v-min)/(max-min)*(x1-x0);
  const y=p=>y1-p/ceiling*(y1-y0);
@@ -201,7 +202,7 @@ function histogram(player,m){
  }).join("");
  const xt=Array.from({length:7},(_,i)=>{
    const value=min+i*(max-min)/6;
-   return '<text x="'+x(value).toFixed(1)+'" y="177" text-anchor="middle" font-size="10.5" fill="#b9cbe3">'+Math.round(value)+'</text>';
+   return '<text x="'+x(value).toFixed(1)+'" y="'+(h-11)+'" text-anchor="middle" font-size="10.5" fill="#b9cbe3">'+Math.round(value)+'</text>';
  }).join("");
  let marker="";
  if(projected!==null){
@@ -211,11 +212,22 @@ function histogram(player,m){
     '<rect x="'+Math.max(x0,Math.min(x1-67,mx-33))+'" y="1" width="67" height="21" rx="4" fill="#9c29c9"/>'+
     '<text x="'+Math.max(x0+33,Math.min(x1-34,mx))+'" y="16" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+'</text>';
  }
+ // Label occupied bins in chart coordinates. Stagger equal-height adjacent
+ // bars and leave the full count and range on every bar's native tooltip.
+ const placed=[];
+ const labels=desktop?probs.map((v,i)=>{
+   if(!v)return "";
+   const cx=x(min+(i+.5)*dx),cy=y(v)-6;
+   const top=[cy,cy-16].find(t=>t>=29&&!placed.some(([x,y])=>cx-x<50&&Math.abs(t-y)<16));
+   if(top===undefined)return "";
+   placed.push([cx,top]);
+   return '<text text-anchor="middle" fill="#f3fbff" font-size="14" font-weight="750" x="'+cx.toFixed(1)+'" y="'+top.toFixed(1)+'">'+fmt(v)+'%</text>';
+ }).join(""):"";
  plot.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Histogram wcześniejszych '+m+
   ' z '+n+' meczów. Nie jest prognozą przyszłego rozkładu."><defs>'+
   '<linearGradient id="hzv3-cyan" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#25f8ff"/><stop offset="1" stop-color="#006bc3"/></linearGradient>'+
   '<linearGradient id="hzv3-purple" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fa58f8"/><stop offset="1" stop-color="#6820ad"/></linearGradient></defs>'+
-  ticks+bars+marker+xt+'</svg>';
+  ticks+bars+marker+xt+labels+'</svg>';
 }
 function trendChart(player,m){
  const all=history(player,m);
