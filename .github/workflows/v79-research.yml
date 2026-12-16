@@ -1,0 +1,36 @@
+name: V79 pregame research
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/v79-research.yml']
+  workflow_run:
+    workflows: ["BestBets — automatic pregame tracking and results"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q 'psycopg[binary]>=3.2,<4'
+      - run: python research/v79_export.py
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v79-${{ github.run_id }}-${{ github.run_attempt }}
+          path: v79.json
+          if-no-files-found: ignore
+          retention-days: 90
