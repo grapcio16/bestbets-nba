@@ -31,6 +31,27 @@ def _score(value):
     return int(score)
 
 
+def _dnp_stats_are_consistent(stats, labels):
+    """Allow empty DNP stats, placeholders or explicit zeroes only."""
+    if stats is None or stats == []:
+        return True
+    if not isinstance(stats, list) or not labels or len(stats) != len(labels):
+        return False
+    for value in stats:
+        if value is None:
+            continue
+        token = str(value).strip().lower()
+        if token in {"", "-", "--", "n/a", "0:00", "00:00", "0-0"}:
+            continue
+        try:
+            if float(token) == 0:
+                continue
+        except (ValueError, TypeError):
+            pass
+        return False
+    return True
+
+
 def classify_final_player_evidence(payload, game):
     """Match exact event, final score, teams and explicit athlete evidence.
 
@@ -100,7 +121,8 @@ def classify_final_player_evidence(payload, game):
                     time_played = minutes(values.get("MIN") or values.get("MINUTES"))
                 if item.get("didNotPlay") is True:
                     dnp_flags.add(identity)
-                    if time_played is not None and time_played > 0:
+                    if ((time_played is not None and time_played > 0) or
+                            not _dnp_stats_are_consistent(item.get("stats"), labels)):
                         contradict.add(identity)
                 else:
                     non_dnp.add(identity)
@@ -142,7 +164,13 @@ def fetch_public_evidence(game):
             params={"event":gid}, ttl_seconds=100*86400, refresh=True, request_timeout=6)
         if not isinstance(payload,dict) or meta.get("stale") or not meta.get("timestamp"):
             raise ValueError("unverified source")
-        return classify_final_player_evidence(payload, game)
+        report = classify_final_player_evidence(payload, game)
+        # Public-only game metadata allows a strict read-only join with pending
+        # records offline; this does not expose a private forecast cohort.
+        report.update({"start_utc": pd.to_datetime(game["start_utc"], utc=True).isoformat(),
+                       "home": str(game["home"]), "away": str(game["away"]),
+                       "home_score": int(game["home_score"]), "away_score": int(game["away_score"])})
+        return report
     except (ValueError,TypeError,KeyError,AttributeError,RuntimeError,OSError,
             ConnectionError,TimeoutError,OverflowError,IndexError) as exc:
         # Never assume missing data means DNP, and never leak request details.
