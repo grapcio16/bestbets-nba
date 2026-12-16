@@ -1,0 +1,47 @@
+name: Utah source verification
+on:
+  push:
+    branches: [research/verify-utah-20261216]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install -q 'pandas>=2.2,<3' requests
+      - run: |
+          python - <<'PY'
+          import requests
+          from collections import Counter
+          from v8_shadow import data
+          games=[{"game_id":"401910113","home":"UTA","away":"MIN","home_score":115,"away_score":119,"start_utc":"2026-12-15T02:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910096","home":"UTA","away":"DEN","home_score":123,"away_score":137,"start_utc":"2026-12-13T02:30:00.000Z","season":"2026-27","status_code":3},{"game_id":"401937115","home":"LAL","away":"UTA","home_score":119,"away_score":120,"start_utc":"2026-12-11T03:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401937097","home":"UTA","away":"MIL","home_score":136,"away_score":109,"start_utc":"2026-12-06T22:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910089","home":"POR","away":"UTA","home_score":118,"away_score":109,"start_utc":"2026-12-04T03:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910075","home":"GSW","away":"UTA","home_score":110,"away_score":114,"start_utc":"2026-12-02T03:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910053","home":"UTA","away":"PHX","home_score":112,"away_score":105,"start_utc":"2026-11-29T22:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401909334","home":"UTA","away":"DEN","home_score":107,"away_score":120,"start_utc":"2026-11-28T02:30:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910044","home":"LAL","away":"UTA","home_score":109,"away_score":94,"start_utc":"2026-11-24T03:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910033","home":"UTA","away":"DAL","home_score":114,"away_score":116,"start_utc":"2026-11-23T00:00:00.000Z","season":"2026-27","status_code":3},{"game_id":"401909311","home":"UTA","away":"PHX","home_score":101,"away_score":111,"start_utc":"2026-11-21T02:30:00.000Z","season":"2026-27","status_code":3},{"game_id":"401910017","home":"LAL","away":"UTA","home_score":97,"away_score":109,"start_utc":"2026-11-19T03:00:00.000Z","season":"2026-27","status_code":3}]
+          counts=Counter()
+          for game in games:
+              r=requests.get(data.SUMMARY_URL,params={'event':game['game_id']},timeout=15)
+              r.raise_for_status()
+              obj=r.json()
+              labels=[t['team']['abbreviation'] for t in obj['header']['competitions'][0]['competitors']]
+              try:
+                  data.parse_espn_summary(obj,game)
+                  old='ok'
+              except ValueError as exc:
+                  old=str(exc)
+              data.ALIASES['UTAH']='UTA'
+              try:
+                  data.parse_espn_summary(obj,game)
+                  new='ok'
+              except ValueError as exc:
+                  new=str(exc)
+              finally:
+                  data.ALIASES.pop('UTAH')
+              counts[new]+=1
+              print('RESULT',game['game_id'],labels,old,new)
+              if game==games[0]:
+                  print('FIELDS',obj['boxscore']['players'][0]['statistics'][0]['labels'])
+          print('TOTAL',counts)
+          assert counts['ok']==len(games)
+          PY
