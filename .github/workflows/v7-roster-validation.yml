@@ -157,7 +157,7 @@ jobs:
           retention-days: 7
 
   tracker-team-batch-local:
-    if: (github.event_name == 'pull_request' && github.head_ref == 'fix/tracker-team-batch-2026-12-16') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'fix/tracker-team-batch-2026-12-16')
+    if: (github.event_name == 'pull_request' && (github.head_ref == 'fix/tracker-team-batch-2026-12-16' || github.head_ref == 'fix/tracker-player-batch-2026-12-16')) || (github.event_name == 'workflow_dispatch' && (github.ref_name == 'fix/tracker-team-batch-2026-12-16' || github.ref_name == 'fix/tracker-player-batch-2026-12-16'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -182,16 +182,16 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -q pandas numpy plotly streamlit requests pillow 'psycopg[binary]>=3.2,<4'
-      - run: python -m py_compile tracker_postgres.py test_tracker_team_settlement_batch.py
+      - run: python -m py_compile tracker_postgres.py test_tracker_team_settlement_batch.py test_tracker_player_settlement_batch.py
       - name: Tracker settlement regression on disposable PostgreSQL only
-        run: python -m unittest -v test_tracker_v720 test_performance_tracker test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_tracker_player_dnp test_tracker_player_backlog_audit test_tracker_team_settlement_batch test_player_simulation_tracker
+        run: python -m unittest -v test_tracker_v720 test_performance_tracker test_tracker_stabilization_pg test_tracker_quarter_settlement_batch test_tracker_player_dnp test_tracker_player_backlog_audit test_tracker_team_settlement_batch test_tracker_player_settlement_batch test_player_simulation_tracker
       - name: Admin authorization and presentation
         run: |
           python -m unittest -v test_tracker_admin_monitor_integration
           node test_tracker_admin_dnp_ui.js
 
   regression:
-    if: github.event_name != 'workflow_dispatch' || (github.ref_name != 'fix/tracker-stabilization-2026-12-15' && github.ref_name != 'fix/tracker-quarter-backlog-audit-2026-12-15' && github.ref_name != 'fix/tracker-player-dnp-2026-12-15' && github.ref_name != 'fix/tracker-team-batch-2026-12-16')
+    if: github.event_name != 'workflow_dispatch' || (github.ref_name != 'fix/tracker-stabilization-2026-12-15' && github.ref_name != 'fix/tracker-quarter-backlog-audit-2026-12-15' && github.ref_name != 'fix/tracker-player-dnp-2026-12-15' && github.ref_name != 'fix/tracker-team-batch-2026-12-16' && github.ref_name != 'fix/tracker-player-batch-2026-12-16')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -211,7 +211,7 @@ jobs:
           python -m py_compile tracker_automation.py tracker_storage.py tracker_postgres.py player_simulation_tracker.py
       - name: Regression suite — NBA and UI business logic
         run: |
-          python -m unittest -v test_custom_reference_v10.py test_reference_layout_v83.py test_player_props_pra_v82.py test_simulation_premium_v81.py test_mvp_v800.py test_prop_search_v723.py test_screenshot_v722.py test_season_props_v721.py test_tracker_v720.py test_simulation_lines_v719.py test_prediction_v718.py test_screen_v717.py test_rotation_v716.py test_simulation_data_audit.py test_center_v713.py test_center_v712.py test_center_v711.py test_schedule_v710.py test_nov8.py test_roster_data.py test_matchup_roster.py test_forecast_audit.py test_calculator_catalog.py test_performance_tracker.py test_v75.py test_v76.py test_v77.py test_v78.py test_v78_tracker.py test_player_simulation_tracker.py test_admin_model_performance.py test_simulation_model_choice.py
+          python -m unittest -v test_custom_reference_v10.py test_reference_layout_v83.py test_player_props_pra_v82.py test_simulation_premium_v81.py test_mvp_v800.py test_prop_search_v723.py test_screenshot_v722.py test_season_props_v721.py test_tracker_v720.py test_simulation_lines_v719.py test_prediction_v718.py test_screen_v717.py test_rotation_v716.py test_simulation_data_audit.py test_center_v713.py test_center_v712.py test_center_v711.py test_schedule_v710.py test_nov8.py test_roster_data.py test_matchup_roster.py test_forecast_audit.py test_calculator_catalog.py test_performance_tracker.py test_v75.py test_v76.py test_v77.py test_v78.py test_v78_tracker.py test_player_simulation_tracker.py test_tracker_player_settlement_batch.py test_admin_model_performance.py test_simulation_model_choice.py
       - name: Product scope and research isolation
         run: |
           python - <<'PY'
