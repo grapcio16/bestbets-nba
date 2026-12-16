@@ -1245,3 +1245,68 @@
   #app-shell.hz-native-lab #hzv3 .hzv3-facts .hzv3-fact:last-child,
   #app-shell.hz-native-lab #hzv3 #hzv3-inspector[data-projected-minutes="true"] .hzv3-facts .hzv3-fact:first-child { display:none; }
 }
+
+@media (min-width:1800px) and (min-height:1000px) {
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-hero {
+    min-height:calc(157px + var(--hz-desktop-room) * .20)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] :is(.hzm-chart-card,.hzm-players-panel) {
+    height:calc(348px + var(--hz-desktop-room) * .59)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-player-rows {
+    height:calc(198px + var(--hz-desktop-room) * .36)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] .hzm-player-row {
+    min-height:calc(39px + var(--hz-desktop-room) * .073)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="results"] #hzm-interval-panel {
+    min-height:calc(164px + var(--hz-desktop-room) * .17);
+  }
+
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="players"] .hzm-fixture-ribbon:not([hidden]) {
+    min-height:calc(88px + var(--hz-desktop-room) * .13);
+  }
+  #app-shell.hz-native-lab #hzv3 .hzv3-analytics {
+    min-height:calc(459px + var(--hz-desktop-room) * .70);
+  }
+  #app-shell.hz-native-lab #hzv3 .hzv3-roster { max-height:calc(225px + var(--hz-desktop-room) * .35); }
+  #app-shell.hz-native-lab #hzv3 .hzv3-player { min-height:calc(44px + var(--hz-desktop-room) * .07); }
+  #app-shell.hz-native-lab #hzv3 .hzv3-athlete-top { min-height:calc(97px + var(--hz-desktop-room) * .17); }
+  #app-shell.hz-native-lab #hzv3 .hzv3-metric { min-height:calc(54px + var(--hz-desktop-room) * .11); }
+  #app-shell.hz-native-lab #hzv3 .hzv3-fact { min-height:calc(24px + var(--hz-desktop-room) * .055); }
+  #app-shell.hz-native-lab #hzv3 .hzv3-summary { min-height:calc(136px + var(--hz-desktop-room) * .14); }
+
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel {
+    grid-template-rows:minmax(calc(84px + var(--hz-desktop-room) * .11),auto)
+      calc(292px + var(--hz-desktop-room) * .43) calc(218px + var(--hz-desktop-room) * .29)
+      minmax(calc(115px + var(--hz-desktop-room) * .14),auto)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-control .hzm-scenario-factor {
+    padding-block:calc(4px + var(--hz-desktop-room) * .043)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel .hzm-scenario-compare > div {
+    min-height:calc(86px + var(--hz-desktop-room) * .17);
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-panel :is(.hzm-scenario-table-head,.hzm-scenario-table-row) {
+    min-height:calc(19px + var(--hz-desktop-room) * .036);
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-scenario-curve-viewport {
+    height:calc(194px + var(--hz-desktop-room) * .38)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-scenario-curve {
+    height:calc(186px + var(--hz-desktop-room) * .38)!important;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] #hzm-minute-panel {
+    align-content:space-evenly;
+  }
+  #app-shell.hz-native-lab #simulations-pane[data-hzm-view="scenario"] .hzm-availability-list { max-height:calc(90px + var(--hz-desktop-room) * .20); }
+
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-head { min-height:calc(96px + var(--hz-desktop-room) * .12); }
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-main-grid { min-height:calc(369px + var(--hz-desktop-room) * .55); }
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-team .hzm-intel-team-stat { min-height:calc(23px + var(--hz-desktop-room) * .043); }
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-factor-row:not(.total) { min-height:calc(46px + var(--hz-desktop-room) * .048); }
+  #app-shell.hz-native-lab #hzm-intel-panel #hzm-intel-variance-values div { min-height:calc(77px + var(--hz-desktop-room) * .066); }
+  #app-shell.hz-native-lab #hzm-intel-panel #hzm-intel-variance-plot svg { max-height:calc(143px + var(--hz-desktop-room) * .32); }
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-evidence { min-height:calc(116px + var(--hz-desktop-room) * .13); }
+  #app-shell.hz-native-lab #hzm-intel-panel .hzm-intel-insight { min-height:calc(126px + var(--hz-desktop-room) * .15); }
+}

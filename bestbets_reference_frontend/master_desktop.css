@@ -1695,3 +1695,71 @@
 }
 #app-shell.hz-desktop-directory .hzp-head-orbit { opacity:.63; }
 #app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-points { flex-direction:column; }
+
+/* Give the desktop compositions additional room at full HD and above. */
+@media (min-width:1800px) and (min-height:1000px) {
+  #app-shell.hz-master-shell {
+    --hz-desktop-room:clamp(0px,100dvh - 960px,480px);
+  }
+  #app-shell.hz-desktop-props #props-heading { min-height:calc(94px + var(--hz-desktop-room) * .10); }
+  #app-shell.hz-desktop-props #hero { min-height:calc(124px + var(--hz-desktop-room) * .14); }
+  #app-shell.hz-desktop-props .hz-props-analysis { min-height:calc(353px + var(--hz-desktop-room) * .60); }
+  #app-shell.hz-desktop-props #side-stats > div { padding:calc(8px + var(--hz-desktop-room) * .035) 16px; }
+  #app-shell.hz-desktop-props #side-stats :is(.rate,.avg-box) { padding-block:calc(6px + var(--hz-desktop-room) * .032); }
+  #app-shell.hz-desktop-props #side-stats .defense-heading { top:calc(10px + var(--hz-desktop-room) * .026); }
+  #app-shell.hz-desktop-props #side-stats :is(.defense-badge,.defense-details) { top:calc(36px + var(--hz-desktop-room) * .038); }
+  #app-shell.hz-desktop-props #take { min-height:calc(114px + var(--hz-desktop-room) * .12); }
+
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-head { min-height:calc(102px + var(--hz-desktop-room) * .12); }
+  #app-shell.hz-desktop-schedule #schedule-pane.hzv4 #hzv-hero { height:calc(146px + var(--hz-desktop-room) * .20); }
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-team .hzs-team-mark {
+    --hzv-wide-mark:calc(66px + var(--hz-desktop-room) * .09);
+    width:var(--hzv-wide-mark);height:var(--hzv-wide-mark);flex-basis:var(--hzv-wide-mark);
+  }
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-featured-center .hz-scoreboard {
+    --hz-score-size:calc(42px + var(--hz-desktop-room) * .044);
+  }
+  #app-shell.hz-desktop-schedule #schedule-pane .hzs-game { min-height:calc(96px + var(--hz-desktop-room) * .07); }
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-standing-card { min-height:calc(260px + var(--hz-desktop-room) * .34); }
+  #app-shell.hz-desktop-schedule #schedule-pane .hzv-stand-row { min-height:calc(30px + var(--hz-desktop-room) * .039); }
+  #app-shell.hz-desktop-schedule #schedule-pane #hzv-insight { min-height:calc(91px + var(--hz-desktop-room) * .12); }
+
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-head { flex-basis:calc(85px + var(--hz-desktop-room) * .10); }
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-toolbar { flex-basis:calc(56px + var(--hz-desktop-room) * .08); }
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-table-card { min-height:calc(575px + var(--hz-desktop-room) * .74); }
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-player-row { min-height:calc(54px + var(--hz-desktop-room) * .077); }
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-spotlight-hero { min-height:calc(140px + var(--hz-desktop-room) * .26); }
+  #app-shell.hz-desktop-directory #hzp-players-pane :is(.hzp-spotlight-points,.hzp-spotlight-metric) {
+    min-height:calc(62px + var(--hz-desktop-room) * .15);
+  }
+  #app-shell.hz-desktop-directory #hzp-players-pane .hzp-bottom-card { min-height:calc(64px + var(--hz-desktop-room) * .15); }
+
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-heading { min-height:calc(136px + var(--hz-desktop-room) * .09); }
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-spotlight { min-height:calc(156px + var(--hz-desktop-room) * .18); }
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-team-grid {
+    grid-auto-rows:minmax(calc(165px + var(--hz-desktop-room) * .28),auto);
+  }
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-team-card { align-content:space-evenly; }
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-insight { min-height:calc(170px + var(--hz-desktop-room) * .14); }
+  #app-shell.hz-desktop-directory #hzt-teams-pane .hzt-insight svg { max-height:calc(105px + var(--hz-desktop-room) * .13); }
+
+  #app-shell.hz-desktop-settings #blank-pane .hza-page-head { min-height:calc(105px + var(--hz-desktop-room) * .12); }
+  #app-shell.hz-desktop-settings #blank-pane .hza-hero { min-height:calc(176px + var(--hz-desktop-room) * .21); }
+  #app-shell.hz-desktop-settings #blank-pane .hza-grid .hza-tile { min-height:calc(208px + var(--hz-desktop-room) * .31); }
+  #app-shell.hz-desktop-settings #blank-pane :is(.hza-tile-head,.hza-preview-row) {
+    min-height:calc(46px + var(--hz-desktop-room) * .062);
+  }
+  #app-shell.hz-desktop-settings #blank-pane .hza-support .hza-tile { min-height:calc(114px + var(--hz-desktop-room) * .12); }
+  #app-shell.hz-desktop-settings #blank-pane .hza-support-link { min-height:calc(70px + var(--hz-desktop-room) * .08); }
+
+  #app-shell.hz-master-shell #hz-premium-pane { --hz-offer-room:clamp(0px,100dvh - 1018px,420px); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-head { min-height:calc(119px + var(--hz-offer-room) * .13); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-strip { min-height:calc(52px + var(--hz-offer-room) * .069); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan { min-height:calc(392px + var(--hz-offer-room) * .45); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan li { padding-block:calc(2px + var(--hz-offer-room) * .021); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-plan button { min-height:calc(39px + var(--hz-offer-room) * .06); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-benefits article { padding-block:calc(6px + var(--hz-offer-room) * .034); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-compare :is(th,td) { padding-block:calc(3px + var(--hz-offer-room) * .012); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-faq summary { padding-block:calc(7px + var(--hz-offer-room) * .021); }
+  #app-shell.hz-master-shell #hz-premium-pane .hz-offer-footer { min-height:calc(50px + var(--hz-offer-room) * .10); }
+}
