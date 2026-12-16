@@ -14,16 +14,16 @@ jobs:
           persist-credentials: false
       - run: python -m pip install -q 'pandas>=2.2,<3' requests
       - run: |
+          echo '[{"game_id":"401909324","season":"2026-27","home":"GSW","away":"SAC","start_utc":"2026-11-26T03:00:00.000Z","home_score":129,"away_score":110,"status_code":3},{"game_id":"401910058","season":"2026-27","home":"POR","away":"NOP","start_utc":"2026-11-29T23:00:00.000Z","home_score":112,"away_score":109,"status_code":3}]' > games.json
+          python -m research.player_archive games.json
           python - <<'PY'
-          import requests
-          from v8_shadow.data import SUMMARY_URL
-          for g in [{"game_id":"401909324","season":"2026-27","home":"GSW","away":"SAC","start_utc":"2026-11-26T03:00:00.000Z","home_score":129,"away_score":110,"status_code":3},{"game_id":"401910058","season":"2026-27","home":"POR","away":"NOP","start_utc":"2026-11-29T23:00:00.000Z","home_score":112,"away_score":109,"status_code":3}]:
-              doc=requests.get(SUMMARY_URL, params={'event':g['game_id']},timeout=15).json()
-              for b in doc['boxscore']['players']:
-                  for group in b['statistics']:
-                      for p in group['athletes']:
-                          if not p.get('didNotPlay'):
-                              v=dict(zip(group['labels'],p['stats']))
-                              if any(not v[k].isdigit() for k in ('MIN','TO','PTS','REB','AST')) or any(not v[k].replace('-','').isdigit() for k in ('FG','3PT','FT')):
-                                  print('CHECK',g['game_id'],v)
+          import json,glob,collections
+          print("VERIFIED",collections.Counter(p['status'] for f in glob.glob('player_archive/*.json') for p in json.load(open(f))['players']))
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-player-boxscores
+          path: player_archive/*.json
+          retention-days: 90
+          if-no-files-found: error
