@@ -1,7 +1,7 @@
 name: Preserve verified player history
 on:
   push:
-    branches: [main, research/retain-player-history-1217]
+    branches: [main, research/isolate-team-total-conflicts]
     paths: ['.github/workflows/player-history.yml']
   workflow_run:
     workflows: ['Individual shooting archive research']
