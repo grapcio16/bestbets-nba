@@ -2,12 +2,17 @@ name: Preserve verified player history
 on:
   push:
     branches: [main, research/retain-player-history-1217]
-    paths: ['.github/workflows/player-history.yml', 'research/player_history.py']
+    paths: ['.github/workflows/player-history.yml']
   workflow_run:
     workflows: ['Individual shooting archive research']
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      archive_run:
+        description: Individual shooting archive research run ID
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -25,10 +30,11 @@ jobs:
       - name: Fetch validated outputs only
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id }}
+          RUN: ${{ github.event.workflow_run.id || inputs.archive_run }}
         run: |
           set -eu
           if [ -n "$RUN" ]; then
+            [[ "$RUN" =~ ^[0-9]+$ ]]
             runs="$RUN"
           else
             runs="49882271173 49882825797 49882982795 49881791391"
