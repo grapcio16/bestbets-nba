@@ -60,6 +60,13 @@ def extract(payload, game):
                 pts = number(stats["PTS"])
                 if three > fg or threes-three > fga-fg or pts != 2*fg+three+ft:
                     raise ValueError("scoring identity")
+                if stats["MIN"] == "--":
+                    if any((pts, fga, threes, fta, number(stats["TO"]), number(stats["REB"]),
+                            number(stats["AST"]), number(stats["STL"]), number(stats["BLK"]),
+                            number(stats["PF"]), number(stats["OREB"]), number(stats["DREB"]))) or stats["+/-"] != "0":
+                        raise ValueError("unresolved minutes with recorded activity")
+                    rows.append(dict(base, status="unresolved", minutes=None))
+                    continue
                 minutes = number(stats["MIN"])
                 if minutes > 48:
                     raise ValueError("invalid minutes")
