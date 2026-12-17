@@ -142,7 +142,7 @@ function feature(){
         '<text x="27" y="'+(y+3)+'" fill="#b9d1ec" font-size="8" text-anchor="end">'+Math.round(value)+'</text>').join("")+
       '<polygon fill="url(#hzt-trend-fill)" points="32,67 '+trace+' 258,67"/>'+
       '<polyline fill="none" stroke="#32f4fa" stroke-width="2.4" points="'+trace+'"/>'+
-      coordinates.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#b5fbff"/>').join("")+'</svg>';
+      coordinates.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#b5fbff"><title>'+fmt(trend[i])+' PTS</title></circle>').join("")+'</svg>';
  }
  const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
  insight.innerHTML= '<header><strong>HOOP<em>ZARO</em> Insight</strong><small>'+team.name+'</small></header>'+

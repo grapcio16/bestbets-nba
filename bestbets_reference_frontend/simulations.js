@@ -380,7 +380,7 @@ function chartMarkerGeometry(bins,line){
    p=bins[i].p;
  }
  return {x,y:y1-p/maxp*(y1-y0),
-   pillX:Math.max(x0,Math.min(x-58,x1-116)),
+   pillX:Math.max(x0,Math.min(x-80,x1-160)),
    outside:line<xmin||line>xmax};
 }
 function chartSvg(dist,code){
@@ -400,7 +400,7 @@ function chartSvg(dist,code){
  const selectedLine=chartLineFor(dist,bins),selection=chartOverUnderAt(dist,bins,selectedLine);
  const geom=chartMarkerGeometry(bins,selectedLine);
  const mx=geom.x,my=geom.y,pillX=geom.pillX;
- const label="Linia "+fmt(selectedLine)+" · O "+(selection?.over==null?"—":percent(selection.over));
+ const label="Linia "+fmt(selectedLine)+" · OVER "+(selection?.over==null?"—":percent(selection.over));
  const grids=Array.from({length:5},(_,i)=>{
    const y=y1-i*(y1-y0)/4;
    return '<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+
@@ -448,8 +448,8 @@ function chartSvg(dist,code){
      '<circle class="hzm-peak-halo hzm-marker-halo" cx="'+mx+'" cy="'+my+'" r="10" fill="#57deff" opacity=".55" filter="url(#hzm-peak-glow)"/>'+
      '<circle class="hzm-marker-ring" cx="'+mx+'" cy="'+my+'" r="6" fill="#0b2745" stroke="#69eaff" stroke-width="1.7"/>'+
      '<circle class="hzm-marker-centre" cx="'+mx+'" cy="'+my+'" r="3.5" fill="#f7ffff"/>'+
-     '<rect class="hzm-marker-pill" x="'+pillX+'" y="1" width="116" height="23" rx="9" fill="#1a1c4a" stroke="#cb79ff" stroke-width="1.15"/>'+
-     '<text class="hzm-marker-pill-text" x="'+(pillX+58)+'" y="17" fill="#fff" font-weight="900" font-size="10" text-anchor="middle">'+esc(label)+'</text>'+
+     '<rect class="hzm-marker-pill" x="'+pillX+'" y="1" width="160" height="23" rx="9" fill="#251538" stroke="#f4baff" stroke-width="1.15"/>'+
+     '<text class="hzm-marker-pill-text" x="'+(pillX+80)+'" y="17" fill="#fff" font-weight="800" font-size="12" text-anchor="middle">'+esc(label)+'</text>'+
    '</g>'+
    xticks+'<text x="'+w/2+'" y="183" text-anchor="middle" fill="#c5dbef" font-size="10">Punkty – '+esc(code)+'</text></svg>';
 }
@@ -466,8 +466,8 @@ function updateChartMarker(svg,dist,bins,lineValue){
  const pill=svg.querySelector(".hzm-marker-pill"),text=svg.querySelector(".hzm-marker-pill-text");
  if(pill)pill.setAttribute("x",String(geom.pillX));
  if(text){
-   text.setAttribute("x",String(geom.pillX+58));
-   text.textContent="Linia "+fmt(lineValue)+" · O "+percent(probability.over);
+   text.setAttribute("x",String(geom.pillX+80));
+   text.textContent="Linia "+fmt(lineValue)+" · OVER "+percent(probability.over);
  }
  svg.setAttribute("aria-valuenow",String(lineValue));
  svg.setAttribute("aria-valuetext","Linia "+fmt(lineValue)+" punktów; OVER "+
@@ -1526,12 +1526,18 @@ function scenarioCurveMarkup(baseDistribution,newDistribution){
  function avgMarker(dist,style){
    const mean=Number(dist?.average);
    if(!Number.isFinite(mean)||mean<xmin||mean>xmax)return "";
-   const x=xx(mean),px=Math.max(left,Math.min(right-48,x-24));
-   const offset=style==="whatif"&&Math.abs(xx(Number(baseDistribution?.average))-x)<49?20:0;
-   return '<line x1="'+x.toFixed(2)+'" x2="'+x.toFixed(2)+'" y1="26" y2="'+bottom+
+   const x=xx(mean),other=style==="base"?newDistribution:baseDistribution;
+   const second=Number(other?.average);
+   const close=n&&Number.isFinite(second)&&second>=xmin&&second<=xmax&&Math.abs(xx(second)-x)<64;
+   // Separate labels only. The dashed guides stay on the true means.
+   const first=mean<second||(mean===second&&style==="base");
+   const pairStart=close?Math.max(left,Math.min(right-124,(x+xx(second))/2-62)):0;
+   const px=close?pairStart+(first?0:64):Math.max(left,Math.min(right-60,x-30));
+   return '<line x1="'+x.toFixed(2)+'" x2="'+x.toFixed(2)+'" y1="28" y2="'+bottom+
      '" class="hzm-scenario-avg-guide '+style+'"/>'+
-     '<rect x="'+px.toFixed(2)+'" y="'+(3+offset)+'" width="48" height="18" rx="5" class="hzm-scenario-avg-bg '+style+'"/>'+
-     '<text x="'+(px+24).toFixed(2)+'" y="'+(16+offset)+'" text-anchor="middle" class="hzm-scenario-avg-label">'+fmt(mean)+'</text>';
+     '<path d="M'+(px+30)+' 22 L'+x+' 28" class="hzm-scenario-avg-guide '+style+'"/>'+
+     '<rect x="'+px.toFixed(2)+'" y="1" width="60" height="22" rx="5" class="hzm-scenario-avg-bg '+style+'"/>'+
+     '<text x="'+(px+30).toFixed(2)+'" y="17" text-anchor="middle" class="hzm-scenario-avg-label">'+fmt(mean)+'</text>';
  }
  return '<defs>'+
    '<linearGradient id="hzm-scenario-fill-base" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#0ceefa" stop-opacity=".49"/><stop offset="1" stop-color="#08b7e4" stop-opacity=".02"/></linearGradient>'+

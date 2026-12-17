@@ -207,21 +207,22 @@ function histogram(player,m){
  let marker="";
  if(projected!==null){
    const mx=Math.max(x0,Math.min(x1,x(projected)));
+   const badge=desktop?114:67,bx=Math.max(x0,Math.min(x1-badge,mx-badge/2));
    marker='<line x1="'+mx+'" y1="20" x2="'+mx+'" y2="'+y1+
     '" stroke="#f7e5ff" stroke-dasharray="5 3" stroke-width="1.8"/>'+
-    '<rect x="'+Math.max(x0,Math.min(x1-67,mx-33))+'" y="1" width="67" height="21" rx="4" fill="#9c29c9"/>'+
-    '<text x="'+Math.max(x0+33,Math.min(x1-34,mx))+'" y="16" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+'</text>';
+    '<rect x="'+bx+'" y="1" width="'+badge+'" height="23" rx="6" fill="#9c29c9"/>'+
+    '<text x="'+(bx+badge/2)+'" y="17" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+'</text>';
  }
  // Label occupied bins in chart coordinates. Stagger equal-height adjacent
  // bars and leave the full count and range on every bar's native tooltip.
  const placed=[];
  const labels=desktop?probs.map((v,i)=>{
    if(!v)return "";
-   const cx=x(min+(i+.5)*dx),cy=y(v)-6;
-   const top=[cy,cy-16].find(t=>t>=29&&!placed.some(([x,y])=>cx-x<50&&Math.abs(t-y)<16));
+   const cx=Math.max(x0+21,Math.min(x1-20,x(min+(i+.5)*dx))),cy=y(v)-7;
+   const top=[cy,cy-20,cy-40].find(t=>t>=36&&!placed.some(([x,y])=>cx-x<53&&Math.abs(t-y)<19));
    if(top===undefined)return "";
    placed.push([cx,top]);
-   return '<text text-anchor="middle" fill="#f3fbff" font-size="14" font-weight="750" x="'+cx.toFixed(1)+'" y="'+top.toFixed(1)+'">'+fmt(v)+'%</text>';
+   return '<text class="hzv3-frequency" text-anchor="middle" fill="#f3fbff" font-size="16" font-weight="750" x="'+cx.toFixed(1)+'" y="'+top.toFixed(1)+'">'+fmt(v)+'%</text>';
  }).join(""):"";
  plot.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Histogram wcześniejszych '+m+
   ' z '+n+' meczów. Nie jest prognozą przyszłego rozkładu."><defs>'+
@@ -235,7 +236,8 @@ function trendChart(player,m){
  const rows=all.slice(-Math.max(1,needed)),plot=$("hzv3-trend");
  if(rows.length<3){plot.innerHTML=empty("Brak minimum 3 potwierdzonych występów ESPN.");return;}
  const vals=rows.map(r=>r.value),lo=Math.max(0,Math.floor(Math.min(...vals)-3)),hi=Math.ceil(Math.max(...vals)+3);
- const x0=36,x1=535,y0=17,y1=150,h=175;
+ const desktop=!!plot.closest(".hz-native-lab");
+ const x0=desktop?65:36,x1=desktop?522:535,y0=desktop?30:17,y1=desktop?144:150,h=175;
  const x=i=>x0+i/(rows.length-1)*(x1-x0),y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
  const xy=vals.map((v,i)=>[x(i),y(v)]);
  const line=xy.map(([xx,yy])=>xx.toFixed(1)+','+yy.toFixed(1)).join(' ');
@@ -247,15 +249,18 @@ function trendChart(player,m){
  }).join("");
  const dots=xy.map(([xx,yy],i)=>{
   const textY=Math.max(13,yy-10),below=yy<35?yy+20:textY;
-  return '<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="#f7f6ff" stroke="#56eefd" stroke-width="1.1"/>'+
-   '<text x="'+xx+'" y="'+below+'" text-anchor="middle" fill="#f1ecff" font-size="11" font-weight="850">'+fmt(vals[i])+'</text>';
+  const label=Number.isInteger(vals[i])?String(vals[i]):fmt(vals[i]);
+  const caption=desktop&&(rows.length<=7||i%Math.ceil(rows.length/6)===0)?
+   '<text class="hzv3-game-date" x="'+xx+'" y="165" text-anchor="middle">'+rows[i].date.slice(5).replace("-","/")+'</text>':"";
+  return '<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="#f7f6ff" stroke="#56eefd" stroke-width="1.1"><title>'+rows[i].date+' · '+esc(label)+' '+esc(m)+'</title></circle>'+
+   '<text class="hzv3-point-label" x="'+xx+'" y="'+(desktop?yy-12:below)+'" text-anchor="middle" fill="#f1ecff" font-size="11" font-weight="850">'+(desktop?label:fmt(vals[i]))+'</text>'+caption;
  }).join("");
  plot.innerHTML='<svg viewBox="0 0 550 '+h+'" role="img" aria-label="Historyczna forma '+m+' z '+rows.length+' występów">'+
   '<defs><linearGradient id="hzv3-area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#bb4bf5" stop-opacity=".48"/>'+
   '<stop offset="1" stop-color="#5716a0" stop-opacity=".04"/></linearGradient></defs>'+
   ticks+'<path d="'+area+'" fill="url(#hzv3-area)"/><polyline points="'+line+'" stroke="#1af1f4" stroke-width="1.8" fill="none"/>'+
-  dots+'<text x="'+x1+'" y="169" text-anchor="end" fill="#89adcf" font-size="10">'+
-  (win==="season"?"Dostępna próba":'L'+needed)+'</text></svg>';
+  dots+(desktop?'':'<text x="'+x1+'" y="169" text-anchor="end" fill="#89adcf" font-size="10">'+
+  (win==="season"?"Dostępna próba":'L'+needed)+'</text>')+'</svg>';
 }
 function drawCharts(player){
  const m=active.state.playerMarket;
