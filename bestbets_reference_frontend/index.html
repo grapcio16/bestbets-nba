@@ -859,22 +859,22 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             <p class="hzm-scenario-lead">Dostosuj kluczowe założenia meczu i sprawdź wpływ na prognozę.</p>
             <div class="hzm-scenario-editor">
               <div class="hzm-scenario-factor">
-                <label for="hzm-scenario-pace"><span class="hzm-scenario-factor-icon" aria-hidden="true">♟</span>Tempo gry</label>
+                <label for="hzm-scenario-pace"><span class="hzm-scenario-factor-icon" aria-hidden="true"><span class="hz-detail-glyph">♟</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-pulse"/></svg></span>Tempo gry</label>
                 <div class="hzm-scenario-slider-line"><input type="range" id="hzm-scenario-pace" min="-5" max="5" step="1" value="0" aria-label="Hipotetyczna zmiana tempa gry, procent"><output id="hzm-scenario-pace-display" for="hzm-scenario-pace">0%</output></div>
                 <div class="hzm-scenario-ticks"><span>−5% · wolniej</span><span>0% · bazowo</span><span>+5% · szybciej</span></div>
               </div>
               <div class="hzm-scenario-team-sliders" role="group" aria-label="Hipotetyczne zmiany skuteczności ataku">
                 <div class="hzm-scenario-factor">
-                  <label for="hzm-scenario-off-away"><span class="hzm-scenario-factor-icon" aria-hidden="true">▥</span>Ofensywa <strong id="hzm-scenario-off-away-code">GOŚCIE</strong></label>
+                  <label for="hzm-scenario-off-away"><span class="hzm-scenario-factor-icon" aria-hidden="true"><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-plane"/></svg></span>Ofensywa <strong id="hzm-scenario-off-away-code">GOŚCIE</strong></label>
                   <div class="hzm-scenario-slider-line"><input type="range" id="hzm-scenario-off-away" min="-5" max="5" step="1" value="0" aria-label="Zmiana ofensywy gości, procent"><output id="hzm-scenario-off-away-display" for="hzm-scenario-off-away">0%</output></div>
                 </div>
                 <div class="hzm-scenario-factor">
-                  <label for="hzm-scenario-off-home"><span class="hzm-scenario-factor-icon" aria-hidden="true">▥</span>Ofensywa <strong id="hzm-scenario-off-home-code">GOSPODARZE</strong></label>
+                  <label for="hzm-scenario-off-home"><span class="hzm-scenario-factor-icon" aria-hidden="true"><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-home"/></svg></span>Ofensywa <strong id="hzm-scenario-off-home-code">GOSPODARZE</strong></label>
                   <div class="hzm-scenario-slider-line"><input type="range" id="hzm-scenario-off-home" min="-5" max="5" step="1" value="0" aria-label="Zmiana ofensywy gospodarzy, procent"><output id="hzm-scenario-off-home-display" for="hzm-scenario-off-home">0%</output></div>
                 </div>
               </div>
               <div class="hzm-scenario-minute-link">
-                <span class="hzm-scenario-factor-icon" aria-hidden="true">♧</span>
+                <span class="hzm-scenario-factor-icon" aria-hidden="true"><span class="hz-detail-glyph">♧</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span>
                 <span>Minuty kluczowych graczy</span>
                 <button type="button" id="hzm-scenario-minute-link" aria-label="Przejdź do analizy Player Minutes What-if">Player Minutes ↘</button>
               </div>
@@ -882,10 +882,10 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             <div class="hzm-scenario-presets">
               <div class="hzm-scenario-presets-head"><strong><span aria-hidden="true">ϟ</span> Gotowe scenariusze</strong><button type="button" class="hzm-help-trigger" data-hzm-help="scenario" aria-label="Wyjaśnij gotowe scenariusze" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak działają gotowe scenariusze?">ⓘ</button></div>
               <div class="hzm-scenario-preset-grid" role="group" aria-label="Wybierz hipotetyczny wariant meczu">
-                <button type="button" data-hzm-scenario-preset="fast"><span>ϟ Szybki mecz</span><small>Tempo +5%</small></button>
-                <button type="button" data-hzm-scenario-preset="slow"><span>◷ Wolny mecz</span><small>Tempo −5%</small></button>
-                <button type="button" data-hzm-scenario-preset="away"><span>▥ Mocniejszy atak <b data-hzm-away-name>GOŚCIE</b></span><small>Ofensywa +5%</small></button>
-                <button type="button" data-hzm-scenario-preset="home"><span>▥ Mocniejszy atak <b data-hzm-home-name>GOSP.</b></span><small>Ofensywa +5%</small></button>
+                <button type="button" data-hzm-scenario-preset="fast"><span><span class="hz-detail-glyph">ϟ</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-bolt"/></svg> Szybki mecz</span><small>Tempo +5%</small></button>
+                <button type="button" data-hzm-scenario-preset="slow"><span><span class="hz-detail-glyph">◷</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-clock"/></svg> Wolny mecz</span><small>Tempo −5%</small></button>
+                <button type="button" data-hzm-scenario-preset="away"><span><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-plane"/></svg> Mocniejszy atak <b data-hzm-away-name>GOŚCIE</b></span><small>Ofensywa +5%</small></button>
+                <button type="button" data-hzm-scenario-preset="home"><span><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-home"/></svg> Mocniejszy atak <b data-hzm-home-name>GOSP.</b></span><small>Ofensywa +5%</small></button>
               </div>
             </div>
             <button id="hzm-scenario-run" type="button"><span aria-hidden="true">▶</span> Przelicz 5 000 symulacji</button>

@@ -89,6 +89,9 @@
     & #query {border-color:#0beaff;color:white;background:linear-gradient(180deg,#020d22,#041730);box-shadow:var(--detail-ring)}
     & #hero {background:radial-gradient(ellipse at 11% 0%,#00467766,transparent 45%),linear-gradient(114deg,#07132e,#010b1d 68%,#011427)}
     & .controls .control-box button {font-size:1.08rem;font-weight:670;color:#f2f7ff}
+    & #line-group .line-control {border-color:#00eafd;box-shadow:inset 0 0 .6rem #00c3ff40,0 0 .35rem #009bff5e}
+    & #line-group :is(#line-minus,#line-plus) {background:linear-gradient(180deg,#084461,#06162e);font-size:1.65rem;line-height:1;color:#00f7ff}
+    & #line-group #line {font-size:1.42rem;letter-spacing:.015em}
     & :is(.tab-control,.period-control) button.on {background:var(--detail-pool);color:white;border-color:#02feff;box-shadow:var(--detail-ring)}
     & .tab-control button.on {font-size:1.33rem;letter-spacing:.04em}
     & .controls .side-control button.on.over {background:linear-gradient(#006735,#004823);border-color:#00ff98;box-shadow:inset 0 0 .62rem #06ff8196,0 0 .45rem #02fb88ad}
@@ -230,6 +233,11 @@
       border-color:#12cfee;box-shadow:inset 0 .12rem .42rem #03caff6e,0 0 .47rem #00cfff5c}
     & #hzm-lab-nav button[aria-selected=true],& #hzm-lab-nav button.active {background:linear-gradient(140deg,#53ffff,#00ebf8 65%,#06f6fc);color:#001628;box-shadow:var(--detail-ring)}
     & #hzm-lab-nav button {font-weight:680}
+    & #hzm-model-options {min-width:100%;border:1px solid #19e3ff;box-shadow:inset 0 0 1rem #084e8977,0 .6rem 1.6rem #020817bf}
+    & #hzm-model-options .hzm-model-option {padding:.69rem .9rem;min-height:3.85rem}
+    & #hzm-model-options .hzm-model-option span {font-size:.94rem;line-height:1.24}
+    & #hzm-model-options .hzm-model-option small {font-size:.82rem;line-height:1.24}
+    & #hzm-model-options [aria-selected=true] {border-color:#0afcff;background:var(--detail-pool);box-shadow:var(--detail-ring)}
     & :is(.hzm-scenario-insights,.hzm-intel-insight,.hzv3-summary,.hzm-results-bottom .hzm-ref-card:nth-child(2)) {
       background:radial-gradient(ellipse at 2% 110%,#4621797a,transparent 58%) padding-box,
         radial-gradient(ellipse at 94% -15%,#4c1a684f,transparent 48%) padding-box,
@@ -262,7 +270,12 @@
       & .hzv3-sort-label[aria-pressed=true] {background:var(--detail-pool);color:#19ffff;box-shadow:var(--detail-ring)}
       & .hzv3-inspector {background:radial-gradient(ellipse at 98% 0%,#64148482,transparent 38%),linear-gradient(145deg,#191234,#030f25 62%);border-color:#d846ff}
       & .hzv3-metric[data-active=true] {border-color:#15eaff;box-shadow:var(--detail-ring);background:var(--detail-pool)}
-      & .hzv3-metric strong {font-weight:830;letter-spacing:-.02em;color:white}
+      & .hzv3-metric strong {font-size:1.56rem;line-height:1.02;font-weight:830;letter-spacing:-.02em;color:white}
+      & .hzv3-metric small {font-size:.79rem;line-height:1.1;font-weight:680;color:#e4faff}
+      & .hzv3-fact {font-size:.94rem;color:#f3f5ff}
+      & .hzv3-fact strong {font-size:.98rem}
+      & .hzv3-fact:nth-child(2) strong {color:#01f6ff}
+      & .hzv3-history-actions button {font-size:.87rem;font-weight:720;box-shadow:inset 0 0 .39rem #009eee61}
       & #hzv3-rates>div {box-shadow:inset 0 0 .65rem #00cdef53,0 0 .35rem #02e5ff55;border-color:#00f7ff}
       & #hzv3-rates>div:nth-child(2) {border-color:#ef72ff;box-shadow:inset 0 0 .65rem #d345fe60,0 0 .35rem #ab22fd58}
       & #hzv3-rates>div span {font-size:.77rem;line-height:1.15;font-weight:720}
@@ -310,9 +323,23 @@
       & .hzm-scenario-slider-line input[type=range] {height:1.17rem!important}
       & .hzm-scenario-slider-line input[type=range]::-webkit-slider-runnable-track {height:.45rem;background:linear-gradient(90deg,#00ebff,#20e4ff 41%,#8131fb 74%,#f648ff);box-shadow:0 0 .4rem #12e1ffaa}
       & .hzm-scenario-slider-line input[type=range]::-webkit-slider-thumb {width:1.05rem;height:1.05rem;margin-top:-.38rem;border:2px solid #0dfaff;background:white;box-shadow:0 0 .58rem #00f5ff}
-      & .hzm-scenario-slider-line input[type=range]:focus-visible {outline:2px solid white!important;outline-offset:3px}
+      & .hzm-scenario-slider-line input[type=range]:focus-visible {outline:2px solid white!important;outline-offset:-3px;border-radius:.77rem}
+      & .hzm-scenario-slider-line output {min-width:3.25rem!important;width:3.25rem!important;flex-basis:3.25rem!important;height:1.48rem!important;min-height:1.48rem!important;font-size:1rem!important;line-height:1!important;display:grid;place-items:center;border-radius:1rem!important}
+      & .hzm-scenario-control .hzm-scenario-lead {font-size:.82rem!important;line-height:1.22}
+      & .hzm-scenario-factor label {font-size:.97rem!important}
+      & .hzm-scenario-factor-icon {background:none;border:0}
+      & .hzm-scenario-factor-icon .hz-detail-icon {width:1.28rem;height:1.28rem;margin:0}
+      & .hzm-scenario-preset-grid .hz-detail-icon {width:1rem;height:1rem;margin-right:.17rem}
+      & .hzm-scenario-preset-grid button:nth-child(even) .hz-detail-icon {color:#eb75ff}
+      & .hzm-scenario-ticks span {font-size:.75rem!important;color:#ddedff}
+      & .hzm-scenario-presets-head strong {font-size:.93rem}
+      & .hzm-scenario-presets .hzm-scenario-preset-grid {gap:.28rem!important}
+      & .hzm-scenario-presets .hzm-scenario-preset-grid button {min-height:2.55rem!important;gap:.12rem!important;padding:.15rem .19rem!important;box-shadow:inset 0 0 .54rem #148cd565}
+      & .hzm-scenario-preset-grid button>span {font-size:.82rem!important;line-height:1.16!important;font-weight:750}
+      & .hzm-scenario-preset-grid button>small {font-size:.78rem!important;line-height:1.13!important;color:#f2f8ff}
       & [data-hzm-scenario-preset].is-active {box-shadow:var(--detail-ring);border-color:#03fbff;background:var(--detail-pool)}
-      & #hzm-scenario-run {font-size:1.06rem;font-weight:800;color:white;border:2px solid #00f7ff;background:linear-gradient(#025e76,#05233b 67%,#024961);box-shadow:var(--detail-ring)}
+      & #hzm-scenario-run:not(:disabled) {font-size:1.06rem!important;font-weight:800;color:white;border:2px solid #00f7ff;background:linear-gradient(#025e76,#05233b 67%,#024961)!important;box-shadow:var(--detail-ring)}
+      & #hzm-scenario-run>span {color:#04ffff}
       & .hzm-minute-slider-line output {font-size:1.12rem}
       & .hzm-scenario-insight-icon {color:#15f7ff;background:none;box-shadow:none;border:0;font-size:1.67rem}
       & .hzm-scenario-insight-icon.winner {color:#ffe237;text-shadow:0 0 .54rem #ffae0077}
