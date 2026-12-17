@@ -28,6 +28,10 @@ from tracker_pregame_availability import (
 # database and are combined only in the read-only administrator report.
 UNIFIED_V75_MODEL_ID = "auto_context_full_v75"
 
+# Evidence-only copies of the three models from one worker cycle. Separate
+# immutable IDs ensure early historical snapshots are never overwritten.
+from tracker_paired_evidence import PAIRED_MODEL_IDS
+
 AUTO_MODELS = (
     ("auto_legacy_v72", legacy_matchup_means),
     ("auto_research_form_v74", matchup_means),
@@ -62,7 +66,8 @@ def upcoming_events(schedule, now, horizon_hours=36, min_lead_minutes=15):
 
 
 def build_automatic_forecasts(upcoming, completed, now, *, availability_provider=None,
-                              include_shadow_v76=False, quarter_sink=None):
+                              include_shadow_v76=False, quarter_sink=None,
+                              include_paired_evidence=False):
     """Forecast only on verified pregame evidence, one V7.5 per match.
 
     V7.2 and V7.4 retain their independent snapshots. V7.5 is frozen near
@@ -83,6 +88,7 @@ def build_automatic_forecasts(upcoming, completed, now, *, availability_provider
         }
         # ESPN states and valid final scores before the scheduled execution;
         # no hindsight and no guessed preseason ratings.
+        same_cycle = {}
         for model_id, model in AUTO_MODELS:
             try:
                 mean = model(g["home"], g["away"], {}, grouped)
@@ -95,6 +101,8 @@ def build_automatic_forecasts(upcoming, completed, now, *, availability_provider
                 continue
             outcome["model_id"] = model_id
             stored.append(outcome)
+            if include_paired_evidence:
+                same_cycle[model_id] = outcome
             if quarter_sink is not None:
                 quarter_sink.append({"game": g.copy(), "base_model_id": model_id,
                                      "home_draws": home_draws, "away_draws": away_draws})
@@ -137,6 +145,14 @@ def build_automatic_forecasts(upcoming, completed, now, *, availability_provider
             outcome["model_id"] = UNIFIED_V75_MODEL_ID
             outcome["warning"] = provenance
             stored.append(outcome)
+            if include_paired_evidence:
+                same_cycle[UNIFIED_V75_MODEL_ID] = outcome
+                # Only archive complete triplets from the same execution.
+                # The existing persistence layer assigns one actual save
+                # timestamp to all rows. Never retrofit earlier snapshots.
+                if same_cycle.keys() == PAIRED_MODEL_IDS.keys():
+                    stored.extend({**same_cycle[original], "model_id": paired}
+                                  for original, paired in PAIRED_MODEL_IDS.items())
             if quarter_sink is not None:
                 quarter_sink.append({"game": g.copy(), "base_model_id": UNIFIED_V75_MODEL_ID,
                                      "home_draws": home_draws, "away_draws": away_draws})
@@ -164,7 +180,8 @@ def build_automatic_forecasts(upcoming, completed, now, *, availability_provider
 
 def run_cycle(schedule, history, now, save_forecasts, settle_results,
               season=None, horizon_hours=36, availability_provider=None,
-              include_shadow_v76=False, quarter_sink=None):
+              include_shadow_v76=False, quarter_sink=None,
+              include_paired_evidence=False):
     """One idempotent worker cycle; persistence is dependency-injected."""
     stamp = pd.to_datetime(now, utc=True, errors="coerce")
     if pd.isna(stamp):
@@ -178,7 +195,8 @@ def run_cycle(schedule, history, now, save_forecasts, settle_results,
         upcoming, completed, stamp,
         availability_provider=availability_provider,
         include_shadow_v76=include_shadow_v76,
-        quarter_sink=quarter_sink)
+        quarter_sink=quarter_sink,
+        include_paired_evidence=include_paired_evidence)
     saved_result = (save_forecasts(candidates, season)
                     if candidates else {"saved": 0, "duplicates_or_rejected": 0})
     return {
@@ -274,6 +292,8 @@ def run_scheduled_job():
     season = active_nba_season(now)
     shadow_enabled = os.environ.get("HOOPZARO_V76_SHADOW_ENABLED", "").lower() in (
         "1", "true", "yes")
+    paired_enabled = os.environ.get("HOOPZARO_PAIRED_TRACKER_ENABLED", "").lower() in (
+        "1", "true", "yes")
     # ESPN data is intentionally refreshed: do not settle against stale cached
     # finals or archive future predictions from unavailable schedules.
     finals, notes = historical_espn_results(
@@ -303,6 +323,7 @@ def run_scheduled_job():
         availability_provider=PregameAvailabilityFeed(),
         include_shadow_v76=shadow_enabled,
         quarter_sink=parent_scenarios,
+        include_paired_evidence=paired_enabled,
     )
     try:
         result["player_tracking"] = run_player_cycle(

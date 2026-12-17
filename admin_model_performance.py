@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from performance_tracker import performance_metrics
+from tracker_paired_evidence import PAIRED_MODEL_IDS, paired_cutoff_report
 
 MODEL_LABELS = {
     "auto_legacy_v72": "V7.2 · Model bazowy",
@@ -97,8 +98,12 @@ def build_model_report(frame: pd.DataFrame | None, *, season: str) -> dict:
                 "away_win_pct", "home_score", "away_score"}
     if not required.issubset(frame.columns):
         return {**base, "error": "Archiwum prognoz ma niepełny schemat."}
+    # Evidence-only rows are excluded from the existing model cards and
+    # historical common-game comparison. Their separate report is internal.
+    paired_evidence = paired_cutoff_report(frame)
+    ordinary = frame[~frame["model_id"].isin(PAIRED_MODEL_IDS.values())]
     models = []
-    groups = list(_report_groups(frame))
+    groups = list(_report_groups(ordinary))
     for name, group in groups:
         if pd.isna(name) or not str(name).strip():
             continue
@@ -128,7 +133,8 @@ def build_model_report(frame: pd.DataFrame | None, *, season: str) -> dict:
             "recent": recent,
         })
     return {**base, "models": sorted(models, key=lambda item: item["id"]),
-            "paired_comparison": _paired_comparison(groups)}
+            "paired_comparison": _paired_comparison(groups),
+            "paired_cutoff_evidence": paired_evidence}
 
 
 def build_quarter_report(frame: pd.DataFrame | None) -> dict:
