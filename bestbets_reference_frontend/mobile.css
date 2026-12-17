@@ -189,10 +189,6 @@
   }
   #bestbets-centre .bc-game .bc-gteam{min-width:0;overflow:hidden;font-size:13px}
   #bestbets-centre .bc-game .bc-gteam img{width:26px;height:26px;margin-right:4px}
-  #bestbets-centre .bc-game .bc-gstatus{display:none}
-  #bestbets-centre .bc-row-score,#bestbets-centre .bc-game .bc-mini-btn{
-    font-size:13px;white-space:nowrap;padding:6px 8px
-  }
   #bestbets-centre .bc-free-panel{border-color:#b752f9}
   #bestbets-centre .bc-free-panel .bc-subtle{display:none}
   #bestbets-centre .bc-pick-list{padding:0 10px 8px;gap:0}
@@ -236,10 +232,6 @@
     white-space:normal;
   }
   #bestbets-centre .bc-team-form>img,
-  #bestbets-centre .bc-team-form>.bc-team-monogram{
-    grid-column:1;grid-row:1 / 3;width:30px;height:30px;object-fit:contain;
-  }
-  #bestbets-centre .bc-team-form>.bc-team-monogram{font-size:10px}
   #bestbets-centre .bc-team-form>strong{
     grid-column:2;grid-row:1 / 3;font-size:14px;line-height:1.2;
     min-width:0;

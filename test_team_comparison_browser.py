@@ -32,6 +32,7 @@ def main():
             "venue": "away", "venue_sample": 8,
             "venue_scored": 113.4, "venue_allowed": 110.1,
             "pace": 100.1, "off_rating": 113.0, "def_rating": 108.6,
+            "recent_points": [101, 105, 109, 108, 99, 114, 116, 117, 110, 120],
         }
         home = {
             "team": "BOS", "sample": 20,
@@ -42,6 +43,7 @@ def main():
             "venue": "home", "venue_sample": 10,
             "venue_scored": 117.0, "venue_allowed": 111.2,
             "pace": 97.8, "off_rating": 116.0, "def_rating": 111.2,
+            "recent_points": [112, 121, 104, 115, 124, 104, 113, 109, 118, 120],
         }
         model = {
             "date": day, "game_id": game_id, "model_id": "research_form_v74",
@@ -94,10 +96,18 @@ def main():
         assert page.locator("#hzm-compare-home-allowed").inner_text() == "112,5"
         assert page.locator("#hzm-compare-away-record").inner_text() == "7 W / 3 L"
         assert page.locator("#hzm-compare-home-win-pct").inner_text() == "60,0%"
+        assert page.locator("#hzm-compare-away-venue-scored").inner_text() == "113,4"
+        assert page.locator(".hzm-compare-team").first.evaluate("el => el.classList.contains('home')")
+        assert page.locator("#hzm-compare-home-pts").locator("..").get_attribute("data-leading") == "true"
+        assert page.locator("#hzm-compare-away-allowed").locator("..").get_attribute("data-leading") == "true"
+        assert page.locator("#hzm-compare-trend circle").count() == 10
+        assert page.locator("#hzm-compare-advanced").is_hidden()
+        page.locator("#hzm-compare-details-link").click()
+        assert page.locator("#hzm-compare-advanced").is_visible()
         assert page.locator("#hzm-compare-away-pace").inner_text() == "100,1"
         assert page.locator("#hzm-compare-home-off-rating").inner_text() == "116,0"
         assert page.locator("#hzm-compare-home-def-rating").inner_text() == "111,2"
-        assert page.locator("#hzm-compare-away-venue-scored").inner_text() == "113,4"
+        page.locator("#hzm-compare-method > summary").click()
         # Chart is computed from real ESPN history and valid venue samples.
         assert page.locator("#hzm-compare-profile-svg").is_visible()
         assert page.locator("#hzm-compare-profile-empty").is_hidden()
@@ -112,14 +122,26 @@ def main():
           const chart=el.querySelector('.hzm-compare-v2-profile').getBoundingClientRect();
           return {left:table.left, right:chart.left, gap:chart.left-table.right,
                   topDelta:Math.abs(table.top-chart.top),
-                  gradient:getComputedStyle(el).backgroundImage};
+                  transform:getComputedStyle(document.querySelector('#stage')).transform,
+                  gradient:getComputedStyle(el.querySelector('.hzm-compare-header')).backgroundImage};
         }""")
         assert panel_geom["gap"] >= 7, panel_geom
         assert panel_geom["topDelta"] < 4, panel_geom
         assert "gradient" in panel_geom["gradient"], panel_geom
+        assert panel_geom["transform"] == "none", panel_geom
         page.locator("#hzm-compare-panel").screenshot(path=str(OUT / "team-comparison-v2-l10.png"))
 
-
+        page.evaluate("""() => {
+          window.comparisonRequests = [];
+          window.addEventListener('message', ({data}) => {
+            if (data?.type === 'streamlit:setComponentValue' && data.value?.type === 'premium_sim_game') {
+              window.comparisonRequests.push(data.value.game_id);
+            }
+          });
+        }""")
+        page.locator("#hzm-model-trigger").click()
+        page.locator("#hzm-model-option-legacy_v72").click()
+        assert page.locator("#hzm-compare-away-pts").inner_text() == "109,5"
         page.locator("#hzm-compare-l5").click()
         assert page.locator("#hzm-compare-away-pts").inner_text() == "115,4"
         assert page.locator("#hzm-compare-home-allowed").inner_text() == "108,0"
@@ -129,14 +151,21 @@ def main():
         assert page.locator("#hzm-compare-l5").get_attribute("aria-pressed") == "true"
         assert page.locator("#hzm-compare-profile-window").inner_text() == "L5"
         assert page.locator("#hzm-compare-polygon-away").get_attribute("points") != away_shape
+        assert page.locator("#hzm-compare-trend circle").count() == 10
+        page.locator('[data-hzm-comparison-trend="10"]').click()
+        assert page.locator("#hzm-compare-trend circle").count() == 20
+        assert page.locator("#hzm-compare-profile-window").inner_text() == "L5"
+        assert page.evaluate("window.comparisonRequests") == []
+        page.locator("#hzm-model-trigger").click()
+        page.locator("#hzm-model-option-research_form_v74").click()
         page.locator("#hzm-compare-panel").screenshot(path=str(OUT / "team-comparison-v2-l5.png"))
 
 
         # One missing Advanced team: never invent comparable pace/rating.
         model["model_context"]["team_comparison"]["advanced_available"] = False
         show()
-        assert page.locator("#hzm-compare-away-pace").inner_text() == "—"
-        assert page.locator("#hzm-compare-home-def-rating").inner_text() == "—"
+        assert page.locator("#hzm-compare-away-pace").text_content() == "—"
+        assert page.locator("#hzm-compare-home-def-rating").text_content() == "—"
         assert page.locator("#hzm-compare-home-pts").inner_text() == "112,8"
         assert page.locator("#hzm-compare-profile-svg").is_visible(), (
             "Missing NBA Advanced must not remove factual ESPN profile")
@@ -160,10 +189,11 @@ def main():
         show()
         assert page.locator("#hzm-compare-away-pts").inner_text() == "—"
         assert page.locator("#hzm-compare-away-record").inner_text() == "— W / — L"
-        assert page.locator("#hzm-compare-home-def-rating").inner_text() == "—"
+        assert page.locator("#hzm-compare-home-def-rating").text_content() == "—"
         assert "Premium" in page.locator("#hzm-compare-status").inner_text()
         assert page.locator("#hzm-compare-profile-svg").is_hidden()
         assert not page.locator("#hzm-compare-polygon-away").get_attribute("points")
+        assert page.locator("#hzm-compare-trend circle").count() == 0
 
         # Real native-width phone view must remain legible and scrollable.
         payload["auth"] = {"role": "premium"}
@@ -175,6 +205,7 @@ def main():
         }
         show()
         page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_function("document.querySelector('#app-shell').classList.contains('hz-mobile-intelligence')")
         assert page.locator("#hzm-compare-profile-svg").is_visible()
         mobile = page.evaluate("""() => ({
           native:document.querySelector('#app-shell').classList.contains('hz-mobile-intelligence'),
@@ -192,6 +223,7 @@ def main():
         assert mobile["labelFont"] >= 10, mobile
         assert mobile["panelOverflow"] <= 2, mobile
         assert mobile["bodyHeight"] > mobile["windowHeight"]+250, mobile
+        page.locator("#hzm-compare-method > summary").click()
         page.locator("#hzm-compare-disclaimer").scroll_into_view_if_needed()
         assert page.locator("#hzm-compare-disclaimer").is_visible()
         page.evaluate("window.scrollTo(0,0); document.body.scrollTop=0")

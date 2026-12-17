@@ -12,7 +12,7 @@ from simulation_engine import (TEAM_NAMES,advanced_ratings,completed_team_scores
 from simulation_sources import historical_espn_results
 from teams import standardize_teams
 from odds_fetcher import automatic_odds
-from team_logos import logo_data_uri, refresh_logos_in_background, cached_official_count
+from team_logos import logo_data_uri
 from espn_player_data import matchup_espn_logs
 from roster_data import team_roster
 from matchup_roster import roster_projection_table
@@ -675,7 +675,6 @@ def render_simulations(season,nonce,load_schedule,load_dataset,load_logs,load_in
     games=games.sort_values('start_utc').drop_duplicates('game_id')
     if games.empty:
         st.info(f'W terminie następnych {days} dni nie ma zaplanowanych spotkań NBA (lub terminarz jest niekompletny).');return
-    refresh_logos_in_background()
     # Load team context first. Do not fetch player logs or injuries for every match
     # while the user is only browsing the game cards.
     advanced=pd.DataFrame();hist=pd.DataFrame()

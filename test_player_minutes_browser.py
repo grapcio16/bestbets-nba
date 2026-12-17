@@ -219,10 +219,10 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload,
         )
-        # postMessage is dispatched asynchronously; wait for the real V7.4
-        # payload to enable the same run button, not for an arbitrary sleep.
+        # Wait for the V7.4 payload to enable the run button and update the
+        # baseline before testing the reset and the submitted model.
         expect(page.locator("#hzm-minute-run")).to_be_enabled(timeout=5000)
-        assert page.locator("#hzm-minute-base-pts").inner_text() == "24,0"
+        expect(page.locator("#hzm-minute-base-pts")).to_have_text("24,0", timeout=5000)
         assert page.locator("#hzm-minute-base-min").inner_text() == "30,0"
         # Changing the model deliberately resets the user's delta to zero.
         assert page.locator("#hzm-minute-new-min").inner_text() == "30,0"

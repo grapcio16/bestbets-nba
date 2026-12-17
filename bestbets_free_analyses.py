@@ -152,18 +152,30 @@ def select_leader(snapshot, key):
                  if row.get("detail_key") == key and detail_key(row) == key), None)
 
 
-def get_free_leader_boxscore(leader):
-    """Verify raw ESPN header before reusing the established boxscore parser."""
+def _load_summary(game_id):
     from sources import memoized_json
-    from espn_player_data import ESPN_SUMMARY, parse_summary
+    from espn_player_data import ESPN_SUMMARY
+
+    return memoized_json("bb-free-final-summary-v1-" + game_id, ESPN_SUMMARY,
+                         params={"event": game_id}, ttl_seconds=120, request_timeout=6)
+
+
+def _verified_leader_identity(leader):
     game_id, player_id = str(leader.get("game_id") or ""), str(leader.get("athlete_id") or "")
     team, opponent = leader.get("team"), leader.get("opponent")
     if (not identifier(game_id, 10) or not identifier(player_id) or team not in TEAM_FULL
             or opponent not in TEAM_FULL or team == opponent or leader.get("home_away") not in ("home", "away")
             or leader.get("market") not in LIMITS or detail_key(leader) != leader.get("detail_key")):
         raise ValueError("Brak zweryfikowanego identyfikatora meczu lub zawodnika.")
-    payload, meta = memoized_json("bb-free-final-summary-v1-" + game_id, ESPN_SUMMARY,
-                                 params={"event": game_id}, ttl_seconds=120, request_timeout=6)
+    return game_id, player_id
+
+
+def _parse_leader_summary(leader, payload, meta, *, include_threes):
+    """Verify the game and player before reading the matching ESPN row."""
+    from espn_player_data import parse_summary
+
+    game_id, player_id = _verified_leader_identity(leader)
+    team, opponent = leader["team"], leader["opponent"]
     header = payload.get("header") or {}
     comps = header.get("competitions") or []
     comp = comps[0] if comps else {}
@@ -188,12 +200,59 @@ def get_free_leader_boxscore(leader):
     if len(rows) != 1 or name_key(rows[0]["PLAYER_NAME"]) != name_key(leader["name"]):
         raise ValueError("ESPN nie potwierdził tożsamości zawodnika.")
     result = {k: leader[k] for k in ("name", "athlete_id", "team", "opponent", "date", "market")}
-    for source, target in (("PTS", "PTS"), ("REB", "REB"), ("AST", "AST"), ("FG3M", "3PM")):
+    columns = [("PTS", "PTS"), ("REB", "REB"), ("AST", "AST")]
+    if include_threes:
+        columns.append(("FG3M", "3PM"))
+    for source, target in columns:
         value = integer(rows[0].get(source), LIMITS[target])
         if value is None:
             raise ValueError("Niekompletne statystyki ESPN.")
         result[target] = value
-    if result[leader["market"]] != leader["value"] or result["PTS"] < 3 * result["3PM"]:
+    if result.get(leader["market"]) != leader["value"] or result["PTS"] < 3 * result.get("3PM", 0):
         raise ValueError("Wartości ESPN leaderboard i boxscore nie są zgodne.")
     return {**result, "verified": True, "stale": bool(meta.get("stale")),
             "fetched_at": meta.get("timestamp", "")}
+
+
+def get_free_leader_boxscore(leader):
+    """Fetch the complete stat line for the existing match detail dialog."""
+    game_id, _ = _verified_leader_identity(leader)
+    payload, meta = _load_summary(game_id)
+    return _parse_leader_summary(leader, payload, meta, include_threes=True)
+
+
+def load_free_leader_lines(leaders):
+    """Load at most three public box scores, once per game after the first paint."""
+    from concurrent.futures import ThreadPoolExecutor
+    import logging
+
+    games = {}
+    for leader in leaders[:3]:
+        try:
+            game_id, _ = _verified_leader_identity(leader)
+        except ValueError:
+            continue
+        games.setdefault(game_id, []).append(leader)
+    if not games:
+        return {}
+
+    def load_game(item):
+        game_id, group = item
+        try:
+            payload, meta = _load_summary(game_id)
+        except Exception as exc:
+            logging.getLogger(__name__).info("Free leader lines unavailable: %s", type(exc).__name__)
+            return {}
+        lines = {}
+        for leader in group:
+            try:
+                record = _parse_leader_summary(leader, payload, meta, include_threes=False)
+            except (TypeError, KeyError, ValueError, AttributeError):
+                continue
+            lines[leader["detail_key"]] = {
+                key: record[key] for key in ("PTS", "REB", "AST", "stale")
+            }
+        return lines
+
+    with ThreadPoolExecutor(max_workers=len(games)) as workers:
+        return {key: value for lines in workers.map(load_game, games.items()) for key, value in lines.items()}

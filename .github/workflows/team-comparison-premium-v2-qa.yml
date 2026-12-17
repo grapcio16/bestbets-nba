@@ -31,7 +31,7 @@ jobs:
           for ident in ('hzm-compare-profile-svg', 'hzm-compare-profile-empty',
                         'hzm-compare-polygon-away', 'hzm-compare-polygon-home'):
               assert 'id="'+ident+'"' in html
-          assert 'showComparisonProfile(game,data,n)' in js
+          assert 'renderComparisonProfile(game,data,n)' in js
           assert 'prem?.entitled' not in js
           assert '#hzm-compare-panel' in css
           PY

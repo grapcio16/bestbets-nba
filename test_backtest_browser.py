@@ -22,7 +22,7 @@ def main():
         payload = {
             "brand": "", "auth": {"role": "premium"},
             "home": {
-                "calendar_today": day, "calendar_loaded_days": [day],
+                "calendar_today": day, "calendar_requested_day": day, "calendar_loaded_days": [day],
                 "calendar_games": [
                     {"id": game_id, "day": day, "away": "NYK", "home": "BOS",
                      "state": "scheduled", "start": "2026-11-23T01:00:00Z"}
@@ -38,8 +38,7 @@ def main():
                 "d => window.postMessage({type:'streamlit:render',args:{payload:d}}, '*')",
                 payload)
         push()
-        page.locator("#hzm-day-input").fill(day)
-        page.locator("#hzm-day-input").dispatch_event("change")
+        page.wait_for_function("(day) => document.querySelector('#hzm-day-input')?.value===day",arg=day)
         page.evaluate("""() => {
             window.__backtestEvents = [];
             window.addEventListener('message', e => {

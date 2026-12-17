@@ -3,38 +3,38 @@
    No new predictions, photographs or invented historical records. */
 #simulations-pane[data-hzm-view="players"] .hzm-hero{display:none!important}
 #simulations-pane[data-hzm-view="players"] .hzm-header{
-  height:49px;min-height:49px;align-items:center;gap:7px;padding:0 1px 4px
+  height:3.0625rem;min-height:3.0625rem;align-items:center;gap:0.4375rem;padding:0 1px 0.25rem
 }
-#simulations-pane[data-hzm-view="players"] .hzm-title{gap:8px}
+#simulations-pane[data-hzm-view="players"] .hzm-title{gap:0.5rem}
 #simulations-pane[data-hzm-view="players"] .hzm-title h1{
-  font-size:20px;line-height:26px;letter-spacing:-.7px
+  font-size:1.25rem;line-height:1.625rem;letter-spacing:-.7px
 }
 #simulations-pane[data-hzm-view="players"] .hzm-lab-subtitle{display:none}
 #simulations-pane[data-hzm-view="players"] .hzm-premium{
-  height:29px;margin-top:0;padding:0 8px;font-size:10px
+  height:1.8125rem;margin-top:0;padding:0 0.5rem;font-size:0.625rem
 }
 #simulations-pane[data-hzm-view="players"] .hzm-match-picker{
-  margin-top:0;min-width:96px;height:31px;flex-basis:125px
+  margin-top:0;min-width:6rem;height:1.9375rem;flex-basis:7.8125rem
 }
-#simulations-pane[data-hzm-view="players"] .hzm-model-choice{flex-basis:174px}
-#simulations-pane[data-hzm-view="players"] .hzm-model-dropdown{width:174px}
+#simulations-pane[data-hzm-view="players"] .hzm-model-choice{flex-basis:10.875rem}
+#simulations-pane[data-hzm-view="players"] .hzm-model-dropdown{width:10.875rem}
 #simulations-pane[data-hzm-view="players"] .hzm-day-control{margin-top:0}
 #simulations-pane[data-hzm-view="players"] .hzm-simulation-count{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  min-width:69px;height:34px;margin-top:0;padding:2px 5px;
-  border:1px solid rgba(65,148,193,.57);border-radius:8px;
+  min-width:4.3125rem;height:2.125rem;margin-top:0;padding:2px 0.3125rem;
+  border:1px solid rgba(65,148,193,.57);border-radius:0.5rem;
   background:linear-gradient(115deg,#092640,#131d46);box-sizing:border-box
 }
 #simulations-pane[data-hzm-view="players"] .hzm-simulation-count>small{
-  display:block;white-space:nowrap;font-size:7px;letter-spacing:.15px;line-height:11px
+  display:block;white-space:nowrap;font-size:0.4375rem;letter-spacing:.15px;line-height:0.6875rem
 }
 #simulations-pane[data-hzm-view="players"] .hzm-simulation-count>strong{
-  display:block;white-space:nowrap;font-size:13px;line-height:17px
+  display:block;white-space:nowrap;font-size:0.8125rem;line-height:1.0625rem
 }
 #simulations-pane[data-hzm-view="players"] .hzm-lab-nav{
-  min-height:36px;margin-bottom:6px;padding:3px
+  min-height:2.25rem;margin-bottom:0.375rem;padding:0.1875rem
 }
-#simulations-pane[data-hzm-view="players"] .hzm-lab-nav button{height:28px}
+#simulations-pane[data-hzm-view="players"] .hzm-lab-nav button{height:1.75rem}
 #simulations-pane[data-hzm-view="players"] .hzm-content{
   height:auto!important;min-height:0!important;max-height:none!important;
   overflow:visible!important
@@ -44,65 +44,65 @@
 }
 #simulations-pane[data-hzm-view="players"] #hzv3{
   position:relative;isolation:isolate;overflow:visible;
-  border:1px solid transparent;border-radius:15px;
+  border:1px solid transparent;border-radius:0.9375rem;
   background:
     radial-gradient(ellipse 47% 69% at 101% 99%,rgba(122,30,201,.25),transparent 78%) padding-box,
     radial-gradient(ellipse 53% 37% at 4% 0%,rgba(15,148,221,.22),transparent 81%) padding-box,
     linear-gradient(140deg,#071b37,#111637 70%,#1b113b) padding-box,
     linear-gradient(115deg,#19e9fc 0%,#8351d8 62%,#d766fa 100%) border-box;
   box-shadow:inset 0 1px rgba(145,220,255,.22),
-    0 0 22px rgba(116,50,196,.22),0 15px 33px rgba(2,7,26,.27)
+    0 0 1.375rem rgba(116,50,196,.22),0 0.9375rem 2.0625rem rgba(2,7,26,.27)
 }
 #simulations-pane[data-hzm-view="players"] #hzv3::before{
-  content:"";pointer-events:none;position:absolute;left:24px;right:24px;top:0;
+  content:"";pointer-events:none;position:absolute;left:1.5rem;right:1.5rem;top:0;
   height:2px;background:linear-gradient(90deg,transparent,#25e6fa 26%,#ba77ff 76%,transparent);
-  box-shadow:0 0 10px rgba(42,215,255,.45)
+  box-shadow:0 0 0.625rem rgba(42,215,255,.45)
 }
 #hzv3 .hzv4-title-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
 #hzv3 .hzv4-eyebrow{
-  color:#59eaff;font-size:7px;line-height:1.3;font-weight:950;
-  letter-spacing:1.25px;text-shadow:0 0 11px rgba(40,226,255,.37)
+  color:#59eaff;font-size:0.4375rem;line-height:1.3;font-weight:950;
+  letter-spacing:1.25px;text-shadow:0 0 0.6875rem rgba(40,226,255,.37)
 }
-#hzv3 .hzv3-titlebar{gap:12px}
-#hzv3 .hzv3-title{gap:12px}
+#hzv3 .hzv3-titlebar{gap:0.75rem}
+#hzv3 .hzv3-title{gap:0.75rem}
 #hzv3 .hzv3-title h2{
-  font-weight:950;color:#f6fbff;text-shadow:0 0 13px rgba(94,185,247,.17)
+  font-weight:950;color:#f6fbff;text-shadow:0 0 0.8125rem rgba(94,185,247,.17)
 }
 #hzv3 .hzv3-version{
   border:1px solid #c068f7;
   background:linear-gradient(105deg,#7334bd,#c03fe3);
-  box-shadow:0 0 14px rgba(179,57,234,.47),inset 0 1px rgba(255,217,255,.32)
+  box-shadow:0 0 0.875rem rgba(179,57,234,.47),inset 0 1px rgba(255,217,255,.32)
 }
 #hzv3 .hzv3-model-selector{
-  width:auto;min-width:140px;padding:0 10px;
+  width:auto;min-width:8.75rem;padding:0 0.625rem;
   justify-content:center;text-align:center;cursor:default;
   border:1px solid rgba(48,153,212,.63);color:#d9efff;
   background:linear-gradient(120deg,#0a3452,#192149);
   box-shadow:inset 0 1px rgba(106,225,255,.17);
-  font-size:9px;letter-spacing:.2px
+  font-size:0.5625rem;letter-spacing:.2px
 }
 #hzv3 .hzv3-description{
-  max-width:100%;white-space:normal;font-size:10px;line-height:1.45;
+  max-width:100%;white-space:normal;font-size:0.625rem;line-height:1.45;
   color:#acc9df
 }
 #hzv3 .hzv3-description strong{color:#e3f7ff;font-weight:850}
 #hzv3 .hzv3-markets,
 #hzv3 .hzv3-teams,
 #hzv3 .hzv3-search{
-  box-shadow:inset 0 1px rgba(125,223,255,.10),0 0 10px rgba(4,136,215,.08)
+  box-shadow:inset 0 1px rgba(125,223,255,.10),0 0 0.625rem rgba(4,136,215,.08)
 }
 #hzv3 .hzv3-markets button[aria-pressed="true"],
 #hzv3 .hzv3-teams button[aria-pressed="true"]{
-  box-shadow:0 0 12px rgba(25,231,246,.54),inset 0 1px rgba(245,255,255,.32)
+  box-shadow:0 0 0.75rem rgba(25,231,246,.54),inset 0 1px rgba(245,255,255,.32)
 }
 #hzv3 .hzv3-search:focus-within{
   border-color:#53effa;
-  box-shadow:0 0 0 1px rgba(51,221,253,.35),0 0 16px rgba(31,217,252,.16)
+  box-shadow:0 0 0 1px rgba(51,221,253,.35),0 0 1rem rgba(31,217,252,.16)
 }
 #hzv3 .hzv3-count{color:#c3dcef}
 #hzv3 .hzv3-inspector{
   border-color:#b75af0;
-  box-shadow:0 0 20px rgba(173,74,235,.25),inset 0 1px rgba(234,171,255,.24)
+  box-shadow:0 0 1.25rem rgba(173,74,235,.25),inset 0 1px rgba(234,171,255,.24)
 }
 #hzv3 .hzv3-athlete-photo{
   border:1px solid rgba(179,116,239,.44);
@@ -112,27 +112,26 @@
     linear-gradient(150deg,#13365b,#271244)
 }
 #hzv3 .hzv3-athlete-photo .hzv3-avatar-fallback{
-  font-size:clamp(27px,2.1vw,37px);font-weight:950;letter-spacing:-2px;
-  color:#d7faff;text-shadow:0 0 10px rgba(16,220,253,.92),0 0 27px rgba(151,69,245,.43)
+  font-size:clamp(1.6875rem,2.1vw,2.3125rem);font-weight:950;letter-spacing:-2px;
+  color:#d7faff;text-shadow:0 0 0.625rem rgba(16,220,253,.92),0 0 1.6875rem rgba(151,69,245,.43)
 }
 #hzv3 .hzv3-face .hzv3-avatar-fallback{
-  color:#b4f8ff;text-shadow:0 0 6px rgba(6,208,252,.35)
+  color:#b4f8ff;text-shadow:0 0 0.375rem rgba(6,208,252,.35)
 }
-#hzv3 .hzv3-team-watermark{opacity:.30;filter:drop-shadow(0 0 9px rgba(150,83,252,.36))}
 #hzv3 .hzv3-metric{
   border-color:rgba(37,190,228,.71);
-  box-shadow:inset 0 1px rgba(47,232,254,.16),0 0 10px rgba(18,190,239,.13)
+  box-shadow:inset 0 1px rgba(47,232,254,.16),0 0 0.625rem rgba(18,190,239,.13)
 }
 #hzv3 .hzv3-metric[data-hzv3-metric="PRA"]{
   border-color:rgba(209,84,249,.85);
-  box-shadow:inset 0 1px rgba(240,166,255,.25),0 0 13px rgba(213,79,247,.18)
+  box-shadow:inset 0 1px rgba(240,166,255,.25),0 0 0.8125rem rgba(213,79,247,.18)
 }
 #hzv3 .hzv3-metric[data-active="true"]{
-  border-color:#48f5fd;box-shadow:0 0 13px rgba(41,225,255,.41),inset 0 1px rgba(236,255,255,.22)
+  border-color:#48f5fd;box-shadow:0 0 0.8125rem rgba(41,225,255,.41),inset 0 1px rgba(236,255,255,.22)
 }
 #hzv3 .hzv3-roster-card{
   border-color:#20e6f8;
-  box-shadow:inset 0 1px rgba(149,235,255,.26),0 0 18px rgba(35,199,247,.18)
+  box-shadow:inset 0 1px rgba(149,235,255,.26),0 0 1.125rem rgba(35,199,247,.18)
 }
 #hzv3 .hzv3-player:focus-visible{
   outline:2px solid #50f4fa;outline-offset:-2px
@@ -140,11 +139,11 @@
 #hzv3 .hzv3-player[aria-pressed="true"]{
   border-color:#30f2fd;
   background:linear-gradient(90deg,rgba(12,117,149,.82),rgba(15,62,108,.84));
-  box-shadow:0 0 0 1px rgba(18,223,246,.25),inset 0 0 15px rgba(12,208,242,.25),
-    0 0 11px rgba(18,233,246,.20)
+  box-shadow:0 0 0 1px rgba(18,223,246,.25),inset 0 0 0.9375rem rgba(12,208,242,.25),
+    0 0 0.6875rem rgba(18,233,246,.20)
 }
 #hzv3 .hzv3-analytics-card{
-  box-shadow:inset 0 1px rgba(237,184,255,.22),0 0 14px rgba(147,69,227,.18)
+  box-shadow:inset 0 1px rgba(237,184,255,.22),0 0 0.875rem rgba(147,69,227,.18)
 }
 #hzv3 .hzv3-hist-card,#hzv3 .hzv3-trend-card{
   border-color:#b86af5;
@@ -158,174 +157,174 @@
 }
 #hzv3 .hzv3-summary-card{
   border-color:rgba(46,151,230,.71);
-  box-shadow:inset 0 1px rgba(87,215,251,.18),0 0 12px rgba(22,152,228,.1)
+  box-shadow:inset 0 1px rgba(87,215,251,.18),0 0 0.75rem rgba(22,152,228,.1)
 }
 #hzv3 .hzv3-summary-card:nth-child(2){border-color:rgba(155,92,225,.61)}
 #hzv3 .hzv3-summary-card:nth-child(3){border-color:rgba(36,206,223,.58)}
 #hzv3 .hzv3-analytics-card h3{color:#f4fcff}
-#hzv3 .hzv3-rates>div strong{color:#42eff9;text-shadow:0 0 8px rgba(18,211,238,.15)}
+#hzv3 .hzv3-rates>div strong{color:#42eff9;text-shadow:0 0 0.5rem rgba(18,211,238,.15)}
 #hzv3 .hzv3-history-actions button{
   border-color:rgba(27,225,247,.90);
-  box-shadow:inset 0 1px rgba(100,238,255,.19),0 0 9px rgba(31,207,240,.17)
+  box-shadow:inset 0 1px rgba(100,238,255,.19),0 0 0.5625rem rgba(31,207,240,.17)
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   #hzv3 .hzv3-summary-card:hover,
   #hzv3 .hzv3-analytics-card:hover{
-    box-shadow:0 0 21px rgba(83,134,234,.20),inset 0 1px rgba(204,242,255,.20)
+    box-shadow:0 0 1.3125rem rgba(83,134,234,.20),inset 0 1px rgba(204,242,255,.20)
   }
 }
 @media(max-width:767px), (min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
   /* Shared Premium native-width wrapper is enabled ONLY while Players
      is the active premium view, and torn down on the tab switch. */
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] #hzv3{
-    width:100%;min-width:0;padding:13px 10px 14px;overflow:visible
+    width:100%;min-width:0;padding:0.8125rem 0.625rem 0.875rem;overflow:visible
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-titlebar{
-    display:flex!important;flex-wrap:wrap;gap:10px!important;min-width:0;
+    display:flex!important;flex-wrap:wrap;gap:0.625rem!important;min-width:0;
     width:100%;height:auto
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-title{
-    flex:0 0 100%;width:100%;gap:10px
+    flex:0 0 100%;width:100%;gap:0.625rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-title h2{
-    font-size:22px
+    font-size:1.375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv4-eyebrow{
-    font-size:8px;letter-spacing:1px
+    font-size:0.5rem;letter-spacing:1px
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-version{
-    min-width:60px;flex:0 0 60px
+    min-width:3.75rem;flex:0 0 3.75rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-markets{
-    flex:1 1 170px;min-width:0;height:39px
+    flex:1 1 10.625rem;min-width:0;height:2.4375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-markets button{
-    flex:1;min-width:0;width:auto;padding:0 5px;font-size:11px
+    flex:1;min-width:0;width:auto;padding:0 0.3125rem;font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-model-selector{
-    flex:0 1 143px;height:39px;min-width:125px;
-    padding:0 6px;font-size:9px
+    flex:0 1 8.9375rem;height:2.4375rem;min-width:7.8125rem;
+    padding:0 0.375rem;font-size:0.5625rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-description{
-    margin:12px 1px 13px;font-size:11px;line-height:1.55
+    margin:0.75rem 1px 0.8125rem;font-size:0.6875rem;line-height:1.55
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-toolbar{
-    display:grid;grid-template-columns:minmax(0,1fr) auto!important;gap:9px;
-    height:auto;margin:0 0 13px
+    display:grid;grid-template-columns:minmax(0,1fr) auto!important;gap:0.5625rem;
+    height:auto;margin:0 0 0.8125rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-teams{
     grid-column:1/-1;max-width:100%;justify-self:stretch;
-    height:38px;padding:3px
+    height:2.375rem;padding:0.1875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-teams button{
-    flex:1;min-width:0;height:31px;padding:0 6px;font-size:10px
+    flex:1;min-width:0;height:1.9375rem;padding:0 0.375rem;font-size:0.625rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-search{
     grid-column:1/2;grid-row:2;order:initial;width:100%;
-    height:39px;min-width:0;justify-self:stretch
+    height:2.4375rem;min-width:0;justify-self:stretch
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-count{
     grid-column:2/3;grid-row:2;justify-self:end;
-    font-size:10px;white-space:normal;text-align:right;max-width:82px
+    font-size:0.625rem;white-space:normal;text-align:right;max-width:5.125rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-grid{
     display:grid!important;grid-template-columns:minmax(0,1fr)!important;
     grid-template-rows:auto!important;
     grid-template-areas:"inspector" "roster" "analytics" "summary"!important;
-    gap:12px;min-width:0
+    gap:0.75rem;min-width:0
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-inspector{
     position:relative!important;inset:auto!important;
     width:100%!important;height:auto!important;min-height:0!important;
-    overflow:visible!important;max-height:none!important;padding:14px!important
+    overflow:visible!important;max-height:none!important;padding:0.875rem!important
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-athlete-top{
-    grid-template-columns:112px minmax(0,1fr);
-    min-height:136px;margin:0 0 12px
+    grid-template-columns:7rem minmax(0,1fr);
+    min-height:8.5rem;margin:0 0 0.75rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-athlete-photo{
-    height:136px
+    height:8.5rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-athlete-name{
-    font-size:24px;overflow-wrap:anywhere
+    font-size:1.5rem;overflow-wrap:anywhere
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-metrics{
-    gap:6px;margin-bottom:12px
+    gap:0.375rem;margin-bottom:0.75rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-metric{
-    min-height:63px
+    min-height:3.9375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-metric strong{
-    font-size:19px
+    font-size:1.1875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-status{
-    font-size:11px;min-height:42px
+    font-size:0.6875rem;min-height:2.625rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-fact{
-    font-size:11px;min-height:28px
+    font-size:0.6875rem;min-height:1.75rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-fact strong{
-    font-size:11px
+    font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-inspector-note{
-    font-size:11px;line-height:1.55
+    font-size:0.6875rem;line-height:1.55
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-history-actions{
-    gap:9px
+    gap:0.5625rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-history-actions button{
-    min-height:43px;font-size:11px
+    min-height:2.6875rem;font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-roster-card{
     grid-area:roster;width:100%!important;
-    height:350px!important;min-height:350px;max-height:none!important;padding:9px 6px
+    height:21.875rem!important;min-height:21.875rem;max-height:none!important;padding:0.5625rem 0.375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-roster-head{
-    grid-template-columns:minmax(0,1fr) repeat(4,minmax(37px,1fr))!important;
-    min-height:37px;font-size:10px;padding:0 6px
+    grid-template-columns:minmax(0,1fr) repeat(4,minmax(2.3125rem,1fr))!important;
+    min-height:2.3125rem;font-size:0.625rem;padding:0 0.375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-player{
-    grid-template-columns:33px minmax(0,1fr) repeat(4,minmax(37px,1fr))!important;
-    min-height:52px;height:52px
+    grid-template-columns:2.0625rem minmax(0,1fr) repeat(4,minmax(2.3125rem,1fr))!important;
+    min-height:3.25rem;height:3.25rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-player-stat{
-    font-size:11px
+    font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-analytics{
     grid-area:analytics;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:minmax(245px,auto) minmax(170px,auto) minmax(245px,auto) minmax(176px,auto)!important;
-    gap:12px;min-width:0;height:auto!important;min-height:0!important
+    grid-template-rows:minmax(15.3125rem,auto) minmax(10.625rem,auto) minmax(15.3125rem,auto) minmax(11rem,auto)!important;
+    gap:0.75rem;min-width:0;height:auto!important;min-height:0!important
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-analytics-card{
-    width:100%;min-height:0;padding:13px 11px!important;overflow:visible!important
+    width:100%;min-height:0;padding:0.8125rem 0.6875rem!important;overflow:visible!important
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-analytics-card h3{
-    font-size:13px;line-height:1.4
+    font-size:0.8125rem;line-height:1.4
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-plot{
-    min-height:189px;height:calc(100% - 33px)
+    min-height:11.8125rem;height:calc(100% - 2.0625rem)
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-rates>div{
-    min-height:27px;padding:6px 2px;font-size:11px
+    min-height:1.6875rem;padding:0.375rem 2px;font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-rates>div strong{
-    font-size:15px
+    font-size:0.9375rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-averages>div{
-    min-height:29px;font-size:11px
+    min-height:1.8125rem;font-size:0.6875rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-summary{
     grid-area:summary;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-    gap:10px;min-height:0
+    gap:0.625rem;min-height:0
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-summary-card{
-    padding:13px;min-height:120px
+    padding:0.8125rem;min-height:7.5rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-summary-card h3{
-    font-size:13px
+    font-size:0.8125rem
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] .hzv3-summary-card .hzv3-pace-cols strong{
-    font-size:15px
+    font-size:0.9375rem
   }
 }
 @media(prefers-reduced-motion:reduce){
@@ -340,7 +339,7 @@
 #hzv3 #hzv3-hist-title,
 #hzv3 #hzv3-trend-title{
   display:flex;align-items:flex-start;justify-content:space-between;
-  gap:6px;min-width:0
+  gap:0.375rem;min-width:0
 }
 #hzv3 .hzv4-chart-title-text{
   min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;
@@ -348,19 +347,19 @@
 }
 #hzv3 #hzv3-hist-title button.hzm-help-trigger,
 #hzv3 #hzv3-trend-title button.hzm-help-trigger{
-  flex:0 0 18px;width:18px;height:18px;margin:0;
+  flex:0 0 1.125rem;width:1.125rem;height:1.125rem;margin:0;
   display:grid;place-items:center;align-self:flex-start;
   border-radius:50%;border:1px solid rgba(137,204,246,.47);
   color:#c8e7ff;background:rgba(60,92,145,.23);
-  font-size:12px;line-height:1;cursor:help
+  font-size:0.75rem;line-height:1;cursor:help
 }
 #hzv3 #hzv3-hist-title button.hzm-help-trigger:hover,
 #hzv3 #hzv3-trend-title button.hzm-help-trigger:hover{
-  color:#fbfaff;border-color:#43e9fb;box-shadow:0 0 9px rgba(32,225,253,.25)
+  color:#fbfaff;border-color:#43e9fb;box-shadow:0 0 0.5625rem rgba(32,225,253,.25)
 }
 @media(min-width:768px){
   #simulations-pane[data-hzm-view="players"] #hzv3 .hzv3-athlete-name{
-    font-size:16px;line-height:1.12;letter-spacing:-.25px
+    font-size:1rem;line-height:1.12;letter-spacing:-.25px
   }
 }
 @media(max-width:767px){
@@ -368,7 +367,7 @@
     white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4
   }
   #app-shell.hz-mobile-intelligence #simulations-pane[data-hzm-view="players"] #hzv3-trend-title{
-    max-width:145px
+    max-width:9.0625rem
   }
 }
 
@@ -378,15 +377,15 @@
 #hzv3 .hzv3-availability-banner {
   grid-column:1/-1;
   box-sizing:border-box;
-  margin:6px 8px 10px;
-  padding:9px 12px;
+  margin:0.375rem 0.5rem 0.625rem;
+  padding:0.5625rem 0.75rem;
   border:1px solid rgba(244,180,83,.44);
-  border-left:3px solid #ebae51;
-  border-radius:9px;
+  border-left:0.1875rem solid #ebae51;
+  border-radius:0.5625rem;
   background:linear-gradient(105deg,rgba(90,51,20,.37),rgba(39,31,65,.49));
-  box-shadow:0 0 12px rgba(229,147,57,.08);
+  box-shadow:0 0 0.75rem rgba(229,147,57,.08);
   color:#f7d8a1;
-  font-size:11px;
+  font-size:0.6875rem;
   font-weight:600;
   line-height:1.45;
   letter-spacing:.12px;

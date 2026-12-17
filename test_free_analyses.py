@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import pandas as pd
 from bestbets_free_analyses import (extract_free_leaders, get_free_leader_boxscore,
-    detail_key, select_leader, photo_policy, integer, athlete_position)
+    detail_key, select_leader, photo_policy, integer, athlete_position, load_free_leader_lines)
 
 NOW = pd.Timestamp('2026-11-13T12:00:00Z')
 
@@ -162,6 +162,21 @@ class FreeAnalysesTest(unittest.TestCase):
         with patch('sources.memoized_json',side_effect=TimeoutError):
             with self.assertRaises(TimeoutError):get_free_leader_boxscore(self.leader())
 
+    def test_batched_leader_lines_share_a_game_and_allow_unreported_three_pointers(self):
+        leader = self.leader()
+        player_line = summary(leader)
+        athlete = player_line["boxscore"]["players"][0]["statistics"][0]["athletes"][0]
+        athlete["stats"][-1] = "--"
+        rebound = {**leader, "market": "REB", "value": 7}
+        rebound["detail_key"] = detail_key(rebound)
+        bad = {**leader, "market": "AST", "value": 15}
+        bad["detail_key"] = detail_key(bad)
+        with patch("sources.memoized_json", return_value=(player_line, {"stale": True})) as fetch:
+            rows = load_free_leader_lines((leader, rebound, bad))
+        fetch.assert_called_once()
+        expected = {"PTS": 26, "REB": 7, "AST": 5, "stale": True}
+        self.assertEqual(rows, {leader["detail_key"]: expected, rebound["detail_key"]: expected})
+
     def test_server_event_ignores_client_ids_and_does_not_run_props(self):
         import bestbets_custom_screen as app
         leader=self.leader();snapshot={'games':[],'ticker':[],**self.rows()}
@@ -173,5 +188,22 @@ class FreeAnalysesTest(unittest.TestCase):
             research.assert_not_called()
             if forged:fetch.assert_not_called();self.assertTrue(session['bb10_free_leader_details']['error'])
             else:fetch.assert_called_once_with(leader)
+
+    def test_home_event_hydrates_verified_lines_without_accepting_browser_ids(self):
+        import bestbets_custom_screen as app
+        snapshot = {"games": [], "ticker": [], **self.rows()}
+        key = snapshot["free_leaders"][0]["detail_key"]
+        row = {"PTS": 26, "REB": 7, "AST": 5, "stale": False}
+        session = {"bb10_centre_data": snapshot, "bb10_centre_last_at": app.time.monotonic()}
+        event = {"id": "test-lines", "type": "home_data", "include_leader_lines": True,
+                 "free_leaders": [{"detail_key": "0"*64}]}
+        with patch.object(app.st, "session_state", session), patch.object(app.st, "markdown"), \
+                patch.object(app.st, "rerun"), patch.object(app, "_cached_brand", return_value=""), \
+                patch.object(app, "_cached_free_leader_lines", return_value={key: row}) as load, \
+                patch.object(app, "COMPONENT", side_effect=[event, None]) as component:
+            app.main()
+            app.main()
+        load.assert_called_once_with(tuple(snapshot["free_leaders"]))
+        self.assertEqual(component.call_args.kwargs["payload"]["home"]["free_leader_lines"], {key: row})
 
 if __name__=='__main__':unittest.main()

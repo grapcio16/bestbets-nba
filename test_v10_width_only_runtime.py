@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 def source_safety():
     html=(ROOT / "bestbets_reference_frontend" / "index.html").read_text(encoding="utf-8")
     py=(ROOT / "bestbets_custom_screen.py").read_text(encoding="utf-8")
-    assert "const scale=viewportWidth/1231;" in html
+    assert "const scale=nativeDesktop?1:viewportWidth/1231;" in html
     assert 'notify("streamlit:setFrameHeight",{height:Math.ceil(691*scale)+2});' in html
     assert "height:calc(100dvh - 4px)!important;" in py
     assert "height:max(calc(100dvh - 4px), 56.1332vw)!important;" in py
@@ -38,10 +38,9 @@ def smoke(browser, url, width, height, out):
     stage=frame.locator("#stage")
     expect(stage).to_be_visible(timeout=40000)
     expect(frame.locator("#player-name")).to_have_text("Wyszukaj zawodnika", timeout=8000)
-    # Streamlit exposes the iframe and its raw 1231px markup before the
-    # component script finishes the first width-only resize. Wait for that
-    # resize instead of measuring an intermediate, unscaled stage.
-    expect(stage).not_to_have_css("transform", "none", timeout=15000)
+    # Centrum uses native desktop dimensions. Wait for the responsive mode
+    # before measuring the Streamlit component's initial viewport.
+    expect(frame.locator("#app-shell.hz-centre-desktop")).to_be_visible(timeout=15000)
     rect=stage.bounding_box()
     fb=iframe.bounding_box()
     assert rect and fb, "Blank iframe or absent stage"
@@ -88,7 +87,7 @@ def smoke(browser, url, width, height, out):
         "Player Props insight unreachable within the fixed-height iframe",footbox,fb)
     page.screenshot(path=str(out / f"hoopzaro-props-insight-{width}x{height}.png"))
     stage.locator('.nav-btn[data-page="games"]').click()
-    expect(frame.locator('#blank-title')).to_have_text("Terminarz")
+    expect(frame.locator('#schedule-pane')).to_be_visible()
     stage.locator('.nav-btn[data-page="players"]').click()
     expect(frame.locator('#hzp-players-pane')).to_be_visible()
     frame.locator('.hzp-bottom-card').scroll_into_view_if_needed(timeout=10000)

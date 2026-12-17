@@ -25,18 +25,25 @@
   const rows=extra?extra.games:data?.calendar_games;
   return (Array.isArray(rows)?rows:[]).filter(g=>g&&g.day===day);
  }
+ function unavailableStatus(game){
+  const status=(String(game?.state||"")+" "+String(game?.status||"")).replaceAll("_"," ");
+  if(/\b(postponed|ppd)\b/i.test(status))return "postponed";
+  if(/\bcancell?ed\b/i.test(status))return "canceled";
+  if(/\bsuspended\b/i.test(status))return "suspended";
+  return "";
+ }
  function upcoming(g,now){
   return g?.state==="scheduled"&&/^\d{6,15}$/.test(String(g.id||""))&&
    /^[A-Z]{3}$/.test(g.away||"")&&/^[A-Z]{3}$/.test(g.home||"")&&
    g.away!==g.home&&g.away!=="NBA"&&g.home!=="NBA"&&
-   dayValid(g.day)&&Number.isFinite(Date.parse(g.start))&&Date.parse(g.start)>now;
+   !unavailableStatus(g)&&dayValid(g.day)&&Number.isFinite(Date.parse(g.start))&&Date.parse(g.start)>now;
  }
  function analysis(data,day,now=Date.now()){
   if(!complete(data,day))return {state:"unavailable",game:null,next:null};
   const rows=games(data,day);
   const candidates=rows.filter(g=>upcoming(g,now)).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
   if(candidates.length)return {state:"upcoming",game:candidates[0],next:null};
-  const state=!rows.length?"empty":rows.every(g=>g.state==="final")?"finished":
+  const state=!rows.length?"empty":rows.every(g=>g.state==="final"&&!unavailableStatus(g))?"finished":
    rows.some(g=>g.state==="live")?"live":"unavailable";
   // Show only a verified known future fixture, never silently change selected date.
   const today=data.calendar_today;
@@ -73,5 +80,42 @@
    streak:reliable?(newest?"W":"L")+(streak===rows.length?"≥":"")+streak:"—",
    partial:!reliable||n<5,stale:packet.stale===true};
  }
- return {dayValid,offset,complete,games,upcoming,analysis,recentForm};
+ // Group awards only within one performance. An absent box score must
+ // never turn a missing category into zero or borrow another game's stats.
+ function performances(rows,lines,markets){
+  const grouped=new Map(),output=[];
+  for(const market of markets){
+   const player=rows.find(p=>p?.market===market&&/^[0-9a-f]{64}$/.test(p.detail_key||""));
+   if(!player){output.push({market});continue;}
+   const game=player.game_id||[player.date,player.team,player.opponent].join("/");
+   const id=player.athlete_id&&game!=="//"?player.athlete_id+":"+game:player.detail_key;
+   if(!grouped.has(id)){
+    const item={market,player,awards:new Map(),stats:{},stale:false};
+    grouped.set(id,item);output.push(item);
+   }
+   const item=grouped.get(id),line=lines?.[player.detail_key];
+   item.awards.set(market,player);
+   if(!line)continue;
+   for(const key of markets){
+    if(Number.isSafeInteger(line[key])&&line[key]>=0)item.stats[key]=line[key];
+   }
+   item.stale ||= line.stale===true;
+  }
+  return output;
+ }
+ // Recent leaders use a UTC day; the separate awards feed uses NBA/ET.
+ // Match the source timestamp, not the display day, before reusing a box score.
+ function verifiedWatchLine(result,home,teamKey=code=>code){
+  if(!result?.athlete_id||!result.team||!dayValid(result.date)||home?.free_warning)return null;
+  const leaders=Array.isArray(home?.free_leaders)?home.free_leaders:[];
+  const hits=leaders.filter(p=>p&&String(p.athlete_id)===String(result.athlete_id)&&
+    p.team&&teamKey(p.team)===teamKey(result.team)&&p.market===result.market&&p.value===result.value&&
+    /^\d+$/.test(String(p.game_id))&&/^[a-f0-9]{64}$/.test(p.detail_key||"")&&
+    Number.isFinite(Date.parse(p.event_date))&&new Date(p.event_date).toISOString().slice(0,10)===result.date);
+  if(hits.length!==1)return null;
+  const row=home.free_leader_lines?.[hits[0].detail_key];
+  if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
+  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
+ }
+ return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });

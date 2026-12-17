@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -71,7 +72,7 @@ class DurableTrackerTests(unittest.TestCase):
         }
 
     def test_old_sqlite_schema_migrates_without_deleting_predictions(self):
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.executescript("""
                 CREATE TABLE forecasts (
                     game_id TEXT PRIMARY KEY,

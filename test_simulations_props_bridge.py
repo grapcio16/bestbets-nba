@@ -4,7 +4,7 @@ All fixtures are synthetic test-only records. This is not public app data.
 """
 from pathlib import Path
 from shutil import which
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PAGE = (Path(__file__).parent / "bestbets_reference_frontend" / "index.html").as_uri()
 
@@ -89,7 +89,8 @@ def main():
         page.locator("#hz-props-open-simulation").click()
         assert page.locator("#simulations-pane").is_visible()
         assert page.locator("#hzm-lab-tab-players").get_attribute("aria-selected") == "true"
-        assert page.locator("#hzm-match-picker-label").inner_text() == "IND – BOS"
+        assert page.locator("#hzm-match-picker-label > span:not(.hz-team-logo)").inner_text() == "IND – BOS"
+        assert page.locator("#hzm-match-picker-label > .hz-team-logo").count() == 2
         assert page.locator("#hzv3-query").input_value() == "Test Player 0"
         assert page.locator("#hzm-score").inner_text() == "— : —", \
             "The prior final game's model may not leak into the future fixture"
@@ -100,13 +101,13 @@ def main():
             "data => window.postMessage({type:'streamlit:render',args:{payload:data}}, '*')",
             payload
         )
-        assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()
+        expect(page.locator("#hzv3-inspector")).to_contain_text("Test Player 0")
         assert page.locator("[data-hzv3-return]").is_visible()
         page.locator("[data-hzv3-return]").click()
         assert page.locator("#hero").is_visible()
         assert page.locator("#simulations-pane").is_hidden()
-        assert page.locator("#query").input_value() == "Test Player 0 over 26.5 points"
-        assert page.locator("#hero-line").inner_text() == "26.5"
+        assert page.locator("#query").input_value() == "Test Player 0"
+        assert page.locator("#hero-line").inner_text() == "26,5"
         assert page.locator("#hz-paywall-backdrop").is_hidden()
 
         # Role downgrade must not trigger a new paid run via the bridge.
