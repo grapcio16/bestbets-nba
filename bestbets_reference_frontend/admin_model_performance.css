@@ -135,3 +135,20 @@
 .hz-admin-player-history-scroll th{position:sticky;top:0;background:#0b263d;color:#40ecdf;z-index:1}
 .hz-admin-player-history-scroll td b{color:#effbff}
 .hz-admin-player-history-scroll .hz-admin-high-error{color:#ffa46d}
+
+#hz-admin-backtest{margin-top:22px}
+@media(max-width:767px),(min-width:768px) and (max-width:1200px) and (max-height:500px) and (orientation:landscape){
+  html:has(.hza-mobile #hz-admin-pane:not([hidden])),
+  body:has(.hza-mobile #hz-admin-pane:not([hidden])){
+    height:auto!important;min-height:100%!important;
+    overflow-x:clip!important;overflow-y:visible!important;
+  }
+  .hza-mobile #hz-admin-pane{
+    position:relative;inset:auto;width:auto;height:auto;margin:8px 10px 90px;
+    padding:14px;overflow:visible;
+  }
+  .hza-mobile .hz-admin-head{align-items:flex-start;flex-direction:column;gap:12px}
+  .hza-mobile .hz-admin-head h1{font-size:28px}
+  .hza-mobile .hz-admin-models,.hza-mobile .hz-admin-setup-steps{grid-template-columns:minmax(0,1fr)}
+  .hza-mobile .hz-admin-connection-head{flex-wrap:wrap}
+}
