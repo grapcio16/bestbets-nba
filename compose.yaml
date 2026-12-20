@@ -1,0 +1,37 @@
+name: hoopzaro
+
+services:
+  app:
+    image: ${HOOPZARO_IMAGE:-hoopzaro:local}
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      STREAMLIT_BROWSER_SERVER_ADDRESS: ${HOOPZARO_HOST:-localhost}
+      TRACKER_DATABASE_URL: ${TRACKER_DATABASE_URL:-}
+    volumes:
+      - app-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      HOOPZARO_HOST: ${HOOPZARO_HOST:-localhost}
+      HOOPZARO_PUBLIC_URL: ${HOOPZARO_PUBLIC_URL:-https://localhost:8443}
+    ports:
+      - "${HOOPZARO_BIND_IP:-127.0.0.1}:${HOOPZARO_HTTP_PORT:-8180}:80"
+      - "${HOOPZARO_BIND_IP:-127.0.0.1}:${HOOPZARO_TLS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/self-host/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy-data:/data
+      - proxy-config:/config
+
+volumes:
+  app-data:
+  proxy-data:
+  proxy-config:
