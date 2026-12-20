@@ -53,10 +53,13 @@ def _match_proposals(queries,catalog):
     return pd.DataFrame(proposals)
 
 
-def _run_research(offers,season,nonce,day,zone,load_schedule,get_logs):
+def _run_research(offers,season,nonce,day,zone,load_schedule,get_logs, *, nearest_props=False,
+                  include_matchup_context=False):
     histories,identities,coverage=_load_full_season(
         offers,season,nonce,get_logs)
     events={}
+    schedule=None
+    provider=None
     schedule_notes=[]
     try:
         fixture,meta=load_schedule(nonce)
@@ -65,6 +68,12 @@ def _run_research(offers,season,nonce,day,zone,load_schedule,get_logs):
         else:
             events=upcoming_team_games(
                 fixture,day,zone,pd.Timestamp.now(tz="UTC"))
+            schedule=fixture
+            source=str(meta.get("source", "")) if isinstance(meta,dict) else ""
+            if source.startswith("ESPN"):
+                provider="ESPN"
+            elif source.startswith("NBA CDN"):
+                provider="NBA CDN"
     except (ValueError,TypeError,KeyError,RuntimeError) as exc:
         schedule_notes.append("Terminarz niedostępny: "+str(exc)[:100])
     try:
@@ -75,14 +84,41 @@ def _run_research(offers,season,nonce,day,zone,load_schedule,get_logs):
     except (ValueError,TypeError,KeyError,RuntimeError):
         history=pd.DataFrame()
         schedule_notes.append("Brak potwierdzonej defensywy rywali.")
-    result=analyze_season_offers(
-        offers,histories,identities,events,history,
-        season,pd.Timestamp.now(tz="UTC"))
+    clock=pd.Timestamp.now(tz="UTC")
+    result=analyze_season_offers(offers,histories,identities,events,history,season,clock)
     result["Wybór"]=offers["Kierunek"].astype(str).to_numpy()
     result["_espn_id"]=[
         (identities.get(norm_name(name)) or {}).get("id")
         for name in result["Zawodnik"]
     ]
+    if nearest_props:
+        from props_matchup import HORIZON_DAYS, next_props_fixtures, opponent_context
+        from sources import read_cache
+
+        unverified = {team for key in ("missing_teams", "stale_teams", "sparse_teams")
+                      for team in (coverage or {}).get(key, ())}
+        verified_teams = set()
+        for row in offers.to_dict("records"):
+            identity = identities.get(norm_name(row.get("Zawodnik", ""))) or {}
+            athlete_id, team = str(row.get("_id") or ""), row.get("_team")
+            if (row.get("Dopasowanie") == "exact" and athlete_id.isdigit()
+                    and str(identity.get("id") or "") == athlete_id and identity.get("team") == team
+                    and team not in unverified and "ALL" not in unverified):
+                verified_teams.add(team)
+        events = {}
+        for team, event in next_props_fixtures(schedule, clock).items():
+            if provider is None or team not in verified_teams or event["ambiguous"]:
+                continue
+            context = (opponent_context(event["opponent"], season, clock, read_cache, warm=True)
+                       if include_matchup_context else {})
+            if event["start_utc"] <= pd.Timestamp.now(tz="UTC"):
+                continue
+            events[team] = {**event, "provider": provider, "asof_utc": clock.isoformat(),
+                            "defense_context": context}
+        if not verified_teams:
+            schedule_notes.append("Brak potwierdzonego aktualnego składu zawodnika.")
+        elif not events:
+            schedule_notes.append(f"Brak potwierdzonego najbliższego meczu w oknie {HORIZON_DAYS} dni.")
     return result,histories,events,schedule_notes
 
 
