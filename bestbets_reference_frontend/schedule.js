@@ -19,8 +19,9 @@ const favorites=new Set(readFavorites());
 const safeDay=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||""))&&!Number.isNaN(Date.parse(value+"T12:00:00Z"));
 const noon=day=>new Date(day+"T12:00:00Z");
 function shiftDay(day,offset){const d=noon(day);d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)}
+const warsawDate=new Intl.DateTimeFormat("en-GB",{timeZone:WARSAW,year:"numeric",month:"2-digit",day:"2-digit"});
 function localDay(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return "";
- const parts=new Intl.DateTimeFormat("en-GB",{timeZone:WARSAW,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+ const parts=warsawDate.formatToParts(d);
  const part=k=>parts.find(p=>p.type===k)?.value||"";return part("year")+"-"+part("month")+"-"+part("day");
 }
 function today(){return localDay(new Date().toISOString())}
@@ -85,7 +86,7 @@ function selectedGames(data,day=selectedDay){
  return {games,known:(data?.calendar_loaded_days||[]).includes(day)||games.length>0,error:String(data?.error||"")};
 }
 function allKnownGames(data){
- const list=[...(data?.calendar_games||[])];
+ const list=[...(data?.calendar_games||data?.games||[])];
  for(const entry of Object.values(data?.calendar_extras||{}))if(entry&&Array.isArray(entry.games))list.push(...entry.games);
  const unique=new Map();for(const g of list)if(g?.id)unique.set(String(g.id),g);
  return [...unique.values()];
@@ -153,7 +154,7 @@ function card(game,data){
  sharedScore(game)+'<span class="hzs-mini-team hzv-home">'+teamLogo(h)+teamLabel(data,h,"HOME")+'</span></span>'+
  '<span class="hzs-mini-bottom">'+(game.state==="scheduled"?"Planowany początek: ":"Wynik meczu · ")+
  esc(fullHistoryDate(game.start))+'</span></button>'+
- star(a,id,"away")+star(h,id,"home")+'</div>';
+ star(a,id,"away")+star(h,id,"home")+'<svg class="hz-owner-game-arrow hz-ui-icon" aria-hidden="true"><use href="#hz-icon-chevron"/></svg></div>';
 }
 function dateNavigation(){
  const date=$("hzv-day-title");if(date)date.textContent=displayDate(selectedDay);
@@ -210,7 +211,34 @@ function toggleCalendar(open){
 function syncFilters(){document.querySelectorAll("#schedule-pane [data-hzs-filter]").forEach(b=>{
  const active=b.dataset.hzsFilter===selectedFilter;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));
 });}
-function standings(data,conference){
+// Share the same dated sample between the two tables, including idle teams.
+// The calendar can also supply finals when the monthly packet is partial.
+let scheduleForm=null;
+function standingsForm(data){
+ const result=new Map();
+ if(!seasonMatches(selectedDay))return result;
+ const packet=(scheduleForm?.day===selectedDay&&scheduleForm.packet)||teamRecent;
+ const teams={};
+ const now=Date.now();
+ for(const code of VALID){
+   const games=packet?.season_year===2027?packet.teams?.[code]:null;
+   teams[code]=Array.isArray(games)?games.filter(g=>g?.start_utc&&localDay(g.start_utc)<=selectedDay):[];
+ }
+ for(const game of allKnownGames(data)){
+   if(!isFinal(game)||!VALID.has(game.home)||!VALID.has(game.away)||game.home===game.away||
+      !game.start||window.HoopzaroCentreDesktop.unavailableStatus(game))continue;
+   const day=localDay(game.start);
+   if(!seasonMatches(day)||day>selectedDay||game.day&&game.day>selectedDay)continue;
+   for(const [side,other] of [["home","away"],["away","home"]]){
+     const points=game[side+"_score"],allowed=game[other+"_score"];
+     teams[game[side]].push({id:game.id,start_utc:game.start,points,allowed,won:points>allowed});
+   }
+ }
+ const combined={season_year:2027,teams};
+ for(const code of VALID)result.set(code,window.HoopzaroCentreDesktop.recentForm(combined,code,now)?.outcomes||[]);
+ return result;
+}
+function standings(data,conference,form=standingsForm(data)){
  const host=$(conference==="east"?"hzv-east":"hzv-west");if(!host)return;
  const pool=conference==="east"?EAST:WEST,all=(data?.form_options||[]).filter(row=>pool.has(row.team)&&row.record_verified===true&&Number.isInteger(row.wins)&&Number.isInteger(row.losses)&&row.wins+row.losses>0);
  if(!all.length){host.innerHTML='<p>Brak potwierdzonej tabeli sezonu 2026/27.</p>';return;}
@@ -219,7 +247,7 @@ function standings(data,conference){
  const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>L</span><span>WIN%</span><span class="hzv-stand-form">L5</span></div>';
  host.innerHTML=head+shown.map((row,i)=>{
   const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0/,"");
-  const outcomes=window.HoopzaroCentreDesktop.recentForm(teamRecent,row.team)?.outcomes||[];
+  const outcomes=form.get(row.team)||[];
   const streak=outcomes.length?outcomes.map(outcome=>'<b class="'+(outcome==="L"?"loss":"")+'">'+outcome+'</b>').join(""):"—";
   const fullName=codeLabel(data,row.team);
   const name=fullName.replace(/^(?:Los Angeles|New York|Golden State|Oklahoma City|Portland|San Antonio|New Orleans|[A-Za-z]+)\s+/,"");
@@ -228,7 +256,7 @@ function standings(data,conference){
  }).join("")+'<p class="hzv-standing-foot">Kolejność wg % zwycięstw · ESPN'+(data?.form_stale?' · dane opóźnione':'')+'</p>';
  document.querySelector('[data-hzv-table="'+conference+'"]')?.setAttribute("aria-expanded",String(expandedTables.has(conference)));
  const control=document.querySelector('[data-hzv-table="'+conference+'"]');
- if(control)control.textContent=expandedTables.has(conference)?"Pokaż mniej ↑":"Zobacz całość ›";
+ if(control)control.textContent=expandedTables.has(conference)?"Pokaż mniej ↑":window.HoopzaroLocale.t("Pełna tabela ›","Full table ›");
 }
 function renderBoard(data){
  const host=$("hzs-board");if(!host)return;
@@ -293,6 +321,7 @@ function selectDay(day){
  if($("hzv-search"))$("hzv-search").value="";
  $("hzv-game-page").hidden=true;$("schedule-pane").classList.remove("hzv-show-game");
  render(lastData,lastDetails);
+ if(selectedDay<today()&&seasonMatches(selectedDay)&&scheduleForm?.day!==selectedDay&&selectedGames(lastData).known)requestDay(selectedDay);
 }
 function gameFromSelected(data){
  const games=selectedGames(data).games;
@@ -544,10 +573,12 @@ function renderGamePage(){
   }
  }else{renderedGameId="";}
 }
-function render(data,packet,recent=teamRecent){
+function render(data,packet,recent=teamRecent,dated=scheduleForm){
+ scheduleForm=dated;
  lastData=data;lastDetails=packet||null;teamRecent=recent;
  if(!selectedDay)selectedDay=safeDay(data?.calendar_today)?data.calendar_today:today();
- dateNavigation();syncFilters();standings(data,"east");standings(data,"west");
+ const form=standingsForm(data);
+ dateNavigation();syncFilters();standings(data,"east",form);standings(data,"west",form);
  if(selectedGameId)renderGamePage();else{
   const pane=$("schedule-pane");pane?.classList.remove("hzv-show-game");
   if($("hzv-game-page"))$("hzv-game-page").hidden=true;

@@ -278,6 +278,14 @@ def _cached_team_recent_results() -> dict:
     return load_team_recent_results()
 
 
+@st.cache_data(ttl=1200, max_entries=32, show_spinner=False)
+def _schedule_form_on(day: str) -> dict:
+    """Reuse the verified league-wide scoreboards at the selected Warsaw cutoff."""
+    from bestbets_team_recent import load_team_recent_results
+    midnight = (pd.Timestamp(day) + pd.Timedelta(days=1)).tz_localize("Europe/Warsaw")
+    return load_team_recent_results(now=midnight.to_pydatetime())
+
+
 @st.cache_data(ttl=3*3600, max_entries=512, show_spinner=False)
 def _cached_premium_player_history(player_id: str, name: str, team: str) -> dict:
     """Fetch a verified athlete's season, with a bounded real-boxscore fallback.
@@ -601,6 +609,7 @@ def main() -> None:
         "home": home_data,
         "player_catalog": st.session_state.get("bb10_player_catalog"),
         "team_recent_results": st.session_state.get("bb10_team_recent_results"),
+        "schedule_form": st.session_state.get("bb10_schedule_form"),
         "centre_watch": st.session_state.get("bb10_centre_watch"),
         # No premium averages in guest or free browser payloads.
         "premium_player_averages": (
@@ -1140,6 +1149,13 @@ def main() -> None:
             response=_cached_centre_day(raw_date)
         except Exception:
             response={"date":raw_date,"games":[],"error":"Nie udało się pobrać terminarza z ESPN.","complete":False}
+        if (event.get("schedule_form") is True and chosen < today
+                and "2026-10-01" <= raw_date <= "2027-09-30"):
+            try:
+                packet = _schedule_form_on(raw_date)
+            except (ValueError, RuntimeError, OSError):
+                packet = None
+            st.session_state["bb10_schedule_form"] = {"day": raw_date, "packet": packet}
         extras=st.session_state.setdefault("bb10_centre_extra_days",{})
         extras[raw_date]=response
         if len(extras)>24:
