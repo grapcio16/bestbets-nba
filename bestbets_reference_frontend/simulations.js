@@ -1519,8 +1519,9 @@ function scenarioCurveMarkup(baseDistribution,newDistribution){
    return '<line x1="'+left+'" x2="'+right+'" y1="'+y+'" y2="'+y+'" class="hzm-scenario-gridline"/>'+
      '<text x="37" y="'+(Number(y)+3)+'" text-anchor="end" class="hzm-scenario-axis">'+p+'%</text>';
  }).join('');
- const ticks=Array.from({length:5},(_,i)=>{
-   const val=Math.round((xmin+(xmax-xmin)*i/4)/5)*5;
+ const tickCount=Math.min(8,Math.max(1,Math.floor((xmax-xmin)/5)));
+ const ticks=Array.from({length:tickCount+1},(_,i)=>{
+   const val=Math.round((xmin+(xmax-xmin)*i/tickCount)/5)*5;
    return '<text x="'+xx(val).toFixed(2)+'" y="151" text-anchor="middle" class="hzm-scenario-axis">'+val+'</text>';
  }).join('');
  function avgMarker(dist,style){
@@ -2187,6 +2188,8 @@ function showMatchIntelligence(game,sim,premium){
    const code=game?.[side]||(side==="away"?"GOŚCIE":"GOSPODARZE");
    set(side+"-name",code);
    set("factor-"+side,code);
+   const total=$("hzm-intel-total-"+side);
+   if(total)total.dataset.team=code;
    const logo=$("hz-intel-"+side+"-logo"),name=$("hz-intel-"+side+"-full-name"),form=$("hz-intel-"+side+"-last-results");
    if(logo)logo.innerHTML=game?.[side]?window.HoopzaroTeamLogo.render(code,"slot"):"";
    if(name)name.textContent=TEAM_LONG_NAMES[code]||code;

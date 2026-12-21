@@ -127,10 +127,10 @@ function render(payload){
   '</tbody></table></section><section class="hz-offer-faq"><h2>'+t("Najczęstsze pytania","Frequently asked questions")+'</h2>'+
   faq.map((row,i)=>'<details name="hoopzaro-premium-faq" data-faq="'+i+'"'+(String(i)===open?" open":"")+'><summary>'+
      escape(row[language].question)+'</summary><p>'+escape(row[language].answer)+'</p></details>').join("")+'</section></div>'+
-  '<footer class="hz-offer-footer"><span role="status">'+(premium?t("Masz dostęp Premium","You have Premium access"):
+  '<footer class="hz-offer-footer"><span role="status">'+icon("shield")+(premium?t("Masz dostęp Premium","You have Premium access"):
      t("Zakup w tym środowisku jest niedostępny","Purchases are unavailable in this environment"))+'</span>'+
-  '<button type="button" data-hz-premium-support="privacy">'+t("Prywatność","Privacy")+'</button>'+
-  '<button type="button" data-hz-premium-support="support">'+t("Pomoc i wsparcie","Help and support")+'</button><b>HOOPZARO · NBA ANALYTICS</b></footer>';
+  '<button type="button" data-hz-premium-support="privacy">'+icon("list")+t("Prywatność","Privacy")+'</button>'+
+  '<button type="button" data-hz-premium-support="support">'+icon("info")+t("Pomoc i wsparcie","Help and support")+'</button><b>HOOP<em>ZARO</em> · NBA ANALYTICS</b></footer>';
 }
 window.HoopzaroOffer={render};
 })();

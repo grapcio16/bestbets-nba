@@ -147,8 +147,11 @@ function feature(){
  const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
  insight.innerHTML= '<header><strong>HOOP<em>ZARO</em> Insight</strong><small>'+team.name+'</small></header>'+
    '<div><b>Trend punktowy</b>'+chart+'</div>'+
-   '<div><b>Kluczowe wskaźniki</b><p>Net Rating <strong>'+rating+'</strong></p><p>Pace <strong>'+fmt(data?.pace)+'</strong></p></div>'+
-    '<div><b>Wnioski analityczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Potwierdzona próba: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p></div>';
+   '<div><b>Kluczowe wskaźniki</b>'+[["Net Rating",rating],["Pace",fmt(data?.pace)],["Off Rating",fmt(data?.off)],["Def Rating",fmt(data?.def)]]
+     .map(([label,value])=>'<p>'+label+'<strong>'+value+'</strong></p>').join("")+'</div>'+
+   '<div class="hzt-findings"><b>Wnioski analityczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Potwierdzona próba: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p>'+
+   (trend.length?'<p>Średnia punktów z wykresu: '+fmt(trend.reduce((a,b)=>a+b,0)/trend.length)+'</p>':"")+
+   (Number.isFinite(data?.season_allowed)?'<p>Tracone punkty / mecz: '+fmt(data.season_allowed)+'</p>':"")+'</div>';
  $("hzt-feature-status").textContent=home?.form_stale?"Dane ESPN opóźnione":
    home?.form_available?"Sezon "+(home.form_period||"2026/27"):"Bilans sezonu niedostępny";
 }

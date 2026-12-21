@@ -765,14 +765,14 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               <small id="hzm-prob-explanation">Przesuń linię na wykresie lub wpisz własną · model 5 000 symulacji</small>
             </div></div>
             <div class="hzm-averages"><div class="hzm-avg cyan"><span id="hzm-away-average-label">Śr. goście</span><strong id="hzm-away-average">—</strong></div><div class="hzm-avg purple"><span id="hzm-home-average-label">Śr. gospodarze</span><strong id="hzm-home-average">—</strong></div><div class="hzm-avg gold"><span>Suma meczu</span><strong id="hzm-total-average">—</strong></div></div>
-            <div class="hzm-result-kpis" aria-label="Podsumowanie rozkładu punktowego"><div><small>Zwycięzca (proj.)</small><strong id="hzm-result-favorite">—</strong></div><div><small>Suma punktów</small><strong id="hzm-result-total">—</strong></div><div class="hzm-window-kpi" id="hzm-window-kpi" title="Szansa na wybrany przedział wokół linii z wykresu">
+            <div class="hzm-result-kpis" aria-label="Podsumowanie rozkładu punktowego"><div><svg aria-hidden="true" class="hz-kpi-art"><use href="#hz-icon-crown"/></svg><small>Zwycięzca (proj.)</small><strong id="hzm-result-favorite">—</strong></div><div><span aria-hidden="true" class="hz-kpi-art">Σ</span><small>Suma punktów</small><strong id="hzm-result-total">—</strong></div><div class="hzm-window-kpi" id="hzm-window-kpi" title="Szansa na wybrany przedział wokół linii z wykresu">
                 <div class="hzm-window-head"><small>Szansa w przedziale</small><div class="hzm-window-widths" role="group" aria-label="Szerokość przedziału punktowego">
                   <button type="button" data-hzm-interval-width="10" aria-pressed="false" title="Przedział 10 punktów">10</button>
                   <button type="button" data-hzm-interval-width="20" aria-pressed="true" title="Przedział 20 punktów">20</button>
                   <button type="button" data-hzm-interval-width="30" aria-pressed="false" title="Przedział 30 punktów">30</button>
                 </div></div>
-                <strong id="hzm-result-range">—</strong><span id="hzm-result-range-pct" aria-live="polite">—</span><div class="hzr-central-kpi"><small>Przedział 80%</small><strong id="hzr-central-range">—</strong></div>
-              </div><div class="hzm-sd-kpi"><div class="hzm-sd-kpi-title"><small>Odchylenie ≈</small><button id="hzm-sd-info-trigger" class="hzm-sd-info-trigger" type="button" aria-label="Wyjaśnij odchylenie standardowe" aria-expanded="false" aria-haspopup="dialog" aria-controls="hzm-sd-info-dialog" title="Co oznacza odchylenie?">i</button></div><strong id="hzm-result-sd">—</strong></div></div>
+                <strong id="hzm-result-range">—</strong><span id="hzm-result-range-pct" aria-live="polite">—</span><div class="hzr-central-kpi"><svg aria-hidden="true" class="hz-kpi-art"><use href="#hz-icon-swap"/></svg><small>Przedział 80%</small><strong id="hzr-central-range">—</strong></div>
+              </div><div class="hzm-sd-kpi"><svg aria-hidden="true" class="hz-kpi-art"><use href="#hz-icon-pulse"/></svg><div class="hzm-sd-kpi-title"><small>Odchylenie ≈</small><button id="hzm-sd-info-trigger" class="hzm-sd-info-trigger" type="button" aria-label="Wyjaśnij odchylenie standardowe" aria-expanded="false" aria-haspopup="dialog" aria-controls="hzm-sd-info-dialog" title="Co oznacza odchylenie?">i</button></div><strong id="hzm-result-sd">—</strong></div></div>
             <div class="hzm-chart-source"><span id="hzm-chart-source">Średnie wyłącznie z wykonanych symulacji.</span><strong id="hzm-lab-range">Przedział 80%: —</strong></div>
           </section>
           <section id="hzm-players-panel" class="hzm-players-panel" aria-label="Player Simulations — projekcje modelu">
@@ -967,6 +967,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               <div class="hzm-scenario-curve-viewport">
                 <svg id="hzm-scenario-curve" viewBox="0 0 500 160" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Rozkład prognozowanej sumy punktów: model bazowy oraz, jeśli obliczony, scenariusz hipotetyczny"></svg>
               </div>
+              <div class="hz-scenario-axis-title">Suma punktów spotkania</div>
               <div class="hzm-scenario-curve-legend"><span><i class="hzm-curve-key base"></i> Model bazowy</span><span><i class="hzm-curve-key whatif"></i> Nowy scenariusz</span></div>
             </div>
           <section id="hzm-availability-panel" class="hzm-availability-panel" aria-label="Injury Watch — dowody i dostępność składu">
@@ -1161,9 +1162,9 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             </header>
             <div id="hzm-intel-factors-v75" class="hzm-intel-factors-body" hidden>
               <div class="hzm-intel-factor-head"><span>Czynnik</span><span id="hzm-intel-factor-away">GOŚCIE</span><span id="hzm-intel-factor-home">GOSPODARZE</span></div>
-              <div class="hzm-intel-factor-row"><span><i aria-hidden="true">⌂</i> Dom / wyjazd</span><strong id="hzm-intel-venue-away">—</strong><strong id="hzm-intel-venue-home">—</strong></div>
-              <div class="hzm-intel-factor-row"><span><i aria-hidden="true">◷</i> Odpoczynek / B2B</span><strong id="hzm-intel-rest-away">—</strong><strong id="hzm-intel-rest-home">—</strong></div>
-              <div class="hzm-intel-factor-row"><span><i aria-hidden="true">✚</i> ESPN OUT (modelowa korekta)</span><strong id="hzm-intel-injury-away">—</strong><strong id="hzm-intel-injury-home">—</strong></div>
+              <div class="hzm-intel-factor-row"><span><i aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-home"/></svg></i> Dom / wyjazd</span><strong id="hzm-intel-venue-away">—</strong><strong id="hzm-intel-venue-home">—</strong></div>
+              <div class="hzm-intel-factor-row"><span><i aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-clock"/></svg></i> Odpoczynek / B2B</span><strong id="hzm-intel-rest-away">—</strong><strong id="hzm-intel-rest-home">—</strong></div>
+              <div class="hzm-intel-factor-row"><span><i aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-pulse"/></svg></i> ESPN OUT (modelowa korekta)</span><strong id="hzm-intel-injury-away">—</strong><strong id="hzm-intel-injury-home">—</strong></div>
               <div class="hzm-intel-factor-row total"><span><i aria-hidden="true">◇</i> Łącznie względem bazowej średniej V7.4</span><strong id="hzm-intel-total-away">—</strong><strong id="hzm-intel-total-home">—</strong></div>
             </div>
             <div id="hzm-intel-factors-info" class="hzm-intel-factors-info">
@@ -1858,22 +1859,22 @@ function chartMarkup(games){
   if(!games.length)return "";
   // The initial packet may render before resize() applies the page class.
   const desktop=window.innerWidth>=1500;
-  const padLeft=37,padRight=9,top=13,bottom=40;
+  const padLeft=desktop?46:37,padRight=desktop?13:9,top=desktop?10:13,bottom=desktop?46:40;
   const w=Math.max(581,games.length*28)-padLeft-padRight,h=185-top-bottom;
   const values=games.map(function(g){return Number(g[state.market])});
   const maxv=Math.max(state.line||0,1,...values);
-  const max=Math.max(5,Math.ceil(maxv*1.20/5)*5);
+  const max=Math.max(5,Math.ceil(maxv*(desktop?1.12:1.20)/5)*5);
   const Y=function(v){return top+h-h*v/max};
   const n=games.length;
   const gap=n>15?4:n>10?6:8;
-  const bar=Math.min(46,(w-gap*(n-1))/n),step=w/n;
+  const bar=Math.min(desktop?44:46,(w-gap*(n-1))/n),step=w/n;
   let svg='<defs>'+
     '<linearGradient id="hz-props-hit" x2="0" y2="100%"><stop stop-color="#1aff95"/><stop offset=".54" stop-color="#00f584"/><stop offset="1" stop-color="#08b86e"/></linearGradient>'+
     '<linearGradient id="hz-props-miss" x2="0" y2="100%"><stop stop-color="#ff8275"/><stop offset=".55" stop-color="#ff554f"/><stop offset="1" stop-color="#e1354f"/></linearGradient>'+
     '</defs><g font-family="Arial,Helvetica,sans-serif">';
-  const lineY=Y(state.line),steps=desktop?5:4;
+  const lineY=Y(state.line),steps=desktop?(max<=15?5:Math.min(6,max/5)):4;
   for(let i=0;i<=steps;i++){
-    const v=max*i/steps,y=Y(v);
+    const v=desktop?Math.round(max*i/steps):max*i/steps,y=Y(v);
     svg+='<line x1="'+padLeft+'" x2="'+(padLeft+w)+'" y1="'+y+'" y2="'+y+'" stroke="#315175" stroke-width=".7"/>';
     if(desktop&&Math.abs(lineY-y)<15)continue;
     svg+='<text x="'+(padLeft-8)+'" y="'+(y+3)+'" fill="#c4d7ed" font-size="10" text-anchor="end">'+Math.round(v)+'</text>';
@@ -1896,8 +1897,8 @@ function chartMarkup(games){
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
     if(venue){
-      const center=x+bar/2, badgeWidth=14;
-      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="13" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
+      const center=x+bar/2, badgeWidth=desktop&&n<=15?18:14;
+      svg+='<rect class="bb-venue-badge" x="'+(center-badgeWidth/2).toFixed(1)+'" y="168" width="'+badgeWidth+'" height="'+(desktop&&n<=15?18:13)+'" rx="4" fill="'+(venue==="H"?"#0b4963":"#3d275d")+'" stroke="'+(venue==="H"?"#23dff4":"#bc86fa")+'" stroke-width=".7"/>';
       svg+='<text class="bb-venue-label" x="'+center.toFixed(1)+'" y="177.7" fill="'+(venue==="H"?"#a3f7ff":"#eed1ff")+'" font-weight="bold" font-size="9" text-anchor="middle">'+venue+'</text>';
     }
   });
@@ -2205,7 +2206,7 @@ function render(){
     notify("streamlit:setComponentValue",{dataType:"json",value:{type:"home_data",include_team_form:true,id:Date.now()+"-directory-team-form"}});
   }
   if(simulations && window.HoopzaroSimulations)window.HoopzaroSimulations.render(state.payload.home||null,state.payload.premium_simulation||null,state.payload.auth||null);
-  if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role);
+  if(players&&window.HoopzaroPlayers)window.HoopzaroPlayers.render(state.payload.player_catalog||null,state.payload.premium_player_averages||null,role,state.payload.team_recent_results||null);
   if(teams&&window.HoopzaroTeams)window.HoopzaroTeams.render(state.payload.home||null,state.payload.premium_team_analytics||null,role,state.payload.team_recent_results);
   if(admin&&window.HoopzaroAdmin)window.HoopzaroAdmin.render(state.payload.admin_report||null,state.adminLoading);
   if(active){renderPlayer();requestPropsQuota();}

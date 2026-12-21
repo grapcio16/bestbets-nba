@@ -153,10 +153,13 @@ function drawInspector(player){
  const actions=["PTS","REB","AST","PRA"].map(k=>
    '<button type="button" data-hzv3-props="'+k+'"'+(metric(player,k)===null?' disabled':'')+
    '>Historia '+k+' ›</button>').join("");
+ const venue=teamOf(player)===String(active.game?.home).toUpperCase()?"HOME":
+   teamOf(player)===String(active.game?.away).toUpperCase()?"AWAY":"";
  pane.innerHTML='<div class="hzv3-athlete-top">'+portrait(player,true)+
    '<div class="hzv3-athlete-info"><span class="hzv3-forecast-label">PLAYER FORECAST · '+version(model)+'</span>'+
    '<span class="hzv3-athlete-team">'+window.HoopzaroTeamLogo.render(teamOf(player),"micro")+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
-   '<h3 class="hzv3-athlete-name">'+esc(player.name)+'</h3></div></div>'+
+   '<h3 class="hzv3-athlete-name">'+esc(player.name)+'</h3>'+
+   (venue?'<span class="hzv3-venue '+venue+'"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-'+(venue==="HOME"?"home":"plane")+'"/></svg>'+venue+'</span>':"")+'</div></div>'+
    '<div class="hzv3-metrics">'+metrics+'</div>'+
    '<div class="hzv3-status" data-kind="'+badge.kind+'"><span class="hzv3-status-dot">'+badge.icon+'</span>'+
    '<span>'+esc(badge.text)+'</span></div>'+
@@ -177,14 +180,19 @@ function empty(label){
 function histogram(player,m){
  const rows=history(player,m),projected=metric(player,m),plot=$("hzv3-hist");
  if(rows.length<3){plot.innerHTML=empty("Wykres wymaga minimum 3 potwierdzonych występów.");return;}
+ const desktop=!!plot.closest(".hz-native-lab");
  const values=rows.map(x=>x.value),n=values.length,bins=24;
  const min=Math.max(0,Math.floor(Math.min(...values,projected??Infinity))-1);
- const max=Math.max(min+6,Math.ceil(Math.max(...values,projected??0))+1);
+ const end=Math.max(min+6,Math.ceil(Math.max(...values,projected??0))+1);
+ // Whole-number boundaries on the six displayed groups. Each stack
+ // retains its four source intervals, counts and individual tooltips.
+ const max=desktop?min+6*Math.ceil((end-min)/6):end;
  const dx=(max-min)/bins, counts=Array(bins).fill(0);
  for(const value of values)counts[Math.min(bins-1,Math.floor((value-min)/dx))]++;
- const probs=counts.map(count=>100*count/n);
- const desktop=!!plot.closest(".hz-native-lab");
- const w=555,h=desktop?243:190,x0=40,x1=543,y0=desktop?46:20,y1=h-32;
+ const stride=desktop?4:1;
+ const groups=Array.from({length:bins/stride},(_,i)=>counts.slice(i*stride,(i+1)*stride));
+ const probs=groups.map(group=>100*group.reduce((a,b)=>a+b,0)/n);
+ const w=555,h=desktop?243:190,x0=desktop?55:40,x1=543,y0=desktop?60:20,y1=h-32;
  const ceiling=Math.max(12,Math.ceil(Math.max(...probs)/4)*4);
  const x=v=>x0+(v-min)/(max-min)*(x1-x0);
  const y=p=>y1-p/ceiling*(y1-y0);
@@ -195,30 +203,53 @@ function histogram(player,m){
     '" text-anchor="end" font-size="11" fill="#b2c8e1">'+value.toFixed(0)+'%</text>';
  }).join("");
  const bars=probs.map((v,i)=>{
+   if(desktop){
+     const left=x(min+i*stride*dx)+4,width=(x1-x0)/groups.length-8;
+     const tone=i<groups.length/2?"cyan":"purple",id="hzv3-stack-"+i;
+     const top=y(v),radius=Math.min(8,(y1-top)/2);
+     const groupCount=groups[i].reduce((a,b)=>a+b,0);
+     let total=0;
+     const segments=groups[i].map((count,j)=>{
+       const start=min+(i*stride+j)*dx,base=y(100*total/n);
+       total+=count;
+       const edge=y(100*total/n);
+       return '<rect data-count="'+count+'" x="'+left+'" y="'+edge+'" width="'+width+'" height="'+(base-edge)+
+        '" fill="url(#'+id+')"><title>'+esc(m)+' · '+groupCount+'/'+n+' ('+fmt(v)+'%)\n['+start+', '+(start+dx)+') · '+count+'/'+n+' ('+fmt(100*count/n)+'%)</title></rect>';
+     }).join("");
+     return '<defs><linearGradient id="'+id+'" href="#hzv3-'+tone+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="'+top+'" y2="'+y1+'"/>'+
+       '<clipPath id="'+id+'-clip"><path d="M'+left+' '+y1+' V'+(top+radius)+' Q'+left+' '+top+' '+(left+radius)+' '+top+
+       ' H'+(left+width-radius)+' Q'+(left+width)+' '+top+' '+(left+width)+' '+(top+radius)+' V'+y1+'Z"/></clipPath></defs>'+
+       '<g class="hzv3-stack" clip-path="url(#'+id+'-clip)">'+segments+'</g>';
+   }
    const bx=x0+i*(x1-x0)/bins+1, barw=(x1-x0)/bins-1.5;
    return '<rect x="'+bx.toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+barw.toFixed(1)+
       '" height="'+Math.max(0,y1-y(v)).toFixed(1)+'" rx="2" fill="'+(i<bins*.5?'url(#hzv3-cyan)':'url(#hzv3-purple)')+
       '" data-count="'+counts[i]+'"><title>'+fmt(min+i*dx)+' – '+fmt(min+(i+1)*dx)+': '+counts[i]+'/'+n+' ('+fmt(v)+'%)</title></rect>';
  }).join("");
- const xt=Array.from({length:7},(_,i)=>{
+ const xt=Array.from({length:desktop?6:7},(_,i)=>{
    const value=min+i*(max-min)/6;
+   if(desktop){
+     const upper=value+dx*4;
+     const label=values.every(Number.isInteger)?(upper-value===1?value:value+'–'+(upper-1)):value+'–<'+upper;
+     return '<text x="'+x(value+dx*2)+'" y="'+(h-8)+'" text-anchor="middle">'+esc(String(label))+'</text>';
+   }
    return '<text x="'+x(value).toFixed(1)+'" y="'+(h-11)+'" text-anchor="middle" font-size="10.5" fill="#b9cbe3">'+Math.round(value)+'</text>';
  }).join("");
  let marker="";
  if(projected!==null){
    const mx=Math.max(x0,Math.min(x1,x(projected)));
-   const badge=desktop?114:67,bx=Math.max(x0,Math.min(x1-badge,mx-badge/2));
+   const badge=desktop?158:67,bx=Math.max(x0,Math.min(x1-badge,mx-badge/2));
    marker='<line x1="'+mx+'" y1="20" x2="'+mx+'" y2="'+y1+
     '" stroke="#f7e5ff" stroke-dasharray="5 3" stroke-width="1.8"/>'+
-    '<rect x="'+bx+'" y="1" width="'+badge+'" height="23" rx="6" fill="#9c29c9"/>'+
-    '<text x="'+(bx+badge/2)+'" y="17" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+'</text>';
+    '<rect x="'+bx+'" y="1" width="'+badge+'" height="'+(desktop?32:23)+'" rx="7" fill="#9c29c9"/>'+
+    '<text x="'+(bx+badge/2)+'" y="'+(desktop?23:17)+'" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">Proj. '+fmt(projected)+(desktop?' '+esc(m):'')+'</text>';
  }
  // Label occupied bins in chart coordinates. Stagger equal-height adjacent
  // bars and leave the full count and range on every bar's native tooltip.
  const placed=[];
  const labels=desktop?probs.map((v,i)=>{
    if(!v)return "";
-   const cx=Math.max(x0+21,Math.min(x1-20,x(min+(i+.5)*dx))),cy=y(v)-7;
+   const cx=x(min+(i+.5)*stride*dx),cy=y(v)-7;
    const top=[cy,cy-20,cy-40].find(t=>t>=36&&!placed.some(([x,y])=>cx-x<53&&Math.abs(t-y)<19));
    if(top===undefined)return "";
    placed.push([cx,top]);
@@ -237,15 +268,15 @@ function trendChart(player,m){
  if(rows.length<3){plot.innerHTML=empty("Brak minimum 3 potwierdzonych występów ESPN.");return;}
  const vals=rows.map(r=>r.value),lo=Math.max(0,Math.floor(Math.min(...vals)-3)),hi=Math.ceil(Math.max(...vals)+3);
  const desktop=!!plot.closest(".hz-native-lab");
- const x0=desktop?65:36,x1=desktop?522:535,y0=desktop?30:17,y1=desktop?144:150,h=175;
+ const x0=desktop?79:36,x1=desktop?510:535,y0=desktop?34:17,y1=desktop?141:150,h=175;
  const x=i=>x0+i/(rows.length-1)*(x1-x0),y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
  const xy=vals.map((v,i)=>[x(i),y(v)]);
  const line=xy.map(([xx,yy])=>xx.toFixed(1)+','+yy.toFixed(1)).join(' ');
  const area='M'+x0+','+y1+' L '+line.replace(/ /g,' L ')+' L '+x1+','+y1+' Z';
  const ticks=Array.from({length:5},(_,i)=>{
   const val=lo+(hi-lo)*i/4,yy=y(val);
-  return '<line x1="'+x0+'" y1="'+yy+'" x2="'+x1+'" y2="'+yy+'" stroke="#2a4b71" opacity=".7"/>'+
-  '<text x="'+(x0-9)+'" y="'+(yy+3)+'" text-anchor="end" font-size="11" fill="#aec7dc">'+Math.round(val)+'</text>';
+  return '<line x1="'+(desktop?52:x0)+'" y1="'+yy+'" x2="'+(desktop?537:x1)+'" y2="'+yy+'" stroke="#2a4b71" opacity=".7"/>'+
+  '<text x="'+(desktop?42:x0-9)+'" y="'+(yy+3)+'" text-anchor="end" font-size="11" fill="#aec7dc">'+Math.round(val)+'</text>';
  }).join("");
  const dots=xy.map(([xx,yy],i)=>{
   const textY=Math.max(13,yy-10),below=yy<35?yy+20:textY;

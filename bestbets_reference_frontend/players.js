@@ -3,6 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=8;
+let recentResults=null;
 let callbacks={},catalog=null,averages=null,role="guest",page=0,query="",team="",position="";
 let selectedKey="",lastSelectedPlayer=null,sortKey="",watchedOnly=false,searchPicker;
 const fields={games:"GP",pts:"PTS",reb:"REB",ast:"AST",three_pm:"3PM"};
@@ -155,7 +156,7 @@ function renderSpotlight(player,note){
   copy.append(make("h2","",player.name));
   const meta=make("p","hzp-spotlight-team");
   meta.innerHTML=global.HoopzaroTeamLogo.render(player.team);
-  meta.append(document.createTextNode((player.team||"NBA")+" · "+(player.position||"NBA")));
+  meta.append(document.createTextNode((global.HoopzaroTeams?.fullName?.(player.team)||player.team||"NBA")+" · "+(player.position||"NBA")));
   copy.append(meta);
   hero.append(copy,watchButton(player));target.append(hero);
   const metrics=make("div","hzp-spotlight-metrics");
@@ -201,7 +202,21 @@ function renderSpotlight(player,note){
   const average=statFor(info,"l5_pts");
   last.append(make("span","","Średnia PTS · ostatnie występy"),make("strong",average.status,average.text));
   if(entitled()&&Number.isInteger(info.data?.l5_games))last.append(make("small","",info.data.l5_games+" mecz."));
-  target.append(last);
+  const form=make("div","hzp-team-form");
+  form.append(make("span","",t("Forma drużyny","Team form")+" · L5"));
+  const outcomes=entitled()&&global.HoopzaroCentreDesktop?.recentForm(recentResults,player.team)?.outcomes;
+  const chips=make("div","hzp-outcomes");
+  if(outcomes?.length){
+    for(const outcome of outcomes.slice(-5))chips.append(make("b",outcome==="W"?"win":"loss",outcome));
+  }else chips.textContent="—";
+  form.append(chips);
+  for(const [cell,symbol] of [[games,"games"],[last,"target"],[form,"comparison-trend"]]){
+    const icon=make("i","hzp-summary-icon");
+    icon.setAttribute("aria-hidden","true");
+    icon.innerHTML='<svg class="hz-ui-icon"><use href="#hz-icon-'+symbol+'"/></svg>';
+    cell.prepend(icon);
+  }
+  target.append(last,form);
   const foot=make("div","hzp-spotlight-note");
   foot.append(make("span","hzp-note-icon","ⓘ"));
   foot.append(make("span","",note||(!entitled()?
@@ -209,7 +224,8 @@ function renderSpotlight(player,note){
     "Średnie z potwierdzonych występów · nie są prognozą.")));
   target.append(foot);
 }
-function render(nextCatalog,nextAverages,nextRole){
+function render(nextCatalog,nextAverages,nextRole,nextRecent=recentResults){
+  recentResults=nextRecent;
   catalog=nextCatalog&&typeof nextCatalog==="object"?nextCatalog:null;
   averages=nextAverages&&typeof nextAverages==="object"?nextAverages:null;
   role=String(nextRole||"guest");
