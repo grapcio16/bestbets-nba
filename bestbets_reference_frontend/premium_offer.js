@@ -97,13 +97,13 @@ function render(payload){
    const name=month?"Monthly":"Weekly";
    const price=month?t("14,99 USD","$14.99"):t("5,99 USD","$5.99");
    const period=month?t("miesiąc","month"):t("7 dni","7 days");
-   return  '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+badgeIcon(month?"crown":"bolt")+'</b><div><h2>Premium '+name+'</h2><p>'+
+   return  '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+badgeIcon(month?"offer-crown":"bolt")+'</b><div><h2>Premium '+name+'</h2><p>'+
      escape(month?t("Miesięczny dostęp","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div>'+
-     (month?'<span class="hz-offer-value">'+escape(t("Najlepsza wartość","Best value"))+'</span>':"")+'</header>'+
+     (month?'<span class="hz-offer-value">'+badgeIcon('star')+escape(t("Najlepsza wartość","Best value"))+'</span>':"")+'</header>'+
      '<p class="hz-offer-price"><strong>'+price+'</strong> / '+period+'</p>'+
      (month?'<p class="hz-offer-saving">'+t("37,4% mniej niż 4 pakiety Weekly (28 dni)","37.4% less than 4 Weekly passes (28 days)")+'</p>':"")+
-     '<ul>'+featuresList.map(name=>'<li>'+escape(name)+'</li>').join("")+'</ul>'+
-     '<button type="button" disabled>'+t("Wybierz","Choose")+' '+name+' ›</button><small>'+
+     '<ul>'+featuresList.map(name=>'<li>'+escape(name==='Player Props'?t('Player Props bez limitu Free','Player Props without the Free limit'):name)+'</li>').join("")+'</ul>'+
+     '<button type="button" disabled>'+t("Wybierz","Choose")+' '+name+' ›</button><small>'+badgeIcon(month?'reload':'info')+
      t(month?"Odnawialny okres miesięczny":"168 godzin. Płatność jednorazowa.",month?"Renews monthly":"168 hours. One-time payment.")+'</small></article>';
  }
  const rows=[
@@ -112,25 +112,26 @@ function render(payload){
   ["Player Props",t("1 dziennie · konto Free","1 per day · Free account"),t("Bez limitu Free","No Free limit")],
   ...(featuresList.filter(name=>name!=="Player Props").map(name=>[name,"—","✓"]))
  ];
- pane.innerHTML='<header class="hz-offer-head"><span class="hz-offer-gem" aria-hidden="true">'+badgeIcon("crown")+'</span><div><div>HOOPZARO PREMIUM</div><h1>'+
+ pane.innerHTML='<header class="hz-offer-head"><span class="hz-offer-gem" aria-hidden="true">'+badgeIcon("offer-crown")+'</span><div><div>HOOPZARO <span>PREMIUM</span></div><h1>'+
   t("Odblokuj pełny potencjał","Unlock everything in")+' <em>Hoopzaro</em></h1><p>'+
   t("Zaawansowana analityka NBA, projekcje i symulacje w jednym miejscu.","Advanced NBA analysis, projections and simulations in one place.")+
   '</p></div><div class="props-orbit" aria-hidden="true"></div></header>'+
   '<div class="hz-offer-strip">'+[features[0],features[3],features[2],features[1]].map(([pl,en,,,symbol])=>
-    '<span>'+icon(symbol)+t(...(symbol==="target"?["Player Props bez limitu Free","Player Props without the Free limit"]:[pl,en]))+'</span>').join("")+'</div>'+
+    '<span>'+icon(({target:'bolt',players:'target'})[symbol]||symbol)+t(...(symbol==="target"?["Player Props bez limitu Free","Player Props without the Free limit"]:[pl,en]))+'</span>').join("")+'</div>'+
   '<div class="hz-offer-plan-grid">'+plan(false)+plan(true)+
   '<section class="hz-offer-benefits"><h2>'+t("Co zyskujesz w Premium?","What comes with Premium?")+'</h2>'+
-  features.map(([pl,en,desc,descEn,symbol])=>'<article>'+icon(symbol)+'<b>'+t(pl,en)+'</b><p>'+t(desc,descEn)+'</p></article>').join("")+'</section></div>'+
-  '<div class="hz-offer-details"><section class="hz-offer-compare"><h2>'+t("Porównaj dostęp","Compare access")+
-  '</h2><table><thead><tr><th scope="col">'+t("Funkcjonalność","Feature")+'</th><th scope="col">Free</th><th scope="col">Premium</th></tr></thead><tbody>'+
-  rows.map(row=>'<tr><th scope="row">'+escape(row[0])+'</th><td>'+escape(row[1])+'</td><td>'+escape(row[2])+'</td></tr>').join("")+
-  '</tbody></table></section><section class="hz-offer-faq"><h2>'+t("Najczęstsze pytania","Frequently asked questions")+'</h2>'+
+  features.map(([pl,en,desc,descEn,symbol])=>'<article>'+icon(symbol==='target'?'bars':symbol)+'<b>'+t(pl,en)+'</b><p>'+t(desc,descEn)+'</p></article>').join("")+'</section></div>'+
+  '<div class="hz-offer-details"><section class="hz-offer-compare"><h2>'+icon("stack")+t("Porównaj dostęp","Compare access")+
+  '</h2><table><thead><tr><th scope="col">'+t("Funkcjonalność","Feature")+'</th><th scope="col"><span>Free</span></th><th scope="col"><span>Premium</span></th></tr></thead><tbody>'+
+  rows.map(([name,...cells])=>'<tr><th scope="row">'+escape(name)+'</th>'+
+    cells.map(value=>'<td>'+(value==="✓"?'<span class="hz-available" aria-label="'+t("Dostępne","Included")+'">✓</span>':escape(value))+'</td>').join("")+'</tr>').join("")+
+  '</tbody></table></section><section class="hz-offer-faq"><h2>'+icon("chat")+t("Najczęstsze pytania","Frequently asked questions")+'</h2>'+
   faq.map((row,i)=>'<details name="hoopzaro-premium-faq" data-faq="'+i+'"'+(String(i)===open?" open":"")+'><summary>'+
      escape(row[language].question)+'</summary><p>'+escape(row[language].answer)+'</p></details>').join("")+'</section></div>'+
   '<footer class="hz-offer-footer"><span role="status">'+icon("shield")+(premium?t("Masz dostęp Premium","You have Premium access"):
      t("Zakup w tym środowisku jest niedostępny","Purchases are unavailable in this environment"))+'</span>'+
   '<button type="button" data-hz-premium-support="privacy">'+icon("list")+t("Prywatność","Privacy")+'</button>'+
-  '<button type="button" data-hz-premium-support="support">'+icon("info")+t("Pomoc i wsparcie","Help and support")+'</button><b>HOOP<em>ZARO</em> · NBA ANALYTICS</b></footer>';
+  '<button type="button" data-hz-premium-support="support">'+icon("headphones")+t("Pomoc i wsparcie","Help and support")+'</button><b>HOOP<em>ZARO</em> · NBA ANALYTICS</b></footer>';
 }
 window.HoopzaroOffer={render};
 })();

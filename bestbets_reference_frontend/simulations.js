@@ -514,6 +514,7 @@ function showDistributionOverview(sim,game,premium){
  const explanation=$("hzm-prob-explanation"),input=$("hzm-ou-line");
  if(input){
    input.disabled=!valid;
+   input.parentElement?.querySelectorAll?.("[data-hzm-step]").forEach(b=>b.disabled=!valid);
    input.title=valid?"Podaj linię np. 229,5 i zatwierdź Enter":"Wybierz mecz Premium";
    if(document.activeElement!==input)input.value=profile?fmt(profile.line):"";
  }
@@ -1077,6 +1078,12 @@ function bindChartInteraction(){
    const hint=$("hzm-chart-source");
    if(hint)hint.textContent="Podaj linię z końcówką ,5 (np. 229,5); dozwolony zakres: 0,5–499,5.";
  };
+ input?.parentElement?.querySelectorAll?.("[data-hzm-step]").forEach(button=>{
+   button.addEventListener("click",()=>{
+     const current=validChartLine(input.value);
+     if(!input.disabled&&current!==null)chooseChartLine(current+(button.dataset.hzmStep==="+"?1:-1),"step");
+   });
+ });
  input?.addEventListener("input",()=>applyInput(false));
  input?.addEventListener("change",()=>applyInput(true));
  input?.addEventListener("keydown",event=>{
@@ -1577,6 +1584,13 @@ function updateScenarioPremiumDetails(game,sim,premium){
  const base=eligible?sim:null,result=ready?record.scenario:null,baseline=ready?record.baseline:sim;
  for(const side of ["away","home"]){
    const from=n(baseline?.[side+"_points"]),to=n(result?.[side+"_points"]);
+   const prefix="hz-win-"+side;
+   const before=eligible?n(baseline?.[side+"_win_pct"]):null,after=n(result?.[side+"_win_pct"]);
+   const delta=before!==null&&after!==null?after-before:null;
+   set(prefix+"-team",comparisonText("Wygrana ","Win ")+get(side));
+   set(prefix+"-base",pct(before));
+   set(prefix+"-new",pct(after));
+   set(prefix+"-delta",delta===null?"—":(delta>0?"+":"")+fmt(delta)+" pp");
    const el=$( "hzm-scenario-table-"+side+"-delta");
    set("hzm-scenario-table-"+side+"-base",from===null?"—":fmt(from));
    set("hzm-scenario-table-"+side+"-new",to===null?"—":fmt(to));
@@ -1603,6 +1617,9 @@ function updateScenarioPremiumDetails(game,sim,premium){
  set("hzm-scenario-table-over-base",overBase?.over==null?"—":(overBase.approx?"≈":"")+percent(overBase.over));
  set("hzm-scenario-table-over-new",overNew?.over==null?"—":(overNew.approx?"≈":"")+percent(overNew.over));
  set("hzm-scenario-table-over-delta",overDelta===null?"—":(overDelta>0?"+":"")+fmt(overDelta)+" pp");
+ for(const cell of $("hzm-scenario-panel")?.querySelectorAll?.(".hzm-scenario-table-row strong")||[]){
+   cell.dataset.shift=cell.textContent.startsWith("+")?"up":cell.textContent.startsWith("-")?"down":"flat";
+ }
  const chart=$("hzm-scenario-curve");
  if(chart)chart.innerHTML=scenarioCurveMarkup(baselineDist,scenarioDist);
  set("hzm-scenario-curve-caption",ready&&newBins.length>=3?
@@ -1690,6 +1707,11 @@ function bindScenarioPremiumExtras(){
  });
 }
 
+// Position the coloured track from the actual range, including preset/reset changes.
+function paintTrack(el){
+ if(el?.style?.setProperty&&Number(el.max)>Number(el.min))
+   el.style.setProperty("--hz-position",100*(el.value-el.min)/(el.max-el.min)+"%");
+}
 function showScenario(game,sim,premium){
  const panel=$("hzm-scenario-panel");
  if(!panel)return;
@@ -1697,12 +1719,14 @@ function showScenario(game,sim,premium){
  const eligible=paid&&game?.state==="scheduled"&&Date.parse(game?.start||"")>Date.now()&&sim&&!sim.error;
  const pace=$("hzm-scenario-pace"),run=$("hzm-scenario-run");
  if(pace&&Number(pace.value)!==state.scenarioPct)pace.value=String(state.scenarioPct);
+ paintTrack(pace);
  const label=$("hzm-scenario-pace-display");
  if(label)label.textContent=(state.scenarioPct>0?"+":"")+state.scenarioPct+"%";
  for(const side of ["away","home"]){
    const val=side==="away"?state.offAwayPct:state.offHomePct;
    const input=$("hzm-scenario-off-"+side),value=$("hzm-scenario-off-"+side+"-display"),code=$("hzm-scenario-off-"+side+"-code");
    if(input&&Number(input.value)!==val)input.value=String(val);
+   paintTrack(input);
    if(value)value.textContent=(val>0?"+":"")+val+"%";
    if(code)code.textContent=game?.[side]||(side==="away"?"GOŚCIE":"GOSPODARZE");
  }
@@ -1931,6 +1955,11 @@ function showPlayerMinutes(game,players,premium){
  select.value=state.minuteIndex<0?"":String(state.minuteIndex);
  slider.disabled=!eligible.length||!!state.minuteUnavailable;
  slider.value=String(state.minuteDelta);
+ paintTrack(slider);
+ const resetMinutes=$("hz-minute-reset"),avatar=$("hz-minute-avatar");
+ if(resetMinutes)resetMinutes.disabled=slider.disabled||state.minuteDelta===0;
+ if(avatar)avatar.textContent=allowed&&!state.minuteUnavailable&&list[state.minuteIndex]?.name?
+   playerInitials(list[state.minuteIndex]):"";
  display.textContent=(state.minuteDelta>0?"+":"")+state.minuteDelta+" min";
  const item=list[state.minuteIndex];
  if(item&&validMetric(item)){
@@ -2197,6 +2226,7 @@ function showMatchIntelligence(game,sim,premium){
    for(const kind of ["venue","rest","injury"]){
      const cell=$("hzm-intel-"+kind+"-"+side);
      cell?.style.removeProperty("--intel-impact");
+     if(cell)delete cell.dataset.intelDirection;
    }
  }
  caveat.textContent="Eksperymentalne prognozy modelowe, bez potwierdzonej kalibracji. "+
@@ -2219,7 +2249,8 @@ function showMatchIntelligence(game,sim,premium){
  const count=n=>Number.isInteger(n)&&n>=0?String(n):"—";
  const asRest=n=>asNumber(n)!==null&&Number(n)>=0?fmt(n)+" dni":"Brak danych";
  const asPoints=n=>asNumber(n)===null?"—":fmt(n);
- const signed=n=>asNumber(n)===null?"—":(Number(n)>0?"+":"")+fmt(n)+" pkt";
+ const signed=n=>asNumber(n)===null?"—":(Number(n)>0?"+":"")+
+   (Number(n)!==0&&Math.abs(Number(n))<0.1?Number(n).toLocaleString("pl-PL",{maximumFractionDigits:4}):fmt(n))+" pkt";
  const record=stats=>{
    const wins=asNumber(stats?.wins10),losses=asNumber(stats?.losses10);
    return wins!==null&&losses!==null&&stats?.n10>0?
@@ -2236,7 +2267,7 @@ function showMatchIntelligence(game,sim,premium){
  for(const [side,i] of [["away",0],["home",1]]){
    const stats=ctx.team_comparison?.[side];
    set(side+"-sample",count(ctx[side+"_sample"]));
-   set(side+"-venue-sample",count(ctx.venue_samples?.[i]));
+   set(side+"-venue-sample",count(ctx.venue_samples?.[i]??stats?.venue_sample));
    set(side+"-rest",asRest(ctx.rest_days?.[i]));
    set(side+"-sd-sample",count(ctx.score_sd_samples?.[i]));
    set(side+"-form",record(stats));
@@ -2246,7 +2277,7 @@ function showMatchIntelligence(game,sim,premium){
    set(side+"-venue-allowed",asPoints(stats?.venue_allowed));
    const form=$("hz-intel-"+side+"-last-results");
    if(form&&Array.isArray(stats?.recent_games)){
-     form.innerHTML=stats.recent_games.slice(-10).filter(row=>Number.isFinite(row?.points)&&Number.isFinite(row?.allowed)&&row.points!==row.allowed)
+     form.innerHTML=stats.recent_games.slice(-5).filter(row=>Number.isFinite(row?.points)&&Number.isFinite(row?.allowed)&&row.points!==row.allowed)
        .map(row=>row.points>row.allowed?'<span class="win">W</span>':'<span class="loss">L</span>').join("");
    }
  }
@@ -3136,6 +3167,12 @@ function init(api){
     closeMinutePicker();
     const game=gamesForDay(state.lastHome).games.find(g=>g.id===state.gameId);
     showPlayerMinutes(game,trustedPlayers(state.lastPremium,game),state.lastPremium);
+  });
+  $("hz-minute-reset")?.addEventListener("click",()=>{
+    const slider=$("hzm-minute-delta");
+    if(!slider||slider.disabled)return;
+    slider.value="0";
+    slider.dispatchEvent(new Event("input",{bubbles:true}));
   });
   $("hzm-minute-delta")?.addEventListener("input",event=>{
     const v=Number(event.target.value);

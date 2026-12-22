@@ -27,7 +27,9 @@ function history(player,key){
  const k=key.toLowerCase();
  return player.history.filter(row=>row&&/^\d{4}-\d{2}-\d{2}$/.test(String(row.date||""))&&
    num(row[k])!==null&&num(row[k])>=0)
-   .slice(-15).map(row=>({date:row.date,value:Number(row[k])}));
+   .slice(-15).map(row=>({date:row.date,value:Number(row[k]),
+     opponent:/^[A-Z]{2,3}$/.test(row.opponent||"")?row.opponent:"",
+     venue:/^(?:H|A|HOME|AWAY)$/i.test(row.venue||"")?String(row.venue)[0].toUpperCase():""}));
 }
 function mean(rows,n){
  if(rows.length<n)return null;
@@ -156,7 +158,7 @@ function drawInspector(player){
  const venue=teamOf(player)===String(active.game?.home).toUpperCase()?"HOME":
    teamOf(player)===String(active.game?.away).toUpperCase()?"AWAY":"";
  pane.innerHTML='<div class="hzv3-athlete-top">'+portrait(player,true)+
-   '<div class="hzv3-athlete-info"><span class="hzv3-forecast-label">PLAYER FORECAST · '+version(model)+'</span>'+
+   '<div class="hzv3-athlete-info"><span class="hzv3-forecast-label">PLAYER FORECAST <b>'+version(model)+'</b></span>'+
    '<span class="hzv3-athlete-team">'+window.HoopzaroTeamLogo.render(teamOf(player),"micro")+esc(teamOf(player))+(position?' · '+position:'')+'</span>'+
    '<h3 class="hzv3-athlete-name">'+esc(player.name)+'</h3>'+
    (venue?'<span class="hzv3-venue '+venue+'"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-'+(venue==="HOME"?"home":"plane")+'"/></svg>'+venue+'</span>':"")+'</div></div>'+
@@ -204,7 +206,7 @@ function histogram(player,m){
  }).join("");
  const bars=probs.map((v,i)=>{
    if(desktop){
-     const left=x(min+i*stride*dx)+4,width=(x1-x0)/groups.length-8;
+     const left=x(min+i*stride*dx)+3,width=(x1-x0)/groups.length-6;
      const tone=i<groups.length/2?"cyan":"purple",id="hzv3-stack-"+i;
      const top=y(v),radius=Math.min(8,(y1-top)/2);
      const groupCount=groups[i].reduce((a,b)=>a+b,0);
@@ -219,7 +221,9 @@ function histogram(player,m){
      return '<defs><linearGradient id="'+id+'" href="#hzv3-'+tone+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="'+top+'" y2="'+y1+'"/>'+
        '<clipPath id="'+id+'-clip"><path d="M'+left+' '+y1+' V'+(top+radius)+' Q'+left+' '+top+' '+(left+radius)+' '+top+
        ' H'+(left+width-radius)+' Q'+(left+width)+' '+top+' '+(left+width)+' '+(top+radius)+' V'+y1+'Z"/></clipPath></defs>'+
-       '<g class="hzv3-stack" clip-path="url(#'+id+'-clip)">'+segments+'</g>';
+       '<g class="hzv3-stack" clip-path="url(#'+id+'-clip)">'+segments+
+       (groupCount?'<path class="hzv3-lit-edge" d="M'+(left+radius)+' '+(top+1)+'h'+(width-2*radius)+'"/>':'')+'</g>'+
+       (groupCount?'':'<path class="hzv3-empty-bin" d="M'+left+' '+(y1-1)+'h'+width+'"><title>0 / '+n+'</title></path>');
    }
    const bx=x0+i*(x1-x0)/bins+1, barw=(x1-x0)/bins-1.5;
    return '<rect x="'+bx.toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+barw.toFixed(1)+
@@ -248,7 +252,6 @@ function histogram(player,m){
  // bars and leave the full count and range on every bar's native tooltip.
  const placed=[];
  const labels=desktop?probs.map((v,i)=>{
-   if(!v)return "";
    const cx=x(min+(i+.5)*stride*dx),cy=y(v)-7;
    const top=[cy,cy-20,cy-40].find(t=>t>=36&&!placed.some(([x,y])=>cx-x<53&&Math.abs(t-y)<19));
    if(top===undefined)return "";
@@ -268,7 +271,8 @@ function trendChart(player,m){
  if(rows.length<3){plot.innerHTML=empty("Brak minimum 3 potwierdzonych występów ESPN.");return;}
  const vals=rows.map(r=>r.value),lo=Math.max(0,Math.floor(Math.min(...vals)-3)),hi=Math.ceil(Math.max(...vals)+3);
  const desktop=!!plot.closest(".hz-native-lab");
- const x0=desktop?79:36,x1=desktop?510:535,y0=desktop?34:17,y1=desktop?141:150,h=175;
+ const details=desktop&&rows.length<=7&&rows.some(r=>r.opponent||r.venue);
+ const x0=desktop?79:36,x1=desktop?510:535,y0=desktop?34:17,y1=details?120:desktop?141:150,h=175;
  const x=i=>x0+i/(rows.length-1)*(x1-x0),y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
  const xy=vals.map((v,i)=>[x(i),y(v)]);
  const line=xy.map(([xx,yy])=>xx.toFixed(1)+','+yy.toFixed(1)).join(' ');
@@ -281,9 +285,13 @@ function trendChart(player,m){
  const dots=xy.map(([xx,yy],i)=>{
   const textY=Math.max(13,yy-10),below=yy<35?yy+20:textY;
   const label=Number.isInteger(vals[i])?String(vals[i]):fmt(vals[i]);
+  const {date,opponent,venue}=rows[i];
   const caption=desktop&&(rows.length<=7||i%Math.ceil(rows.length/6)===0)?
-   '<text class="hzv3-game-date" x="'+xx+'" y="165" text-anchor="middle">'+rows[i].date.slice(5).replace("-","/")+'</text>':"";
-  return '<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="#f7f6ff" stroke="#56eefd" stroke-width="1.1"><title>'+rows[i].date+' · '+esc(label)+' '+esc(m)+'</title></circle>'+
+   '<text class="hzv3-game-date" x="'+xx+'" y="'+(details?140:165)+'" text-anchor="middle">'+date.slice(5).replace("-","/")+'</text>'+
+   (details?'<g class="hz-game-meta" transform="translate('+xx+',160)">'+
+    (opponent?'<text x="'+(venue?-16:0)+'" y="6" text-anchor="middle">'+esc(opponent)+'</text>':'')+
+    (venue?'<g class="venue-'+venue+'" transform="translate('+(opponent?21:0)+',0)"><rect x="-13" y="-10" width="26" height="22" rx="5"/><text text-anchor="middle" y="6">'+venue+'</text></g>':'')+'</g>':''):"";
+  return '<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="#f7f6ff" stroke="#56eefd" stroke-width="1.1"><title>'+[date,opponent,venue].filter(Boolean).map(esc).join(' · ')+' · '+esc(label)+' '+esc(m)+'</title></circle>'+
    '<text class="hzv3-point-label" x="'+xx+'" y="'+(desktop?yy-12:below)+'" text-anchor="middle" fill="#f1ecff" font-size="11" font-weight="850">'+(desktop?label:fmt(vals[i]))+'</text>'+caption;
  }).join("");
  plot.innerHTML='<svg viewBox="0 0 550 '+h+'" role="img" aria-label="Historyczna forma '+m+' z '+rows.length+' występów">'+
@@ -316,6 +324,7 @@ function drawCharts(player){
  root.querySelectorAll("[data-hzv3-window]").forEach(b=>b.setAttribute("aria-pressed",
    String(b.dataset.hzv3Window===String(active.state.playerHistoryWindow))));
  $("hzv3-history-line").disabled=!player;
+ if(!player)root.querySelectorAll("[data-hzv3-step]").forEach(b=>b.disabled=true);
  if(!player){
   ["hzv3-hist","hzv3-trend","hzv3-rates","hzv3-averages"].forEach(id=>$(id).innerHTML=empty("Wybierz zawodnika."));
   return;
@@ -330,6 +339,7 @@ function drawCharts(player){
  const key=String(player.id||player.name)+":"+m;
  const line=historyLines.get(key)??(model===null?null:Math.floor(model)+.5);
  input.dataset.key=key;input.disabled=sample.length<1;
+ root.querySelectorAll("[data-hzv3-step]").forEach(b=>b.disabled=input.disabled||line===null);
  if(document.activeElement!==input)input.value=line===null?"":fmt(line);
  if(sample.length&&line!==null){
    const over=sample.filter(row=>row.value>line).length,under=sample.filter(row=>row.value<line).length;
@@ -342,9 +352,9 @@ function drawCharts(player){
  const seasonValue=complete?num(player.season_team_mean[m.toLowerCase()]):null;
  const seasonGames=int(player.season_team_games);
  $("hzv3-averages").innerHTML=[5,10,15].map(n=>
-   '<div title="'+(rows.length<n?'Zarejestrowano tylko '+rows.length+' występów — minimum '+n+' potrzebnych do L'+n:'Średnia z ostatnich '+n+' rzeczywiście rozegranych meczów ESPN')+
+   '<div data-window="'+n+'" aria-current="'+(String(n)===String(selectedWindow))+'" title="'+(rows.length<n?'Zarejestrowano tylko '+rows.length+' występów — minimum '+n+' potrzebnych do L'+n:'Średnia z ostatnich '+n+' rzeczywiście rozegranych meczów ESPN')+
    '"><span>L'+n+(rows.length<n?' ('+rows.length+'/'+n+')':'')+'</span><strong>'+fmt(mean(rows,n))+'</strong></div>').join("")+
-   '<div title="'+(seasonValue!==null?'Zweryfikowana średnia sezonu w tej drużynie z '+seasonGames+' meczów ESPN. Nie obejmuje poprzednich drużyn zawodnika.':'Nie mamy pełnego archiwum wszystkich dotychczasowych spotkań tej drużyny. Nie pokazujemy średniej z części danych jako całego sezonu.')+
+   '<div data-window="season" aria-current="'+(selectedWindow==="season")+'" title="'+(seasonValue!==null?'Zweryfikowana średnia sezonu w tej drużynie z '+seasonGames+' meczów ESPN. Nie obejmuje poprzednich drużyn zawodnika.':'Nie mamy pełnego archiwum wszystkich dotychczasowych spotkań tej drużyny. Nie pokazujemy średniej z części danych jako całego sezonu.')+
    '"><span>Sezon'+(seasonValue!==null?' · '+esc(teamOf(player)):'')+'</span><strong>'+fmt(seasonValue)+'</strong></div>';
 }
 function drawSummary(){
@@ -464,6 +474,14 @@ root.addEventListener("click",event=>{
     active.onHistory?.(item,m);
  }
 });
+root.querySelectorAll("[data-hzv3-step]").forEach(button=>button.addEventListener("click",()=>{
+ const input=$("hzv3-history-line");
+ const value=Number(input.value.replace(",","."));
+ const next=value+(button.dataset.hzv3Step==="+"?1:-1);
+ if(input.disabled||!input.value||!Number.isFinite(next)||next<0||next>150)return;
+ input.value=String(Number(next.toFixed(2)));
+ input.dispatchEvent(new Event("change",{bubbles:true}));
+}));
 $("hzv3-history-line").addEventListener("change",event=>{
  const input=event.target;
  const raw=input.value.trim(),line=/^\d+(?:[.,]\d{1,2})?$/.test(raw)?Number(raw.replace(",",".")):NaN;
