@@ -40,8 +40,8 @@ class PropsQuotaTests(unittest.TestCase):
     def test_streamlit_authorizes_free_once_and_keeps_paid_sections_private(self):
         import bestbets_custom_screen as app
 
-        roles = ["free", "free", "admin", "admin", "guest"]
-        actions = ["search", "search", "search", "search", "search"]
+        roles = ["free", "free", "admin", "admin", "premium", "premium", "free", "guest"]
+        actions = ["search"] * len(roles)
         session, packets = {}, []
 
         def component(**kwargs):
@@ -60,21 +60,24 @@ class PropsQuotaTests(unittest.TestCase):
                        "COMPONENT": component, "configured_quota": lambda: self.store,
                        "warsaw_day": lambda: self.before,
                        "current_role": lambda: roles[min(len(packets), len(roles)-1)],
-                       "current_principal": lambda: "issuer|free" if len(packets) < 4 else "guest",
-                       "premium_entitled": lambda: 2 <= len(packets) < 4}),
+                       "current_principal": lambda: "issuer|free" if len(packets) < 7 else "guest",
+                       "premium_entitled": lambda: roles[len(packets)] in ("admin", "premium")}),
             ]:
                 for name, value in replacements.items():
                     stack.enter_context(patch.object(target, name, value))
             research = stack.enter_context(patch.object(app, "_research", return_value={"name":"Test"}))
             for _ in roles:
                 app.main()
-            self.assertEqual(research.call_count, 3)  # 1 Free, 2 Admin, 0 guest
+            self.assertEqual(research.call_count, 5)  # 1 Free, 2 Admin, 2 Premium, 0 guest
 
         self.assertEqual(packets[1]["props_quota"]["remaining"], 0)
         self.assertEqual(packets[1]["player"]["name"], "Test")
         self.assertFalse(packets[1]["premium_simulation"]["entitled"])
         self.assertIsNone(packets[1]["premium_player_averages"])
         self.assertEqual(packets[2]["props_error_code"], "quota_used")
+        self.assertTrue(packets[5]["premium_simulation"]["entitled"])
+        self.assertIsNone(packets[6]["player"])  # Downgrade cannot retain a paid result.
+        self.assertEqual(self.store.remaining("issuer|free", self.before), 0)
         self.assertIsNone(packets[-1]["player"])
 
     def test_failure_rolls_back_and_warsaw_midnight_renews_per_account(self):

@@ -134,6 +134,19 @@ def main():
             assert emblem.locator(".hz-team-logo-mark").inner_text() == "PHI"
             assert emblem.locator("img").count() == 0
             assert page.locator("#hzv3-inspector .hzv3-headshot").count() == 0
+            if native_desktop:
+                avatar = page.locator("#hzv3-inspector .hzv3-athlete-photo")
+                card = page.locator("#hzv3-inspector")
+                original = card.bounding_box()
+                for lang, title in (("en", "Historical distribution"), ("pl", "Rozkład historyczny")):
+                    page.evaluate("lang => window.HoopzaroLocale.set(lang)", lang)
+                    assert title in page.locator("#hzv3-hist-title").text_content()
+                    circle = avatar.bounding_box()
+                    initials = avatar.locator(".hzv3-avatar-fallback").bounding_box()
+                    for axis, size in (("x", "width"), ("y", "height")):
+                        offset = initials[axis] - circle[axis] + (initials[size] - circle[size]) / 2
+                        assert abs(offset) < 0.5, (lang, axis, offset)
+                assert card.bounding_box() == original
             color_style = page.evaluate("""() => {
                 const inspector = document.querySelector("#hzv3-inspector");
                 const card = document.querySelector(".hzv3-hist-card");
