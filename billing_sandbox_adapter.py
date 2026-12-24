@@ -79,7 +79,7 @@ def approved_return_url(url):
     u=urlsplit(url)
     # Exact isolated deployment target; never a browser-provided redirect.
     require(u.scheme=="https" and u.netloc in ("hoopzaro-billing-sandbox.streamlit.app",
-                                              "hoopzaro-pr273-qa.streamlit.app")
+                                              "hoopzaro-pr273.streamlit.app")
             and u.path in ("","/") and not u.query and not u.fragment)
     return url
 
