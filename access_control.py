@@ -9,6 +9,7 @@ Configure an OIDC identity provider under [auth] and allowed accounts under
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from math import isfinite
 from typing import Any, Mapping
@@ -117,8 +118,22 @@ def current_claims() -> dict:
         return {}
 
 
+# Set only by the isolated Preview entrypoint during one authenticated render.
+# No browser state, URL, environment flag or database snapshot can set this.
+_preview_grant = ContextVar("preview_grant", default=None)
+
+
+def _request_role(claims):
+    role = role_from_claims(claims, _secret_section("access"))
+    grant = _preview_grant.get()
+    if (role == "free" and grant and grant[0] == account_key(claims)
+            and grant[1] > datetime.now(timezone.utc)):
+        return "premium"
+    return role
+
+
 def current_role() -> str:
-    return role_from_claims(current_claims(), _secret_section("access"))
+    return _request_role(current_claims())
 
 
 def premium_entitled() -> bool:
@@ -128,7 +143,7 @@ def premium_entitled() -> bool:
 def auth_context() -> dict:
     """Non-sensitive presentation fields; never used by the server as proof."""
     claims = current_claims()
-    role = role_from_claims(claims, _secret_section("access"))
+    role = _request_role(claims)
     display = str(claims.get("name") or "").strip()[:80] if role != "guest" else ""
     email = str(claims.get("email") or "").strip()[:254] if role != "guest" and claims.get("email_verified") is True else ""
     return {

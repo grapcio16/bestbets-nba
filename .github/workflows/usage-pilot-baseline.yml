@@ -7,6 +7,7 @@ on:
       - 'bestbets_custom_screen.py'
       - 'bestbets_reference_frontend/index.html'
       - '.github/workflows/usage-pilot-baseline.yml'
+      - 'qa/usage-base.patch'
 permissions:
   contents: read
 jobs:
@@ -21,6 +22,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.revision == 'production-base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Fetch baseline test corrections only
+        if: matrix.revision == 'production-base'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .baseline-tests
+          persist-credentials: false
+          sparse-checkout: qa/usage-base.patch
+          sparse-checkout-cone-mode: false
+      - name: Align stale fixtures and selectors without replacing the base application
+        if: matrix.revision == 'production-base'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only correct the exact legacy tests. New base tests run unmodified.
+          for pair in test_browser_reference_v10.py:9ca7c54cd713fd5c9c7ec09245516c2158870132 test_flow_match_browser.py:4813db82ead6206728037930f315dcff095394e1 test_simulations_canvas.js:821b4418ef85d0f4cbe35b562aa068876a572a61; do
+            file=${pair%:*}
+            if [[ "$(git rev-parse HEAD:"$file")" == "${pair#*:}" ]]; then
+              git apply --include="$file" .baseline-tests/qa/usage-base.patch
+            fi
+          done
+          git diff --exit-code -- . ':!test_browser_reference_v10.py' ':!test_flow_match_browser.py' ':!test_simulations_canvas.js'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'

@@ -181,6 +181,23 @@ class FakeStore:
         self.verifications.append((aid,checked_at,result))
         return True
 
+def plan_fixture(api,price,amount,interval,days):
+    from billing_sandbox_policy import SANDBOX_PRODUCT
+    data=api.objects
+    p=data[price]=data.pop("price_fixture")
+    p.update(id=price,unit_amount=amount,product=SANDBOX_PRODUCT)
+    p["recurring"]["interval"]=interval
+    end=START+days*86400
+    sub=data["sub_fixture"]
+    sub.update(current_period_end=end)
+    inv=data["in_fixture"]
+    inv.update(amount_paid=amount,amount_due=amount,total=amount,subtotal=amount)
+    line=inv["lines"]["data"][0]
+    line.update(amount=amount,price={"id":price},period={"start":START,"end":end})
+    data["pi_fixture"]["amount_received"]=amount
+    data["ch_fixture"].update(amount=amount,amount_captured=amount)
+    return p,sub,inv
+
 class ServiceTests(unittest.TestCase):
     def test_sandbox_plan_lifecycle(self):
         from billing_sandbox_policy import MONTHLY, WEEKLY, RETIRED, SANDBOX_PRODUCT
@@ -191,19 +208,7 @@ class ServiceTests(unittest.TestCase):
                 self.assertFalse(service.decision("tester").allowed)
                 with self.assertRaises(BillingError):
                     service.start("tester",RETIRED)
-                data=api.objects
-                p=data[price]=data.pop("price_fixture")
-                p.update(id=price,unit_amount=amount,product=SANDBOX_PRODUCT)
-                p["recurring"]["interval"]=interval
-                end=START+days*86400
-                sub=data["sub_fixture"]
-                sub.update(current_period_end=end)
-                inv=data["in_fixture"]
-                inv.update(amount_paid=amount,amount_due=amount,total=amount,subtotal=amount)
-                line=inv["lines"]["data"][0]
-                line.update(amount=amount,price={"id":price},period={"start":START,"end":end})
-                data["pi_fixture"]["amount_received"]=amount
-                data["ch_fixture"].update(amount=amount,amount_captured=amount)
+                p,sub,inv=plan_fixture(api,price,amount,interval,days)
                 original=api.request
                 def checkout(*args,**kwargs):
                     return {**original(*args,**kwargs),"amount_total":amount}
@@ -314,6 +319,9 @@ class WebhookTests(unittest.TestCase):
         self.assertEqual(call({**ev,"livemode":True}),400)
         self.assertEqual(call({**ev,"api_version":"other"}),400)
         self.assertEqual(call(ev,age=600),400)
+        self.assertEqual(call(ev,age=-600),400)
+        self.assertEqual(call({**ev,"account":"acct_other"}),400)
+        self.assertEqual(call({**ev,"object":"invoice"}),400)
         def unavailable(*args): raise RuntimeError("offline")
         self.assertEqual(call(ev,record=unavailable),503)
 if __name__=="__main__": unittest.main()

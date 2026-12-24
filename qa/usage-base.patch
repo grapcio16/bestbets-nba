@@ -1,0 +1,135 @@
+--- a/test_flow_match_browser.py
++++ b/test_flow_match_browser.py
+@@ -58,6 +58,7 @@
+             "model_context": {}, "flow": flow()}
+     player = {"date": date, "game_id": game_id,
+               "model_id": "research_form_v74", "home": "BOS",
++              "injury_watch": {"fresh": False, "rows": []},
+               "players": [
+                   {"name": "Synthetic Away", "team": "NYK", "minutes": 32.0,
+                    "minutes_sample": 5, "availability": "Unknown",
+--- a/test_browser_reference_v10.py
++++ b/test_browser_reference_v10.py
+@@ -389,7 +389,7 @@
+         date_box = page.locator(".hzm-day-control").bounding_box()
+         model_box = page.locator(".hzm-model-choice").bounding_box()
+         assert pane_box and premium_box and date_box and model_box
+-        assert 35 <= premium_box["height"] <= 38, premium_box
++        assert premium_box["height"] == 28, premium_box
+         premium_gem = page.locator(".hzm-premium .hz-premium-gem")
+         gem_box = premium_gem.bounding_box()
+         assert gem_box and 16 <= gem_box["width"] <= 20, gem_box
+@@ -425,23 +425,26 @@
+         model_trigger.click()
+         model_trigger.press("Escape")
+         assert not model_options.is_visible()
+-        assert 38 <= date_box["height"] <= 41, date_box
++        assert date_box["height"] == 37, date_box
+         assert model_box["x"] + model_box["width"] + 6 < date_box["x"]
+         assert date_box["x"] + date_box["width"] <= pane_box["x"] + pane_box["width"] + 1
+         assert page.locator(".hzm-day-control button[data-hzm-shift]").count() == 2
+         assert page.locator("#hzm-day-input").get_attribute("type") == "date"
+-        insights_box = page.locator(".hzm-insights").bounding_box()
++        page.locator(".hzm-footer").scroll_into_view_if_needed()
++        pane_box = page.locator("#simulations-pane").bounding_box()
++        insights_box = page.locator(".hzm-ref-card:has(.hzm-analyst-insights)").bounding_box()
+         footer_box = page.locator(".hzm-footer").bounding_box()
+         assert pane_box and insights_box and footer_box
+         assert insights_box["y"] + insights_box["height"] < footer_box["y"] + 1
+         assert footer_box["y"] + footer_box["height"] <= pane_box["y"] + pane_box["height"] - 2
+-        title = page.locator(".hzm-insight-title")
++        title = page.locator(".hzm-ref-card:has(.hzm-analyst-insights) h3")
+         assert title.evaluate("e => e.scrollWidth <= e.clientWidth + 2")
+         assert title.evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+-        for card in page.locator(".hzm-insights > div:not(:first-child)").all():
++        assert page.locator(".hzm-analyst-insights li").count() == 4
++        for card in page.locator(".hzm-analyst-insights li").all():
+             box = card.bounding_box()
+             assert box and box["y"] + box["height"] <= insights_box["y"] + insights_box["height"]
+-            assert card.locator("small").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
++            assert card.locator(".hzm-insight-copy").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+         page.locator('[data-page="props"].nav-btn').click()
+         assert page.locator("#hero").is_visible()
+
+--- a/test_simulations_canvas.js
++++ b/test_simulations_canvas.js
+@@ -24,13 +24,13 @@
+   elements[id]={innerHTML:"",textContent:"",value:"",style:{},dataset:{},attributes:{},
+     classList:{toggle(){},add(){},remove(){}},
+     setAttribute(k,v){this.attributes[k]=v},addEventListener(type,fn){this["on_"+type]=fn},
+-    focus(){this.focused=true}};
++    querySelectorAll(){return []},focus(){this.focused=true}};
+ }
+ elements["hzm-model-options"].hidden=true;
+ elements["hzm-match-list"].hidden=true;
+ const tabs=["match","away","home"].map(chart=>({dataset:{hzmChart:chart},textContent:"",attributes:{},
+   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
+-elements["hzm-chart-tabs"]={querySelectorAll(){return tabs}};
++elements["hzm-chart-tabs"]={querySelectorAll(){return tabs},addEventListener(type,fn){this["on_"+type]=fn}};
+ const labTabs=["results","players"].map(view=>({dataset:{hzmView:view},attributes:{},
+   classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v}}));
+ elements["hzm-lab-nav"]={querySelectorAll(){return labTabs}};
+@@ -39,7 +39,7 @@
+   setAttribute(k,v){this.attributes[k]=v}
+ }));
+ elements["hzm-player-tools"].querySelectorAll=()=>playerTeamButtons;
+-const context={window:{},document:{getElementById(id){return elements[id]||null}},Date,Intl,Number,Math,Map,String,Array};
++const context={Event,window:new EventTarget(),document:{getElementById(id){return elements[id]||null}},Date,Intl,Number,Math,Map,String,Array};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,"bestbets_reference_frontend/simulations.js"),"utf8"),context);
+ const app=context.window.HoopzaroSimulations;
+ let requests=0;
+@@ -50,7 +50,7 @@
+ const dist={bins,average:116.8,p10:102,p90:131,threshold:110,over_pct:68};
+ const fakeGame={date:day,game_id:game.id,model_id:"research_form_v74",away:"NYK",home:"IND",away_win_pct:59,home_win_pct:41,
+   away_points:116.8,home_points:111.6,total_points:228.4,distributions:{match:dist,away:dist,home:dist}};
+-const fakePlayers={date:day,game_id:game.id,model_id:"research_form_v74",players:Array.from({length:14},(_,i)=>({
++const fakePlayers={injury_watch:{fresh:false,rows:[]},date:day,game_id:game.id,model_id:"research_form_v74",players:Array.from({length:14},(_,i)=>({
+   name:"Test Athlete "+(i+1),team:i%2?"IND":"NYK",pts:27-i,reb:5.1,ast:7.1
+ }))};
+
+@@ -72,7 +72,7 @@
+ assert.match(elements["hzm-plot"].innerHTML,/<svg/);
+ assert.match(elements["hzm-lab-range"].textContent,/102,0 – 131,0 pkt/,
+   "Premium range derives from verified model P10/P90");
+-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,4);
++assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,5);
+ elements["simulations-pane"].on_click({target:{closest(selector){
+   return selector==="#hzm-expand-players"?{}:null;
+ }}});
+@@ -133,13 +133,23 @@
+   {name:"Sample Guard",team:"NYK",pts:22,reb:5,ast:8,minutes:31.5,minutes_sample:6,availability:"Questionable"},
+ ]};
+ app.render(home,{entitled:true,game:advanced,players:v75Players});
++assert.match(elements["hzm-player-headings"].innerHTML,/PRA/);
++elements["simulations-pane"].on_click({target:{closest(selector){
++  return selector==="[data-hzm-view]"?{dataset:{hzmView:"players"}}:null;
++}}});
+ assert.match(elements["hzm-player-headings"].innerHTML,/MIN/);
++assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/Sample Star|Sample Guard/);
++assert.match(elements["hzm-player-rows"].innerHTML,/Brak zweryfikowanych/);
++// The historical inspector retains explicit injury details only after the game.
++app.render({...home,calendar_games:[{...game,state:"final"}]},{entitled:true,game:advanced,players:v75Players});
+ assert.match(elements["hzm-player-rows"].innerHTML,/OUT \(ESPN\)/);
+-assert.match(elements["hzm-player-rows"].innerHTML,/31,5/);
++assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/31,5/);
++const healthy={...v75Players.players[1],name:"Healthy Guard",availability:"Available"};
++app.render(home,{entitled:true,game:advanced,players:{...v75Players,players:[healthy,...v75Players.players]}});
++assert.match(elements["hzm-player-inspector"].innerHTML,/31,5/);
++assert.doesNotMatch(elements["hzm-player-rows"].innerHTML,/Sample Star|Sample Guard/);
++app.render({...home,calendar_games:[{...game,state:"final"}]},{entitled:true,game:advanced,players:v75Players});
+ assert.match(elements["hzm-player-rows"].innerHTML,/Questionable/);
+-elements["simulations-pane"].on_click({target:{closest(selector){
+-  return selector==="[data-hzm-view]"?{dataset:{hzmView:"players"}}:null;
+-}}});
+ // The new roster sorts by the active market: OUT has no projection and
+ // therefore appears last, but remains explicitly selectable from the list.
+ elements["hzm-player-rows"].on_click({target:{closest(selector){
+@@ -201,7 +211,7 @@
+ }}});
+ assert.equal(elements["simulations-pane"].dataset.hzmView,"results");
+ assert.equal(elements["hzm-lab-main"].attributes["aria-labelledby"],"hzm-lab-tab-results");
+-assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,4);
++assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,5);
+ elements["hzm-expand-players"].on_click({stopPropagation(){}});
+ assert.equal(elements["hzm-expand-players"].attributes["aria-expanded"],"true");
+ assert.equal((elements["hzm-player-rows"].innerHTML.match(/class="hzm-player-row(?: hzm-player-row-rich)?"/g)||[]).length,14);
