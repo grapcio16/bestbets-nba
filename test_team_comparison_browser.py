@@ -102,6 +102,13 @@ def main():
         assert page.locator("#hzm-compare-away-allowed").locator("..").get_attribute("data-leading") == "true"
         assert page.locator("#hzm-compare-trend circle").count() == 10
         assert page.locator("#hzm-compare-advanced").is_hidden()
+        page.set_viewport_size({"width": 1672, "height": 941})
+        panel = page.locator("#hzm-compare-panel").bounding_box()
+        method = page.locator("#hzm-compare-method").bounding_box()
+        assert panel and method
+        assert panel["y"] + panel["height"] <= 941
+        assert method["y"] >= panel["y"] + panel["height"]
+        page.set_viewport_size({"width": 1231, "height": 691})
         page.locator("#hzm-compare-details-link").click()
         assert page.locator("#hzm-compare-advanced").is_visible()
         assert page.locator("#hzm-compare-away-pace").inner_text() == "100,1"
@@ -229,6 +236,7 @@ def main():
         page.evaluate("window.scrollTo(0,0); document.body.scrollTop=0")
         page.screenshot(path=str(OUT / "team-comparison-v2-mobile.png"), full_page=True)
         page.locator("#hzm-lab-tab-results").click()
+        assert page.locator("#hzm-compare-method").is_hidden()
         assert page.locator("#app-shell").evaluate(
             "el => el.classList.contains('hz-mobile-intelligence')")
         page.locator('#hz-mobile-nav [data-page="home"]').click()

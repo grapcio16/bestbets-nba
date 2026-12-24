@@ -2,7 +2,8 @@
 .hzm-header .hz-compare-icon,.hzm-compare-title-icon,.hzm-compare-basketball,.hzm-lab-nav .hz-compare-icon,.hzm-model-caption-long { display:none; }
 #simulations-pane[data-hzm-view="comparison"] .hzm-hero { display:none!important; }
 #simulations-pane[data-hzm-view="comparison"] .hzm-content { height:auto;min-height:0; }
-#hzm-compare-panel [hidden],#hzm-compare-panel[hidden] { display:none!important; }
+.hzm-compare-layout:has(> #hzm-compare-panel[hidden]),.hzm-compare-layout [hidden] { display:none!important; }
+.hzm-compare-layout,
 #hzm-compare-panel {
   --cmp-text:#f6f7ff;
   --cmp-muted:#ccd5e9;
@@ -260,7 +261,7 @@
 #hzm-compare-insight p { margin-top:3px;color:#e9e9f6;font-size:clamp(13px,1vw,17px);line-height:1.23; }
 .hzm-compare-details { margin:16px 3px 12px;color:#bed3e9;font-size:13px;line-height:1.55; }
 .hzm-compare-details > summary { cursor:pointer;width:fit-content; }
-#hzm-compare-panel .hzm-compare-details p { margin-block:8px; }
+#hzm-compare-method p { margin:8px 0; }
 .hzm-compare-advanced-row { display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;max-width:610px;text-align:center;padding:6px;border-bottom:1px solid #2d4d67; }
 
 /* Shared sidebar and top controls receive the 008-E styling only here. */
