@@ -4,21 +4,21 @@ const faq=[
   {
     "pl": {
       "question": "Jak działa subskrypcja Premium?",
-      "answer": "Hoopzaro Premium zapewnia dostęp do Simulation Lab, Player Props bez dziennego limitu Free, projekcji zawodników oraz zaawansowanych statystyk. Pakiet Weekly zapewnia dostęp przez 7 dni (168 godzin) od aktywacji i kosztuje 5,99 USD. Pakiet Monthly kosztuje 14,99 USD za miesięczny okres rozliczeniowy i odnawia się automatycznie."
+      "answer": "Hoopzaro Premium zapewnia dostęp do Simulation Lab, Player Props bez dziennego limitu Free, projekcji zawodników oraz zaawansowanych statystyk. Weekly kosztuje 5,99 USD i odnawia się co tydzień. Pakiet Monthly kosztuje 14,99 USD za miesięczny okres rozliczeniowy i odnawia się automatycznie."
     },
     "en": {
       "question": "How does Hoopzaro Premium work?",
-      "answer": "Hoopzaro Premium gives you access to Simulation Lab, Player Props without the Free daily limit, player projections and advanced statistics. The Weekly pass gives you 7 days (168 hours) of access from activation and costs $5.99. The Monthly plan costs $14.99 per monthly billing period and renews automatically."
+      "answer": "Hoopzaro Premium gives you access to Simulation Lab, Player Props without the Free daily limit, player projections and advanced statistics. Weekly renews at $5.99 per week. The Monthly plan costs $14.99 per monthly billing period and renews automatically."
     }
   },
   {
     "pl": {
       "question": "Czy mogę anulować subskrypcję?",
-      "answer": "Tak. Automatyczne odnowienie pakietu Monthly można anulować przed kolejnym rozliczeniem. Dostęp pozostaje aktywny do końca opłaconego okresu. Pakiet Weekly jest jednorazowym zakupem i nie wymaga anulowania."
+      "answer": "Tak. Automatyczne odnowienie Weekly lub Monthly można anulować przed kolejnym rozliczeniem. Dostęp pozostaje aktywny do końca opłaconego okresu."
     },
     "en": {
       "question": "Can I cancel my subscription?",
-      "answer": "Yes. You can cancel automatic renewal of the Monthly plan before the next billing date. Your access remains active until the end of the paid period. The Weekly pass is a one-time purchase and does not require cancellation."
+      "answer": "Yes. You can cancel automatic renewal of either plan before the next billing date. Your access remains active until the end of the paid period."
     }
   },
   {
@@ -96,15 +96,15 @@ function render(payload){
  function plan(month){
    const name=month?"Monthly":"Weekly";
    const price=month?t("14,99 USD","$14.99"):t("5,99 USD","$5.99");
-   const period=month?t("miesiąc","month"):t("7 dni","7 days");
+   const period=month?t("miesiąc","month"):t("tydzień","week");
    return  '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+badgeIcon(month?"offer-crown":"bolt")+'</b><div><h2>Premium '+name+'</h2><p>'+
      escape(month?t("Miesięczny dostęp","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div>'+
      (month?'<span class="hz-offer-value">'+badgeIcon('star')+escape(t("Najlepsza wartość","Best value"))+'</span>':"")+'</header>'+
      '<p class="hz-offer-price"><strong>'+price+'</strong> / '+period+'</p>'+
-     (month?'<p class="hz-offer-saving">'+t("37,4% mniej niż 4 pakiety Weekly (28 dni)","37.4% less than 4 Weekly passes (28 days)")+'</p>':"")+
+     (month?'<p class="hz-offer-saving">'+t("37,4% mniej niż 4 pakiety Weekly (28 dni)","37.4% less than 4 Weekly payments (28 days)")+'</p>':"")+
      '<ul>'+featuresList.map(name=>'<li>'+escape(name==='Player Props'?t('Player Props bez limitu Free','Player Props without the Free limit'):name)+'</li>').join("")+'</ul>'+
      '<button type="button" disabled>'+t("Wybierz","Choose")+' '+name+' ›</button><small>'+badgeIcon(month?'reload':'info')+
-     t(month?"Odnawialny okres miesięczny":"168 godzin. Płatność jednorazowa.",month?"Renews monthly":"168 hours. One-time payment.")+'</small></article>';
+     t(month?"Odnawialny okres miesięczny":"Odnawia się co tydzień.",month?"Renews monthly":"Renews weekly.")+'</small></article>';
  }
  const rows=[
   [t("Centrum NBA i Terminarz","NBA Home and Schedule"),"✓","✓"],

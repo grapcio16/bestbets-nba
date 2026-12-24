@@ -4,6 +4,7 @@ import os
 import re
 from collections import Counter
 from urllib.parse import urlsplit,unquote
+from billing_sandbox_policy import plan_prices
 from billing_sandbox_adapter import StripeTestAPI,BillingError,ident,stripe_price
 from billing_sandbox_store import Store,SandboxService,db
 
@@ -51,7 +52,8 @@ def reconcile(config):
     verify_role(config["database_url"])
     api=ReadOnlyStripe(config["stripe_key"],config["stripe_account"])
     api.verify_account()
-    stripe_price(api.get("prices",config["price_id"],"price_"),config["price_id"],config["product_id"])
+    for price_id in plan_prices(config["product_id"],config["price_id"]):
+        stripe_price(api.get("prices",price_id,"price_"),price_id,config["product_id"])
     service=SandboxService(Store(config["database_url"]),api,config["price_id"],
                            config["product_id"],"https://hoopzaro-billing-sandbox.streamlit.app/")
     counts=Counter()

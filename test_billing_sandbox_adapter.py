@@ -21,7 +21,7 @@ START=int((NOW-timedelta(days=1)).timestamp())
 END=int((NOW+timedelta(days=29)).timestamp())
 def obj(id,**fields):
     return {"id":id,"livemode":False,**fields}
-PRICE=obj("price_fixture",product="prod_fixture",active=True,type="recurring",unit_amount=999,currency="usd",
+PRICE=obj("price_fixture",product="prod_fixture",active=True,type="recurring",unit_amount=1499,currency="usd",
           billing_scheme="per_unit",transform_quantity=None,recurring={"interval":"month","interval_count":1,"usage_type":"licensed"})
 SESSION=obj("cs_test_fixture",client_reference_id=A,mode="subscription",status="complete",payment_status="paid",
             customer="cus_fixture",subscription="sub_fixture")
@@ -31,14 +31,14 @@ OBJECTS={
     items={"has_more":False,"data":[{"id":"si_fixture","subscription":"sub_fixture","quantity":1,"price":PRICE}]},
     latest_invoice="in_fixture",current_period_start=START,current_period_end=END),
 "in_fixture":obj("in_fixture",customer="cus_fixture",subscription="sub_fixture",status="paid",paid=True,paid_out_of_band=False,
-    billing_reason="subscription_create",collection_method="charge_automatically",amount_paid=999,amount_due=999,amount_remaining=0,
-    currency="usd",total=999,subtotal=999,post_payment_credit_notes_amount=0,pre_payment_credit_notes_amount=0,
+    billing_reason="subscription_create",collection_method="charge_automatically",amount_paid=1499,amount_due=1499,amount_remaining=0,
+    currency="usd",total=1499,subtotal=1499,post_payment_credit_notes_amount=0,pre_payment_credit_notes_amount=0,
     total_discount_amounts=[],total_tax_amounts=[],payment_intent="pi_fixture",charge="ch_fixture",
     lines={"has_more":False,"data":[{"type":"subscription","subscription_item":"si_fixture","proration":False,"quantity":1,
-    "amount":999,"currency":"usd","price":{"id":"price_fixture"},"period":{"start":START,"end":END}}]}),
-"pi_fixture":obj("pi_fixture",customer="cus_fixture",latest_charge="ch_fixture",status="succeeded",amount_received=999,currency="usd"),
+    "amount":1499,"currency":"usd","price":{"id":"price_fixture"},"period":{"start":START,"end":END}}]}),
+"pi_fixture":obj("pi_fixture",customer="cus_fixture",latest_charge="ch_fixture",status="succeeded",amount_received=1499,currency="usd"),
 "ch_fixture":obj("ch_fixture",customer="cus_fixture",payment_intent="pi_fixture",invoice="in_fixture",status="succeeded",paid=True,captured=True,
-    refunded=False,disputed=False,amount_refunded=0,amount=999,amount_captured=999,currency="usd",payment_method_details={"type":"card"}),
+    refunded=False,disputed=False,amount_refunded=0,amount=1499,amount_captured=1499,currency="usd",payment_method_details={"type":"card"}),
 }
 class API:
     def __init__(self):
@@ -51,7 +51,7 @@ class API:
         return test_object(self.session if id=="cs_test_fixture" else self.objects[id],id)
     def request(self,path,params,idempotency):
         self.requests.append((path,params,idempotency))
-        return {**self.session,"status":"open","currency":"usd","amount_total":999,"url":"https://checkout.stripe.com/c/pay/cs_test_fixture#fixture"}
+        return {**self.session,"status":"open","currency":"usd","amount_total":1499,"url":"https://checkout.stripe.com/c/pay/cs_test_fixture#fixture"}
 class AdapterTests(unittest.TestCase):
     def setUp(self): self.api=API()
     def evidence(self):
@@ -182,6 +182,47 @@ class FakeStore:
         return True
 
 class ServiceTests(unittest.TestCase):
+    def test_sandbox_plan_lifecycle(self):
+        from billing_sandbox_policy import MONTHLY, WEEKLY, RETIRED, SANDBOX_PRODUCT
+        for price, amount, interval, days in ((WEEKLY,599,"week",7),(MONTHLY,1499,"month",31)):
+            with self.subTest(plan=interval), patch("billing_sandbox_store.tester_identity",return_value=ACCOUNT):
+                store,api=FakeStore(ACCOUNT),API()
+                service=SandboxService(store,api,RETIRED,SANDBOX_PRODUCT,URL)
+                self.assertFalse(service.decision("tester").allowed)
+                with self.assertRaises(BillingError):
+                    service.start("tester",RETIRED)
+                data=api.objects
+                p=data[price]=data.pop("price_fixture")
+                p.update(id=price,unit_amount=amount,product=SANDBOX_PRODUCT)
+                p["recurring"]["interval"]=interval
+                end=START+days*86400
+                sub=data["sub_fixture"]
+                sub.update(current_period_end=end)
+                inv=data["in_fixture"]
+                inv.update(amount_paid=amount,amount_due=amount,total=amount,subtotal=amount)
+                line=inv["lines"]["data"][0]
+                line.update(amount=amount,price={"id":price},period={"start":START,"end":end})
+                data["pi_fixture"]["amount_received"]=amount
+                data["ch_fixture"].update(amount=amount,amount_captured=amount)
+                original=api.request
+                def checkout(*args,**kwargs):
+                    return {**original(*args,**kwargs),"amount_total":amount}
+                with patch.object(api,"request",side_effect=checkout):
+                    service.start("tester",price)
+                self.assertEqual(len(api.requests),1)
+                self.assertEqual(api.requests[0][1]["line_items[0][price]"],price)
+                self.assertTrue(service.decision("tester").allowed)
+                self.assertEqual(store.bound.price_id,price)
+                p["recurring"]["interval"]="week" if interval=="month" else "month"
+                self.assertFalse(service.decision("tester").allowed)
+                p["recurring"]["interval"]=interval
+                inv["amount_paid"]=999
+                self.assertFalse(service.decision("tester").allowed)
+                inv["amount_paid"]=amount
+                sub["status"]="canceled"
+                self.assertEqual(service.decision("tester").reason,"subscription_not_active")
+                self.assertFalse(store.verifications[-1][2].allowed)
+
     def test_retry_requires_terminal_bound_subscription(self):
         from dataclasses import replace
         principal="issuer|subject"
@@ -221,7 +262,7 @@ class ServiceTests(unittest.TestCase):
             self.assertEqual(store.attempt.checkout_id,"cs_test_fixture")
             self.assertEqual(len(api.requests),1)
             valid="https://checkout.stripe.com/c/subscribe/cs_test_fixture?locale=pl#opaque"
-            api.session.update(status="open",currency="usd",amount_total=999,url=valid)
+            api.session.update(status="open",currency="usd",amount_total=1499,url=valid)
             self.assertEqual(service.start(principal),valid)
             self.assertEqual(len(api.requests),1)
             api.session["amount_total"]=1000

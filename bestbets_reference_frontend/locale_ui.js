@@ -1,6 +1,10 @@
 (function(){
 "use strict";
 const entries=new Map([
+ ["Cena planu Premium","Premium pricing"],
+ ["Weekly 5,99 USD/tydzień · Monthly 14,99 USD/miesiąc · brak gwarancji wyników sportowych.","Weekly $5.99/week · Monthly $14.99/month · Sports results are not guaranteed."],
+ ["Weekly 5,99 USD","Weekly $5.99"],
+ ["Monthly 14,99 USD","Monthly $14.99"],
  ["Wyjaśnij kluczowe wnioski modelu","Explain the key model findings"],
  ["Jak powstają wnioski modelu?","How are model insights generated?"],
  ["Odśwież dane NBA","Refresh NBA data"],
