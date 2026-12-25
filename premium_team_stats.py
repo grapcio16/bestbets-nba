@@ -258,6 +258,8 @@ def build_team_analytics(games: pd.DataFrame | None, advanced: dict | None = Non
                   "home": _average([r[0] for r in rows if r[2] == "home"]),
                   "away": _average([r[0] for r in rows if r[2] == "away"]),
                   "last5": "".join("W" if r[3] else "L" for r in rows[-5:]),
+                  "recent_points": [r[0] for r in last],
+                  "season_allowed": _average([r[1] for r in rows]),
                   "off": rating.get("off") if verified_rating else None,
                   "def": rating.get("def") if verified_rating else None,
                   "pace": rating.get("pace") if verified_rating else None,

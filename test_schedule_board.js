@@ -9,7 +9,9 @@ for(const id of ["hzs-board","hzs-date-strip","hzs-source-note","hzv-hero","hzs-
   elements[id]={innerHTML:"",textContent:"",addEventListener(){}};
 }
 const arrows=[-1,1].map(direction=>({dataset:{hzsDirection:String(direction)},disabled:false,addEventListener(){}}));
-const context={window:{},document:{
+const context={window:{HoopzaroTeamLogo:require("./bestbets_reference_frontend/hoopzaro_team_logo.js"),
+  HoopzaroScoreboard:require("./bestbets_reference_frontend/hoopzaro_scoreboard.js"),
+  HoopzaroCentreDesktop:require("./bestbets_reference_frontend/centrum_desktop.js")},document:{
   getElementById(id){return elements[id]||null},
   querySelector(){return null},
   querySelectorAll(selector){return selector==="#schedule-pane [data-hzs-direction]"?arrows:[]}
@@ -40,9 +42,11 @@ assert.match(elements["hzv-east"].innerHTML,/<span>6<\/span><span>7<\/span>/);
 assert.equal(elements["hzs-match-count"].textContent,"17 meczów");
 assert.match(elements["hzv-hero"].innerHTML,/MECZ DNIA/);
 assert.match(html,/MECZE · 17/);
-assert.match(html,/NA ŻYWO/);
-assert.match(html,/KONIEC/);
-assert.match(html,/WKRÓTCE/);
+assert.match(html,/class="hz-team-logo" data-team="NYK"/);
+assert.match(elements["hzv-hero"].innerHTML,/class="hz-team-logo" data-team="IND"/);
+assert.match(html,/>LIVE</);
+assert.match(html,/>Koniec</);
+assert.match(html,/>Początek</);
 assert.equal((html.match(/class="hzs-rows"/g)||[]).length,1,"One full-width list for every status");
 assert.doesNotMatch(html,/hzs-columns/,"No blank second column");
 assert.equal((html.match(/hzs-live"/g)||[]).length,6);
@@ -68,3 +72,24 @@ schedule.render(offDay);
 assert.match(elements["hzs-board"].innerHTML,/Brak potwierdzonych spotkań NBA/);
 
 console.log("HOOPZARO schedule UI checks passed");
+
+// L5 on a Warsaw calendar day. Neither team plays on the selected date.
+context.Date=class extends Date {static now(){return Date.parse("2026-12-01T04:00:00Z")}};
+const finalGame={id:"401100123",away:"NYK",home:"IND",state:"final",
+  away_score:110,home_score:98,start:"2026-11-12T03:00:00Z"};
+const sample={...data,calendar_games:[finalGame,
+  {...finalGame,id:"401100125",state:"live"},
+  {...finalGame,id:"401100126",home_score:110},
+  {...finalGame,id:"401100127",start:"2026-11-14T23:10:00Z"}]};
+const l5=()=>Array.from(elements["hzv-east"].innerHTML.matchAll(/class="hzv-stand-form">([^]*?)<\/span>/g),
+  m=>[...m[1].matchAll(/>(W|L)<\/b>/g)].map(b=>b[1]).join("")).slice(1);
+schedule.render(sample);
+assert.deepEqual(l5(),["W","L"]);
+const row={id:finalGame.id,start_utc:finalGame.start,points:110,allowed:98,won:true};
+const recent={season_year:2027,teams:{NYK:[row,{...row,id:"401100456",start_utc:"2026-11-16T00:00:00Z"}]}};
+schedule.render(sample,null,recent);
+assert.deepEqual(l5(),["W","L"],"No duplicates or future results");
+const earlier=Array.from({length:6},(_,i)=>({...row,id:String(1000+i),
+  start_utc:"2026-11-0"+(1+i)+"T21:00:00Z",points:i%2?100:90,won:!!(i%2)}));
+schedule.render(sample,null,recent,{day,packet:{season_year:2027,teams:{NYK:earlier}}});
+assert.deepEqual(l5(),["LWLWW","L"],"Five most recent confirmed results in ascending order");

@@ -158,6 +158,10 @@ def check(page, width, height):
         assert page.locator(panel).is_visible(), (width, height, view)
         # Verify that the deepest content in each module is reachable by
         # either the independent Simulation Lab scroller or the page scroller.
+        if view == "comparison":
+            method = page.locator("#hzm-compare-method")
+            method.locator("summary").click()
+            assert method.get_attribute("open") is not None, (width, height)
         target = page.locator(bottom)
         target.scroll_into_view_if_needed(timeout=10000)
         assert target.is_visible(), (width, height, view, bottom)

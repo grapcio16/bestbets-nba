@@ -7,6 +7,7 @@ from access_control import auth_configured,current_claims,current_principal,logi
 from billing_sandbox_adapter import StripeTestAPI,BillingError,StripeRequestError,CheckoutStageError,approved_return_url
 from billing_sandbox_store import Store,SandboxService,tester_identity
 from billing_sandbox_config import load_config,check_connections
+from billing_sandbox_policy import WEEKLY
 
 st.set_page_config(page_title="HOOPZARO | Billing sandbox",page_icon="🏀")
 st.title("HOOPZARO — Billing sandbox")
@@ -52,7 +53,8 @@ if st.button("Sprawdź konfigurację (bez płatności)"):
             st.success(name+": OK")
         else:
             st.error(name+": "+result)
-st.write("Testowana subskrypcja: 9,99 USD / miesiąc.")
+selected=st.radio("Plan Premium (TEST)", service.prices, format_func=lambda p:
+    "Weekly · 5,99 USD / tydzień" if p==WEEKLY else "Monthly · 14,99 USD / miesiąc")
 if st.button("Przygotuj nową próbę po zakończeniu subskrypcji (TEST)"):
     try:
         if service.prepare_retry(principal):
@@ -63,7 +65,7 @@ if st.button("Przygotuj nową próbę po zakończeniu subskrypcji (TEST)"):
         st.info("Nowa próba niedostępna. Wymagana jest powiązana subskrypcja ze statusem canceled.")
 if st.button("Utwórz lub otwórz testową sesję Checkout"):
     try:
-        url=service.start(principal)
+        url=service.start(principal,selected)
         st.link_button("Otwórz bezpieczny Stripe Checkout (TEST)",url)
     except (StripeRequestError,CheckoutStageError) as exc:
         st.error("Nie udało się otworzyć Checkout. Nie twórz drugiej subskrypcji.")

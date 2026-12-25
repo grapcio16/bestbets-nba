@@ -12,6 +12,14 @@ def fixture():
     }.items()}
 
 class ConfigTests(unittest.TestCase):
+    def test_isolated_preview_return(self):
+        env=fixture()
+        for host,ok in (("hoopzaro-pr273.streamlit.app",True),
+                        ("hoopzaro-pr273-qa.streamlit.app",False),
+                        ("hoopzaro-pr273.streamlit.app.example.org",False)):
+            env[PREFIX+"RETURN_URL"]="https://"+host+"/"
+            self.assertEqual(not load_config(env)[1],ok)
+
     def test_valid(self):
         values,errors=load_config(fixture())
         self.assertFalse(errors)

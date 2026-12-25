@@ -27,8 +27,9 @@ def main():
             expect(page.locator('.bc-pick')).to_have_count(3)
             assert page.locator('.bc-free-avatar img').count()==0
             assert not any('/headshots/' in url for url in requests)
-            for button in page.locator('.bc-bottom-item').all():
-                b=button.bounding_box();assert b['y']+b['height']<=h and b['x']>=0 and b['x']+b['width']<=w
+            for panel in page.locator('.bc-schedule,.bc-lock-preview,.bc-free-panel').all():
+                b=panel.bounding_box()
+                assert b and b['y']+b['height']<=h and b['x']>=0 and b['x']+b['width']<=w
             # Same rows do not recreate avatars on unrelated Streamlit rerenders.
             page.locator('.bc-pick').first.evaluate('e=>e.dataset.testPersistent="true"');render(page,home)
             assert page.locator('.bc-pick').first.get_attribute('data-test-persistent')=='true'
@@ -53,7 +54,9 @@ def main():
             assert page.locator('.bc-free-stat strong').all_inner_texts()==['—']*4
             page.keyboard.press('Escape')
             events=page.evaluate('window.__freeEvents')
-            assert events and all(e['type']=='free_leader_details' for e in events)
+            assert not any(e['type']=='search' for e in events)
+            events=[e for e in events if e['type']=='free_leader_details']
+            assert len(events)>=2
             assert all('query' not in e and 'athlete_id' not in e and len(e['key'])==64 for e in events)
             # Missing category retains an honest labelled row.
             render(page,{**home,'free_leaders':home['free_leaders'][:2]})

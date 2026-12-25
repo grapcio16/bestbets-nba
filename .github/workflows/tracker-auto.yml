@@ -3,8 +3,11 @@ name: BestBets — automatic pregame tracking and results
 on:
   # GitHub cron executes in UTC, not the visitor's timezone. Delays are possible.
   schedule:
-    # 03:25 UTC also covers late West Coast games within the 6-hour evidence window.
-    - cron: '25 3,7,12,18,23 * * *'
+    # Independent slots every ~2h. One lost slot still leaves another
+    # opportunity inside the existing (15 min, 6 h] pregame window.
+    - cron: '17 1,7,13,19 * * *'
+    - cron: '31 3,9,15,21 * * *'
+    - cron: '43 5,11,17,23 * * *'
   # Owner can run the same idempotent job on demand.
   workflow_dispatch:
 
@@ -17,10 +20,11 @@ concurrency:
 
 jobs:
   tracker-auto:
+    # A manual dispatch on a review branch must never access the live store.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
       # Archive a separate V7.6 research model; public simulations stay V7.2/V7.4/V7.5.
       HOOPZARO_V76_SHADOW_ENABLED: "1"
       # Isolated same-cycle V7.7 OUT research: no change to public simulations.
@@ -28,10 +32,14 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Require durable storage
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
         run: |
           if [ -z "$TRACKER_DATABASE_URL" ]; then
             echo "::error::BestBets automatic tracker not configured. Add a PostgreSQL connection URL as GitHub Actions repository secret TRACKER_DATABASE_URL."
@@ -40,4 +48,37 @@ jobs:
       - name: Install worker dependencies
         run: python -m pip install -q pandas numpy requests 'psycopg[binary]>=3.2,<4'
       - name: Archive pregame snapshots and settle completed NBA results
-        run: python -u tracker_automation.py
+        env:
+          TRACKER_DATABASE_URL: ${{ secrets.TRACKER_DATABASE_URL }}
+        run: |
+          python -u - <<'PY'
+          import json, os
+          import psycopg
+          from tracker_automation import run_scheduled_job
+
+          # A delayed dispatch must use the worker's current UTC time. Never
+          # replay a missed slot with a historical capture timestamp.
+          try:
+              with psycopg.connect(os.environ["TRACKER_DATABASE_URL"], connect_timeout=8) as db:
+                  db.execute("SET TRANSACTION READ ONLY")
+                  db.execute("SET LOCAL statement_timeout = '5s'")
+                  gap = db.execute("""
+                      SELECT EXTRACT(EPOCH FROM clock_timestamp() - MAX(finished_at_utc))
+                      FROM bestbets_tracker_runs
+                  """).fetchone()[0]
+          except psycopg.Error:
+              # Do not let the diagnostic block current pregame capture.
+              gap = None
+          if gap is None:
+              print("::warning::Previous Tracker heartbeat unavailable")
+          elif gap > 3 * 3600:
+              print(f"::warning::Tracker heartbeat gap {int(gap // 60)} min. Check schedule and coverage.")
+
+          result = run_scheduled_job()
+          print(json.dumps(result, ensure_ascii=False))
+          if not result.get("monitoring", {}).get("recorded"):
+              raise SystemExit("::error::Missing Tracker completion heartbeat")
+          for stage in ("player_tracking", "quarter_tracking"):
+              if not result.get(stage) or result[stage].get("status") == "temporarily_unavailable":
+                  raise SystemExit(f"::error::Incomplete Tracker stage: {stage}")
+          PY

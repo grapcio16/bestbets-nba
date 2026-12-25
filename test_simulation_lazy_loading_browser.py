@@ -132,7 +132,7 @@ def main():
         page.locator("#hzm-lab-tab-comparison").click()
         page.locator("#hzm-lab-tab-results").click()
         assert page.evaluate("window.__premiumLoadEvents.length") == before
-        assert page.locator("#hzm-score").inner_text() == "— : —"
+        assert page.locator("#hzm-score").text_content() == "— : —"
         assert not errors, errors
         browser.close()
         print("Lazy Premium: no eager player/backtest loads; correct fixture re-fetch and free gate OK")

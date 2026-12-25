@@ -1,5 +1,6 @@
 """Safe, tester-only configuration diagnostics. Never return secret values."""
 from urllib.parse import urlsplit,unquote
+from billing_sandbox_policy import plan_prices
 from billing_sandbox_adapter import ident,approved_return_url,StripeTestAPI,stripe_price
 import re
 
@@ -76,8 +77,9 @@ def check_connections(config):
     except Exception:
         checks["Stripe / produkt"]="Błąd PRODUCT_ID, Products Read lub nieaktywny produkt testowy."
     try:
-        stripe_price(api.get("prices",config["PRICE_ID"],"price_"),config["PRICE_ID"],config["PRODUCT_ID"])
+        for price_id in plan_prices(config["PRODUCT_ID"],config["PRICE_ID"]):
+            stripe_price(api.get("prices",price_id,"price_"),price_id,config["PRODUCT_ID"])
         checks["Stripe / cena"]="OK"
     except Exception:
-        checks["Stripe / cena"]="Sprawdź PRICE_ID, Prices Read i aktywną cenę 9.99 USD co miesiąc."
+        checks["Stripe / cena"]="Sprawdź PRICE_ID, Prices Read i aktywne ceny Weekly 5,99 USD i Monthly 14,99 USD."
     return checks

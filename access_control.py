@@ -9,21 +9,25 @@ Configure an OIDC identity provider under [auth] and allowed accounts under
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from datetime import datetime, timezone
+from math import isfinite
 from typing import Any, Mapping
 
 
-def _items(value: Any) -> set[str]:
+def _items(value: Any, *, email: bool = False) -> set[str]:
     if not isinstance(value, (list, tuple, set)):
         return set()
-    return {str(item).strip().casefold() for item in value if str(item).strip()}
+    items = {item.strip() for item in value if isinstance(item, str) and item.strip()}
+    return {item.casefold() for item in items} if email else items
 
 
 def account_key(claims: Mapping[str, Any]) -> str:
     """Issuer + immutable subject avoids collisions across OIDC providers."""
-    issuer = str(claims.get("iss") or "").strip()
-    subject = str(claims.get("sub") or "").strip()
-    return f"{issuer}|{subject}" if issuer and subject else ""
+    issuer, subject = claims.get("iss"), claims.get("sub")
+    if not all(isinstance(s, str) and s and s == s.strip() for s in (issuer, subject)):
+        return ""
+    return f"{issuer}|{subject}" if "|" not in issuer else ""
 
 
 def role_from_claims(
@@ -43,24 +47,25 @@ def role_from_claims(
     try:
         expires = claims.get("exp")
         not_before = claims.get("nbf")
-        if expires is not None and float(expires) <= clock.timestamp():
+        if expires is not None and (not isfinite(float(expires)) or float(expires) <= clock.timestamp()):
             return "guest"
-        if not_before is not None and float(not_before) > clock.timestamp():
+        if not_before is not None and (not isfinite(float(not_before)) or float(not_before) > clock.timestamp()):
             return "guest"
     except (TypeError, ValueError, OverflowError):
         return "guest"
 
-    if key.casefold() in _items(access.get("admin_subjects")):
+    # OIDC subject identifiers are case-sensitive, even for the same issuer.
+    if key in _items(access.get("admin_subjects")):
         return "admin"
     # Email can serve as a convenient fallback only when the OIDC provider
     # explicitly verified it. Unknown/missing email_verified is NOT enough.
     email = str(claims.get("email") or "").strip().casefold()
     verified = claims.get("email_verified") is True
-    if verified and email and email in _items(access.get("admin_emails")):
+    if verified and email and email in _items(access.get("admin_emails"), email=True):
         return "admin"
-    if key.casefold() in _items(access.get("premium_subjects")):
+    if key in _items(access.get("premium_subjects")):
         return "premium"
-    if verified and email and email in _items(access.get("premium_emails")):
+    if verified and email and email in _items(access.get("premium_emails"), email=True):
         return "premium"
     return "free"
 
@@ -113,8 +118,22 @@ def current_claims() -> dict:
         return {}
 
 
+# Set only by the isolated Preview entrypoint during one authenticated render.
+# No browser state, URL, environment flag or database snapshot can set this.
+_preview_grant = ContextVar("preview_grant", default=None)
+
+
+def _request_role(claims):
+    role = role_from_claims(claims, _secret_section("access"))
+    grant = _preview_grant.get()
+    if (role == "free" and grant and grant[0] == account_key(claims)
+            and grant[1] > datetime.now(timezone.utc)):
+        return "premium"
+    return role
+
+
 def current_role() -> str:
-    return role_from_claims(current_claims(), _secret_section("access"))
+    return _request_role(current_claims())
 
 
 def premium_entitled() -> bool:
@@ -124,7 +143,7 @@ def premium_entitled() -> bool:
 def auth_context() -> dict:
     """Non-sensitive presentation fields; never used by the server as proof."""
     claims = current_claims()
-    role = role_from_claims(claims, _secret_section("access"))
+    role = _request_role(claims)
     display = str(claims.get("name") or "").strip()[:80] if role != "guest" else ""
     email = str(claims.get("email") or "").strip()[:254] if role != "guest" and claims.get("email_verified") is True else ""
     return {

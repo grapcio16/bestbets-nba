@@ -15,6 +15,22 @@ IDENTITY = {
 
 
 class RoleChecks(unittest.TestCase):
+    def test_subjects_match_exactly_and_verified_emails_ignore_case(self):
+        key = account_key(IDENTITY)
+        other = {**IDENTITY, "sub": IDENTITY["sub"].upper()}
+        for role in ("admin", "premium"):
+            access = {role + "_subjects": [key]}
+            self.assertEqual(role_from_claims(other, access, now=NOW), "free")
+            self.assertEqual(role_from_claims(IDENTITY, access, now=NOW), role)
+            self.assertEqual(role_from_claims(IDENTITY, {role + "_emails": ["OWNER@example.COM"]}, now=NOW), role)
+
+    def test_malformed_identity_or_nonfinite_dates_fail_closed(self):
+        for field, value in (("sub", 123), ("sub", " person-123"), ("iss", "a|b"),
+                             ("exp", "NaN"), ("nbf", "-inf"), ("exp", "Infinity")):
+            with self.subTest(field=field, value=value):
+                self.assertEqual(role_from_claims({**IDENTITY, field: value},
+                    {"admin_emails": ["owner@example.com"]}, now=NOW), "guest")
+
     def test_guest_never_gets_premium(self):
         self.assertEqual(role_from_claims({}, {"admin_emails": ["owner@example.com"]}, now=NOW), "guest")
         self.assertEqual(role_from_claims({"email": "owner@example.com"},

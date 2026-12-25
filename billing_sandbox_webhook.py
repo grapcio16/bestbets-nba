@@ -5,6 +5,8 @@ No event body, email, raw charge or card data is stored. On-demand sandbox
 decision reads canonical API objects; webhook arrival alone never grants access.
 """
 import os
+import re
+import time
 from billing_sandbox_adapter import VERSION,ident
 from billing_sandbox_store import db
 
@@ -22,10 +24,15 @@ def receive(raw,signature,secret,account_id,record):
         return 503
     try:
         ident(account_id,"acct_")
+        # The SDK enforces maximum age. Also reject ambiguous and future timestamps.
+        stamps=[part[2:] for part in signature.split(",") if part.startswith("t=")]
+        if (len(stamps)!=1 or not re.fullmatch(r"[0-9]{1,12}",stamps[0])
+                or abs(int(time.time())-int(stamps[0]))>300):
+            return 400
         event=stripe.Webhook.construct_event(raw,signature,secret,tolerance=300)
         if event.get("livemode") is not False or event.get("api_version")!=VERSION:
             return 400
-        if event.get("account") not in (None,account_id):
+        if event.get("object")!="event" or event.get("account") not in (None,account_id):
             return 400
         event_id=ident(event.get("id"),"evt_")
         event_type=event.get("type")
@@ -43,6 +50,9 @@ def receive(raw,signature,secret,account_id,record):
 
 def record_event(event_id,event_type):
     with db(os.environ["HOOPZARO_BILLING_SANDBOX_WEBHOOK_DATABASE_URL"]) as cur:
+        cur.execute("SELECT current_user")
+        if cur.fetchone()!=("hz_billing_sandbox_webhook",):
+            raise RuntimeError("Unexpected webhook database role")
         cur.execute("""INSERT INTO public.hz_sandbox_webhook_events(event_id,event_type)
                       VALUES (%s,%s) ON CONFLICT(event_id) DO NOTHING""",(event_id,event_type))
 

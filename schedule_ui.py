@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from teams import TEAM_FULL
-from team_logos import logo_data_uri, refresh_logos_in_background
+from team_logos import logo_data_uri
 from viewer_time import games_on_day, localize
 
 SELECTED_DAY_KEY = "bb_schedule_selected_day"
@@ -184,7 +184,6 @@ def display_cards(games: pd.DataFrame, zone, *, compact=False):
     if games is None or games.empty:
         st.info("Brak spotkań w wybranym dniu lub źródło nie udostępnia tej daty.")
         return
-    refresh_logos_in_background()
     ordered = games.sort_values("start_utc").drop_duplicates("game_id")
     st.caption(f"Spotkania: {len(ordered)} · godziny i daty w strefie {zone}")
     for _, row in ordered.iterrows():

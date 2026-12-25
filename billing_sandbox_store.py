@@ -7,7 +7,7 @@ import hmac
 import hashlib
 import os
 import re
-from billing_sandbox_policy import Decision,decide_sandbox_access
+from billing_sandbox_policy import plan_prices,terms,Decision,decide_sandbox_access
 from billing_sandbox_adapter import (BillingError,LifecycleError,require,create_checkout,retrieve_checkout,
                                      checkout_url,canonical_evidence,ident)
 
@@ -104,19 +104,22 @@ class Store:
 class SandboxService:
     def __init__(self,store,api,price_id,product_id,return_url):
         self.store,self.api=store,api
-        self.price_id,self.product_id,self.return_url=price_id,product_id,return_url
-    def start(self,principal):
+        self.prices=plan_prices(product_id,price_id)
+        self.product_id,self.return_url=product_id,return_url
+    def start(self,principal,selected=None):
+        price_id=self.prices[0] if selected is None else selected
+        require(price_id in self.prices)
         aid=tester_identity(principal)
         require(aid is not None)
         a=self.store.reserve(aid)
         if a.checkout_id:
             s=retrieve_checkout(self.api,a.checkout_id,a.attempt_id)
-            require(s.get("status")=="open" and s.get("currency")=="usd" and s.get("amount_total")==999)
+            require(s.get("status")=="open" and s.get("currency")=="usd" and s.get("amount_total")==terms(price_id)[0])
             return checkout_url(s.get("url"),a.checkout_id)
         # Never create another checkout on an uncertain retry after this window.
         # Stripe idempotency retention is finite; manual sandbox review is required.
         require(timedelta(0)<=datetime.now(timezone.utc)-a.created_at<timedelta(hours=1))
-        sid,url=create_checkout(self.api,a.attempt_id,self.price_id,self.product_id,self.return_url,
+        sid,url=create_checkout(self.api,a.attempt_id,price_id,self.product_id,self.return_url,
                                 save_session=lambda sid:self.store.save_checkout(a,sid))
         return url
     def prepare_retry(self,principal):
@@ -157,10 +160,10 @@ class SandboxService:
         checked_at=datetime.now(timezone.utc)
         try:
             s=retrieve_checkout(self.api,a.checkout_id,a.attempt_id)
-            binding,evidence=canonical_evidence(self.api,s,a.attempt_id,aid,self.price_id,self.product_id)
+            binding,evidence=canonical_evidence(self.api,s,a.attempt_id,aid,self.prices,self.product_id)
             self.store.bind_subscription(a,binding)
             result=decide_sandbox_access(binding,evidence,principal_hmac=aid,
-                     configured_price_id=self.price_id,pilot_enabled=True,tester_allowed=True)
+                     configured_price_id=binding.price_id,pilot_enabled=True,tester_allowed=True)
         except LifecycleError as exc:
             result=Decision(False,exc.reason)
         except Exception:

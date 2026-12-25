@@ -1,4 +1,4 @@
-"""Offline browser QA: only the existing Centrum game list may change."""
+"""Exercise Centrum's next-game entry points on desktop and mobile."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -8,7 +8,7 @@ OUT=ROOT/"work/centrum-next-game"
 OUT.mkdir(parents=True,exist_ok=True)
 
 def fixture(day,away,home,hour="02"):
-    return {"id":day+away,"day":day,"start":day+"T"+hour+":00:00+01:00",
+    return {"id":day.replace("-","")+hour,"day":day,"start":day+"T"+hour+":00:00+01:00",
             "away":away,"home":home,"state":"scheduled"}
 
 today="2026-11-27"
@@ -28,11 +28,39 @@ def run():
             page=browser.new_page(viewport={"width":width,"height":height})
             errors=[]
             page.on("pageerror",lambda e:errors.append(str(e)))
+            page.clock.set_fixed_time(today+"T00:00:00Z")
             page.goto(URL)
             def push(data):
                 page.evaluate("p=>window.BestBetsCentre.render(p)",data)
             host=page.locator("#bc-games-list")
             push(base)
+            if width >= 768:
+                # The dedicated analysis card owns the upcoming matchup on desktop.
+                analysis=page.locator("#bc-desktop-analysis")
+                next_fixture=analysis.locator("[data-centre-next-fixture]")
+                expect(host.locator(".bc-game")).to_have_count(0)
+                expect(analysis).to_contain_text("MIA")
+                expect(analysis).not_to_contain_text("MIL")
+                expect(analysis.locator("[data-centre-analysis-next]")).to_be_visible()
+                expect(next_fixture).to_be_visible()
+                for bad in (
+                    {**base,"calendar_loaded_days":[tomorrow,later]},
+                    {**base,"stale":True},
+                    {**base,"error":"Źródło niedostępne"},
+                    {**base,"calendar_extras":{today:{"games":[],"complete":False}}},
+                    {**base,"calendar_games":[]},
+                ):
+                    push(bad)
+                    expect(next_fixture).to_have_count(0)
+                push(base)
+                next_fixture.click()
+                expect(host.locator(".bc-game")).to_have_count(2)
+                expect(host).to_contain_text("MIA")
+                expect(host).to_contain_text("MIL")
+                expect(next_fixture).to_have_count(0)
+                assert not errors,errors
+                page.close()
+                continue
             expect(host.locator(".bc-game")).to_have_count(1)
             expect(host).to_contain_text("Najbliższy")
             expect(host).to_contain_text(tomorrow)

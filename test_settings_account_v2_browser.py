@@ -42,7 +42,11 @@ def run():
             page.wait_for_function("()=>document.querySelector('#hz-account-role').textContent==='KONTO FREE'")
             assert page.locator(".hza-tile").count()==7
             assert page.locator(".hza-page-head").is_visible()
-            assert page.locator(".hza-preview-row").count()==14
+            assert page.locator(".hza-tile:not(.hza-tile-profile) .hza-preview-row").count()==14
+            profile = page.locator(".hza-tile-profile")
+            assert profile.locator(".hza-preview-row b").all_text_contents() == [
+                "QA Example", "qa@example.invalid", "Konto Google"
+            ]
             assert page.locator(".hza-ball-art").is_visible()
             assert page.locator("#hza-hero-ball-gradient").count()==1
             assert page.locator("#hza-ball-gradient").count()==1
@@ -100,7 +104,8 @@ def run():
                 page.locator('#hz-mobile-nav [data-page="props"]').click()
             else:
                 page.locator('.nav-btn[data-page="props"]').click()
-            assert "Last 5 Games (Home)" in page.locator("#chart-heading").inner_text()
+            assert page.locator('#period-group [data-period="L5"]').evaluate("e => e.classList.contains('on')")
+            assert "Home" in page.locator("#chart-heading").inner_text()
             if width<768 or height<=500:
                 page.locator("#hz-mobile-more-trigger").click()
                 page.locator('#hz-mobile-more-panel [data-page="settings"]').click()

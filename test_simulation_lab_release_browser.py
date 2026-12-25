@@ -81,7 +81,8 @@ def check_visitor_gate(page, data):
         elif view == "intelligence":
             assert page.locator("#hzm-intel-away-scored").inner_text() == "—"
         elif view == "comparison":
-            assert page.locator("#hzm-compare-away-pace").inner_text() == "—"
+            assert page.locator("#hzm-compare-advanced").is_hidden()
+            assert page.locator("#hzm-compare-away-pace").text_content() == "—"
         elif view == "backtest":
             assert page.locator("#hzm-backtest-games").inner_text() == "—"
             assert page.locator("#hzm-backtest-v75-total").inner_text() == "—"
@@ -214,7 +215,7 @@ def run():
                             "Last module cards must be reachable by scrolling", label, view, end,
                         )
                 if view == "results":
-                    assert page.locator("#hzm-score").inner_text() == "115 : 116"
+                    assert page.locator("#hzm-score").text_content() == "115 : 116"
                     assert page.locator("#hzm-plot svg").count() == 1
                 elif view == "players":
                     assert page.locator('#hzv3-roster .hzv3-player[aria-label^="QA Test Player ·"]').count() == 1
@@ -223,7 +224,8 @@ def run():
                 elif view == "intelligence":
                     assert page.locator("#hzm-intel-model").count() == 1
                 elif view == "comparison":
-                    assert page.locator("#hzm-compare-away-pace").inner_text() == "—", (
+                    assert page.locator("#hzm-compare-advanced").is_hidden()
+                    assert page.locator("#hzm-compare-away-pace").text_content() == "—", (
                         "Unverified NBA Advanced must stay unavailable", label,
                     )
                 elif view == "backtest":
@@ -248,7 +250,7 @@ def run():
             page.locator("#hzm-lab-tab-results").click()
             page.locator("#hzm-match-picker").click()
             page.locator('#hzm-matches [data-hzm-game="401000002"]').click()
-            assert page.locator("#hzm-score").inner_text() == "— : —"
+            assert page.locator("#hzm-score").text_content() == "— : —"
             assert page.locator("#hzm-hero-away-points").inner_text() == "—"
             assert page.locator("#hzm-hero-home-points").inner_text() == "—"
             assert page.locator("#hzm-plot svg").count() == 0
@@ -257,14 +259,14 @@ def run():
             # display statistics calculated by a different model.
             page.locator("#hzm-match-picker").click()
             page.locator('#hzm-matches [data-hzm-game="401000001"]').click()
-            assert page.locator("#hzm-score").inner_text() == "115 : 116"
+            assert page.locator("#hzm-score").text_content() == "115 : 116"
             page.locator("#hzm-model-trigger").click()
             page.locator("#hzm-model-option-research_context_v75").click()
             assert "V7.5" in page.locator("#hzm-model-current").inner_text()
-            assert page.locator("#hzm-score").inner_text() == "— : —"
+            assert page.locator("#hzm-score").text_content() == "— : —"
             page.locator("#hzm-model-trigger").click()
             page.locator("#hzm-model-option-research_form_v74").click()
-            assert page.locator("#hzm-score").inner_text() == "115 : 116"
+            assert page.locator("#hzm-score").text_content() == "115 : 116"
 
             # Even a malformed packet with 'entitled:false' and fake premium
             # metrics must not render restricted values anywhere in the Lab.

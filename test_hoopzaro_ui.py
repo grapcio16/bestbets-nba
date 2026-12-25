@@ -59,33 +59,17 @@ def main() -> None:
                 assert page.locator(".bc-bottom").is_hidden()
                 expect(page.locator("#hz-mobile-nav")).to_be_visible()
             else:
-                home_rect = page.locator(".bc-bottom").bounding_box()
+                home_rect = page.locator(".bc-schedule").bounding_box()
                 assert home_rect and home_rect["width"] > 100
             if width >= 1300:
                 assert home_rect["y"] + home_rect["height"] < height, (width, home_rect)
             if width == 1800:
                 page.screenshot(path=str(ROOT / "hoopzaro_centre_smoke.png"))
-                # Production now sends shared base64 badges by reference; test
-                # the real iframe resolver without changing the approved look.
-                sample_logo = (
-                    "data:image/png;base64,"
-                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
-                    "AAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg=="
-                )
-                page.evaluate(
-                    "payload => window.postMessage({type:'streamlit:render',args:{payload}},'*')",
-                    {"player": None, "home": {
-                        "games": [], "ticker": [], "finals": [],
-                        "form": [], "players": [], "source": "Synthetic UI test",
-                        "calendar_today": "2026-11-14",
-                        "form_options": [{"team": "BOS", "logo": "team-logo:BOS"}],
-                        "team_logos": {"BOS": sample_logo},
-                    }, "brand": BRAND, "error": ""},
-                )
-                page.wait_for_function(
-                    "() => window.hzResolveTeamLogo('team-logo:BOS').startsWith('data:image/png;base64,')"
-                )
-                assert page.evaluate("window.hzResolveTeamLogo('team-logo:BOS')") == sample_logo
+                # TeamLogo resolves a normalized abbreviation to the shared
+                # offline emblem. An unlicensed image must not be fetched.
+                logo = page.evaluate("window.HoopzaroTeamLogo.render('BOS','row')")
+                assert 'data-team="BOS"' in logo and 'hz-team-logo-mark' in logo
+                assert '<img' not in logo
             props_tab = ('#hz-mobile-nav [data-page="props"]' if width < 768
                          else '.nav-btn[data-page="props"]')
             page.locator(props_tab).click()
@@ -101,13 +85,13 @@ def main() -> None:
             # Existing average cards directly control the chart; no popup.
             assert page.locator(".venue-filter").count() == 0
             assert page.locator("#hz-avg-breakdown").count() == 0
-            page.locator('[data-venue="AWAY"]').click()
+            page.locator('.avg-box[data-venue="AWAY"]').click()
             assert page.locator("#chart-svg .bb-plot-bar").count() == 0
             assert "wyjazdowych" in page.locator("#chart-placeholder").inner_text()
             assert page.locator("#season-avg").inner_text() != "—"
-            page.locator('[data-venue="ALL"]').click()
+            page.locator('.avg-box[data-venue="ALL"]').click()
             assert page.locator("#chart-svg .bb-plot-bar").count() == 10
-            assert page.locator('[data-venue="ALL"]').get_attribute("aria-pressed") == "true"
+            assert page.locator('.avg-box[data-venue="ALL"]').get_attribute("aria-pressed") == "true"
             # A background payload refresh must leave the existing SVG bars
             # intact instead of restarting every chart animation.
             page.locator("#chart-svg .bb-plot-bar").first.evaluate(
@@ -236,7 +220,7 @@ def main() -> None:
                 page.locator("#hz-admin-player-search").fill("Missing athlete")
                 expect(page.locator("#hz-admin-player-history-rows")).to_contain_text("Brak zapisów")
             premium_tab = ('#hz-mobile-nav [data-page="simulations"]' if width < 768
-                           else '#hz-premium')
+                           else '.nav-btn[data-page="simulations"]')
             page.locator(premium_tab).click()
             expect(page.locator("#simulations-pane")).to_be_visible()
             assert not errors, errors

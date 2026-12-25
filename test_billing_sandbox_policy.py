@@ -7,7 +7,7 @@ class SandboxDecisionTests(unittest.TestCase):
     def setUp(self):
         self.now=datetime(2026,11,26,12,tzinfo=timezone.utc)
         self.binding=CheckoutBinding("a"*64,"cs_test_fixture","cus_fixture","sub_fixture","price_fixture")
-        self.evidence=SandboxEvidence(False,"cs_test_fixture","cus_fixture","sub_fixture","price_fixture","active","in_fixture",True,True,True,999,"usd",True,self.now-timedelta(days=1),self.now+timedelta(days=29),self.now)
+        self.evidence=SandboxEvidence(False,"cs_test_fixture","cus_fixture","sub_fixture","price_fixture","active","in_fixture",True,True,True,1499,"usd",True,self.now-timedelta(days=1),self.now+timedelta(days=29),self.now)
         self.args=dict(principal_hmac="a"*64,configured_price_id="price_fixture",pilot_enabled=True,tester_allowed=True,now=self.now)
     def decide(self,evidence=None,binding=None,**kwargs):
         return decide_sandbox_access(binding or self.binding,evidence or self.evidence,**{**self.args,**kwargs})
@@ -20,7 +20,7 @@ class SandboxDecisionTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs):
                 self.assertFalse(self.decide(**kwargs).allowed)
     def test_mismatch_or_live_never_grants(self):
-        for fields in (dict(livemode=True),dict(livemode=None),dict(checkout_id="cs_test_other"),dict(customer_id="cus_other"),dict(subscription_id="sub_other"),dict(price_id="price_other"),dict(exact_single_monthly_item=False)):
+        for fields in (dict(livemode=True),dict(livemode=None),dict(checkout_id="cs_test_other"),dict(customer_id="cus_other"),dict(subscription_id="sub_other"),dict(price_id="price_other"),dict(exact_single_recurring_item=False)):
             with self.subTest(fields=fields):
                 self.assertFalse(self.decide(replace(self.evidence,**fields)).allowed)
     def test_no_trial_or_unpaid(self):

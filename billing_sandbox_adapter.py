@@ -11,13 +11,13 @@ from datetime import datetime,timezone
 from urllib.parse import urlencode,urlsplit,unquote
 from urllib.request import Request,build_opener,HTTPRedirectHandler
 from urllib.error import HTTPError
-from billing_sandbox_policy import CheckoutBinding,SandboxEvidence,decide_sandbox_access,Decision
+from billing_sandbox_policy import terms, CheckoutBinding,SandboxEvidence,decide_sandbox_access,Decision
 
 VERSION="2024-06-20"
 # Managed Payments opt-out is supported by the newer Checkout API.
 # Keep reads pinned to the legacy invoice/charge schema.
 CHECKOUT_CREATE_VERSION="2026-07-29.dahlia"
-PRICE=999
+
 CURRENCY="usd"
 class BillingError(Exception): pass
 
@@ -67,17 +67,19 @@ def test_object(obj,expected_id):
 
 def stripe_price(p,price_id,product_id):
     test_object(p,price_id)
+    amount, interval = terms(price_id)
     require(p.get("product")==product_id and p.get("active") is True and p.get("type")=="recurring"
-            and p.get("unit_amount")==PRICE and p.get("currency")==CURRENCY
+            and p.get("unit_amount")==amount and p.get("currency")==CURRENCY
             and p.get("billing_scheme")=="per_unit" and p.get("transform_quantity") is None
-            and p.get("recurring",{}).get("interval")=="month"
+            and p.get("recurring",{}).get("interval")==interval
             and p.get("recurring",{}).get("interval_count")==1
             and p.get("recurring",{}).get("usage_type")=="licensed")
 
 def approved_return_url(url):
     u=urlsplit(url)
     # Exact isolated deployment target; never a browser-provided redirect.
-    require(u.scheme=="https" and u.netloc=="hoopzaro-billing-sandbox.streamlit.app"
+    require(u.scheme=="https" and u.netloc in ("hoopzaro-billing-sandbox.streamlit.app",
+                                              "hoopzaro-pr273.streamlit.app")
             and u.path in ("","/") and not u.query and not u.fragment)
     return url
 
@@ -142,6 +144,7 @@ def create_checkout(api,attempt_id,price_id,product_id,return_url,save_session=N
     ident(price_id,"price_");ident(product_id,"prod_")
     approved_return_url(return_url)
     api.verify_account()
+    amount, _ = terms(price_id)
     stripe_price(api.get("prices",price_id,"price_"),price_id,product_id)
     params={"mode":"subscription","line_items[0][price]":price_id,"line_items[0][quantity]":"1",
             "payment_method_types[0]":"card","client_reference_id":attempt_id,
@@ -160,7 +163,7 @@ def create_checkout(api,attempt_id,price_id,product_id,return_url,save_session=N
         raise CheckoutStageError("session_identity_or_mode") from None
     if s.get("status")!="open":
         raise CheckoutStageError("session_not_open")
-    if s.get("currency")!=CURRENCY or s.get("amount_total")!=PRICE:
+    if s.get("currency")!=CURRENCY or s.get("amount_total")!=amount:
         raise CheckoutStageError("session_currency_or_amount")
     # Persist the verified session before inspecting its URL, so a URL error
     # can never force a new checkout or lose the existing session binding.
@@ -201,6 +204,12 @@ def canonical_evidence(api,session,attempt_id,account_id,price_id,product_id,now
     require(sub.get("collection_method")=="charge_automatically"
             and not sub.get("pause_collection") and not sub.get("pending_update"))
     item=one(sub.get("items"))
+    # Bind to the actual Stripe subscription, independent of the current UI selection.
+    if isinstance(price_id,tuple):
+        actual = item.get("price",{}).get("id")
+        require(actual in price_id)
+        price_id = actual
+    amount, _ = terms(price_id)
     stripe_price(item.get("price"),price_id,product_id)
     itemid=ident(item.get("id"),"si_")
     require(item.get("quantity")==1 and item.get("subscription")==subid)
@@ -211,16 +220,16 @@ def canonical_evidence(api,session,attempt_id,account_id,price_id,product_id,now
             and invoice.get("paid_out_of_band") is False
             and invoice.get("billing_reason") in ("subscription_create","subscription_cycle")
             and invoice.get("collection_method")=="charge_automatically"
-            and invoice.get("amount_paid")==PRICE and invoice.get("amount_due")==PRICE
+            and invoice.get("amount_paid")==amount and invoice.get("amount_due")==amount
             and invoice.get("amount_remaining")==0 and invoice.get("currency")==CURRENCY
-            and invoice.get("total")==PRICE and invoice.get("subtotal")==PRICE
+            and invoice.get("total")==amount and invoice.get("subtotal")==amount
             and invoice.get("post_payment_credit_notes_amount")==0
             and invoice.get("pre_payment_credit_notes_amount")==0
             and not invoice.get("total_discount_amounts") and not invoice.get("total_tax_amounts"))
     line=one(invoice.get("lines"))
     require(line.get("type")=="subscription" and line.get("subscription_item")==itemid
             and line.get("proration") is False and line.get("quantity")==1
-            and line.get("amount")==PRICE and line.get("currency")==CURRENCY
+            and line.get("amount")==amount and line.get("currency")==CURRENCY
             and isinstance(line.get("price"),dict) and line["price"].get("id")==price_id)
     start=timestamp(line.get("period",{}).get("start"))
     end=timestamp(line.get("period",{}).get("end"))
@@ -229,7 +238,7 @@ def canonical_evidence(api,session,attempt_id,account_id,price_id,product_id,now
     chargeid=ident(invoice.get("charge"),"ch_")
     pi=api.get("payment_intents",piid,"pi_")
     require(pi.get("customer")==cus and pi.get("latest_charge")==chargeid
-            and pi.get("status")=="succeeded" and pi.get("amount_received")==PRICE and pi.get("currency")==CURRENCY)
+            and pi.get("status")=="succeeded" and pi.get("amount_received")==amount and pi.get("currency")==CURRENCY)
     charge=api.get("charges",chargeid,"ch_")
     if charge.get("refunded") is True or charge.get("disputed") is True or (type(charge.get("amount_refunded")) is int and charge["amount_refunded"]>0):
         raise LifecycleError("refund_or_dispute")
@@ -237,9 +246,9 @@ def canonical_evidence(api,session,attempt_id,account_id,price_id,product_id,now
             and charge.get("invoice")==invoiceid and charge.get("status")=="succeeded"
             and charge.get("paid") is True and charge.get("captured") is True
             and charge.get("refunded") is False and charge.get("disputed") is False
-            and charge.get("amount_refunded")==0 and charge.get("amount")==PRICE
-            and charge.get("amount_captured")==PRICE and charge.get("currency")==CURRENCY
+            and charge.get("amount_refunded")==0 and charge.get("amount")==amount
+            and charge.get("amount_captured")==amount and charge.get("currency")==CURRENCY
             and charge.get("payment_method_details",{}).get("type")=="card")
     binding=CheckoutBinding(account_id,sid,cus,subid,price_id)
-    evidence=SandboxEvidence(False,sid,cus,subid,price_id,"active",invoiceid,True,True,True,PRICE,CURRENCY,True,start,end,now or datetime.now(timezone.utc))
+    evidence=SandboxEvidence(False,sid,cus,subid,price_id,"active",invoiceid,True,True,True,amount,CURRENCY,True,start,end,now or datetime.now(timezone.utc))
     return binding,evidence

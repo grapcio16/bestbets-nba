@@ -78,7 +78,7 @@ def check_desktop(browser,base,output):
             expect(page.locator("#bc-games-list .bc-winner")).to_contain_text("BOS")
             expect(page.locator("#bc-desktop-summary")).to_contain_text("Mecze dzisiaj")
             expect(page.locator(".bc-desktop-form-outcomes").first.locator("b")).to_have_count(5)
-            expect(page.locator(".bc-desktop-last").first).to_contain_text("35/10/5")
+            expect(page.locator(".bc-watch-metrics").first.locator("b")).to_have_text(["35","10","5"])
             page.screenshot(path=output/f"centre-www-{width}x{height}.png",animations="disabled")
             page.locator("#bc-desktop-injury-team").select_option("BOS")
             expect(page.locator("#bc-injury-watch .bc-injury-row")).to_have_count(1)
@@ -127,6 +127,7 @@ def check_mobile(browser,base,output):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--browser",required=True,choices=["chromium","webkit"])
+    p.add_argument("--channel", choices=["chrome","msedge"], help="Use an installed Chromium browser")
     p.add_argument("--output",type=Path,required=True)
     args=p.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
@@ -134,7 +135,8 @@ if __name__=="__main__":
     Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as pw:
-            browser=getattr(pw,args.browser).launch()
+            options={"channel":args.channel} if args.browser=="chromium" and args.channel else {}
+            browser=getattr(pw,args.browser).launch(**options)
             base=f"http://127.0.0.1:{server.server_port}/"
             check_desktop(browser,base,args.output)
             check_mobile(browser,base,args.output)
