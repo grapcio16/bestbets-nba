@@ -10,7 +10,6 @@ from base64 import b64encode
 from pathlib import Path
 from math import isfinite
 from typing import Any
-import os
 import uuid
 import time
 
@@ -25,7 +24,6 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          backtest_for_entitled_user)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
-from checkout_links import validated_checkout_url, is_test_checkout_url
 from props_quota import QuotaUnavailable, QuotaUsed, configured_quota, warsaw_day
 from streamlit.components.v1 import declare_component
 from desktop_assets import component_path
@@ -34,34 +32,6 @@ ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "bestbets_reference_frontend"
 COMPONENT = declare_component("bestbets_reference_canvas_v10", path=component_path(FRONTEND))
 SEASON = "2026-27"
-
-
-def premium_checkout_url() -> str:
-    """Only expose a public, explicitly configured Stripe checkout destination.
-
-    Stripe secret keys and unverified URLs must never reach the browser.
-    """
-    url = os.environ.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "").strip()
-    if not url:
-        try:
-            url = str(st.secrets.get("HOOPZARO_PREMIUM_CHECKOUT_URL", "")).strip()
-        except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-            return ""
-    url = validated_checkout_url(url)
-    if not url:
-        return ""
-    # A Payment Link alone cannot grant an account access. Until Stripe's
-    # fulfillment/webhook path is verified, only test links may be exposed.
-    if not is_test_checkout_url(url):
-        ready = os.environ.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "").lower()
-        if not ready:
-            try:
-                ready = str(st.secrets.get("HOOPZARO_PREMIUM_FULFILLMENT_READY", "")).lower()
-            except (FileNotFoundError, KeyError, AttributeError, RuntimeError):
-                return ""
-        if ready not in ("true", "1", "yes"):
-            return ""
-    return url
 
 
 @st.cache_data(ttl=100, show_spinner=False)
@@ -602,7 +572,8 @@ def main() -> None:
         "usage_notice_url": notice_url() if audience_available() else "",
         "usage_notice_version": CONSENT_VERSION if audience_available() else "",
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
-        "premium_checkout_url": premium_checkout_url(),
+        # Public release has no checkout. Only the isolated billing app handles test sessions.
+        "premium_checkout_url": "",
         "player": props_result.get("player"),
         "error": props_result.get("error", ""),
         "props_error_code": props_result.get("error_code", ""),
