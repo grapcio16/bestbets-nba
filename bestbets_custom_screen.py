@@ -28,10 +28,11 @@ from access_control import (auth_configured, auth_context, current_principal,
 from checkout_links import validated_checkout_url, is_test_checkout_url
 from props_quota import QuotaUnavailable, QuotaUsed, configured_quota, warsaw_day
 from streamlit.components.v1 import declare_component
+from desktop_assets import component_path
 
 ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "bestbets_reference_frontend"
-COMPONENT = declare_component("bestbets_reference_canvas_v10", path=str(FRONTEND))
+COMPONENT = declare_component("bestbets_reference_canvas_v10", path=component_path(FRONTEND))
 SEASON = "2026-27"
 
 
