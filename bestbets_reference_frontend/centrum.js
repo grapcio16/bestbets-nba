@@ -644,10 +644,11 @@ function positionBadge(p,extraClass=""){
  const position=knownPositions.has(reported)?reported:(featuredPositions[String(p?.name||"")+"|"+String(p?.team||"")]||"");
  return knownPositions.has(position)?'<span class="bc-pos-badge '+extraClass+'" title="Pozycja zawodnika">'+escapeHtml(position)+'</span>':"";
 }
-function freeAvatar(p,studioOnly=false,identity=false){
+function freeAvatar(p,studioOnly=false,identity=false,leader=false){
  const id=/^\d{1,20}$/.test(String(p.athlete_id||""))?String(p.athlete_id):"";
  const nbaId=/^\d{1,20}$/.test(String(p.nba_id||""))?String(p.nba_id):"";
- return '<span class="bc-player-circle bc-free-avatar'+(identity?' bc-identity-avatar':'')+'" data-hoop-player="'+escapeHtml(p.name||"")+
+ return '<span class="bc-player-circle bc-free-avatar'+(identity?' bc-identity-avatar':'')+
+  (leader?' bc-leader-portrait" data-team="'+escapeHtml(p.team||""):'')+'" data-hoop-player="'+escapeHtml(p.name||"")+
   '" data-hoop-team="'+escapeHtml(p.team||'')+
   '" data-hoop-id="'+escapeHtml(id)+'" data-hoop-nba-id="'+escapeHtml(nbaId)+
   '"'+(studioOnly?' data-hoop-studio-only="true"':'')+'><span>'+escapeHtml(initials(p))+'</span></span>';
@@ -681,7 +682,7 @@ function renderFreeLeaders(data){
   }).join("");
   return '<button class="bc-pick" type="button" data-centre-free-key="'+p.detail_key+
     '" title="'+escapeHtml(p.name)+' · '+escapeHtml(awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
-    (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true)+
+    (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small class="bc-desktop-only bc-leader-game">'+
     escapeHtml(p.team+' vs '+p.opponent+' · '+p.date)+(p.tie_count>1?' · ex aequo':'')+
     '</small><small class="bc-leader-mobile">'+escapeHtml(freeLabels[market])+
@@ -775,7 +776,10 @@ function renderHome(data,details){
  if(signal){
    const color=data?(data.error?"#ff9b40":data.stale?"#ffb24a":"#04ee8a"):"#8aa9c5";
    signal.style.color=color;
-   signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
+   if(desktop()){
+     signal.setAttribute("aria-label",dc("Źródła i aktualizacja","Sources and updates"));
+     signal.innerHTML='● <svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg>';
+   }else signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
  }
  if(!data){
   if(snapshotChanged){renderPlayers({players:[]});renderFreeLeaders(null)}
@@ -792,7 +796,7 @@ function renderHome(data,details){
  renderFreeLeaderDetails(details);
  const message=data.error
   ? "Aktualne dane chwilowo niedostępne: "+data.error
-  : "Dane: "+(data.source||"NBA / ESPN")+" · "+(data.coverage||"wybrany okres").replace(/(\d{4})(\d{2})(\d{2})/g,"$1-$2-$3")+" · aktualizacja "+(data.fetched_at||data.as_of||"")+". Status LIVE może być opóźniony.";
+  : dc("Dane: ","Source: ")+(data.source||"NBA / ESPN")+" · "+(data.coverage||"wybrany okres").replace(/(\d{4})(\d{2})(\d{2})/g,"$1-$2-$3")+dc(" · aktualizacja "," · updated ")+(data.fetched_at||data.as_of||"")+dc(". Status LIVE może być opóźniony.",". Live updates may be delayed.");
  setText("bc-data-meta",message);
  return snapshotChanged;
 }
@@ -892,8 +896,12 @@ function init(context){
  const tickerHead=centre.querySelector(".bc-ticker-head");
  if(tickerHead){
    tickerHead.style.position="relative";
-   const badge=document.createElement("span");
-   badge.id="bc-source-state";badge.textContent="● Ładowanie";
+   const badge=document.createElement("button");
+   badge.type="button";badge.id="bc-source-state";
+   const sourceTitle=()=>dc("Źródła i aktualizacja","Sources and updates");
+   badge.setAttribute("aria-label",sourceTitle());
+   badge.addEventListener("click",()=>modal(sourceTitle(),$("bc-data-meta").textContent));
+   badge.textContent=dc("● Ładowanie","● Loading");
    badge.className="bc-ticker-source-state";
    badge.setAttribute("aria-live","polite");
    tickerHead.appendChild(badge);

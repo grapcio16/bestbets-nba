@@ -24,6 +24,7 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          backtest_for_entitled_user)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
+from props_matchup import context as matchup_context
 from props_quota import QuotaUnavailable, QuotaUsed, configured_quota, warsaw_day
 from streamlit.components.v1 import declare_component
 from desktop_assets import component_path
@@ -320,6 +321,12 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 
 
 
+def props_context(team, season):
+    fixture = matchup_context(team, season)
+    points = fixture["allowed"].get("PTS", {})
+    return {**fixture, "defense": points.get("avg"), "defense_recent": points.get("l10")}
+
+
 def _research(query: str, expected_player_id: str = "") -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
@@ -328,7 +335,6 @@ def _research(query: str, expected_player_id: str = "") -> dict:
     from prop_search import parse_prop_batch
     from screenshot_ui import _safe_catalog
     from season_props import clean_player_season
-    from teams import TEAM_FULL
 
     parsed, errors = parse_prop_batch(query.strip(), max_items=1)
     if errors:
@@ -369,7 +375,7 @@ def _research(query: str, expected_player_id: str = "") -> dict:
             "Brak pełnej zweryfikowanej historii sezonu dla tego zawodnika."
         )
     name = _plain(row.get("Zawodnik"))
-    team = _plain(row.get("Drużyna"))
+    team = _plain(proposals.iloc[0].get("_team")) or _plain(row.get("Drużyna"))
     player_id = _plain(row.get("_espn_id"))
     if expected_player_id and player_id != expected_player_id:
         raise ValueError("Źródło nie potwierdziło tożsamości wybranego zawodnika.")
@@ -411,31 +417,18 @@ def _research(query: str, expected_player_id: str = "") -> dict:
     side = _plain(row.get("Wybór")).upper()
     if side not in ("OVER", "UNDER"):
         side = "OVER"
-    opponent = _plain(row.get("Przeciwnik"))
-
-    start_label = ""
-    if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
-        time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
-        if not pd.isna(time):
-            start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
-    defense = _number(row.get("Obrona: stracone pkt/mecz"))
-    defense_recent = _number(row.get("Obrona: L10 stracone"))
     return {
         "name": name,
         "id": player_id,
         "team": team,
         "position": _plain(row.get("Pozycja")),
-        "opponent": opponent,
-        "opponent_full": TEAM_FULL.get(opponent, opponent),
-        "next_game": start_label,
+        **props_context(team, SEASON),
         "photo": "",
         "season": SEASON,
         "market": market,
         "line": line,
         "side": side,
         "games": records,
-        "defense": defense,
-        "defense_recent": defense_recent,
         "source": _plain(row.get("Źródło statystyk")) or "NBA / ESPN",
         "notices": [str(x)[:150] for x in notices[:3]] if notices else [],
     }
@@ -574,6 +567,7 @@ def main() -> None:
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
         # Public release has no checkout. Only the isolated billing app handles test sessions.
         "premium_checkout_url": "",
+        "props_reply": st.session_state.get("bb10_props_reply"),
         "player": props_result.get("player"),
         "error": props_result.get("error", ""),
         "props_error_code": props_result.get("error_code", ""),
@@ -1194,6 +1188,14 @@ def main() -> None:
         st.rerun()
         return
     action = event.get("type")
+    if action == "props_matchup" and props_result.get("player"):
+        last = st.session_state.get("bb10_matchup_at", 0)
+        if time.monotonic() - last >= 60:
+            st.session_state["bb10_matchup_at"] = time.monotonic()
+            player = props_result["player"]
+            player.update(props_context(player["team"], SEASON))
+            st.rerun()
+        return
     if action not in ("search", "props_quota"):
         return
     quota = configured_quota() if role == "free" else None
@@ -1213,6 +1215,7 @@ def main() -> None:
             st.rerun()
         return
 
+    st.session_state["bb10_props_reply"] = event_id
     if not has_premium and role != "free":
         st.session_state["bb10_payload"] = {
             "player": None, "error_code": "login",

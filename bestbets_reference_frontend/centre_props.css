@@ -1,0 +1,119 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("barlow-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+#app-shell.hz-centre-desktop #bestbets-centre {
+  & #bc-data-meta { display:none }
+  & #bc-source-state:is(:hover,:focus-visible) svg {color:white;filter:drop-shadow(0 0 .28rem #00efff)}
+  & #bc-source-state {
+    width:1.8rem;height:1.28rem;display:flex;gap:.24rem;align-items:center;justify-content:center;
+    padding:0;background:none;border:none;bottom:.22rem;cursor:pointer;
+  }
+  & #bc-source-state svg {width:.96rem;height:.96rem;color:#97eaff}
+  & .bc-game .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {
+    font-family:"Barlow Condensed","Arial Narrow",sans-serif;
+    font-weight:600;letter-spacing:.015em;font-variant-numeric:tabular-nums;
+    line-height:1;align-items:center;font-size:clamp(1.62rem,2.1vw,3.54rem);
+  }
+  & .bc-game .hz-scoreboard .hz-scoreboard-tipoff {font-size:clamp(1.48rem,1.9vw,3.15rem)}
+  & .bc-game .hz-scoreboard-scores {grid-template-columns:3.1ch .55em 3.1ch;gap:.22em;justify-content:center}
+  & .bc-game .hz-scoreboard-divider {color:transparent;height:.07em;background:linear-gradient(90deg,#5782a8,#cbe5fd,#5782a8);border-radius:1rem;overflow:hidden}
+  & .bc-game .hz-scoreboard-score.winner {color:#22fff1;text-shadow:0 0 .42em #00e9df63}
+  & .bc-game .hz-scoreboard-score.runner-up {color:white}
+  & .bc-game .hz-scoreboard-status {justify-content:center;font-weight:600;letter-spacing:.09em;color:#d0def5;line-height:1.12}
+  & .bc-game .hz-scoreboard.is-live .hz-scoreboard-status span:first-child {color:#ff627f;text-shadow:0 0 .47em #ff305a80}
+  & :is(.bc-calendar-nav,select.bc-desktop-filter,#bc-form-toggle) {
+    border:1px solid #00efff;border-radius:1.5rem;color:#efffff;
+    background:radial-gradient(ellipse at 50% 100%,#0951716f,transparent 73%),#06182c;
+    box-shadow:inset 0 0 .6875rem #02d7ed84,0 0 .4375rem #00cef964;
+    transition:box-shadow .19s,border-color .19s;
+  }
+  & select.bc-desktop-filter {color-scheme:dark;cursor:pointer}
+  & :is(.bc-calendar-nav,select.bc-desktop-filter,#bc-form-toggle):is(:hover,:focus-within,[aria-expanded=true]) {
+    border-color:#8fffff;box-shadow:inset 0 0 1rem #00deffaa,0 0 .72rem #00efff88;
+  }
+  & .bc-watch .bc-watch-identity {align-items:center;gap:.45rem;flex-wrap:nowrap}
+  & .bc-watch .bc-watch-identity :is(.bc-watch-position,.bc-free-team strong) {font-size:clamp(.72rem,.84vw,1.33rem);font-weight:650;line-height:1.1}
+  & .bc-watch .bc-watch-identity .bc-watch-position {padding:.1em .33em;height:auto;width:auto}
+  & .bc-watch .bc-watch-identity .bc-free-team {display:inline-flex;align-items:center;gap:.32rem}
+  & .bc-watch .bc-watch-identity .hz-team-logo {--hz-logo-size:clamp(1rem,1.21vw,2rem)}
+  & .bc-watch .bc-watch-identity .hz-team-logo-mark {font-size:calc(var(--hz-logo-size)*.34)}
+  & .bc-free-panel .bc-pick .bc-leader-portrait {
+    --club:var(--hz-club-light,#17eafb);--shade:var(--hz-club-dark,#5535d9);
+    position:relative;display:grid;place-items:center;border:2px solid transparent;
+    border-radius:50%;overflow:hidden;padding:0;
+    background:radial-gradient(circle at 30% 12%,color-mix(in srgb,var(--club) 58%,#0d1535),var(--shade) 47%,#080e28 88%) padding-box,
+               linear-gradient(130deg,var(--club),#48ffff 38%,#e05bff 81%) border-box;
+    box-shadow:0 0 .56rem color-mix(in srgb,var(--club) 53%,transparent),inset 0 0 .65rem #05031cba;
+  }
+  & .bc-free-panel .bc-pick .bc-leader-portrait::before {
+    display:block;
+    content:"";position:absolute;inset:0;opacity:.38;border:0;border-radius:50%;transform:none;
+    background:radial-gradient(ellipse 52% 72% at -16% 50%,transparent 93%,#02091b 95% 99%,transparent 100%),
+      radial-gradient(ellipse 52% 72% at 116% 50%,transparent 93%,#02091b 95% 99%,transparent 100%),
+      linear-gradient(60deg,transparent 48%,#01081c 49% 51%,transparent 52%),
+      radial-gradient(#040a21 24%,transparent 27%) 0 0/3px 3px;
+  }
+  & .bc-free-panel .bc-leader-portrait::after {display:none}
+  & .bc-free-panel .bc-pick .bc-leader-portrait>span {
+    display:grid;place-items:center;position:absolute;inset:0;margin:0;padding:0;transform:none;
+    font:800 clamp(1rem,1.26vw,2.1rem)/1 "Segoe UI",sans-serif;
+    color:white;text-shadow:0 1px 5px #000b1d;letter-spacing:-.02em;
+  }
+}
+#app-shell.hz-desktop-props #stage {
+  & #hz-props-toolbar {isolation:isolate;overflow:visible;z-index:100}
+  & #hz-props-toolbar:has(#hz-props-options:not([hidden])) {z-index:1000}
+  & #search-form {
+    overflow:visible;z-index:2;align-items:center;padding:0 .36rem 0 1rem;
+    background:radial-gradient(ellipse at 8% 0%,#03607a66,transparent 70%),linear-gradient(105deg,#062a42,#050f26 73%,#082e46);
+    border:1px solid #0eeaff;box-shadow:inset 0 0 .82rem #006ca466,0 0 .61rem #02e4ff52;
+    transition:box-shadow .18s,border-color .18s;
+  }
+  & #search-form:focus-within {border-color:#9fffff;box-shadow:0 0 .88rem #01e8ff99,inset 0 0 .86rem #00bec85e}
+  & #search-form .glass {display:none}
+  & #search-form #query {background:transparent;box-shadow:none;border:0;padding:0;outline:none;color:#f7fdff}
+  & #search-form :is(#hz-props-clear,#props-help-trigger,#search-btn) {
+    position:static;transform:none;display:grid;place-items:center;padding:0;margin:0 .14rem;
+    width:2rem;height:2rem;flex:none;cursor:pointer;border:none;background:none;box-shadow:none;color:#9befff;
+  }
+  & #search-form #search-btn {width:2.86rem;border-radius:.73rem;border:1px solid #00d9f5;background:linear-gradient(#086383,#032640);color:#eaffff}
+  & #search-form :is(#hz-props-clear,#props-help-trigger,#search-btn) svg {width:1.34rem;height:1.34rem;pointer-events:none}
+  & #search-form button:disabled {opacity:.55;cursor:progress}
+  & #search-form button:not(:disabled):hover {color:white;filter:drop-shadow(0 0 .3rem #12faff)}
+  & #hz-props-options {z-index:10;isolation:isolate;opacity:1;background:linear-gradient(118deg,#062138,#07122a 75%);box-shadow:0 .95rem 1.8rem #00091efa,0 0 .75rem #03caf978;border-color:#27dcff;scrollbar-color:#21bcd4 #071631;overscroll-behavior:contain}
+  & #hz-props-options [role=option] {padding:.46rem .8rem;font-size:1.06rem;transition:box-shadow .16s}
+  & #hz-props-options [role=option]:is(:hover,[aria-selected=true]) {background:linear-gradient(100deg,#095674,#10264c);box-shadow:inset .2rem 0 #28ffff,inset 0 0 .86rem #00dcff42}
+  & #hz-props-options [role=option][aria-selected=true] strong {color:#4dfffb}
+  & .controls .control-box {background:linear-gradient(175deg,#122844,#061126 75%);border-color:#32709b;box-shadow:inset 0 0 .5rem #02649f26}
+  & .controls button,& #side-stats .avg-box {transition:background-color .17s,box-shadow .17s,color .17s}
+  & .controls .control-box button:not(.on):hover {background-color:#134b69;color:white;box-shadow:inset 0 0 .6rem #11faff44}
+  & .controls :is(.tab-control,.period-control) button.on,& #side-stats .averages .avg-box[aria-pressed=true] {
+    background:radial-gradient(ellipse at bottom,#00b1c67a,transparent 80%),linear-gradient(#045a71,#052e4a);
+    box-shadow:inset 0 0 .58rem #00ebff70,0 0 .42rem #00eafa50;border:1px solid #1fffff;color:white;
+  }
+  & .controls .line-control button {background:linear-gradient(#0b4961,#04253d);color:#33ffff}
+  & .controls #line {font-variant-numeric:tabular-nums;text-align:center}
+  & #side-stats .averages .avg-box {background:linear-gradient(#102445,#06132c);border:1px solid #325476;border-radius:.58rem}
+  & #side-stats .averages .avg-box+.avg-box::before {display:none}
+  & #side-stats .averages .avg-box small {display:flex;align-items:center;justify-content:center;gap:.25rem;font-weight:600}
+  & #side-stats .averages .avg-box svg {width:1em;height:1em;color:#69efff;margin:0}
+  & #side-stats .averages .avg-box strong {font-variant-numeric:tabular-nums}
+  & #side-stats .averages .avg-box:not(:disabled):hover {box-shadow:inset 0 0 .7rem #01d9ff83}
+  & #defense-details {font-variant-numeric:tabular-nums}
+}
+@media (prefers-reduced-motion:reduce) {
+  #app-shell.hz-desktop-props #stage :is(#search-form,.controls button,#side-stats .avg-box,#hz-props-options [role=option]),
+  #app-shell.hz-centre-desktop #bestbets-centre :is(.bc-calendar-nav,select.bc-desktop-filter,#bc-form-toggle) {transition:none}
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  #app-shell.hz-desktop-props #hz-props-options:not([hidden]) {
+    animation:hz-props-open .16s ease-out;
+  }
+}
+@keyframes hz-props-open {
+  from { transform:translateY(-.24rem);box-shadow:0 .25rem .4rem #00091efa }
+}
