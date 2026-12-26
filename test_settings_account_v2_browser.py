@@ -105,7 +105,7 @@ def run():
             else:
                 page.locator('.nav-btn[data-page="props"]').click()
             assert page.locator('#period-group [data-period="L5"]').evaluate("e => e.classList.contains('on')")
-            assert "Home" in page.locator("#chart-heading").inner_text()
+            assert "· Dom" in page.locator("#chart-heading").inner_text()
             if width<768 or height<=500:
                 page.locator("#hz-mobile-more-trigger").click()
                 page.locator('#hz-mobile-more-panel [data-page="settings"]').click()

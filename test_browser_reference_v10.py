@@ -476,7 +476,7 @@ def main():
         assert page.locator("#rate10").inner_text() == "100%"
         assert page.locator("#home-avg").inner_text() == "27,0"
         assert page.locator("#away-avg").inner_text() == "24,5"
-        assert "· Home" in page.locator("#chart-heading").inner_text()
+        assert "· Dom" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/1)"
         assert "meczów domowych" in page.locator("#take-text").inner_text()
         assert page.locator('#venue-group [data-venue="HOME"]').get_attribute("aria-pressed") == "true"
@@ -488,15 +488,15 @@ def main():
         assert page.locator("#rate10").inner_text() == "50%"
         assert page.locator("#home-avg").inner_text() == "27,0"
         assert page.locator("#away-avg").inner_text() == "24,5"
-        assert "· Away" in page.locator("#chart-heading").inner_text()
+        assert "· Wyjazd" in page.locator("#chart-heading").inner_text()
         assert page.locator("#sample10").inner_text() == "(1/2)"
         assert "meczów wyjazdowych" in page.locator("#take-text").inner_text()
         page.locator('[data-period="L5"]').click()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 2
         page.locator('#venue-group [data-venue="ALL"]').click()
         page.locator('[data-period="L10"]').click()
-        assert "· Home" not in page.locator("#chart-heading").inner_text()
-        assert "· Away" not in page.locator("#chart-heading").inner_text()
+        assert "· Dom" not in page.locator("#chart-heading").inner_text()
+        assert "· Wyjazd" not in page.locator("#chart-heading").inner_text()
         assert page.locator("#chart-svg .bb-plot-bar").count() == 3
         assert page.locator("#hero-avg").inner_text() == "25,3"
         assert page.locator("#rate10").inner_text() == "67%"
@@ -507,7 +507,15 @@ def main():
         assert page.locator("#line").input_value() == "26"
         assert page.locator("#query").input_value() == "Test Athlete"
         page.locator("#line-minus").click()
+        assert page.locator("#line").input_value() == "25,5"
+        page.evaluate("window.HoopzaroLocale.set('en')")
         assert page.locator("#line").input_value() == "25.5"
+        for venue, label in (("HOME", "Home"), ("AWAY", "Away")):
+            page.locator(f'#venue-group [data-venue="{venue}"]').click()
+            assert "· " + label in page.locator("#chart-heading").inner_text()
+        page.locator('#venue-group [data-venue="ALL"]').click()
+        page.evaluate("window.HoopzaroLocale.set('pl')")
+        assert page.locator("#line").input_value() == "25,5"
         page.locator("#line-plus").click()
         assert page.locator("#line").input_value() == "26"
         page.locator('[data-side="UNDER"]').click()
