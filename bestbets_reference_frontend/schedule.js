@@ -120,6 +120,7 @@ function badge(g){return g.state==="live"?"NA ŻYWO":g.state==="final"?"KONIEC":
 function isFinal(g){return g.state==="final"&&Number.isInteger(g.away_score)&&Number.isInteger(g.home_score)}
 function teamLabel(data,code,side){
  const row=verified(data,code);
+ if(window.HoopzaroLocale?.language==="pl")side=side==="HOME"?"DOM":"WYJAZD";
  const name=codeLabel(data,code);
  return '<span class="hzv-team-caption"><strong>'+esc(code)+' <span class="hzv-venue">'+side+'</span></strong>'+
    (name===code?"":'<small>'+esc(name)+'</small>')+
@@ -246,7 +247,8 @@ function standings(data,conference,form=standingsForm(data)){
  const shown=expandedTables.has(conference)?all:all.slice(0,5);
  const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>L</span><span>WIN%</span><span class="hzv-stand-form">L5</span></div>';
  host.innerHTML=head+shown.map((row,i)=>{
-  const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0\./,window.HoopzaroLocale?.language==="pl"?"0,":".");
+  const played=row.wins+row.losses;
+  const pct=played?(100*row.wins/played).toFixed(1).replace(".",window.HoopzaroLocale?.language==="pl"?",":".")+"%":"—";
   const outcomes=form.get(row.team)||[];
   const streak=outcomes.length?outcomes.map(outcome=>'<b class="'+(outcome==="L"?"loss":"")+'">'+outcome+'</b>').join(""):"—";
   const fullName=codeLabel(data,row.team);

@@ -10,6 +10,9 @@
   const stamp=Date.parse(day+"T12:00:00Z");
   return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===day;
  }
+ function displayDate(day,language){
+  return language==="pl"&&dayValid(day)?day.split("-").reverse().join("."):day;
+ }
  function offset(day,n){
   if(!dayValid(day))return "";
   const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
@@ -122,5 +125,5 @@
   if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
   return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
  }
- return {dayValid,offset,complete,games,countStatus,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
+ return {dayValid,displayDate,offset,complete,games,countStatus,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });

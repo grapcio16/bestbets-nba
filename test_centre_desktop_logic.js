@@ -75,3 +75,19 @@ test("schedule counts use the selected snapshot, simulation requires future tipo
  assert.equal(d.countStatus(rows,"live"),1);
  assert.equal(d.upcoming(fixture,Date.parse("2026-12-27T01:00:00Z")),false);
 });
+
+test("Warsaw day, earliest available tipoff, manual date and rollover",()=>{
+ const day="2026-12-26",tomorrow="2026-12-27";
+ const early={...future,id:"401910187",day,start:"2026-12-26T19:00:00+01:00"};
+ const late={...early,id:"401910188",start:"2026-12-26T20:30:00Z"};
+ const midnight={...early,id:"401910189",day:tomorrow,start:"2026-12-26T23:00:00Z"};
+ const packet={calendar_today:day,calendar_loaded_days:[day,tomorrow],
+  calendar_games:[midnight,late,early]};
+ const before=Date.parse("2026-12-26T17:15:00+01:00");
+ assert.equal(d.analysis(packet,day,before).game.id,early.id);
+ assert.equal(d.analysis(packet,tomorrow,before).game.id,midnight.id);
+ assert.equal(d.analysis(packet,day,Date.parse(early.start)).game.id,late.id);
+ assert.equal(d.analysis(packet,day,Date.parse(late.start)).next.id,midnight.id);
+ assert.equal(d.displayDate(day,"pl"),"26.12.2026");
+ assert.equal(d.displayDate(day,"en"),day);
+});

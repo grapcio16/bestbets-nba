@@ -84,7 +84,7 @@ function watch(){
   const valid=last&&/^\d{4}-\d{2}-\d{2}$/.test(last.date||"")&&[last.pts,last.reb,last.ast].every(v=>Number.isInteger(v)&&v>=0);
   if(valid||result){
    const metrics=valid?[["PTS",last.pts],["REB",last.reb],["AST",last.ast]]:[[result.market,result.value]];
-   const date=valid?last.date:result.date;
+   const date=window.HoopzaroCentreDesktop.displayDate(valid?last.date:result.date,window.HoopzaroLocale.language);
    const qualifier=valid&&last.stale?" · opóźnione":valid&&last.partial?" · próba częściowa":"";
    const summary=(valid?"Ostatni potw.: ":"Potw. występ: ")+date+qualifier;
    detail.title=summary;

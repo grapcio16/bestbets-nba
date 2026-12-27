@@ -416,7 +416,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
       </div>
     </div>
-    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="text" value="9,5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
+    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" autocomplete="off" aria-label="Linia" inputmode="decimal" type="text" value="9,5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
     <div class="control-group" id="side-group"><label>Kierunek</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
     <div class="control-group" id="tabs-group"><label>Wybierz analizę</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
     <div class="control-group" id="period-group"><label>Zakres spotkań</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="Season">Sezon</button></div></div>
@@ -1825,7 +1825,7 @@ function text(id,value){
   }
 }
 function propLine(){
-  return state.line.toLocaleString(window.HoopzaroLocale.locale,{maximumFractionDigits:2,useGrouping:false});
+  return Number(state.line).toLocaleString(window.HoopzaroLocale.language==="pl"?"pl-PL":"en-US",{maximumFractionDigits:2,useGrouping:false});
 }
 function fmt(v,digits){
   if(typeof v!=="number"||!Number.isFinite(v))return "—";

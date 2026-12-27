@@ -149,3 +149,27 @@
   }
   #app-shell.hz-desktop-schedule #stage #schedule-pane.hzv4 #hzv-hero {height:max(121px,8.74vw)}
 }
+
+@media (min-width:1366px) {
+  #app-shell.hz-centre-desktop #stage #bestbets-centre {
+    & .bc-ticker-head :is(#bc-source-state,#bc-refresh) {
+      display:grid;place-items:center;width:1.24rem;height:1.24rem;bottom:.22rem;padding:0;
+    }
+    & .bc-ticker-head #bc-source-state {right:2rem}
+    & #bc-source-state svg {width:100%;height:100%}
+    & #bc-refresh {font-size:1.1rem;line-height:1}
+    & .bc-ticker-card .bc-desktop-ticker-time b {position:relative;top:3px}
+  }
+  /* Optical baseline of the slanted numerals; keep card tracks unchanged. */
+  #app-shell.hz-centre-desktop #stage #bestbets-centre .bc-game .hz-scoreboard,
+  #app-shell.hz-desktop-schedule #stage #schedule-pane.hzv4:not(.hzv-show-game) .hz-scoreboard {
+    & :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {position:relative;top:clamp(3px,.2vw,4px)}
+  }
+  #app-shell.hz-desktop-schedule #stage #schedule-pane .hzv-standing-card .hzv-stand-row {
+    grid-template-columns:1.49rem minmax(0,1fr) 2.26rem 2.26rem 4.25rem 6.92rem;
+    & > span:nth-child(n+3) {text-align:center;font-variant-numeric:tabular-nums}
+  }
+  #app-shell.hz-desktop-props #stage #line-group #line {
+    font-family:"Segoe UI",sans-serif;font-weight:800;line-height:1.25;padding-block:0 .06em;
+  }
+}

@@ -17,19 +17,22 @@ function desktopTeam(code,winner,size="row"){
  return '<span class="bc-gteam'+(winner?' bc-winner':'')+'">'+window.HoopzaroTeamLogo.render(code,size)+
  '<span class="bc-team-label"><b>'+escapeHtml(code||"NBA")+'</b><small class="bc-desktop-only bc-desktop-record">'+escapeHtml(teamRecord(code))+'</small></span></span>';
 }
-function desktopHeader(data){
+function centreDate(day){
+ return window.HoopzaroCentreDesktop.displayDate(day,preferences.language);
+}
+function desktopHeader(data,now){
  const el=$("bc-desktop-summary");if(!el)return;
  const helper=window.HoopzaroCentreDesktop;
  const today=helper.dayValid(data?.calendar_today)?data.calendar_today:dayFromTimestamp(new Date().toISOString());
  const day=helper.dayValid(selectedDay)?selectedDay:today;
  const verified=helper.complete(data,day),rows=verified?helper.games(data,day):[];
- const dayLabel=new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})
+ const dayLabel=preferences.language==="pl"?centreDate(day):new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})
   .format(new Date(day+"T12:00:00Z"));
  const timestamp=String(data?.fetched_at||data?.as_of||"");
  const stamp=timestamp.startsWith(day+" ")?timestamp.slice(day.length+1):timestamp;
  const kpis=[
   ["simulations",rows.length,day===today?dc("Mecze dzisiaj","Games today"):dc("Mecze dnia","Games on this date")],
-  ["clock",helper.countStatus(rows,"scheduled"),dc("Nadchodzące","Upcoming")],
+  ["clock",helper.countStatus(rows.filter(g=>Date.parse(g.start)>now),"scheduled"),dc("Nadchodzące","Upcoming")],
   ["confirmed",helper.countStatus(rows,"final"),dc("Zakończone","Final")]
  ];
  el.innerHTML='<span class="bc-desktop-updated">'+icon("games")+'<span><strong>'+escapeHtml(dayLabel)+'</strong><span>'+
@@ -37,9 +40,9 @@ function desktopHeader(data){
  kpis.map(([symbol,count,label])=>'<span class="bc-desktop-kpi">'+icon(symbol)+'<span><b>'+
   (verified?count:"—")+'</b>'+label+'</span></span>').join("");
 }
-function renderDesktopAnalysis(data){
+function renderDesktopAnalysis(selection){
  const el=$("bc-desktop-analysis");if(!el)return;
- const {state,game,next}=window.HoopzaroCentreDesktop.analysis(data,selectedDay);
+ const {state,game,next}=selection;
  const fixture=game||next;
  const message=state==="finished"?dc("Wszystkie spotkania z tej daty zostały zakończone.","All games on this date have finished."):
   state==="empty"?dc("Brak zaplanowanych spotkań w tym dniu.","No games scheduled on this date."):
@@ -51,12 +54,12 @@ function renderDesktopAnalysis(data){
     escapeHtml(message+" "+dc("Pokaż datę tego meczu w terminarzu dnia.","Show this fixture’s date in the daily schedule."))+
     '">'+dc("Najbliższy mecz","Next available")+'</button>':"")+'</div>';
  if(fixture){
-  const date=new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"})
+  const date=preferences.language==="pl"?centreDate(fixture.day):new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"})
    .format(new Date(fixture.day+"T12:00:00Z"));
   el.innerHTML=head+(next?'<span class="bc-screenreader-only">'+message+'</span>':"")+
    '<div class="bc-desktop-analysis-line">'+desktopTeam(fixture.away,false,"feature")+'<strong>VS</strong>'+desktopTeam(fixture.home,false,"feature")+'</div>'+
    '<div class="bc-desktop-analysis-note">'+icon("games","bc-analysis-date-icon")+escapeHtml(date+"  •  "+localTime(fixture.start,true))+'</div>'+
-   '<button type="button" class="bc-desktop-button bc-analysis-action hz-neon-cta" '+(next?"data-centre-analysis-next":"data-centre-analysis")+'>'+
+   '<button type="button" class="bc-desktop-button bc-analysis-action hz-neon-cta" '+(next?"data-centre-analysis-next":"data-centre-analysis")+' data-fixture-id="'+escapeHtml(String(fixture.id))+'">'+
    dc("Przejdź do analizy spotkania","Open game analysis")+' <span aria-hidden="true">›</span></button>';
   return;
  }
@@ -116,7 +119,7 @@ function initDesktop(){
  const mq=window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)");
  mq.addEventListener?.("change",()=>{
   placeAnalysis();
-  if(homeData){renderTicker(homeData);renderGames(homeData);renderInjuryWatch(homeData);renderForm(homeData);}
+  if(homeData){renderGames(homeData);renderInjuryWatch(homeData);renderForm(homeData);}
  });
 }
 function renderDesktopFilters(rows){
@@ -246,6 +249,7 @@ function tickerLogo(code){
 function tickerDay(iso){
  const date=new Date(iso);
  if(!Number.isFinite(date.getTime()))return "NADCHODZI";
+ if(desktop()&&preferences.language==="pl")return centreDate(dayFromTimestamp(iso));
  return new Intl.DateTimeFormat(preferences.locale,{day:"numeric",month:"short",timeZone:centreTimeZone}).format(date);
 }
 function liveQuarter(statusText){
@@ -267,11 +271,11 @@ function updateTickerControls(){
   button.disabled=button.dataset.centreTickerDir==="-1"?scrollLeft<2:scrollWidth-clientWidth-scrollLeft<2;
  });
 }
-function renderTicker(data){
+function renderTicker(data,now){
  const host=$("bc-ticker-games");
  if(!host)return;
  const entries=Array.isArray(data?.ticker)?data.ticker.map((game,index)=>({game,index})).filter(({game})=>!unavailableLabel(game)):[];
- const games=desktop()?entries:entries.slice(0,5);
+ const games=desktop()?entries.filter(({game})=>game.state!=="scheduled"||Date.parse(game.start)>now):entries.slice(0,5);
  const liveCount=games.filter(({game})=>game.state==="live").length;
  const indicator=$("bc-ticker-live-indicator");
  if(indicator){
@@ -320,6 +324,7 @@ function renderTicker(data){
  host.scrollLeft=scrollLeft;
  updateTickerControls();
 }
+let fixtureTimer;
 function renderGames(data){
  const host=$("bc-games-list");if(!host)return;
  renderedDayRows=[];
@@ -328,8 +333,8 @@ function renderGames(data){
  if(!selectedDay)selectedDay=data?.calendar_requested_day||today;
  const dateLabel=$("bc-selected-day");
  if(dateLabel){
-  dateLabel.textContent=displayDay(selectedDay);
-  dateLabel.title=selectedDay+(selectedDay===today?" — dzisiaj":"");
+  dateLabel.textContent=desktop()&&preferences.language==="pl"?centreDate(selectedDay):displayDay(selectedDay);
+  dateLabel.title=centreDate(selectedDay)+(selectedDay===today?" — dzisiaj":"");
  }
  const mobileDateLabel=$("hz-mobile-day-label");
  if(mobileDateLabel){
@@ -342,7 +347,16 @@ function renderGames(data){
  picker.setAttribute("aria-label",dc("Wybierz datę meczów (Europe/Warsaw)","Select game date (Europe/Warsaw)"));
  picker.title=dc("Daty terminarza: Europe/Warsaw","Schedule dates: Europe/Warsaw");}
  if(todayButton)todayButton.textContent=dc("Dzisiaj","Today");
- desktopHeader(data);renderDesktopAnalysis(data);renderSimulationPreview(data);
+ const now=Date.now();
+ renderTicker(data,now);
+ const selection=window.HoopzaroCentreDesktop.analysis(data,selectedDay,now);
+ desktopHeader(data,now);renderDesktopAnalysis(selection);renderSimulationPreview(selection);
+ // Re-evaluate the displayed fixture at tip-off even if Streamlit reuses the packet.
+ clearTimeout(fixtureTimer);
+ const starts=[selection.game||selection.next,...(Array.isArray(data.ticker)?data.ticker:[])]
+   .filter(g=>g?.state==="scheduled").map(g=>Date.parse(g.start)).filter(time=>time>now);
+ const delay=Math.min(...starts)-now;
+ if(delay>0&&delay<2147483647)fixtureTimer=setTimeout(()=>{if(homeData)renderGames(homeData)},delay+1);
  const day=loadedGames(data,selectedDay);
  renderedDayRows=[];
  host.style.setProperty("--bc-day-game-count","1");
@@ -371,7 +385,7 @@ function renderGames(data){
   host.innerHTML='<div class="bc-muted">'+(day.error
     ?escapeHtml(day.error)
     :data?.error?'Terminarz niedostępny. Spróbuj odświeżyć dane NBA.'
-    :'Brak spotkań NBA '+escapeHtml(selectedDay)+'.')+'</div>';
+    :'Brak spotkań NBA '+escapeHtml(centreDate(selectedDay))+'.')+'</div>';
   return;
  }
  renderedDayRows=desktop()?games:games.slice(0,20);
@@ -379,7 +393,8 @@ function renderGames(data){
  const note=fallback?'<div class="bc-muted">Brak meczów '+escapeHtml(displayDay(selectedDay))+' · Najbliższy: '+escapeHtml(displayDay(dayOfGame(fallback)))+' ('+escapeHtml(dayOfGame(fallback))+')</div>':"";
  if(fallback&&title)title.setAttribute("aria-label","Brak meczów "+selectedDay+". Najbliższy zaplanowany mecz: "+dayOfGame(fallback));
  host.innerHTML=note+renderedDayRows.map((g,i)=>{
-   const unavailable=unavailableLabel(g);
+   const pending=desktop()&&g.state==="scheduled"&&Date.parse(g.start)<=now;
+   const unavailable=unavailableLabel(g)||(pending?dc("Czekamy na wynik","Awaiting score"):"");
    const winner=window.HoopzaroScoreboard.winner(g,unavailable);
    const results=window.HoopzaroScoreboard.render(g,{
     kickoff:localTime(g.start),unavailable,language:preferences.language,
@@ -689,11 +704,11 @@ function renderFreeLeaders(data){
     '" title="'+escapeHtml(p.name)+' · '+escapeHtml(awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
     (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small class="bc-desktop-only bc-leader-game">'+
-    escapeHtml(p.team+' vs '+p.opponent+' · '+p.date)+(p.tie_count>1?' · ex aequo':'')+
+    escapeHtml(p.team+' vs '+p.opponent+' · '+centreDate(p.date))+(p.tie_count>1?' · ex aequo':'')+
     '</small><small class="bc-leader-mobile">'+escapeHtml(freeLabels[market])+
     (p.tie_count>1?' · ex aequo':'')+'</small></span>'+
     '<span class="bc-leader-stats"'+(stale||line?.stale?' title="Statystyki z pamięci podręcznej ESPN"':'')+'>'+values+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
-    teamBadge(p.opponent)+'<br><i>'+escapeHtml(p.date)+' NBA/ET</i></span>'+
+    teamBadge(p.opponent)+'<br><i>'+escapeHtml(centreDate(p.date))+' NBA/ET</i></span>'+
     '<span class="bc-mini-btn">Szczegóły ›</span></button>';
  }).join("");
  if(/^[0-9a-f]{64}$/.test(focusedKey||""))host.querySelector('[data-centre-free-key="'+focusedKey+'"]')?.focus({preventScroll:true});
@@ -701,7 +716,7 @@ function renderFreeLeaders(data){
 function freeDetailsBody(p,stats,note,verified=false){
  return '<div class="bc-free-heading">'+freeAvatar(p,false,true)+'<div><strong>'+escapeHtml(p.name)+
   '</strong><div class="bc-free-match">'+teamBadge(p.team)+' vs '+teamBadge(p.opponent)+
-  ' · '+escapeHtml(p.date)+' NBA/ET</div></div></div><div class="bc-free-stats">'+
+  ' · '+escapeHtml(centreDate(p.date))+' NBA/ET</div></div></div><div class="bc-free-stats">'+
   ["PTS","REB","AST","3PM"].map(key=>'<div class="bc-free-stat"><strong>'+escapeHtml(stats?.[key]??"—")+
   '</strong><span>'+key+'</span></div>').join("")+'</div><p class="bc-free-note" role="status">'+escapeHtml(note)+
   '</p>'+referralButton(p,verified)+'<div class="bc-free-premium"><strong>Odkryj więcej z HOOPZARO Premium</strong>'+
@@ -737,12 +752,12 @@ function renderFreeLeaderDetails(reply){
  showFreeDetails(leader,p,(p.stale?"Dane z pamięci podręcznej — ESPN chwilowo niedostępne. ":"")+
   "Potwierdzony wynik jednego zakończonego meczu ESPN. Nie jest prognozą przyszłego występu.",true);
 }
-function renderSimulationPreview(data){
+function renderSimulationPreview(selection){
  const box=document.querySelector(".bc-lock-teams");
  if(!box)return;
  const teams=box.querySelectorAll(":scope > span");
  if(teams.length<2)return;
- const {game,next}=window.HoopzaroCentreDesktop.analysis(data,selectedDay);
+ const {game,next}=selection;
  const fixture=game||next;
  for(const [index,side] of ["away","home"].entries()){
   const team=fixture?.[side];
@@ -792,7 +807,7 @@ function renderHome(data,details){
   return snapshotChanged;
  }
  if(snapshotChanged){
-  renderTicker(data);renderGames(data);renderInjuryWatch(data);
+  renderGames(data);renderInjuryWatch(data);
   renderForm(data);renderPlayers(data);
  }
  renderFreeLeaders(data);
@@ -963,8 +978,10 @@ function init(context){
   }
   if(button.matches("[data-centre-analysis],[data-centre-analysis-next]")){
    const {game,next}=window.HoopzaroCentreDesktop.analysis(homeData,selectedDay);
-   const fixture=button.hasAttribute("data-centre-analysis-next")?next:game;
-   if(fixture)api?.openAnalysis?.(fixture);else renderDesktopAnalysis(homeData);return;
+   const fixture=game||next;
+   if(fixture&&String(fixture.id)===button.dataset.fixtureId)api?.openAnalysis?.(fixture);
+   else renderGames(homeData);
+   return;
   }
   if(button.matches("[data-centre-form-toggle]")){
    teamPickerOpen=!teamPickerOpen;
