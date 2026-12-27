@@ -673,9 +673,12 @@ function freeAvatar(p,studioOnly=false,identity=false,leader=false){
   '" data-hoop-id="'+escapeHtml(id)+'" data-hoop-nba-id="'+escapeHtml(nbaId)+
   '"'+(studioOnly?' data-hoop-studio-only="true"':'')+'><span>'+escapeHtml(initials(p))+'</span></span>';
 }
+function highlights(data){
+ return [...(data?.free_leaders||[]),...(data?.free_highlights||[])];
+}
 function renderFreeLeaders(data){
  const host=document.querySelector(".bc-pick-list");if(!host)return;
- const rows=Array.isArray(data?.free_leaders)?data.free_leaders:[];
+ const rows=highlights(data);
  const signature=JSON.stringify([desktop(),rows,data?.free_leader_day,data?.free_warning,data?.free_leader_lines]);
  if(signature===freeRenderSignature)return;
  freeRenderSignature=signature;
@@ -685,30 +688,37 @@ function renderFreeLeaders(data){
  }
  const focusedKey=host.contains(document.activeElement)?document.activeElement.dataset.centreFreeKey:"";
  const categories=Object.keys(freeLabels);
- const entries=desktop()?window.HoopzaroCentreDesktop.performances(rows,data.free_leader_lines,categories):
+ let entries=desktop()?window.HoopzaroCentreDesktop.performances(rows,data.free_leader_lines,categories):
   categories.map(market=>({market,player:rows.find(r=>r.market===market&&/^[0-9a-f]{64}$/.test(r.detail_key||""))}));
+ if(desktop()&&data.free_highlights?.length){
+  entries=entries.filter(item=>item.player);
+  for(const player of data.free_highlights){
+   if(entries.length>=3)break;
+   entries.push({market:player.market,player,awards:new Map()});
+  }
+ }
  host.innerHTML=entries.map(({market,player:p,awards,stats,stale})=>{
   if(!p)return '<div class="bc-pick bc-free-missing"><span class="bc-pick-tag">'+market+
-    '</span><span>Brak pełnych danych '+market+' · '+escapeHtml(data.free_leader_day)+' NBA/ET</span></div>';
+    '</span><span>Brak pełnych danych '+market+' · '+escapeHtml(data.free_leader_day)+' · Warszawa</span></div>';
   const line=stats||data.free_leader_lines?.[p.detail_key];
   const values=Object.keys(freeLabels).map(category=>{
-   const winner=awards?.get(category)||(category===market?p:null);
+   const winner=awards?.get(category)||(!p.highlight&&category===market?p:null);
    const active=!!winner;
-   const observed=active?winner.value:line?.[category];
+   const observed=active?winner.value:line?.[category]??(category===market?p.value:null);
    const value=Number.isSafeInteger(observed)&&observed>=0?observed:"—";
    return '<span class="bc-leader-stat'+(active?' is-leader':'')+'"'+
     (active?' aria-label="'+escapeHtml(freeLabels[category]+" — "+value)+'"':'')+'><b>'+
     value+'</b><small>'+category+'</small></span>';
   }).join("");
   return '<button class="bc-pick" type="button" data-centre-free-key="'+p.detail_key+
-    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
+    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(p.highlight?dc("Wyróżniony występ","Featured performance"):awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
     (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small class="bc-desktop-only bc-leader-game">'+
-    escapeHtml(p.team+' vs '+p.opponent+' · '+centreDate(p.date))+(p.tie_count>1?' · ex aequo':'')+
+    escapeHtml(p.team+' vs '+p.opponent+' · '+centreDate(p.local_date||p.date))+(p.tie_count>1?' · ex aequo':'')+
     '</small><small class="bc-leader-mobile">'+escapeHtml(freeLabels[market])+
     (p.tie_count>1?' · ex aequo':'')+'</small></span>'+
     '<span class="bc-leader-stats"'+(stale||line?.stale?' title="Statystyki z pamięci podręcznej ESPN"':'')+'>'+values+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
-    teamBadge(p.opponent)+'<br><i>'+escapeHtml(centreDate(p.date))+' NBA/ET</i></span>'+
+    teamBadge(p.opponent)+'<br><i>'+escapeHtml(centreDate(p.local_date||p.date))+' · Warszawa</i></span>'+
     '<span class="bc-mini-btn">Szczegóły ›</span></button>';
  }).join("");
  if(/^[0-9a-f]{64}$/.test(focusedKey||""))host.querySelector('[data-centre-free-key="'+focusedKey+'"]')?.focus({preventScroll:true});
@@ -716,7 +726,7 @@ function renderFreeLeaders(data){
 function freeDetailsBody(p,stats,note,verified=false){
  return '<div class="bc-free-heading">'+freeAvatar(p,false,true)+'<div><strong>'+escapeHtml(p.name)+
   '</strong><div class="bc-free-match">'+teamBadge(p.team)+' vs '+teamBadge(p.opponent)+
-  ' · '+escapeHtml(centreDate(p.date))+' NBA/ET</div></div></div><div class="bc-free-stats">'+
+  ' · '+escapeHtml(centreDate(p.local_date||p.date))+' · Warszawa</div></div></div><div class="bc-free-stats">'+
   ["PTS","REB","AST","3PM"].map(key=>'<div class="bc-free-stat"><strong>'+escapeHtml(stats?.[key]??"—")+
   '</strong><span>'+key+'</span></div>').join("")+'</div><p class="bc-free-note" role="status">'+escapeHtml(note)+
   '</p>'+referralButton(p,verified)+'<div class="bc-free-premium"><strong>Odkryj więcej z HOOPZARO Premium</strong>'+
@@ -731,7 +741,7 @@ function showFreeDetails(p,stats,note,verified=false){
  $("bc-dialog").hidden=false;
 }
 function openFreeLeader(key){
- const leader=(homeData?.free_leaders||[]).find(p=>p.detail_key===key);
+ const leader=highlights(homeData).find(p=>p.detail_key===key);
  if(!leader)return;
  pendingFreeLeaderKey=key;
  showFreeDetails(leader,null,"Pobieram statystyki tego spotkania z ESPN…");
@@ -740,7 +750,7 @@ function openFreeLeader(key){
 }
 function renderFreeLeaderDetails(reply){
  if(!reply||!pendingFreeLeaderKey||reply.key!==pendingFreeLeaderKey)return;
- const leader=(homeData?.free_leaders||[]).find(p=>p.detail_key===pendingFreeLeaderKey);
+ const leader=highlights(homeData).find(p=>p.detail_key===pendingFreeLeaderKey);
  pendingFreeLeaderKey=null;
  if(!leader){modal("Statystyki meczu","Lista liderów została zaktualizowana. Otwórz szczegóły ponownie.");return;}
  const p=reply.data;
@@ -994,7 +1004,7 @@ function init(context){
   if(leader!==null){openFreeLeader(leader);return;}
   const freeProps=button.getAttribute("data-centre-free-props");
   if(freeProps!==null){
-   const row=(homeData?.free_leaders||[]).find(p=>p.detail_key===freeProps);
+   const row=highlights(homeData).find(p=>p.detail_key===freeProps);
    if(!row||!api.search)return;
    const used=usedFreeReferral();
    if(used&&used.leaderKey!==freeProps){premium();return;}

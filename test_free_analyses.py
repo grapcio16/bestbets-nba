@@ -53,6 +53,10 @@ class FreeAnalysesTest(unittest.TestCase):
         self.assertEqual([r['market'] for r in rows],['PTS','REB','AST'])
         self.assertEqual([r['athlete_id'] for r in rows],['10']*3)
         self.assertEqual(len({r['detail_key'] for r in rows}),3)
+        from bestbets_free_analyses import card_leaders
+        cards = card_leaders(self.rows({'events':[e]}))
+        self.assertEqual(len({p['athlete_id'] for p in cards}), 3)
+        self.assertTrue(all(p.get('highlight') for p in cards[1:]))
 
     def test_maximum_across_all_games_not_three_highest_scorers(self):
         e=event('401234568');e['competitions'][0]['competitors'][1]['leaders'][1]['leaders'][0]['value']=24

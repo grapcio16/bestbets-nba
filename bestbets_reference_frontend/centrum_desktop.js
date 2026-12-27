@@ -123,7 +123,7 @@
   if(hits.length!==1)return null;
   const row=home.free_leader_lines?.[hits[0].detail_key];
   if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
-  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
+  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,...(hits[0].local_date?{local_date:hits[0].local_date}:{}),stale:row.stale===true};
  }
  return {dayValid,displayDate,offset,complete,games,countStatus,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });

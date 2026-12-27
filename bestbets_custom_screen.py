@@ -530,7 +530,8 @@ def main() -> None:
         st.session_state["bb10_centre_last_at"] = time.monotonic()
     home_data = st.session_state.get("bb10_centre_data")
     if isinstance(home_data, dict):
-        leader_keys = tuple(row.get("detail_key") for row in home_data.get("free_leaders", []))
+        from bestbets_free_analyses import card_leaders
+        leader_keys = tuple(row.get("detail_key") for row in card_leaders(home_data))
         lines = st.session_state.get("bb10_free_leader_lines") or {}
         home_data = {
             **home_data,
@@ -1141,7 +1142,8 @@ def main() -> None:
             st.session_state["bb10_centre_data"] = _safe_centre_live()
             st.session_state["bb10_centre_last_at"] = now
         if event.get("include_leader_lines") is True:
-            leaders = tuple((st.session_state.get("bb10_centre_data") or {}).get("free_leaders", [])[:3])
+            from bestbets_free_analyses import card_leaders
+            leaders = tuple(card_leaders(st.session_state.get("bb10_centre_data") or {}))
             keys = tuple(row.get("detail_key") for row in leaders)
             prior_lines = st.session_state.get("bb10_free_leader_lines") or {}
             if keys and (keys != prior_lines.get("keys") or now - prior_lines.get("attempted_at", -120.0) >= 120.0):

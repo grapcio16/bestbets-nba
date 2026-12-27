@@ -2177,7 +2177,8 @@ function requestCentreExtras(){
     const stamp=Date.parse(state.payload.centre_watch?.as_of_utc||"");
     const needsWatch=desktop&&ids.length>0&&(JSON.stringify(ids)!==JSON.stringify(current)||!Number.isFinite(stamp)||Date.now()-stamp>=300000);
     const home=state.payload.home;
-    const keys=(home.free_leaders||[]).map(leader=>leader.detail_key).filter(key=>/^[0-9a-f]{64}$/.test(key||""));
+    const cards=[...(home.free_leaders||[]),...(home.free_highlights||[])];
+    const keys=cards.filter((p,i)=>cards.findIndex(r=>r.game_id===p.game_id&&r.athlete_id===p.athlete_id)===i).slice(0,3).map(leader=>leader.detail_key).filter(key=>/^[0-9a-f]{64}$/.test(key||""));
     const signature=keys.join(",");
     const needsLines=!home.free_warning&&keys.some(key=>!home.free_leader_lines?.[key]||home.free_leader_lines[key].stale)&&
       (signature!==leaderLinesRequestedFor||Date.now()-leaderLinesRequestedAt>=120000);
