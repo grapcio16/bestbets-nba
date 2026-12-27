@@ -48,6 +48,17 @@ class TeamsDirectoryBrowserTests(unittest.TestCase):
             self.assertIn("Maksymalnie 2", page.locator("#hzt-team-message").inner_text())
             favs = page.evaluate("JSON.parse(localStorage.getItem('bestbets.centrum.favoriteTeams.v1'))")
             self.assertEqual(favs, ["BOS", "GSW"])
+            search = page.locator("#hzt-search")
+            for term, expected in {
+                " M ": {"MIA", "MIN", "DAL", "MEM", "MIL", "ORL"},
+                "TH": {"OKC"}, "war": {"GSW"}, "BOS": {"BOS"},
+                "  MiNn   TIMB ": {"MIN"}, "lahoma": set(),
+            }.items():
+                search.fill(term)
+                self.assertEqual(set(page.locator(".hzt-team-card").evaluate_all(
+                    "cards=>cards.map(c=>c.dataset.hztTeam)")), expected, term)
+            page.locator("#hzt-clear").click()
+            self.assertEqual(search.input_value(), "")
             page.locator('[data-hzt-conference="west"]').click()
             self.assertNotIn("BOS", page.locator("#hzt-team-grid").inner_text())
             page.locator("#hzt-search").fill("Denver")
@@ -75,6 +86,8 @@ class TeamsDirectoryBrowserTests(unittest.TestCase):
             self.assertEqual(page.locator("#hzt-modal-name").inner_text(), "Golden State Warriors")
             page.locator("#hzt-modal-backdrop").click(position={"x": 6, "y": 6})
             self.assertTrue(page.locator("#hzt-modal-backdrop").is_hidden())
+            search.fill("BOS")
+            search.fill("")
             # NBA Advanced can reject cloud hosting. The three requested
             # ratings remain visible and load from finished-game boxscores.
             fallback_payload = {**payload, "auth": {"role": "premium"},
@@ -84,8 +97,16 @@ class TeamsDirectoryBrowserTests(unittest.TestCase):
                     "def": None, "pace": None}, "GSW": {"sample": 10,
                     "points": 116.5, "allowed": 111.0, "home": 120.1,
                     "away": 113.3, "last5": "WLWWW"}}}}
+            page.evaluate("""() => {
+                window.details = [];
+                window.addEventListener('message', ({data}) => {
+                    if(data?.value?.type==='premium_team_detail') window.details.push(data.value.team)
+                })
+            }""")
             page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
                           fallback_payload)
+            page.wait_for_function("details.includes('BOS')", timeout=3500)
+            self.assertTrue(page.locator("#hzt-modal-backdrop").is_hidden())
             page.locator('[data-hzt-team="BOS"]').click()
             metrics = page.locator("#hzt-premium-metrics")
             self.assertEqual(page.locator(".hzt-metric").count(), 5)
@@ -109,6 +130,8 @@ class TeamsDirectoryBrowserTests(unittest.TestCase):
             page.evaluate("payload => window.postMessage({type:'streamlit:render',args:{payload}}, '*')",
                           estimated_payload)
             self.assertIn("116,9", metrics.inner_text())
+            self.assertIn("11,8", page.locator("#hzt-insight").inner_text())
+            self.assertEqual(page.evaluate("window.details.filter(x=>x==='BOS').length"), 1)
             self.assertIn("105,1", metrics.inner_text())
             self.assertIn("99,7", metrics.inner_text())
             self.assertIn("szacunek", page.locator("#hzt-analytics-source").inner_text())

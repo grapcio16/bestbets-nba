@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Hoopzaro HZ emblem">
   <defs>
     <linearGradient id="edge" x1="0" x2="1" y1="0" y2="1">
-      <stop stop-color="#00e7ff"/><stop offset=".49" stop-color="#2076ff"/><stop offset="1" stop-color="#dd39fc"/>
+      <stop stop-color="#29fffa"/><stop offset=".38" stop-color="#00cbff"/><stop offset=".63" stop-color="#705bff"/><stop offset="1" stop-color="#f24eff"/>
     </linearGradient>
     <linearGradient id="fill" x1="0" x2="1" y1="0" y2="1">
-      <stop stop-color="#101a43"/><stop offset="1" stop-color="#090821"/>
+      <stop stop-color="#173867"/><stop offset=".48" stop-color="#080e29"/><stop offset="1" stop-color="#30144e"/>
     </linearGradient>
   </defs>
-  <path d="M64 7 111 34v60L64 121 17 94V34z" fill="url(#fill)" stroke="url(#edge)" stroke-width="5"/>
-  <path d="M64 7v17m0 80v17M17 64h16m62 0h16" stroke="#05d9ef" stroke-width="2" opacity=".5"/>
+  <path d="M64 7 113.36 35.5v57L64 121 14.64 92.5v-57Z" fill="url(#fill)" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 7v17m0 80v17M15 64h18m62 0h18" stroke="#05d9ef" stroke-width="2" opacity=".5"/>
   <circle cx="64" cy="64" r="43" fill="none" stroke="#38bff0" stroke-width="1.5" opacity=".16"/>
-  <text x="64" y="78" fill="#f8fcff" font-family="Arial,Helvetica,sans-serif" font-size="51" font-style="italic" font-weight="900" text-anchor="middle" letter-spacing="-6">HZ</text>
+  <path fill="#f8fcff" transform="translate(64 64) skewX(-11)" d="M-31-16h9v12h11v-12h9v32h-9V4h-11v12h-9zM1-16h30v7L13 9h18v7H0V9L18-9H1z"/>
 </svg>

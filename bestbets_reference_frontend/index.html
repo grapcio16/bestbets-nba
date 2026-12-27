@@ -252,6 +252,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="desktop_details.css">
 <link rel="stylesheet" href="owner_desktop.css">
 <link rel="stylesheet" href="centre_props.css">
+<link rel="stylesheet" href="directories_polish.css">
 <link rel="stylesheet" href="offer_lab_desktop.css">
 </head>
 <body>
@@ -1419,12 +1420,12 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div id="hzp-spotlight-body" class="hzp-spotlight-body" aria-live="polite"></div>
       </section>
     </div>
-    <div class="hzp-footnote"><span id="hzp-source">Dane historyczne NBA / ESPN, bez prognoz.</span><span>3PA = próby za 3 na mecz · 3P% = celne trójki / próby</span></div>
+    <div class="hzp-footnote"><button type="button" popovertarget="hzp-info" aria-label="Źródło danych"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg> ESPN</button><div id="hzp-info" popover><span id="hzp-source">Dane historyczne NBA / ESPN, bez prognoz.</span></div><span>3PA = próby za 3 na mecz · 3P% = celne trójki / próby</span></div>
     <section class="hzp-bottom-card hz-master-insight"><div class="hzp-bottom-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-bars"/></svg></div><div><strong id="hzp-cta-title">Hoopzaro Insight</strong><p id="hzp-cta-text">Prognozy, linie OVER/UNDER i symulacje znajdziesz w Player Props.</p><svg class="hz-ui-icon hz-owner-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><div id="hzp-insight-summary"></div></div><button id="hzp-cta" type="button">Przejdź do Player Props <span aria-hidden="true">›</span></button></section>
   </section>
   <section id="hzt-teams-pane" class="hzt" hidden aria-label="Drużyny NBA — przegląd i analizy Premium">
     <header class="hzt-header">
-      <div class="hzt-heading"><span class="hzt-slash" aria-hidden="true"></span><h1>Drużyny <em>NBA</em></h1><p>Poznaj wszystkie 30 zespołów</p><span class="hzt-tier">FREE <b>+ PREMIUM</b></span><div class="props-orbit hzt-head-orbit" aria-hidden="true"></div></div>
+      <div class="hzt-heading"><h1>Drużyny <em>NBA</em></h1><p>Poznaj wszystkie 30 zespołów</p><span class="hzt-tier">FREE <b>+ PREMIUM</b></span><div class="props-orbit hzt-head-orbit" aria-hidden="true"></div></div>
       <div class="hzt-spotlight" aria-live="polite">
         <div class="hzt-spotlight-logo" id="hzt-feature-mark" aria-hidden="true"></div>
         <div class="hzt-spotlight-main"><small>✦ WYRÓŻNIONA DRUŻYNA</small><strong id="hzt-feature-name">Boston Celtics</strong></div>
@@ -1433,7 +1434,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
       </div>
     </header>
     <div class="hzt-toolbar">
-      <label class="hzt-search"><span aria-hidden="true">⌕</span><input type="search" id="hzt-search" placeholder="Wyszukaj drużynę…" autocomplete="off" aria-label="Wyszukaj drużynę NBA"></label>
+      <div class="hzt-search"><svg aria-hidden="true" class="hz-ui-icon"><use href="#hz-icon-search"/></svg><input type="search" id="hzt-search" placeholder="Wyszukaj drużynę…" autocomplete="off" aria-label="Wyszukaj drużynę NBA"><button type="button" id="hzt-clear" aria-label="Wyczyść wyszukiwanie" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
       <div class="hzt-filter" role="group" aria-label="Konferencja"><button class="active" type="button" data-hzt-conference="all" aria-pressed="true">Wszystkie</button><button type="button" data-hzt-conference="east" aria-pressed="false">Wschód</button><button type="button" data-hzt-conference="west" aria-pressed="false">Zachód</button><button type="button" data-hzt-conference="watched" aria-pressed="false">☆ Obserwowane</button></div>
       <label class="hzt-order">Sortuj <select id="hzt-sort" aria-label="Sortowanie drużyn"><option value="">Domyślnie</option><option value="rank">Ranking</option><option value="points">PPG</option><option value="name">Nazwa</option></select></label>
     </div>

@@ -58,6 +58,7 @@ function avatarFor(player,spotlight=false){
   avatar.setAttribute("aria-hidden","true");
   avatar.dataset.hoopPlayer=String(player.name||"");
   avatar.dataset.hoopTeam=String(player.team||"");
+  avatar.dataset.team=avatar.dataset.hoopTeam;
   if(/^\d{1,20}$/.test(String(player.id||"")))avatar.dataset.hoopId=String(player.id);
   avatar.append(make("span","hzp-avatar-fallback",initials));
   return avatar;
@@ -140,7 +141,10 @@ function watchButton(player){
   button.type="button";button.setAttribute("aria-pressed",String(!!followed));
   button.setAttribute("aria-label",(followed?"Przestań obserwować ":"Obserwuj ")+player.name);
   button.addEventListener("click",()=>{
-    if(!global.BestBetsCentre?.toggleWatchedPlayer(player))$("hzp-source").textContent="Lista ma maksymalnie 3 obserwowanych zawodników.";
+    if(!global.BestBetsCentre?.toggleWatchedPlayer(player)){
+      $("hzp-source").textContent="Lista ma maksymalnie 3 obserwowanych zawodników.";
+      $("hzp-info").showPopover();
+    }
   });
   return button;
 }
@@ -152,6 +156,7 @@ function renderSpotlight(player,note){
   const info=dataFor(player);
   const hero=make("div","hzp-spotlight-hero");
   const localize=global.HoopzaroLocale.t;
+  hero.dataset.team=String(player.team||"");
   hero.append(avatarFor(player,true));
   const copy=make("div","hzp-spotlight-identity");
   copy.append(make("h2","",player.name));
