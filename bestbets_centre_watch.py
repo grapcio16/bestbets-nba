@@ -6,6 +6,7 @@ import re
 import pandas as pd
 
 from teams import TEAM_FULL
+from bestbets_free_analyses import ALIASES
 
 
 def watch_targets(ids, catalog, leaders):
@@ -21,7 +22,8 @@ def watch_targets(ids, catalog, leaders):
             continue
         pid = str(row.get("id") or row.get("athlete_id") or "")
         name = str(row.get("name") or "").strip()
-        team = str(row.get("team") or "")
+        team = str(row.get("team") or "").upper()
+        team = ALIASES.get(team, team)
         if re.fullmatch(r"[0-9]{1,12}", pid) and 0 < len(name) <= 90 and team in TEAM_FULL:
             allowed[pid] = {"id": pid, "name": name, "team": team}
     selected = []

@@ -253,6 +253,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="owner_desktop.css">
 <link rel="stylesheet" href="centre_props.css">
 <link rel="stylesheet" href="directories_polish.css">
+<link rel="stylesheet" href="stage3.css">
 <link rel="stylesheet" href="offer_lab_desktop.css">
 </head>
 <body>
@@ -415,7 +416,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div role="option" tabindex="-1" data-market-choice="PRA" aria-selected="false"><span class="market-short">PRA</span><span class="market-option-name">PTS + REB + AST</span><span class="market-check">✓</span></div>
       </div>
     </div>
-    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="text" value="9.5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
+    <div class="control-group" id="line-group"><label>Linia</label><div class="control-box line-control"><button id="line-minus" type="button" aria-label="Zmniejsz linię">−</button><input id="line" aria-label="Linia" inputmode="decimal" type="text" value="9,5"><button id="line-plus" type="button" aria-label="Zwiększ linię">+</button></div></div>
     <div class="control-group" id="side-group"><label>Kierunek</label><div class="control-box side-control"><button class="on over" data-side="OVER">Over ✓</button><button class="under" data-side="UNDER">Under</button></div></div>
     <div class="control-group" id="tabs-group"><label>Wybierz analizę</label><div class="control-box tab-control"><button data-market="PTS" class="on">PTS</button><button data-market="REB">REB</button><button data-market="AST">AST</button><button data-market="FG3M">3PM</button><button data-market="FG3A">3PA</button><button data-market="PRA">PRA</button><button data-market="MIN">MIN</button></div></div>
     <div class="control-group" id="period-group"><label>Zakres spotkań</label><div class="control-box period-control"><button data-period="L5">L5</button><button data-period="L10" class="on">L10</button><button data-period="L15">L15</button><button data-period="Season">Sezon</button></div></div>
@@ -1410,7 +1411,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
     </div>
     <div class="hzp-main">
       <section class="hzp-table-card" aria-label="Lista koszykarzy NBA">
-        <div class="hzp-table-top"><span class="hzp-list-icon" aria-hidden="true"><svg class="hz-ui-icon hz-owner-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span><strong id="hzp-list-title">LISTA ZAWODNIKÓW</strong><label class="hzp-sort">Sortuj <select id="hzp-sort" aria-label="Sortowanie zawodników"><option value="">Domyślnie</option><option value="games">GP ↓</option><option value="pts">PTS ↓</option><option value="reb">REB ↓</option><option value="ast">AST ↓</option><option value="three_pm">3PM ↓</option></select></label></div>
+        <div class="hzp-table-top"><span class="hzp-list-icon" aria-hidden="true"><svg class="hz-ui-icon hz-owner-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg></span><strong id="hzp-list-title">LISTA ZAWODNIKÓW</strong><div class="hzp-data-info"><button type="button" popovertarget="hzp-info" aria-label="Źródło danych"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg></button><div id="hzp-info" popover><span id="hzp-source">Dane historyczne NBA / ESPN, bez prognoz.</span><br><span>3PA = próby za 3 na mecz · 3P% = celne trójki / próby</span></div></div><label class="hzp-sort">Sortuj <select id="hzp-sort" aria-label="Sortowanie zawodników"><option value="">Domyślnie</option><option value="games">GP ↓</option><option value="pts">PTS ↓</option><option value="reb">REB ↓</option><option value="ast">AST ↓</option><option value="three_pm">3PM ↓</option></select></label></div>
         <div class="hzp-table-header"><span>ZAWODNIK</span><span>DRUŻYNA</span><button type="button" data-hzp-sort="games" title="GP · liczba występów">GP</button><button type="button" data-hzp-sort="pts">PTS</button><button type="button" data-hzp-sort="reb">REB</button><button type="button" data-hzp-sort="ast">AST</button><button type="button" data-hzp-sort="three_pm">3PM</button></div>
         <div id="hzp-table-rows" class="hzp-table-rows" aria-live="polite"><div class="hzp-empty">Pobieranie aktualnych składów NBA / ESPN…</div></div>
         <footer class="hzp-table-footer"><span id="hzp-table-count">—</span><div class="hzp-pagination"><button id="hzp-prev" type="button" aria-label="Poprzednia strona">‹</button><span id="hzp-page">1 / 1</span><span id="hzp-pages" hidden></span><button id="hzp-next" type="button" aria-label="Następna strona">›</button></div></footer>
@@ -1420,7 +1421,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         <div id="hzp-spotlight-body" class="hzp-spotlight-body" aria-live="polite"></div>
       </section>
     </div>
-    <div class="hzp-footnote"><button type="button" popovertarget="hzp-info" aria-label="Źródło danych"><svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg> ESPN</button><div id="hzp-info" popover><span id="hzp-source">Dane historyczne NBA / ESPN, bez prognoz.</span></div><span>3PA = próby za 3 na mecz · 3P% = celne trójki / próby</span></div>
+    <div class="hzp-footnote" aria-hidden="true"></div>
     <section class="hzp-bottom-card hz-master-insight"><div class="hzp-bottom-icon" aria-hidden="true"><svg class="hz-ui-icon"><use href="#hz-icon-bars"/></svg></div><div><strong id="hzp-cta-title">Hoopzaro Insight</strong><p id="hzp-cta-text">Prognozy, linie OVER/UNDER i symulacje znajdziesz w Player Props.</p><svg class="hz-ui-icon hz-owner-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg><div id="hzp-insight-summary"></div></div><button id="hzp-cta" type="button">Przejdź do Player Props <span aria-hidden="true">›</span></button></section>
   </section>
   <section id="hzt-teams-pane" class="hzt" hidden aria-label="Drużyny NBA — przegląd i analizy Premium">
@@ -1966,6 +1967,7 @@ function syncSearchWithAnalysis(p){
   const updated=p.name;
   state.query=updated;
   if($("query").value!==updated)$("query").value=updated;
+  $("query").scrollLeft=0;
 }
 let lastPlayerRenderSignature=null;
 function renderPlayer(){
@@ -1990,10 +1992,23 @@ function renderPlayer(){
   text("position",p?p.position:"");
   const future=p?.opponent&&(!p.tipoff||Date.parse(p.tipoff)>Date.now());
   const rival=future?p.opponent:"";
-  text("hz-props-matchup-text",p?(rival?" · "+rival+" · "+(p.venue||""):t(" · Brak potwierdzonego meczu"," · No confirmed fixture")):t("Wyszukaj zawodnika","Search for a player"));
+  if(!rival)text("hz-props-matchup-text",p?t(" · Brak potwierdzonego meczu"," · No confirmed fixture"):t("Wyszukaj zawodnika","Search for a player"));
+  if(rival){
+    const opponent=document.createElement("b"),venue=document.createElement("span");
+    opponent.textContent=rival;
+    venue.textContent=p.venue||"";
+    $("hz-props-matchup-text").replaceChildren(opponent,venue);
+  }
   $("hz-props-team-logo").innerHTML=p?.team?window.HoopzaroTeamLogo.render(p.team,"micro"):"";
   $("hz-props-opponent-logo").innerHTML=rival?window.HoopzaroTeamLogo.render(rival,"micro"):"";
-  text("hero-sub",p?("NBA "+p.season+" · "+p.games.length+t(" występów"," appearances")+(rival&&p.next_game?" · "+p.next_game+" "+t("(Warszawa)","(Warsaw)"):"")):t("Dane NBA / ESPN","NBA / ESPN data"));
+  const overview=p?"NBA "+p.season+" · "+p.games.length+t(" występów"," appearances"):t("Dane NBA / ESPN","NBA / ESPN data");
+  text("hero-sub",overview);
+  if(rival&&p.next_game){
+    const date=document.createElement("time");
+    date.textContent=p.next_game+t(" (Warszawa)"," (Warsaw)");
+    if(p.tipoff)date.dateTime=p.tipoff;
+    $("hero-sub").replaceChildren(overview+" · ",date);
+  }
   $("portrait").classList.toggle("empty",!p);
   $("hz-hero-avatar").hidden=!p;
   text("hz-hero-initials",p?String(p.name||"").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase():"");
@@ -2058,7 +2073,15 @@ function renderPlayer(){
   }else if(p)lines.push(rival?t("Brak pełnych statystyk","Incomplete statistics"):t("Brak potwierdzonego meczu","No confirmed fixture"));
   else lines.push(t("Wybierz zawodnika","Choose a player"));
   defense.title=t("Sumy drużynowe rywali na mecz sezonu zasadniczego. Mniej = lepiej. L10: ostatnie 10 meczów.","Regular-season opponent team totals per game. Lower is better. L10: last ten games.");
-  defense.replaceChildren(...lines.map(value=>{const row=document.createElement("div");row.textContent=value;return row}));
+  defense.replaceChildren(...lines.map(value=>{
+    const row=document.createElement("div"),split=value.lastIndexOf(" · ");
+    if(split<0){row.textContent=value;return row;}
+    const stat=document.createElement("strong");
+    stat.textContent=value.slice(split+3);
+    if(stat.textContent.endsWith("/30"))stat.className=allowed.rank<=10?"rank-top":allowed.rank<=20?"rank-mid":"rank-low";
+    row.append(value.slice(0,split),stat);
+    return row;
+  }));
   $("defense-logo").innerHTML=rival?window.HoopzaroTeamLogo.render(rival):"—";
   const take=$("take-text");
   const selectedRate=state.period==="Season"?m?.season:m?.[state.period.toLowerCase()];
@@ -2105,7 +2128,7 @@ function renderPlayer(){
   $("search-btn").disabled=state.loading;
   $("hz-props-clear").disabled=state.loading;
   $("hz-props-watch-list").disabled=state.loading;
-  syncMarketPicker();$("line").value=propLine();
+  syncMarketPicker();$("line").lang=window.HoopzaroLocale.locale;$("line").value=propLine();
   document.querySelectorAll("[data-market]").forEach(function(el){el.classList.toggle("on",el.dataset.market===state.market)});
   document.querySelectorAll("[data-side]").forEach(function(el){el.classList.toggle("on",el.dataset.side===state.side)});
   document.querySelectorAll("[data-period]").forEach(function(el){el.classList.toggle("on",el.dataset.period===state.period)});
@@ -2203,7 +2226,7 @@ function render(){
   if(premium)window.HoopzaroOffer.render(state.payload);
   $("bestbets-centre").hidden=!home;
   $("footer").style.display=home||simulations||players||teams||admin||premium||state.page==="settings"?"none":"block";
-  $("attribution").style.display=home||simulations||players||teams||admin||premium||state.page==="settings"?"none":"block";
+  $("attribution").style.display=active||state.page==="games"||home||simulations||players||teams||admin||premium||state.page==="settings"?"none":"block";
   text("blank-title",pages[state.page]||"HOOPZARO");
   renderAccount();
   $("props-heading").style.display=active?"flex":"none";
@@ -2654,6 +2677,7 @@ const propsPicker=window.HoopzaroPropsSearch.createPicker($("query"),$("hz-props
  propsDefaults={period:"L10",venue:"ALL"};
  state.lastIdentity="";
  $("query").value=player.name;
+ $("query").scrollLeft=0;
  search(player.name+" over 9.5 points",String(player.id));
 },requestPropsCatalog);
 function renderPropsStar(player){
@@ -2793,10 +2817,10 @@ $("line").addEventListener("change",function(){
  const raw=this.value.trim();
  const value=/^\d+(?:[.,]\d{1,2})?$/.test(raw)?Number(raw.replace(",",".")):NaN;
  if(!Number.isFinite(value)||value<.5||value>150){
-  this.value=propLine();text("notice","Wpisz linię od 0,5 do 150.");
+  this.value=propLine();text("notice",window.HoopzaroLocale.t("Wpisz linię od 0,5 do 150.","Enter a line between 0.5 and 150."));
   $("notice").style.display="block";return;
  }
- state.line=value;render();
+ state.line=value;this.value=propLine();render();
 });
 window.addEventListener("resize",resize);
 // Keep the iframe height in sync when live data or expanded panels change the

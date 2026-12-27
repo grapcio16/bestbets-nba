@@ -40,6 +40,7 @@ function createPicker(input,list,choose,request){
    option.setAttribute("aria-selected","false");
    const initials=document.createElement("span");
    initials.className="hz-props-option-avatar";
+   initials.dataset.team=root.HoopzaroTeamLogo?.teamKey(p.team)||p.team||"";
    initials.textContent=p.name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase();
    const name=document.createElement("strong");
    name.textContent=p.name;

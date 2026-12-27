@@ -212,6 +212,7 @@ const escapeHtml=raw=>String(raw==null?"":raw).replace(/[&<>"']/g,ch=>({
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
 function teamBadge(code){
+ code=window.HoopzaroTeamLogo.teamKey(code);
  return '<span class="bc-free-team">'+window.HoopzaroTeamLogo.render(code,"micro")+
    '<strong>'+escapeHtml(code||"NBA")+'</strong></span>';
 }
@@ -300,10 +301,15 @@ function renderTicker(data){
   const progress=live&&quarter.progress!=null
    ?'<span class="bc-ticker-progress" role="progressbar" aria-label="Przybliżony upływ czasu regulaminowego" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+quarter.progress+'"><i style="width:'+quarter.progress+'%"></i></span>':'';
   const time=live||final?scoreboard(g):localTime(g.start);
+  const won=window.HoopzaroScoreboard.winner(g);
+  const hasScore=(live||final)&&Number.isSafeInteger(g.away_score)&&Number.isSafeInteger(g.home_score);
+  const tickerValue=hasScore?["away","home"].map(side=>
+    '<span class="'+(won===side?"winner":"")+'">'+g[side+"_score"]+'</span>'
+  ).join('<span class="divider">–</span>'):escapeHtml(time);
   const desktopMark={desktopOnly:true};
   const desktopCaption=live?quarter.compact||dc("W toku","In progress"):final?dc("Koniec","Final"):tickerDay(g.start);
   const desktopCard=window.HoopzaroTeamLogo.render(g.away,"ticker",desktopMark)+
-   '<span class="bc-desktop-only bc-desktop-ticker-time"><b>'+escapeHtml(time)+'</b>'+
+   '<span class="bc-desktop-only bc-desktop-ticker-time"><b class="'+(hasScore?"has-score":"")+'">'+tickerValue+'</b>'+
    '<span class="bc-desktop-ticker-matchup" aria-hidden="true">'+away+' – '+home+'</span>'+
    '<small>'+(live?'<span class="bc-desktop-ticker-live">LIVE</span> ':'')+
    escapeHtml(desktopCaption)+'</small></span>'+window.HoopzaroTeamLogo.render(g.home,"ticker",desktopMark);

@@ -305,11 +305,14 @@ function render(nextCatalog,nextAverages,nextRole,nextRecent=recentResults){
   const source=$("hzp-source");
   const loaded=visible.filter(p=>dataFor(p).gameCount>0).length;
   const failed=visible.filter(p=>(averages?.unavailable_ids||[]).includes(String(p.id||""))).length;
-  source.textContent=!entitled()?"Lista zawodników: ESPN · Statystyki zablokowane w Premium.":
-    "Źródło: ESPN · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
-    (sortKey?" · Sortowanie wg dostępnych danych: "+matches.filter(p=>Number.isFinite(dataFor(p).data?.[sortKey])).length+"/"+matches.length:"")+
-    (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
-    " · średnie z potwierdzonych występów";
+  const sourceText=global.HoopzaroLocale.t;
+  $("hzp-info").previousElementSibling.setAttribute("aria-label",sourceText("Źródło danych","Data source"));
+  source.textContent=!entitled()?sourceText("Lista zawodników: ESPN · Statystyki zablokowane w Premium.","Roster: ESPN · Statistics require Premium."):
+    sourceText("Źródło: ESPN · sezon 2026/27 · ","Source: ESPN · 2026/27 season · ")+loaded+"/"+visible.length+
+    sourceText(" historii na tej stronie"," histories on this page")+
+    (sortKey?sourceText(" · Sortowanie wg dostępnych danych: "," · Sorted by available data: ")+matches.filter(p=>Number.isFinite(dataFor(p).data?.[sortKey])).length+"/"+matches.length:"")+
+    (failed?" · "+failed+sourceText(" chwilowo niedostępnych (Odśwież)"," temporarily unavailable (Refresh)"):"")+
+    sourceText(" · średnie z potwierdzonych występów"," · averages from verified appearances");
   $("hzp-cta-title").textContent=entitled()?"Hoopzaro Insight":"Odblokuj statystyki zawodników";
   if(entitled())$("hzp-cta-title").innerHTML="HOOP<em>ZARO</em> Insight";
   $("hzp-cta-text").textContent=entitled()?global.HoopzaroLocale.t("Zweryfikowana próba zawodnika","Verified player sample"):

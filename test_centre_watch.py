@@ -8,6 +8,12 @@ class CentreWatchTest(unittest.TestCase):
         leaders=[{"athlete_id":"13","name":"Synthetic Three","team":"DET"}]
         self.assertEqual([x["id"] for x in watch_targets(["13","fake","11","12"],roster,leaders)],["13","11"])
         self.assertEqual(watch_targets("11",roster,leaders),[])
+    def test_espn_leaders_without_roster(self):
+        leaders = [{"athlete_id": "3975", "name": "Stephen Curry", "team": "GS"},
+                   {"athlete_id": "11", "name": "New York player", "team": "NY"}]
+        targets = watch_targets(["3975", "11"], None, leaders)
+        self.assertEqual([p["team"] for p in targets], ["GSW", "NYK"])
+
     def test_only_latest_verified_final_for_same_player(self):
         now=pd.Timestamp("2026-12-09T14:00:00Z")
         games=[{"id":str(401000001+i),"start_utc":f"2026-12-0{i+6}T01:00:00Z","opponent":"ATL","won":True} for i in range(3)]
