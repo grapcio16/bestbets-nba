@@ -1876,10 +1876,16 @@ function setImage(id,url,alternate){
 function escapeHtml(raw){
   return String(raw==null?"":raw).replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]});
 }
+function propsDate(value,full=false){
+  const date=String(value||"").slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return date;
+  const [year,month,day]=date.split("-");
+  return window.HoopzaroLocale.t(day+"."+month+(full?"."+year:""),month+"/"+day+(full?"/"+year:""));
+}
 function chartMarkup(games){
   if(!games.length)return "";
   // The initial packet may render before resize() applies the page class.
-  const desktop=window.innerWidth>=1500;
+  const desktop=window.innerWidth>=1366;
   const padLeft=desktop?46:37,padRight=desktop?13:9,top=desktop?10:13,bottom=desktop?46:40;
   const w=Math.max(581,games.length*28)-padLeft-padRight,h=185-top-bottom;
   const values=games.map(function(g){return Number(g[state.market])});
@@ -1913,7 +1919,7 @@ function chartMarkup(games){
     svg+='<rect class="bb-plot-bar" data-outcome="'+outcome+'" style="animation-delay:'+Math.min(380,i*34)+'ms" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="4" fill="'+color+'"/>';
     const labelY=desktop&&Math.abs(lineY-(y-8))<8?Math.max(11,Math.min(y-4,lineY-5)):y-4;
     annotations+='<text class="bb-result" x="'+(x+bar/2).toFixed(1)+'" y="'+labelY.toFixed(1)+'" fill="white" font-weight="bold" font-size="'+(n>15?9:11)+'" text-anchor="middle">'+fmt(v,Number.isInteger(v)?0:1)+'</text>';
-    const date=String(g.date||"").slice(5).replace("-","/"), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
+    const date=propsDate(g.date), opp=String(g.matchup||"").split("@").pop().split("vs.").pop().split("vs").pop().trim().slice(0,5);
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="153" fill="#b5c8e0" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(date)+'</text>';
     svg+='<text x="'+(x+bar/2).toFixed(1)+'" y="163" fill="#abc6e3" font-size="'+(n>15?7:8.7)+'" text-anchor="middle">'+escapeHtml(opp)+'</text>';
     const venue=gameVenue(g);
@@ -1948,11 +1954,11 @@ function renderChart(p){
   svg.setAttribute("viewBox","0 0 "+width+" 185");
   svg.style.minWidth=rows.length>20?(rows.length*24)+"px":"";
   svg.innerHTML=chartMarkup(rows);
-  if(window.innerWidth>=1500){
+  if(window.innerWidth>=1366){
     svg.classList.toggle("bb-dense",rows.length>15);
     svg.querySelectorAll(".bb-plot-bar").forEach((bar,i)=>{
       const g=rows[i],tip=document.createElementNS(svg.namespaceURI,"title");
-      tip.textContent=[g.date,g.matchup,fmt(Number(g[state.market]),1)+" "+state.market].filter(Boolean).join(" · ");
+      tip.textContent=[propsDate(g.date,true),g.matchup,fmt(Number(g[state.market]),1)+" "+state.market].filter(Boolean).join(" · ");
       bar.appendChild(tip);
     });
   }
@@ -1996,7 +2002,7 @@ function renderPlayer(){
   if(rival){
     const opponent=document.createElement("b"),venue=document.createElement("span");
     opponent.textContent=rival;
-    venue.textContent=p.venue||"";
+    venue.textContent=p.venue==="HOME"?t("Dom","HOME"):p.venue==="AWAY"?t("Wyjazd","AWAY"):p.venue||"";
     $("hz-props-matchup-text").replaceChildren(opponent,venue);
   }
   $("hz-props-team-logo").innerHTML=p?.team?window.HoopzaroTeamLogo.render(p.team,"micro"):"";
@@ -2813,6 +2819,14 @@ document.querySelectorAll("[data-period]").forEach(function(el){el.addEventListe
 document.querySelectorAll("[data-venue]").forEach(function(el){el.addEventListener("click",function(){state.venue=el.dataset.venue;render()})});
 $("line-minus").addEventListener("click",function(){state.line=Math.max(.5,state.line-.5);render()});
 $("line-plus").addEventListener("click",function(){state.line=Math.min(150,state.line+.5);render()});
+$("line").addEventListener("input",function(){
+ const localized=this.value.replace(/[.,]/g,window.HoopzaroLocale.t(",","."));
+ if(localized!==this.value){
+  const cursor=this.selectionStart;
+  this.value=localized;
+  this.setSelectionRange(cursor,cursor);
+ }
+});
 $("line").addEventListener("change",function(){
  const raw=this.value.trim();
  const value=/^\d+(?:[.,]\d{1,2})?$/.test(raw)?Number(raw.replace(",",".")):NaN;

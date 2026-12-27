@@ -3,7 +3,7 @@
 #schedule-pane .hz-owner-game-arrow, #hzv-week-panel .hzv-week-range>.hz-owner-icon,
 #side-stats>div>.hz-owner-icon {display:none}
 
-@media (min-width:1500px) {
+@media (min-width:1366px) {
   #app-shell.hz-desktop-directory #hzp-players-pane {
     font-family:"Segoe UI",Arial,sans-serif;
     & .hzp-head-mark {width:4.7rem;height:4.7rem;border:2px solid #e867ff;background:linear-gradient(140deg,#3b0d69,#100c24);box-shadow:inset 0 0 .91rem #e12fff99,0 0 .72rem #cc29ff}
@@ -95,7 +95,7 @@
   }
 }
 
-@media (min-width:1500px) {
+@media (min-width:1366px) {
   #app-shell.hz-desktop-props #stage {
     & #search-form .hz-owner-icon {width:1.32rem;height:1.32rem;vertical-align:middle}
     & #search-form #search-btn {display:grid;place-items:center;width:2.6rem;border-color:#00efff;box-shadow:inset 0 0 .58rem #00c8e562}
@@ -149,7 +149,7 @@
   }
 }
 
-@media (min-width:1500px) {
+@media (min-width:1366px) {
   #app-shell.hz-desktop-directory #hzp-players-pane {
     & .hzp-spotlight-body:has(.hzp-source-only) {grid-template-rows:10.25rem 12.65rem 5.82rem 5.57rem}
     & .hzp-spotlight-body .hzp-spotlight-accuracy {justify-content:center}

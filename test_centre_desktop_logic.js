@@ -64,3 +64,14 @@ test("real L5 calculations sort by time, reject future and invalid scores, retai
  const partial=d.recentForm({...packet,coverage:"partial"},"BOS",now);assert.equal(partial.partial,true);assert.equal(partial.streak,"—");
  assert.equal(d.recentForm(packet,"ATL",now),null);
 });
+
+test("schedule counts use the selected snapshot, simulation requires future tipoff",()=>{
+ const day="2026-12-26",fixture={day,state:"scheduled",away:"POR",home:"WAS",id:"401910187",start:"2026-12-26T18:00:00Z"};
+ const data={calendar_loaded_days:[day],calendar_games:[fixture,{...fixture,state:"final"},
+  {...fixture,status:"postponed"},{...fixture,state:"live"},{...fixture,day:"2026-12-27"}]};
+ const rows=d.games(data,day);
+ assert.equal(d.countStatus(rows,"scheduled"),1);
+ assert.equal(d.countStatus(rows,"final"),1);
+ assert.equal(d.countStatus(rows,"live"),1);
+ assert.equal(d.upcoming(fixture,Date.parse("2026-12-27T01:00:00Z")),false);
+});

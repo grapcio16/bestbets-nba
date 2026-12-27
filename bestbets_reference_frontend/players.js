@@ -13,7 +13,7 @@ const norm=name=>String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""
 const entitled=()=>role==="premium"||role==="admin";
 const safeNumber=(value,percent)=>{
   if(typeof value!=="number"||!Number.isFinite(value))return "—";
-  return value.toFixed(1).replace(".",",")+(percent?"%":"");
+  return value.toFixed(1).replace(".",global.HoopzaroLocale.t(",","."))+(percent?"%":"");
 };
 function setOptions(players){
   const select=$("hzp-team"),existing=select.value;

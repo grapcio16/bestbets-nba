@@ -32,6 +32,11 @@
   if(/\bsuspended\b/i.test(status))return "suspended";
   return "";
  }
+ // The header and schedule describe one feed snapshot, even after tip-off.
+ // Only the simulation selector below may qualify a future fixture.
+ function countStatus(rows,state){
+  return rows.filter(g=>g.state===state&&!unavailableStatus(g)).length;
+ }
  function upcoming(g,now){
   return g?.state==="scheduled"&&/^\d{6,15}$/.test(String(g.id||""))&&
    /^[A-Z]{3}$/.test(g.away||"")&&/^[A-Z]{3}$/.test(g.home||"")&&
@@ -117,5 +122,5 @@
   if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
   return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
  }
- return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
+ return {dayValid,offset,complete,games,countStatus,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });

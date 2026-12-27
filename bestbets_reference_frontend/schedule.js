@@ -123,7 +123,7 @@ function teamLabel(data,code,side){
  const name=codeLabel(data,code);
  return '<span class="hzv-team-caption"><strong>'+esc(code)+' <span class="hzv-venue">'+side+'</span></strong>'+
    (name===code?"":'<small>'+esc(name)+'</small>')+
-   (row?'<small>'+esc(row.wins+"–"+row.losses+(Number.isFinite(row.ppg)?" · "+row.ppg.toFixed(1)+" PPG":""))+'</small>':"")+'</span>';
+   (row?'<small>'+esc(row.wins+"–"+row.losses+(Number.isFinite(row.ppg)?" · "+row.ppg.toFixed(1).replace(".",window.HoopzaroLocale?.language==="pl"?",":".")+" PPG":""))+'</small>':"")+'</span>';
 }
 function sharedScore(game){
  const unavailable=window.HoopzaroCentreDesktop.unavailableStatus(game);
@@ -246,7 +246,7 @@ function standings(data,conference,form=standingsForm(data)){
  const shown=expandedTables.has(conference)?all:all.slice(0,5);
  const head='<div class="hzv-stand-row hzv-stand-head"><span>#</span><span>Drużyna</span><span>W</span><span>L</span><span>WIN%</span><span class="hzv-stand-form">L5</span></div>';
  host.innerHTML=head+shown.map((row,i)=>{
-  const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0/,"");
+  const pct=(row.wins/(row.wins+row.losses)).toFixed(3).replace(/^0\./,window.HoopzaroLocale?.language==="pl"?"0,":".");
   const outcomes=form.get(row.team)||[];
   const streak=outcomes.length?outcomes.map(outcome=>'<b class="'+(outcome==="L"?"loss":"")+'">'+outcome+'</b>').join(""):"—";
   const fullName=codeLabel(data,row.team);
@@ -280,7 +280,7 @@ function renderBoard(data){
  $("hzv-hero").innerHTML=heroMarkup(hero,data);
  const insight=$("hzv-insight-counts");
  if(insight){
-  const count=state=>games.filter(game=>game.state===state&&!window.HoopzaroCentreDesktop.unavailableStatus(game)).length;
+  const count=state=>window.HoopzaroCentreDesktop.countStatus(games,state);
   const t=window.HoopzaroLocale.t;
   const summary=[
    shortDate(selectedDay),

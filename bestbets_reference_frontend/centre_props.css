@@ -102,6 +102,7 @@
 }
 
 /* The directory uses the same rim, team palette and ball texture as Centre. */
+#app-shell.hz-centre-desktop #bestbets-centre .bc-injury-row .bc-injury-avatar,
 #app-shell.hz-centre-desktop #bestbets-centre .bc-free-panel .bc-pick .bc-leader-portrait,
 #app-shell.hz-desktop-directory #hzp-players-pane :is(.hzp-player-entry,.hzp-spotlight-hero) .hzp-player-avatar {
   & {

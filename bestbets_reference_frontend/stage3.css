@@ -4,7 +4,7 @@
 }
 /* Retain the wordmark's layout box and accessible name across all sidebar sizes. */
 #app-shell #stage > aside .brand {
-  & #brand-img {filter:drop-shadow(-.08rem 0 .28rem #00cdff85) drop-shadow(.11rem .16rem .43rem #9029ff88)}
+  & #brand-img {scale:1.08;transform-origin:50% 85%;filter:drop-shadow(-.08rem 0 .28rem #00cdff85) drop-shadow(.11rem .16rem .43rem #9029ff88)}
   & .wordmark {
     position:relative;color:transparent;text-shadow:none;
     background:url("hoopzaro-word.svg") no-repeat center .16em / 100% auto;
@@ -37,15 +37,15 @@
   &.is-live .hz-scoreboard-status {border-color:#fa4c78;color:#ff7890}
 }
 #app-shell.hz-centre-desktop #stage #bestbets-centre {
-  & .bc-game .hz-scoreboard {gap:.08rem}
+  & .bc-game .hz-scoreboard {gap:.24rem}
   & .bc-game .hz-scoreboard .hz-scoreboard-status {font-size:.68vw;padding:.11em .8em;line-height:1.04}
   & .bc-ticker-card .bc-desktop-ticker-time b {
-    font-family:"Hoopzaro Score",sans-serif;font-weight:400;letter-spacing:0;font-size:1.09vw;
+    font-family:"Hoopzaro Score",sans-serif;font-weight:400;letter-spacing:0;font-size:1.0028vw;
     &.has-score {font-size:.86vw}
     & .winner {color:#00faf5}
     & .divider {color:#c7cce1;margin-inline:.12em}
   }
-  & .bc-game .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:clamp(1.35rem,1.77vw,3rem)}
+  & .bc-game .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:clamp(1.1475rem,1.5045vw,2.55rem)}
   & .bc-watch .bc-watch-identity :is(.bc-watch-position,.bc-free-team strong) {font-size:min(.98vw,1rem)}
   & .bc-watch .bc-watch-identity .hz-team-logo {--hz-logo-size:min(1.45vw,1.54rem)}
 }
@@ -54,6 +54,7 @@
   &::before {opacity:.31}
 }
 #app-shell.hz-desktop-schedule #stage #schedule-pane.hzv4:not(.hzv-show-game) {
+  & .hz-scoreboard {row-gap:.31rem;justify-items:center}
   & #hzv-hero .hzv-featured-button {
     box-shadow:inset 0 .15rem 1.15rem #6744e261,inset 0 -.22rem .94rem #ae37fb54,0 0 .84rem #b131ff80;
     &::before,&::after {opacity:.85;filter:drop-shadow(0 0 .22rem #42f3ff) drop-shadow(0 .42rem .58rem #488cff)}
@@ -61,8 +62,8 @@
   & .hzv-standing-card header {background:linear-gradient(95deg,#22356769,transparent);border-bottom-color:#48729a}
   & .hzv-standing-card header strong {letter-spacing:-.02em;color:#f5fbff;font-weight:710}
   & .hzv-standing-card header svg {color:#e98eff}
-  & .hzv-featured-center .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:2.63vw}
-  & .hzs-mini-middle .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:1.96vw}
+  & .hzv-featured-center .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:2.3144vw}
+  & .hzs-mini-middle .hz-scoreboard :is(.hz-scoreboard-scores,.hz-scoreboard-tipoff) {font-size:1.666vw}
 }
 #app-shell.hz-desktop-props #stage {
   & #hz-props-options [role=option] .hz-props-option-avatar {
@@ -115,4 +116,36 @@
   & .hzv-score-value {color:white;font-size:inherit;font-weight:400;text-decoration:none}
   & .hzv-score-value.is-winner {color:#00f7f5}
   & .hzv-score-separator {color:#c7cce1}
+}
+
+#app-shell.hz-centre-desktop #stage #bestbets-centre {
+  & .bc-injury-row .bc-injury-avatar>span {position:absolute;inset:0;display:grid;place-items:center;font:800 1rem/1 "Segoe UI",sans-serif;color:white;text-shadow:0 1px 5px #000b1d}
+  & .bc-watch-metrics,& .bc-leader-stats {font-variant-numeric:tabular-nums;align-items:center}
+  & .bc-watch-metrics>span {text-align:center;min-width:1.9em}
+}
+#app-shell.hz-desktop-props #stage {
+  & #tabs-group>label {justify-content:center;text-align:center;padding:0;align-items:center}
+  & #line-group .line-control button {height:calc(100% - .28rem);margin-inline:.13rem;border-radius:.45rem;background:linear-gradient(#094460,#042139);font-size:1.38rem;box-shadow:inset 0 1px #91edff42}
+  & #line-group .line-control button:active {background:#052239}
+  & #matchup #hz-props-matchup-text b {font-weight:770;letter-spacing:.035em}
+  & #hero-sub time {color:#ebf9ff;font-weight:680}
+}
+#app-shell:is(.hz-desktop-directory,.hz-desktop-schedule,.hz-desktop-props) #stage :is(#hzp-cta-title,#hzv-insight>strong,#hzt-insight header strong,#take .take-title) {
+  font-style:italic;font-weight:820;letter-spacing:-.025em;color:#fff;
+  & em {color:#17f6f1}
+}
+
+/* Keep the same interior proportions when compact desktop panels are narrower. */
+@media (min-width:1366px) and (max-width:1671px) {
+  html:has(#app-shell:is(.hz-desktop-directory,.hz-desktop-props,.hz-desktop-schedule)) {font-size:calc(100vw / 104.5)}
+  #app-shell.hz-desktop-schedule #stage #schedule-pane.hzv4 .hzs-game-shell .hzs-game {min-height:105px}
+}
+@media (min-width:1366px) and (max-width:1499px) {
+  #app-shell:is(.hz-desktop-directory,.hz-desktop-props,.hz-desktop-schedule) {
+    --detail-ring:inset 0 0 .58rem #00edff80,0 0 .47rem #00eaff7d;
+    --detail-pool:linear-gradient(180deg,#06486b,#03263e);
+    --detail-panel:linear-gradient(132deg,#07152d,#030c21);
+    --hz-insight-fill:linear-gradient(118deg,#120925,#050c21 56%,#150e2e);
+  }
+  #app-shell.hz-desktop-schedule #stage #schedule-pane.hzv4 #hzv-hero {height:max(121px,8.74vw)}
 }

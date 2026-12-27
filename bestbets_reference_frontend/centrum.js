@@ -23,15 +23,14 @@ function desktopHeader(data){
  const today=helper.dayValid(data?.calendar_today)?data.calendar_today:dayFromTimestamp(new Date().toISOString());
  const day=helper.dayValid(selectedDay)?selectedDay:today;
  const verified=helper.complete(data,day),rows=verified?helper.games(data,day):[];
- const now=Date.now();
  const dayLabel=new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})
   .format(new Date(day+"T12:00:00Z"));
  const timestamp=String(data?.fetched_at||data?.as_of||"");
  const stamp=timestamp.startsWith(day+" ")?timestamp.slice(day.length+1):timestamp;
  const kpis=[
   ["simulations",rows.length,day===today?dc("Mecze dzisiaj","Games today"):dc("Mecze dnia","Games on this date")],
-  ["clock",rows.filter(g=>helper.upcoming(g,now)).length,dc("Nadchodzące","Upcoming")],
-  ["confirmed",rows.filter(g=>g.state==="final"&&!helper.unavailableStatus(g)).length,dc("Zakończone","Final")]
+  ["clock",helper.countStatus(rows,"scheduled"),dc("Nadchodzące","Upcoming")],
+  ["confirmed",helper.countStatus(rows,"final"),dc("Zakończone","Final")]
  ];
  el.innerHTML='<span class="bc-desktop-updated">'+icon("games")+'<span><strong>'+escapeHtml(dayLabel)+'</strong><span>'+
  escapeHtml(data?.stale?dc("Dane opóźnione","Delayed data"):data?.error?dc("Dane niedostępne","Data unavailable"):dc("Aktualizacja","Updated")+(stamp?": "+stamp:""))+'</span></span></span>'+
@@ -408,7 +407,7 @@ function renderFinals(data){
 }
 
 function injuryRow(p){
- const avatar=freeAvatar(p,true).replace('bc-free-avatar','bc-free-avatar bc-injury-avatar');
+ const avatar=freeAvatar({...p,team:window.HoopzaroTeamLogo.teamKey(p.team)},true,false,true).replace('bc-free-avatar','bc-free-avatar bc-injury-avatar');
  const tone=new Set(['out','question','probable','unknown']).has(p.tone)?p.tone:'unknown';
  return '<div class="bc-injury-row">'+avatar+
   '<span class="bc-injury-person"><span class="bc-injury-name"><strong title="'+escapeHtml(p.name)+'">'+escapeHtml(p.name)+
@@ -784,7 +783,7 @@ function renderHome(data,details){
    signal.style.color=color;
    if(desktop()){
      signal.setAttribute("aria-label",dc("Źródła i aktualizacja","Sources and updates"));
-     signal.innerHTML='● <svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg>';
+     signal.innerHTML='<svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg>';
    }else signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
  }
  if(!data){
