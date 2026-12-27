@@ -1,0 +1,88 @@
+/* Shared desktop Lab controls. Keep the existing five-tab grid. */
+#app-shell.hz-native-lab #stage #simulations-pane {
+ & #hzm-lab-nav button[aria-selected=true],
+ & :is(#hzv3,#hzm-players-panel,#hzm-chart-tabs) button:is([aria-pressed=true],.active):not(.hzv3-player,.hzv3-sort-label,[data-hzv3-sort]) {
+   color:#e7ffff!important;border:1px solid #23ecfa!important;
+   background:linear-gradient(165deg,#00657a,#00324c 52%,#031d39)!important;
+   box-shadow:inset 0 0 .76rem #00eaff59,0 0 .48rem #00eaff42!important;
+   text-shadow:0 0 .4rem #12d7ec75;
+ }
+ &[data-hzm-view=players],&[data-hzm-view=results] {
+   & #hzm-footer>span {display:none}
+   & button:focus-visible {outline:2px solid #9dfcff;outline-offset:-2px}
+   & button:not(:disabled):hover {filter:brightness(1.13)}
+   & button:not(:disabled):active {filter:brightness(.93)}
+   & .hzm-help-trigger {display:inline-grid;place-items:center;vertical-align:middle;border:0;background:none;color:#bce5ff;cursor:pointer;width:1.45rem;height:1.45rem;line-height:1;font-size:1rem;padding:0}
+   & .lab6-face {
+     --rim:var(--hz-club-light,#07edff);
+     background:radial-gradient(circle at 23% 5%,color-mix(in srgb,var(--rim) 52%,transparent),transparent 60%) padding-box,
+      linear-gradient(137deg,#152641,#040b24 55%,var(--hz-club-dark,#593568)) padding-box,
+      linear-gradient(140deg,#57fcff,var(--rim),#ac58ff) border-box!important;
+     border:2px solid transparent!important;box-shadow:0 0 .46rem color-mix(in srgb,var(--rim) 35%,transparent);
+     color:white;display:grid;place-items:center;line-height:1;border-radius:50%;
+   }
+   & :is(#hzv3-roster,#hzm-player-rows) {
+     overflow-y:auto!important;scrollbar-color:#278ba9 #05152a;scrollbar-width:thin;
+     scroll-snap-type:y proximity;overscroll-behavior:contain;
+   }
+   & :is(.hzv3-player,.hzm-player-row) {scroll-snap-align:start}
+   & :is(.hzm-side-line,#hzv3-history-line-label) {
+     display:flex;align-items:center;justify-content:space-between;gap:.24rem;min-height:2.55rem!important;
+     & .hz-line-step {
+       flex:0 0 2.03rem;width:2.03rem!important;height:2.06rem!important;
+       border:1px solid #16cada;border-radius:.47rem;color:#97ffff;font:700 1.33rem/1 "Segoe UI";
+       display:grid;place-items:center;padding:0;background:linear-gradient(#0b4961,#031831);box-shadow:inset 0 .1rem .42rem #45faff42;
+     }
+     & :is(#hzm-ou-line,#hzv3-history-line) {text-align:center;min-width:0;height:2.1rem!important;font:750 1.21rem/1.26 "Segoe UI"!important;border:1px solid #417798;border-radius:.44rem;color:white;background:#09172b}
+   }
+ }
+ &[data-hzm-view=results] {
+   & .hzm-hero #hzm-score {font:400 3.14rem/1 "Hoopzaro Score",sans-serif!important;font-synthesis:none;letter-spacing:0;gap:.23em;align-items:center;margin:.15rem 0 .33rem}
+   & #hzm-score>span:nth-child(2) {color:transparent;font-size:0!important;width:1.06rem;height:.3rem;transform:skewX(-15deg);background:linear-gradient(#eeeefa,#9faaca)}
+   & .hzm-hero .hzm-average-card {display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.56rem;border:1px solid #14dbe5;background:linear-gradient(145deg,#07516a,#081633 75%);box-shadow:inset 0 .16rem .6rem #00eaff22}
+   & .hzm-hero .hzm-average-away {background:linear-gradient(145deg,#542769,#161338 76%);border-color:#cc71ee}
+   & .hzm-average-card .hzm-average-label {font-size:0!important}
+   & .hzm-average-card .hzm-average-label b {font-size:.91rem!important;font-weight:750;color:#c3fdff}
+   & .hzm-average-away .hzm-average-label b {color:#ffd4ff}
+   & #hzm-odds-bar:not(.hz-unavailable) {position:relative;box-shadow:inset 0 1px 5px #ffffff80,0 0 .3rem #9166ff45!important}
+   & #hzm-odds-bar:not(.hz-unavailable)::after {content:"";position:absolute;inset:0 var(--hz-odds-away) 0 auto;width:1px;background:white}
+   & .hzm-prob-label strong {text-shadow:none!important}
+   & .hzm-chart-card>header>div:first-child {position:relative}
+   & .hzm-chart-card>header .lab6-help {position:absolute;right:0;top:.3rem}
+   & #hzm-plot svg text {font-weight:650}
+   & .hzm-chart-card .hzm-side-ou {display:flex;flex-direction:column;justify-content:space-evenly}
+   & .hzm-side-ou-results {display:grid;gap:.4rem;width:100%}
+   & .hzm-side-ou-results>div {min-height:2.68rem!important;padding-inline:.46rem}
+   & .hzm-side-ou-results strong {font-size:1.32rem}
+   & #hzm-interval-panel {display:flex!important;flex-direction:column;justify-content:space-evenly;gap:.5rem}
+   & #hzm-interval-panel[hidden],& #hzm-interval-panel p {display:none!important}
+   & #hzm-interval-panel .hzm-interval-fields {
+     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.76rem;align-items:center;justify-items:stretch;width:100%;
+     & label {display:flex;gap:.44rem;align-items:center;font-size:.95rem;color:#c7ecff}
+     & :is(input,output) {box-sizing:border-box;width:100%!important;min-width:0;height:3.26rem!important;text-align:center;border-radius:.62rem;font:750 1.54rem/1 "Segoe UI"!important;padding:.3rem!important}
+     & output {display:grid;place-items:center}
+   }
+   & .hzm-analyst-insights .hzm-insight-copy {font-size:.99rem;line-height:1.35;color:#e3efff;font-weight:600}
+   & .hzm-analyst-insights .hzm-insight-copy b {font-size:1.12rem;margin-bottom:.3rem}
+   & #hzm-players-panel:not(.expanded) #hzm-player-rows {display:block;min-height:0;height:100%;max-height:100%}
+   & #hzm-players-panel:not(.expanded) #hzm-player-rows .hzm-player-row {height:25%!important;min-height:0!important}
+   & #hzm-players-panel .hzm-player-row {
+     & .hzm-player-initials {width:2.49rem;height:2.49rem;flex-basis:2.49rem;font-size:1rem}
+     & .hzm-player-info strong {font-size:1.04rem;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+     & .hzm-player-info small {font-size:.78rem;font-weight:690}
+     & .hzm-player-stats span {font:740 1.13rem/1.2 "Segoe UI";font-variant-numeric:tabular-nums}
+   }
+ }
+}
+
+#app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=results] {
+ & #hzm-lab-nav button[aria-selected=true] svg {color:#81fffe;fill:currentColor}
+ & .hzm-chart-card>header .lab6-help {right:-1.6rem;top:0}
+ & .hzm-chart-card .hzm-side-line {width:100%;gap:.16rem}
+ & .hzm-chart-card .hzm-side-line #hzm-ou-line {flex:1;min-width:0;width:0}
+ & .hzm-chart-card .hzm-side-line .hz-line-step {flex-basis:1.88rem}
+ & .hzm-results-bottom .hzm-analyst-insights li .hzm-insight-copy>span {font-size:.98rem!important;line-height:1.27!important}
+ & .hzm-hero .hzm-projected .hzm-average-card {display:grid!important;grid-template-columns:auto auto;align-content:center;gap:.45rem!important}
+ & .hzm-hero .hzm-projected .hzm-average-card .hzm-average-label {display:block;white-space:nowrap;line-height:1rem}
+ & .hzm-hero .hzm-projected .hzm-average-card .hzm-average-number {font-size:1.35rem!important}
+}

@@ -6,6 +6,15 @@
 "use strict";
 const root=document.getElementById("hzv3");
 if(!root)return;
+const tr=(pl,en)=>window.HoopzaroLocale?.t(pl,en)??pl;
+window.HoopzaroLabStatus=player=>{
+ const status=player?.availability;
+ const labels={Out:"Poza składem",Questionable:"Niepewny",Doubtful:"Mało prawdopodobny","Day-to-day":"Decyzja w dniu meczu",
+  Available:"Dostępny",Probable:"Prawdopodobny",Sprzeczne:"Sprzeczne raporty","Inny / niepotwierdzony":"Niepotwierdzony"};
+ const risk=!!labels[status]&&!["Available","Probable"].includes(status);
+ const short=labels[status]?tr(labels[status],["Sprzeczne","Inny / niepotwierdzony"].includes(status)?"Unconfirmed":status):"";
+ return {risk,short,text:short||(status==="Historyczny"?tr("Mecz historyczny","Past game"):tr("Występ niepotwierdzony","Participation unconfirmed"))};
+};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;

@@ -254,6 +254,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
 <link rel="stylesheet" href="centre_props.css">
 <link rel="stylesheet" href="directories_polish.css">
 <link rel="stylesheet" href="stage3.css">
+<link rel="stylesheet" href="lab6.css">
 <link rel="stylesheet" href="offer_lab_desktop.css">
 </head>
 <body>
@@ -717,7 +718,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           <div class="hzv3-grid">
             <div id="hzv3-inspector" class="hzv3-inspector" role="complementary" aria-label="Wybrany zawodnik"></div>
             <section class="hzv3-roster-card" aria-label="Tabela projekcji zawodników">
-              <h3 class="hz-lab-roster-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg>Projekcje zawodników</h3>
+              <h3 class="hz-lab-roster-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-teams"/></svg>Projekcje zawodników<button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="roster" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button></h3>
               <div class="hzv3-roster-head">
                 <span>ZAWODNIK</span><button type="button" class="hzv3-sort-label" id="hzv3-sort-pts" data-hzv3-sort="PTS" aria-pressed="false">PTS</button><button type="button" data-hzv3-sort="REB" aria-pressed="false">REB</button><button type="button" data-hzv3-sort="AST" aria-pressed="false">AST</button><button type="button" data-hzv3-sort="PRA" aria-pressed="false">PRA</button>
               </div>
@@ -735,7 +736,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               </div>
               <div class="hzv3-analytics-card hzv3-trend-card">
                 <div class="hzv3-chart-top"><h3 id="hzv3-trend-title">Forma – punkty <button type="button" class="hzv3-help hzm-help-trigger" data-hzm-help="projection-trend" aria-label="Wyjaśnij wykres formy zawodnika" aria-haspopup="dialog" aria-controls="hzm-glossary-dialog" title="Jak czytać wykres formy?">ⓘ</button></h3>
-                  <div class="hzv3-windows" role="group" aria-label="Wybierz okres historii">
+                  <div class="hzv3-windows" role="group" aria-label="Wybierz okres historii"><button type="button" id="hzv3-mean-toggle" aria-pressed="false">Ø</button>
                     <button type="button" data-hzv3-window="5" aria-pressed="true">L5</button>
                     <button type="button" data-hzv3-window="10" aria-pressed="false">L10</button>
                     <button type="button" data-hzv3-window="15" aria-pressed="false">L15</button>
@@ -752,15 +753,15 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             <div class="hzv3-summary">
               <div class="hz-lab-insight-title"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bolt"/></svg><strong>HOOP<em>ZARO</em> Insight</strong><span>Projekcja zawodnika · Kontekst historyczny · Najważniejsze czynniki</span></div><p id="hzv3-selected-insight"></p>
               <article class="hzv3-summary-card">
-                <h3><span>◈</span> Forma drużyn (L10)</h3>
+                <h3><span>◈</span> Forma drużyn (L10)<button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="context" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button></h3>
                 <div id="hzv3-teamform"></div>
               </article>
               <article class="hzv3-summary-card">
-                <h3><span>◴</span> Tempo i zmienność</h3>
+                <h3><span>◴</span> Tempo i zmienność<button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="context" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button></h3>
                 <div id="hzv3-pace"></div>
               </article>
               <article class="hzv3-summary-card">
-                <h3><span>▦</span> Odpoczynek i składy</h3>
+                <h3><span>▦</span> Odpoczynek i składy<button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="context" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button></h3>
                 <div id="hzv3-rest"></div>
               </article>
             </div>
@@ -768,7 +769,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         </section>
         <div id="hzm-detail-grid" class="hzm-detail-grid">
           <section class="hzm-chart-card" aria-label="Rozkład punktów i prawdopodobieństwa progów punktowych">
-            <header><div><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bars"/></svg><h2 id="hzm-chart-heading">Rozkład punktów meczu</h2><span id="hzm-chart-context">5000 symulacji · model punktowy</span></div><div id="hzm-chart-tabs" class="hzm-chart-tabs" role="group" aria-label="Wybierz rozkład punktów"><button type="button" data-hzm-chart="match" class="active">MECZ</button><button type="button" data-hzm-chart="away">GOŚCIE</button><button type="button" data-hzm-chart="home">GOSPODARZE</button></div></header>
+            <header><div><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-bars"/></svg><h2 id="hzm-chart-heading">Rozkład punktów meczu</h2><button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="distribution" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button><span id="hzm-chart-context">5000 symulacji · model punktowy</span></div><div id="hzm-chart-tabs" class="hzm-chart-tabs" role="group" aria-label="Wybierz rozkład punktów"><button type="button" data-hzm-chart="match" class="active">MECZ</button><button type="button" data-hzm-chart="away">GOŚCIE</button><button type="button" data-hzm-chart="home">GOSPODARZE</button></div></header>
             <div class="hzm-chart-visual"><div id="hzm-plot" class="hzm-plot" aria-live="polite"><div class="hzm-no-chart">Wybierz spotkanie, aby zobaczyć rozkład punktów.</div></div><div class="hzm-probability-panel hzm-side-ou" role="complementary" aria-label="OVER UNDER dla wybranej linii punktowej">
               <strong>OVER / UNDER</strong>
               <div class="hzm-side-line"><span>LINIA</span><button type="button" class="hz-line-step" data-hzm-step="-" aria-label="Zmniejsz linię" disabled>−</button><input type="text" id="hzm-ou-line" value="" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Wpisz linię punktową, np. 229,5" title="Wpisz linię zakończoną na ,5, np. 229,5" placeholder="229,5" /><button type="button" class="hz-line-step" data-hzm-step="+" aria-label="Zwiększ linię" disabled>+</button></div>
@@ -791,7 +792,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </section>
           <section id="hzm-players-panel" class="hzm-players-panel" aria-label="Player Simulations — projekcje modelu">
             <header>
-              <h2><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg>Projekcje zawodników <span class="hzm-player-version" id="hzm-player-version">V7.4</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">ALL</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
+              <h2><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-players"/></svg>Projekcje zawodników<button type="button" class="lab6-help hzm-help-trigger" data-hzm-help="roster" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button> <span class="hzm-player-version" id="hzm-player-version">V7.4</span></h2><div class="hzm-result-team-filters" role="group" aria-label="Filtr drużyny na ekranie wyników"><button type="button" data-hzm-result-team="all" aria-pressed="true">WSZYSCY</button><button type="button" id="hzm-result-team-away" data-hzm-result-team="away" aria-pressed="false">GOŚCIE</button><button type="button" id="hzm-result-team-home" data-hzm-result-team="home" aria-pressed="false">GOSP.</button></div>
               <div id="hzm-player-headings" class="hzm-player-headings"><span>PTS</span><span>REB</span><span>AST</span></div>
               <div class="hzm-player-focus-controls">
                 <div class="hzm-player-market-switch" role="group" aria-label="Wybierz statystykę projekcji zawodników">
