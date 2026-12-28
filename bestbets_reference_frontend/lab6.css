@@ -287,3 +287,22 @@
  & .hzm-intel-kpi-copy small {font-size:.84rem;line-height:1.09}
  & .hzm-intel-insight-rows p {font-size:1.09rem!important;color:#c4faff;font-weight:680}
 }
+
+@media(min-width:1211px){
+#app-shell #stage #simulations-pane[data-hzm-view=comparison] #hzm-compare-panel {
+ & .hzm-compare-header {grid-template-columns:29fr 54fr minmax(190px,17fr)}
+ & .hzm-compare-window button {min-width:0;width:auto;padding-inline:.68vw}
+ & .hzm-compare-window button:disabled {opacity:.5;cursor:not-allowed}
+ & .hzm-compare-row {min-height:clamp(54px,3.2vw,72px);padding-bottom:15px}
+ & .hzm-compare-row>span::after {display:block;content:attr(data-diff);font-size:.77em;font-weight:700;color:#51fafa}
+ & .hzm-compare-row>span[data-side=away]::after {color:#eb97ff}
+ & .hzm-compare-row strong {font-size:clamp(16px,1.22vw,26px)}
+ & .hzm-compare-bar i::after {background:linear-gradient(180deg,#97ffff,#00d4dc)}
+ & .hzm-compare-bar i+i::after {background:linear-gradient(180deg,#fab1ff,#c550e6)}
+ & #hzm-compare-profile-svg {max-width:100%!important;max-height:clamp(256px,17.4vw,400px)!important;width:100%;height:auto}
+ & .hzm-comparison-trend-svg {max-height:clamp(147px,9.3vw,220px)!important}
+ & #hzm-compare-venue dd {font-size:clamp(15px,1.05vw,23px);font-variant-numeric:tabular-nums}
+ & #hzm-compare-insight p {font-size:clamp(13px,.94vw,21px);line-height:1.26}
+ & .hzm-help-trigger {color:#99edff;background:transparent;border:0;cursor:pointer}
+}
+}

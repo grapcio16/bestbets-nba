@@ -44,7 +44,7 @@ function withinRange(day){
   if(!safeDate(day))return false;
   return Math.abs(Math.round((new Date(day+"T12:00:00Z")-new Date(localDay(new Date().toISOString())+"T12:00:00Z"))/86400000))<=366;
 }
-const state={day:"",gameId:"",model:"research_form_v74",chart:"match",chartLine:{match:null,away:null,home:null},intervalWidth:20,view:"results",resultTeam:"all",playerMarket:"PTS",playerHistoryWindow:5,comparisonWindow:10,comparisonTrendWindow:5,backtestPending:false,expanded:false,playerTeam:"all",playerQuery:"",playerIndex:-1,fromProps:null,scenarioPct:0,offAwayPct:0,offHomePct:0,scenarioPending:"",scenarioOuLine:null,scenarioOuContext:"",minuteIndex:-1,minuteDelta:0,minutePending:"",minuteMenuOpen:false,minuteQuery:"",minuteTeam:"all",minuteUnavailable:null,requestedDay:"",localDayIntent:false,gamePending:"",playersPending:"",lastHome:null,lastPremium:null,lastAuth:null};
+const state={day:"",gameId:"",model:"research_form_v74",chart:"match",chartLine:{match:null,away:null,home:null},intervalWidth:20,view:"results",resultTeam:"all",playerMarket:"PTS",playerHistoryWindow:5,comparisonWindow:10,comparisonTrendWindow:10,backtestPending:false,expanded:false,playerTeam:"all",playerQuery:"",playerIndex:-1,fromProps:null,scenarioPct:0,offAwayPct:0,offHomePct:0,scenarioPending:"",scenarioOuLine:null,scenarioOuContext:"",minuteIndex:-1,minuteDelta:0,minutePending:"",minuteMenuOpen:false,minuteQuery:"",minuteTeam:"all",minuteUnavailable:null,requestedDay:"",localDayIntent:false,gamePending:"",playersPending:"",lastHome:null,lastPremium:null,lastAuth:null};
 let callbacks=null;
 const SCENARIO_PRESETS={fast:[5,0,0],slow:[-5,0,0],away:[0,5,0],home:[0,0,5],high:[0,5,5],low:[0,-5,-5],reset:[0,0,0]};
 const MODEL_CHOICES=[
@@ -2384,6 +2384,8 @@ const comparisonVenue=(row,key)=>Number.isInteger(row?.venue_sample)&&row.venue_
  ?comparisonNumber(row[key]):null;
 const comparisonEqual=(a,b)=>a===null||b===null||a.toFixed(1)===b.toFixed(1);
 
+const rangeLabel=n=>n?"L"+n:comparisonText("Sezon","Season");
+const venueLabel=side=>side==="home"?comparisonText("DOM","HOME"):comparisonText("WYJAZD","AWAY");
 function renderComparisonProfile(game,data,n){
  // Fixed descriptive display scales. No probabilities or imputed values.
  const svg=$("hzm-compare-profile-svg"),empty=$("hzm-compare-profile-empty");
@@ -2401,18 +2403,18 @@ function renderComparisonProfile(game,data,n){
    const t=data?.[side];
    $("hzm-compare-legend-"+side).textContent=game?.[side]||"—";
    const vals=[t?.["pts"+n],comparisonRate(t,n),t?.["margin"+n],t?.["allowed"+n],t?.venue_scored].map(comparisonNumber);
-   if(comparisonSample(t,n)<5||!Number.isInteger(t?.venue_sample)||t.venue_sample<4||vals.some(v=>v===null))return null;
+   if(comparisonSample(t,n)<5||!Number.isInteger(t?.venue_sample)||t.venue_sample<1||vals.some(v=>v===null))return null;
    if(vals[0]<60||vals[0]>180||Math.abs(vals[2])>80||
       vals[3]<60||vals[3]>180||vals[4]<60||vals[4]>180)return null;
    return vals;
  });
- $("hzm-compare-profile-window").textContent="L"+n;
+ $("hzm-compare-profile-window").textContent=rangeLabel(n);
  const ready=raw.every(Boolean);
  svg.toggleAttribute("hidden",!ready);
  empty.hidden=ready;
  empty.querySelector("p").textContent=data
-  ?comparisonText("Brak dostatecznej próby L"+n+" lub kompletnych danych dom/wyjazd.",
-                  "Insufficient L"+n+" or home/away data.")
+  ?comparisonText("Brak dostatecznej próby "+rangeLabel(n)+" lub kompletnych danych dom/wyjazd.",
+                  "Insufficient "+rangeLabel(n)+" or home/away data.")
   :comparisonText("Wybierz mecz z kompletnymi historycznymi danymi obu drużyn.",
                   "Select a match with complete historical data for both teams.");
  const clip=v=>Math.min(1,Math.max(0,v));
@@ -2466,10 +2468,11 @@ function renderComparisonTrend(game,data,n){
    '<line x1="'+left+'" x2="'+right+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="29" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'
  ).join("");
  const xLabels=Array.from({length:count},(_,i)=>{
+   if(count>15&&i%Math.ceil(count/9))return "";
    const label=n===5?comparisonText("Mecz ","Game ")+(i+1):String(i+1);
    return '<text x="'+x(i)+'" y="134" text-anchor="middle">'+label+'</text>';
  }).join("");
- const formatter=new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{timeZone:WARSAW,dateStyle:"medium"});
+ const formatter=new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{timeZone:WARSAW,day:"2-digit",month:"2-digit",year:"numeric"});
  const plots=series.map((games,j)=>{
    const side=COMPARISON_SIDES[j];
    if(!games.length)return "";
@@ -2481,7 +2484,7 @@ function renderComparisonTrend(game,data,n){
      const date=new Date(item.game?.start||"");
      const other=typeof item.game?.opponent==="string"?item.game.opponent:"";
      const allowed=comparisonNumber(item.game?.allowed);
-     const venue=item.game?.venue==="H"?"HOME":item.game?.venue==="A"?"AWAY":"";
+     const venue=item.game?.venue==="H"?venueLabel("home"):item.game?.venue==="A"?venueLabel("away"):"";
      const score=allowed===null?item.value+" pts":item.value+"–"+allowed+
        (item.value===allowed?"":" · "+(item.value>allowed?"W":"L"));
      const detail=[game[side],comparisonText("Mecz ","Game ")+(start+i+1),
@@ -2509,7 +2512,7 @@ function renderComparisonVenue(game,data){
    const gap=scored===null||allowed===null?null:Math.round((scored-allowed)*10)/10;
    const sample=Number.isInteger(row?.venue_sample)&&row.venue_sample>0?row.venue_sample:"—";
    return '<div class="'+side+'"><h4 title="'+comparisonText("Obserwowane mecze","Observed games")+': '+sample+'">'+
-     esc(game?.[side]||"—")+' · '+side.toUpperCase()+'</h4><dl>'+
+     esc(game?.[side]||"—")+' · '+venueLabel(side)+'</h4><dl>'+
      '<div><dt>'+comparisonText("Zdobywane punkty","Points scored")+'</dt><dd>'+comparisonFmt(scored)+'</dd></div>'+
      '<div><dt>'+comparisonText("Tracone punkty","Points allowed")+'</dt><dd>'+comparisonFmt(allowed)+'</dd></div>'+
      '<div><dt>'+comparisonText("Różnica punktów","Point margin")+'</dt><dd>'+comparisonSigned(gap)+'</dd></div></dl></div>';
@@ -2517,7 +2520,7 @@ function renderComparisonVenue(game,data){
 }
 
 function renderComparisonInsight(game,data,n){
- $("hzm-compare-insight-window").textContent=comparisonText("Kluczowe wnioski z porównania drużyn","Key takeaways from the team comparison")+" (L"+n+")";
+ $("hzm-compare-insight-window").textContent=comparisonText("Kluczowe wnioski z porównania drużyn","Key takeaways from the team comparison")+" ("+rangeLabel(n)+")";
  const summary=$("hzm-compare-insight");
  if(!data){
    summary.textContent=comparisonText("Wnioski pojawią się po wczytaniu zweryfikowanej historii.","Insights are available after verified history loads.");
@@ -2550,10 +2553,34 @@ function renderComparisonInsight(game,data,n){
 function showTeamComparison(game,sim,premium){
  const status=$("hzm-compare-status"),disclaimer=$("hzm-compare-disclaimer");
  if(!status||!disclaimer)return;
- const n=state.comparisonWindow;
+ let n=state.comparisonWindow;
  const candidate=sim?.model_context?.team_comparison;
- const data=premium?.entitled===true&&game&&!sim?.error&&
+ let data=premium?.entitled===true&&game&&!sim?.error&&
    candidate?.home?.team===game.home&&candidate?.away?.team===game.away?candidate:null;
+ const history=sim?.comparison_games;
+ const available=size=>!!data&&COMPARISON_SIDES.every(side=>history
+   ? history[side]?.length>=(size||1)&&(size!==0||sim.season_available===true)
+   : [5,10].includes(size)&&comparisonSample(data[side],size)>=size);
+ for(const button of document.querySelectorAll("[data-hzm-comparison-window],[data-hzm-comparison-trend]")){
+   const size=Number(button.dataset.hzmComparisonWindow??button.dataset.hzmComparisonTrend);
+   button.disabled=!available(size);
+   if(!size)button.textContent=rangeLabel(size);
+ }
+ if(data&&!available(n))n=state.comparisonTrendWindow=state.comparisonWindow=[10,5,0].find(available)??5;
+ if(data&&history){
+   data={...data};
+   for(const side of COMPARISON_SIDES){
+     const rows=history[side].slice(-n);
+     const venue=rows.filter(g=>g.venue===(side==="home"?"H":"A"));
+     const mean=(sample,key)=>sample.length?sample.reduce((sum,g)=>sum+g[key],0)/sample.length:null;
+     const wins=rows.filter(g=>g.points>g.allowed).length;
+     const pts=mean(rows,"points"),allowed=mean(rows,"allowed");
+     data[side]={...data[side],["n"+n]:rows.length,["pts"+n]:pts,["allowed"+n]:allowed,
+       ["wins"+n]:wins,["losses"+n]:rows.length-wins,["win_pct"+n]:rows.length?100*wins/rows.length:null,
+       ["margin"+n]:rows.length?pts-allowed:null,venue_sample:venue.length,venue_scored:mean(venue,"points"),
+       venue_allowed:mean(venue,"allowed"),recent_games:rows,recent_points:rows.map(g=>g.points)};
+   }
+ }
  const advanced=data?.advanced_available===true;
  const count=v=>Number.isInteger(v)&&v>=0&&v<=200?String(v):"—";
  const fields=[
@@ -2576,7 +2603,7 @@ function showTeamComparison(game,sim,premium){
    $("hzm-compare-"+side+"-record").textContent=count(row?.["wins"+n])+" W / "+count(row?.["losses"+n])+" L";
    const observed=$("hzm-compare-"+side+"-observed");
    observed.textContent=(rate===null?"—":Number.isInteger(rate)?String(rate)+"%":comparisonFmt(rate)+"%")+
-     comparisonText(" zwycięstw"," wins")+" · L"+n;
+     comparisonText(" zwycięstw"," wins")+" · "+rangeLabel(n);
    observed.title=comparisonText("Zaobserwowane: ","Observed: ")+count(sample)+" / "+n;
    for(const [key,val] of [["pace",row?.pace],["off-rating",row?.off_rating],["def-rating",row?.def_rating]])
      $("hzm-compare-"+side+"-"+key).textContent=advanced?comparisonFmt(comparisonNumber(val)):"—";
@@ -2586,13 +2613,18 @@ function showTeamComparison(game,sim,premium){
    const tied=comparisonEqual(home,away);
    const max=field==="win-pct"?100:Math.max(Math.abs(home??0),Math.abs(away??0));
    const row=$("hzm-compare-home-"+field).closest(".hzm-compare-row");
+   const winner=(lower?home<away:home>away)?"home":"away";
+   const label=row.querySelector(":scope > span");
+   label.dataset.diff=tied?"":game[winner]+(lower?" −":" +")+comparisonFmt(Math.abs(home-away))+
+     (field==="win-pct"?" p.p.":comparisonText(" pkt"," pts"));
+   label.dataset.side=winner;
    for(const [side,v,opponent] of [["home",home,away],["away",away,home]]){
      const cell=$("hzm-compare-"+side+"-"+field);
      const printed=field==="margin"?comparisonSigned(v):comparisonFmt(v)+(field==="win-pct"&&v!==null?"%":"");
      cell.textContent=printed;
      const sample=field.startsWith("venue")?data?.[side]?.venue_sample:comparisonSample(data?.[side],n);
      const leading=!tied&&(lower?v<opponent:v>opponent);
-     const descriptor=field.startsWith("venue")?side.toUpperCase():"L"+n;
+     const descriptor=field.startsWith("venue")?venueLabel(side):rangeLabel(n);
      const unit=field!=="win-pct"&&v!==null?comparisonText(" pkt"," pts"):"";
      const better=lower?comparisonText("Niższa wartość jest korzystniejsza","Lower is better"):
        comparisonText("Wyższa wartość jest korzystniejsza","Higher is better");
@@ -2605,7 +2637,7 @@ function showTeamComparison(game,sim,premium){
    }
  }
  for(const key of ["pts","allowed","margin","win","table"])
-   $("hzm-compare-"+key+"-window").textContent="L"+n;
+   $("hzm-compare-"+key+"-window").textContent=rangeLabel(n);
  for(const button of document.querySelectorAll("[data-hzm-comparison-window]")){
    const active=Number(button.dataset.hzmComparisonWindow)===n;
    button.classList.toggle("selected",active);
@@ -2627,7 +2659,7 @@ function showTeamComparison(game,sim,premium){
    }).format(cutoff);
    cutoffNote.textContent=comparisonText("Początek meczu: ","Tip-off: ")+date+" (Europe/Warsaw) · "+
      COMPARISON_SIDES.map(side=>game[side]+" n="+count(data[side].sample)+
-       " ("+side.toUpperCase()+" n="+count(data[side].venue_sample)+")").join(" · ");
+       " ("+venueLabel(side)+" n="+count(data[side].venue_sample)+")").join(" · ");
  }
  disclaimer.textContent=comparisonText(
   "ESPN: zakończone mecze sprzed tip-off. Dom/wyjazd z maksymalnie 20 wyników. Tabela i radar korzystają z globalnego L5/L10. Wykres formy ma własne okno, a krótsze serie zaczynają się później i kończą na najnowszym meczu. Paski różnicy pokazują wielkość, a znak określa kierunek. PACE, OFFRTG i DEFRTG tylko przy kompletnych danych NBA Advanced obu drużyn.",
@@ -2635,7 +2667,7 @@ function showTeamComparison(game,sim,premium){
  const retrospective=data&&game?.state==="final";
  $("hzm-compare-panel").dataset.retrospective=String(Boolean(retrospective));
  if(data){
-   status.textContent=(retrospective?comparisonText("Analiza retrospektywna · ","Retrospective analysis · "):"")+"L"+n+" · "+COMPARISON_SIDES.map(side=>game[side]+": "+count(comparisonSample(data[side],n))).join(" · ")+
+   status.textContent=(retrospective?comparisonText("Analiza retrospektywna · ","Retrospective analysis · "):"")+rangeLabel(n)+" · "+COMPARISON_SIDES.map(side=>game[side]+": "+count(comparisonSample(data[side],n))).join(" · ")+
      comparisonText(" · zakończone mecze sprzed tip-off"," · completed pre-tipoff games");
  }else if(premium?.entitled!==true){
    status.textContent=comparisonText("Team Comparison wymaga aktywnego Premium.","Team Comparison requires an active Premium plan.");
@@ -3321,9 +3353,8 @@ function init(api){
     if(comparison){
       const trend=comparison.dataset.hzmComparisonTrend;
       const n=Number(trend??comparison.dataset.hzmComparisonWindow);
-      if(state.view==="comparison"&&(n===5||n===10)){
-        if(trend)state.comparisonTrendWindow=n;
-        else state.comparisonWindow=n;
+      if(state.view==="comparison"&&!comparison.disabled&&[0,5,10,15].includes(n)){
+        state.comparisonTrendWindow=state.comparisonWindow=n;
         const game=gamesForDay(state.lastHome).games.find(g=>g.id===state.gameId);
         showTeamComparison(game,comparisonResponse(state.lastPremium,game),state.lastPremium);
       }
