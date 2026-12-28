@@ -405,6 +405,7 @@ const entries=new Map([
  ["Brak historii dla wybranych filtrów.","No history for the selected filters."],
  ["Jak szukać?","How to search?"]
 ]);
+for(const [pl,en] of [["Kreator scenariuszy", "Scenario builder"], ["Minuty zawodnika", "Player minutes"], ["Minuty zawodnika ↘", "Player minutes ↘"], ["Kontuzje i dostępność", "Injuries and availability"], ["✚ Kontuzje i dostępność", "✚ Injuries and availability"], ["◷ Minuty zawodnika", "◷ Player minutes"], ["Analiza", "Game"], ["meczu", "analysis"], ["Jakość danych", "Data quality"], ["Wpływ absencji", "Absence impact"], ["Model i skuteczność", "Model & Backtest"], ["DOM", "HOME"], ["WYJAZD", "AWAY"], ["Zdobywane PTS · DOM/WYJAZD", "Points scored · HOME/AWAY"], ["Tracone PTS · DOM/WYJAZD", "Points allowed · HOME/AWAY"], ["Aktualność danych", "Data as of"], ["Symulacje", "Simulations"], ["Aktywny model", "Active model"], ["Wyższa skuteczność", "Higher efficiency"], ["Niższa skuteczność", "Lower efficiency"], ["Oba ataki +5%", "Both offences +5%"], ["Oba ataki −5%", "Both offences −5%"], ["Informacje", "Information"]])entries.set(pl,en);
 const dynamic=[
  [/^Potw\. występ: (.+)$/,"Confirmed appearance: $1"],
  [/^(.*?)(?:Lider (punktów|zbiórek|asyst)) — (.+)$/,(_,prefix,stat,value)=>

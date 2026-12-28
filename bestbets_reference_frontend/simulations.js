@@ -225,7 +225,7 @@ function matchupTeamHTML(code,side,ctx){
    (record?'<small class="hzm-team-record" title="Weryfikacja: 10 ostatnich meczów przed wybranym spotkaniem">'+
      esc(record)+'</small>':'')+
    '<span class="hz-lab-role"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-'+
-   (side==="home"?"home":"plane")+'"/></svg>'+comparisonText(["players","results"].includes(state.view)?(side==="home"?"GOSPODARZ":"GOŚCIE"):(side==="home"?"GOSPODARZ · HOME":"GOŚCIE · AWAY"),side==="home"?"HOME TEAM":"AWAY TEAM")+'</span>'+
+   (side==="home"?"home":"plane")+'"/></svg>'+comparisonText(side==="home"?"GOSPODARZ":"GOŚCIE",side==="home"?"HOME TEAM":"AWAY TEAM")+'</span>'+
    '</span></span>';
 }
 
@@ -971,6 +971,13 @@ const LAB_HELP_CONTENT=Object.freeze({
 function labGuide(key){
  const t=comparisonText;
  const guides={
+  scenario:[t("Scenariusze","Scenarios"),t("Tempo zmienia obie średnie, ofensywa tylko wybraną drużynę. Po zmianie uruchom symulację.","Pace adjusts both means. Offence changes only that team. Run the simulation after editing."),t("Eksperyment względem modelu bazowego. Zmiany szans podano w punktach procentowych.","Experimental comparison to the baseline. Probability changes are in percentage points.")],
+  minutes:[t("Minuty zawodnika","Player minutes"),t("Korekta zakłada stałą produkcję na minutę. Porównaj PTS, REB, AST i ich sumę PRA.","The adjustment assumes constant production per minute. Compare PTS, REB, AST and their sum PRA."),t("Punktem wyjścia są minuty z historii lub oszacowanie modelu. Zmiana nie wpływa na wynik zespołu ani nie potwierdza występu.","Uses historical or estimated minutes. Does not change the team score or confirm participation.")],
+  health:[t("Dostępność","Availability"),t("Status dotyczy chwili odczytu. Brak wpisu nie gwarantuje gry.","Statuses reflect the latest report. Missing entries do not guarantee participation."),t("Tylko V7.5 może uwzględnić zgłoszoną absencję ze świeżego raportu.","Only V7.5 can apply an absence from a current report.")],
+  factors:[t("Korekty","Adjustments"),t("Słupki pokazują zmianę średniej V7.4 w punktach. Lewa strona oznacza spadek.","Bars show changes to the V7.4 mean in points. Left means lower."),t("Bez raportu model nie stosuje korekty absencji. Nie oznacza to pełnego składu.","No injury adjustment without a report. This does not imply a full roster.")],
+  quality:[t("Jakość danych","Data quality"),t("Data oznacza ostatni mecz w próbie przed analizowanym spotkaniem.","The date shows the most recent game in the pregame sample."),t("Szacowane tempo nie zastępuje oficjalnych danych zaawansowanych.","Estimated pace does not replace official advanced metrics.")],
+  trend:[t("Porównanie","Comparison"),t("Kolejność od najstarszego meczu. Numery to kolejne występy, a nie wspólne daty.","Oldest first. Indices denote appearances, not shared dates."),t("Mniej straconych punktów oznacza lepszą obronę. Wyniki historyczne nie gwarantują wygranej.","Fewer points allowed indicate better defence. Past results do not guarantee wins.")],
+  radar:[t("Profil drużyn","Team profile"),t("Osie przeliczono na wspólną skalę. Mniej traconych punktów zwiększa ocenę obrony.","Axes use a common scale. Allowing fewer points increases the defensive score."),t("Najedź na punkt, aby sprawdzić wartość. Pole nie oznacza prawdopodobieństwa.","Hover a point for its actual value. Area is not probability.")],
   roster:[t("Projekcje zawodników","Player projections"),t("Średnie modelu zakładają występ zawodnika. Brak wpisu w raporcie nie potwierdza gry.","Model averages assume participation. A missing injury entry does not confirm availability."),t("MIN to szacunek modelu. L5 opisuje pięć ostatnich występów. Strzałka pokazuje różnicę, bez oceny wyniku.","MIN is estimated playing time. L5 covers five recent appearances. The arrow shows a difference, not a rating.")],
   distribution:[t("Rozkład punktów","Point distribution"),t("Krzywa pokazuje udział symulacji w przedziałach po pięć punktów.","The curve groups simulated scores into five-point bins."),t("Przesuń znacznik lub zmień linię. Over i Under korzystają z tych samych wyników.","Drag the marker or edit the line. Over and Under use the same outcomes.")],
   interval:[t("Zakres punktowy","Points range"),t("Odsetek symulacji w wybranym zakresie, łącznie z granicami.","Share of simulations within the selected range, including both endpoints."),t("Zmiana granic nie uruchamia modelu ponownie.","Changing bounds does not rerun the model.")],
@@ -994,7 +1001,7 @@ function bindLabGlossary(){
  }
  function open(button){
    const key=button.dataset.hzmHelp;
-   const topic=(["players","results"].includes(state.view)&&labGuide(key))||LAB_HELP_CONTENT[key];
+   const topic=labGuide(key)||LAB_HELP_CONTENT[key];
    if(!topic)return;
    owner=button;
    $("hzm-glossary-kicker").textContent=topic.kicker;
