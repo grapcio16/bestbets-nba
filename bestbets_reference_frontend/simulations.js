@@ -2135,7 +2135,7 @@ function compactSeries(series,label){
       points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2" fill="'+color+'"/>').join("");
   }).join("")+'</svg>';
 }
-function showIntelVariance(sim){
+function showIntelVariance(sim,estimate){
  const cards=$("hzm-intel-variance-values"),plot=$("hzm-intel-variance-plot");
  if(!cards||!plot)return;
  const comparison=sim?.model_context?.team_comparison;
@@ -2148,7 +2148,7 @@ function showIntelVariance(sim){
    Math.sqrt(bins.reduce((sum,bin)=>sum+bin.p*(bin.x+2.5-dist.average)**2,0)/weight):null;
  const range=[dist?.p10,dist?.p90].every(Number.isFinite)&&dist.p10<=dist.p90?
    Math.round(dist.p10)+"–"+Math.round(dist.p90):"—";
- cards.innerHTML=[["PACE",pace],["Średnia punktów",dist?.average],
+ cards.innerHTML=[["PACE",pace??(Number.isFinite(estimate)?"≈ "+fmt(estimate):null)],["Średnia punktów",dist?.average],
     ["Odchylenie ≈",sd],["Przedział 80%",range]].map(([label,value])=>
     '<div><small>'+label+'</small><strong>'+esc(typeof value==="string"?value:fmt(value))+'</strong></div>').join("");
  if(bins.length<2||weight<=0){
@@ -2176,7 +2176,7 @@ function showIntelVariance(sim){
 function showMatchIntelligence(game,sim,premium){
  const accessible=premium?.entitled===true;
  const accessibleModel=accessible&&sim&&!sim.error?sim:null;
- showIntelVariance(accessibleModel);
+ showIntelVariance(accessibleModel,accessibleModel?trustedPlayers(premium,game)?.display_pace:null);
  const findings=buildSimulationFindings(game,accessibleModel,accessibleModel?.model_context,accessible,state.model);
  for(const key of ["form","tempo","context"]){
    const el=$("hzm-intel-insight-"+key);
@@ -2253,7 +2253,7 @@ function showMatchIntelligence(game,sim,premium){
  panel.dataset.ready="true";
  const asNumber=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n):null;
  const count=n=>Number.isInteger(n)&&n>=0?String(n):"—";
- const asRest=n=>asNumber(n)!==null&&Number(n)>=0?fmt(n)+" dni":"Brak danych";
+ const asRest=n=>asNumber(n)!==null&&Number(n)>=0?Number(n)+comparisonText(Number(n)===1?" dzień":" dni",Number(n)===1?" day":" days"):"—";
  const asPoints=n=>asNumber(n)===null?"—":fmt(n);
  const signed=n=>asNumber(n)===null?"—":(Number(n)>0?"+":"")+
    (Number(n)!==0&&Math.abs(Number(n))<0.1?Number(n).toLocaleString("pl-PL",{maximumFractionDigits:4}):fmt(n))+" pkt";
@@ -2263,7 +2263,27 @@ function showMatchIntelligence(game,sim,premium){
      count(wins)+" W / "+count(losses)+" L":"Brak danych";
  };
  set("completed",count(ctx.completed_games));
- set("source",typeof ctx.source==="string"?ctx.source.slice(0,50):"Brak danych");
+ const t=comparisonText;
+ const asOf=Date.parse(sim.as_of);
+ set("source",Number.isFinite(asOf)?new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{timeZone:WARSAW,day:"2-digit",month:"2-digit",year:"numeric"}).format(asOf):"—");
+ set("base-model",Number.isInteger(sim.n_sims)?sim.n_sims.toLocaleString(window.HoopzaroLocale?.locale||"pl-PL"):"—");
+ const report=trustedPlayers(premium,game)?.injury_watch;
+ set("feed",sim.retrospective?t("Historyczny","Past game"):report?.fresh&&Date.parse(report.valid_until)>Date.now()?
+   (report.partial?t("Częściowy","Partial"):t("Aktualny","Current")):t("Brak raportu","Unavailable"));
+ const diff=Number.isFinite(sim.home_points)&&Number.isFinite(sim.away_points)?sim.home_points-sim.away_points:null;
+ const unit=t(" pkt"," pts");
+ set("insight-form",diff===null?"—":diff===0?t("Równo","Level"):game[diff>0?"home":"away"]+" +"+fmt(Math.abs(diff))+unit);
+ const impacts=[];
+ if(isV75&&ctx.v75_factors)for(const side of ["home","away"]){
+   for(const [key,label] of [["venue",t("Dom / wyjazd","Venue")],["rest",t("Odpoczynek","Rest")],["injury",t("Absencje","Absences")]]){
+     const value=ctx.v75_factors[key+"_"+side+"_pts"];
+     if(Number.isFinite(value)&&value&&(key!=="injury"||ctx.v75_factors.injuries_espn_fresh))impacts.push({label,side,value});
+   }
+ }
+ const top=impacts.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value))[0];
+ set("insight-tempo",top?top.label+" · "+game[top.side]+" "+signed(top.value):isV75?t("Brak niezerowej korekty","No nonzero adjustment"):t("Model nie rozdziela korekt","No individual effects reported"));
+ const range=sim.distributions?.match;
+ set("insight-context",Number.isFinite(range?.p10)&&Number.isFinite(range?.p90)?t("80% sum · ","80% of totals · ")+Math.round(range.p10)+"–"+Math.round(range.p90)+unit:"—");
  panel.dataset.advancedStatus=ctx.advanced_available===true?"available":"unavailable";
  set("advanced",ctx.advanced_available===true?"Dostępne":
      ctx.advanced_available===false?"Brak danych":"Niepotwierdzone");
@@ -2291,9 +2311,9 @@ function showMatchIntelligence(game,sim,premium){
  if(isV75&&factor&&typeof factor==="object"){
    if(factorBody)factorBody.hidden=false;
    if(factorInfo)factorInfo.hidden=true;
-   set("base-model","V7.4");
+
    panel.dataset.reportStatus=factor.injuries_espn_fresh===true?"available":"unavailable";
-   set("feed",factor.injuries_espn_fresh===true?comparisonText("Zweryfikowany","Verified"):comparisonText("Brak raportu","Report unavailable"));
+
    const keys=["venue","rest","injury"];
    const visibleKeys=keys.filter(key=>key!=="injury"||factor.injuries_espn_fresh===true);
    const maxImpact=Math.max(0,...COMPARISON_SIDES.flatMap(side=>visibleKeys.map(key=>Math.abs(asNumber(factor[key+"_"+side+"_pts"])??0))));
@@ -2345,11 +2365,7 @@ function showMatchIntelligence(game,sim,premium){
      "Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne dopiero w V7.5.";
    set("factors-info-title",state.model==="legacy_v72"?
      "Model bazowy V7.2":"Model formy V7.4");
-   set("factors-info-copy",state.model==="legacy_v72"?
-     "V7.2 oblicza prognozę punktów na podstawie zweryfikowanych zakończonych meczów. "+
-     "Nie udajemy rozkładu korekt, których ten model nie wyznacza.":
-     "V7.4 uwzględnia rzeczywistą historyczną formę i rozkład punktów. "+
-     "Zestawienie korekt w punktach należałoby do modelu V7.5, nie do V7.4.");
+   set("factors-info-copy",t("Prognoza wykorzystuje historyczne wyniki. Osobne korekty punktowe są dostępne w V7.5.","This projection uses past scores. V7.5 reports separate point adjustments."));
  }
 }
 

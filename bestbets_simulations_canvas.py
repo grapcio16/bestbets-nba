@@ -229,7 +229,21 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
     quarters = pregame_quarter_evidence(historical, game)
     flow = conditional_flow(away_scores, home_scores, game_id=game_id,
                             model_id=model_id, quarter_evidence=quarters)
+    # Display-only history. Keep it separate from model inputs and snapshots.
+    sample = verified_history(historical, tipoff)
+    series = {}
+    for side, code in (("home", home), ("away", away)):
+        own = sample[(sample.home == code) | (sample.away == code)]
+        series[side] = [
+            {"start": r.start_utc.isoformat(), "venue": "H" if r.home == code else "A",
+             "opponent": r.away if r.home == code else r.home,
+             "points": int(r.home_score if r.home == code else r.away_score),
+             "allowed": int(r.away_score if r.home == code else r.home_score)}
+            for r in own.itertuples(index=False)
+        ]
     return {
+        "comparison_games": series, "season_available": not warning and not sample.empty,
+        "as_of": sample.start_utc.iloc[-1].isoformat() if not sample.empty else None,
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,
         "away_win_pct": summary["away_win_pct"],
         "home_win_pct": summary["home_win_pct"],

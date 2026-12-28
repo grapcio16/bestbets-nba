@@ -273,3 +273,17 @@
  & .hzm-availability-status.uncertain {color:#ffdc81}
  & .hzm-scenario-curve-legend [hidden] {display:none!important}
 }
+
+#app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=intelligence] {
+ & :is(.hzm-intel-evidence-details,.hzm-intel-team-identity small,#hzm-intel-factor-label,#hzm-intel-factor-description,.hzm-intel-head-actions>:not(#hzm-intel-model)) {display:none!important}
+ & .hzm-intel-team {padding:.58rem;background:linear-gradient(145deg,#102d46,#040d20);border-radius:.76rem}
+ & .hzm-intel-team.away {background:linear-gradient(145deg,#352152,#070e23)}
+ & .hzm-intel-team-stat {padding:.17rem .25rem;border-bottom:1px solid #6cbeec35}
+ & .hzm-intel-team-stat strong {font-variant-numeric:tabular-nums;font-size:1.04rem}
+ & .hzm-intel-factor-row:not(.total) {background:linear-gradient(90deg,transparent 49.8%,#aec7ec88 50%,transparent 50.2%)}
+ & .hzm-intel-factor-row strong {font-size:1.04rem}
+ & .hzm-intel-factor-row.total {margin-top:.74rem}
+ & .hzm-intel-kpi,& #hzm-intel-variance-values>div {background:linear-gradient(145deg,#113350,#051023);border:1px solid #356487;border-radius:.72rem}
+ & .hzm-intel-kpi-copy small {font-size:.84rem;line-height:1.09}
+ & .hzm-intel-insight-rows p {font-size:1.09rem!important;color:#c4faff;font-weight:680}
+}
