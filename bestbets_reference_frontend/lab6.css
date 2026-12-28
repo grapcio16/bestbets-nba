@@ -234,3 +234,42 @@
  & .hzm-help-trigger {position:static;display:inline-grid;place-items:center;vertical-align:middle;border:0;background:none;color:#bce5ff;cursor:pointer;width:1.55rem;height:1.55rem;font:600 1rem/1 "Segoe UI";padding:0}
  & [aria-pressed=true]:not([disabled]) {background:linear-gradient(160deg,#00657a,#041930)!important;border-color:#1ce7f3!important;color:white!important;box-shadow:inset 0 0 .7rem #05faff46}
 }
+
+#app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel {
+ & .hzm-scenario-control {grid-template-rows:auto minmax(0,1fr) auto auto!important;gap:.32rem!important}
+ & .hzm-scenario-v2-heading {grid-template-columns:37% 1fr!important}
+ & .hzm-scenario-control .hzm-scenario-editor {grid-template-rows:1.28fr 2fr auto;gap:.23rem}
+ & .hzm-scenario-factor {background:linear-gradient(120deg,#0b3049,#060f28);border-radius:.7rem;padding-inline:.55rem}
+ & .hzm-scenario-factor label b,& [id$="-code"] {font-size:.92rem!important}
+ & input[type=range] {height:.54rem!important;cursor:pointer;outline-offset:3px}
+ & input[type=range]::-webkit-slider-thumb {width:1.18rem!important;height:1.18rem!important;border:2px solid #6affff;background:white;border-radius:50%}
+ & .hzm-scenario-slider-line input {outline:1px solid #1f698f;background-image:linear-gradient(90deg,#01edfd 0%,#15b4e3 49.4%,white 49.4% 50.6%,#7251ec 50.6%,#df61ef)!important}
+ & .hzm-scenario-preset-grid {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)!important;gap:.28rem}
+ & .hzm-scenario-preset-grid button {border-radius:.6rem;min-height:2.6rem!important;font-size:.86rem!important;line-height:1.13;background:linear-gradient(130deg,#133954,#06152f)}
+ & .hzm-scenario-preset-grid button:nth-child(even){background:linear-gradient(135deg,#3b205f,#0e1635)}
+ & #hzm-scenario-reset,& #hzm-minute-run,& #hzm-availability-refresh {font-size:.84rem!important;padding:.3rem .6rem!important;border-radius:.54rem;background:linear-gradient(#124c68,#091b36);border:1px solid #349aba;color:#eaffff}
+ & #hzm-scenario-run {font-size:1.05rem!important;background:linear-gradient(#09647a,#041f37);border:1px solid #16e9fa;border-radius:.62rem}
+ & .hzm-scenario-compare .hzm-scenario-score {font:400 1.68rem/1.1 "Hoopzaro Score",sans-serif!important;letter-spacing:.03em}
+ & .hzm-scenario-compare>div {padding:.25rem!important;background:linear-gradient(130deg,#0c5269,#0c1834)}
+ & .hzm-scenario-compare>div+div {background:linear-gradient(130deg,#512572,#10162d)}
+ & .hzm-scenario-table-row {font-size:.88rem!important;min-height:1.42rem}
+ & [data-shift=up]::before {content:"↑ ";color:#34ffdf}
+ & [data-shift=down]::before {content:"↓ ";color:#ff95db}
+ & #hzm-scenario-status,& #hzm-minute-status,& .hzm-availability-message {font-size:.81rem!important;color:#bce9fa;line-height:1.25}
+ & .hzm-scenario-insight p {font-size:.92rem!important;font-weight:650;line-height:1.23}
+ & #hzm-minute-panel {align-content:space-between;gap:.3rem}
+ & #hzm-minute-panel .hzm-minute-controls {display:grid;grid-template-columns:minmax(0,1fr) auto!important;gap:.36rem}
+ & .hzm-minute-picker {grid-column:1/-1}
+ & #hzm-minute-picker-trigger {height:2.3rem!important;width:100%;border-radius:.56rem;background:linear-gradient(120deg,#103759,#06142b)}
+ & #hzm-minute-picker-value {font-size:.98rem;white-space:normal;line-height:1.05}
+ & .hzm-minute-table-row b {font-size:1rem!important}
+ & .hzm-minute-pra-change {background:linear-gradient(120deg,#10484f,#0c2036);color:#64ffff}
+ & .hzm-availability-teams {flex:1;gap:.54rem}
+ & .hzm-availability-team {border-radius:.68rem;padding:.54rem;min-height:0}
+ & .hzm-availability-list {overflow:auto;scrollbar-width:thin;max-height:7.1rem;font-size:.91rem}
+ & .hzm-availability-row {border-bottom:1px solid #28465c;padding:.26rem 0}
+ & .hzm-availability-status {color:#58eadf}
+ & .hzm-availability-status.out {color:#ff859d}
+ & .hzm-availability-status.uncertain {color:#ffdc81}
+ & .hzm-scenario-curve-legend [hidden] {display:none!important}
+}
