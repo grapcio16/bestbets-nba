@@ -2,6 +2,15 @@
    Paid analytics data is supplied solely after a server-verified entitlement. */
 (function(){
 "use strict";
+window.HoopzaroLabStatus=player=>{
+ const tr=(pl,en)=>window.HoopzaroLocale?.t(pl,en)??pl;
+ const status=player?.availability;
+ const labels={Out:"Poza składem",Questionable:"Niepewny",Doubtful:"Mało prawdopodobny","Day-to-day":"Decyzja w dniu meczu",
+  Available:"Dostępny",Probable:"Prawdopodobny",Sprzeczne:"Sprzeczne raporty","Inny / niepotwierdzony":"Niepotwierdzony"};
+ const risk=!!labels[status]&&!["Available","Probable"].includes(status);
+ const short=labels[status]?tr(labels[status],["Sprzeczne","Inny / niepotwierdzony"].includes(status)?"Unconfirmed":status):"";
+ return {risk,short,text:short||(status==="Historyczny"?tr("Mecz historyczny","Past game"):tr("Występ niepotwierdzony","Participation unconfirmed"))};
+};
 const $=id=>document.getElementById(id);
 const esc=value=>String(value==null?"":value).replace(/[&<>"']/g,char=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -401,7 +410,7 @@ function chartSvg(dist,code){
  const selectedLine=chartLineFor(dist,bins),selection=chartOverUnderAt(dist,bins,selectedLine);
  const geom=chartMarkerGeometry(bins,selectedLine);
  const mx=geom.x,my=geom.y,pillX=geom.pillX;
- const label="Linia "+fmt(selectedLine)+" · OVER "+(selection?.over==null?"—":percent(selection.over));
+ const label=comparisonText("Linia ","Line ")+fmt(selectedLine)+" · OVER "+(selection?.over==null?"—":percent(selection.over));
  const grids=Array.from({length:5},(_,i)=>{
    const y=y1-i*(y1-y0)/4;
    return '<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+
@@ -414,10 +423,10 @@ function chartSvg(dist,code){
    return '<text x="'+px(x)+'" y="164" text-anchor="middle" fill="#c4d7f4" font-size="11">'+Math.round(x)+'</text>';
  }).join("");
  return '<svg class="hzm-neon-curve" viewBox="0 0 '+w+' '+h+
-   '" role="slider" tabindex="0" aria-label="Przesuń punkt, aby zbadać prawdopodobieństwo punktów: '+esc(code)+
+   '" role="slider" tabindex="0" aria-label="'+comparisonText("Przesuń znacznik rozkładu punktów · ","Move the score distribution marker · ")+esc(code)+
    '" aria-valuemin="0.5" aria-valuemax="499.5"'+
-   ' aria-valuenow="'+selectedLine+'" aria-valuetext="'+esc("Linia "+fmt(selectedLine)+
-   " punktów; OVER "+percent(selection?.over)+"; UNDER "+percent(selection?.under))+'">'+
+   ' aria-valuenow="'+selectedLine+'" aria-valuetext="'+esc(comparisonText("Linia ","Line ")+fmt(selectedLine)+
+   comparisonText(" punktów; OVER "," points; OVER ")+percent(selection?.over)+"; UNDER "+percent(selection?.under))+'">'+
    '<defs>'+
      '<linearGradient id="hzm-curve-fill" x1="0%" y1="0%" x2="100%" y2="0%">'+
        '<stop offset="0%" stop-color="#00eefb" stop-opacity=".40"/>'+
@@ -469,10 +478,10 @@ function updateChartMarker(svg,dist,bins,lineValue){
  if(pill)pill.setAttribute("x",String(geom.pillX));
  if(text){
    text.setAttribute("x",String(geom.pillX+80));
-   text.textContent="Linia "+fmt(lineValue)+" · OVER "+percent(probability.over);
+   text.textContent=comparisonText("Linia ","Line ")+fmt(lineValue)+" · OVER "+percent(probability.over);
  }
  svg.setAttribute("aria-valuenow",String(lineValue));
- svg.setAttribute("aria-valuetext","Linia "+fmt(lineValue)+" punktów; OVER "+
+ svg.setAttribute("aria-valuetext",comparisonText("Linia ","Line ")+fmt(lineValue)+comparisonText(" punktów; OVER "," points; OVER ")+
    percent(probability.over)+"; UNDER "+percent(probability.under));
 }
 
@@ -757,7 +766,7 @@ function chooseChartLine(value,source="drag"){
  showDistributionOverview(sim,game,state.lastPremium);
  const outOfScale=newLine<bins[0].x||newLine>bins[bins.length-1].x+5;
  const sourceText=$("hzm-chart-source");
- if(sourceText)sourceText.textContent="Linia "+fmt(newLine)+" pkt · "+
+ if(sourceText)sourceText.textContent=comparisonText("Linia ","Line ")+fmt(newLine)+" pkt · "+
    (outOfScale?"poza widoczną skalą · ":"")+
    "O "+(chartOverUnderAt(dist,bins,newLine)?.approx?"≈":"")+
    percent(chartOverUnderAt(dist,bins,newLine)?.over)+
@@ -1141,7 +1150,7 @@ function showChart(sim,game,premium){
   $("hzm-home-average").textContent=sim&&!sim.error?fmt(sim.home_points):"—";
   $("hzm-total-average").textContent=sim&&!sim.error?fmt(sim.total_points):"—";
   const code=state.chart==="match"?"MECZ":state.chart==="away"?game?.away:game?.home;
-  const heading=$("hzm-chart-heading");if(heading)heading.textContent=state.chart==="match"?"Rozkład punktów meczu":"Rozkład punktów "+(code||"drużyny");
+  const heading=$("hzm-chart-heading");if(heading)heading.textContent=state.chart==="match"?comparisonText("Rozkład punktów meczu","Game score distribution"):comparisonText("Rozkład punktów ","Score distribution · ")+(code||comparisonText("drużyny","team"));
   $("hzm-chart-context").textContent=(code==="MECZ"?comparisonText("MECZ","GAME"):code||"NBA")+comparisonText(" · 5 000 symulacji · "," · 5,000 simulations · ")+modelLabel();
   $("hzm-chart-source").textContent="Średnie wyłącznie z 5 000 symulacji; model eksperymentalny.";
   const range=$("hzm-lab-range");
@@ -2827,7 +2836,7 @@ function render(home,premium,auth){
     ?(state.lastAuth?.configured===false?"Logowanie Premium nie jest skonfigurowane":
       state.lastAuth?.role==="free"?"Konto FREE — sprawdź rolę w Ustawieniach":
       "Zaloguj się, aby odblokować Premium"):!game?"Wybierz mecz":sim?.error||(!sim?"Trwa obliczanie modelu":
-      sim.retrospective?"Analiza retrospektywna · nie zapisany typ sprzed meczu":comparisonText("Średnia z 5 000 symulacji · ","Average of 5,000 simulations · ")+modelLabel());
+      sim.retrospective?comparisonText("Analiza retrospektywna · bez zapisu przed meczem","Retrospective analysis · no pregame record"):comparisonText("Średnia z 5 000 symulacji · ","Average of 5,000 simulations · ")+modelLabel());
   $("simulations-pane").classList.toggle("hzm-premium-locked",!premium?.entitled);
   if(state.view==="results"||premium?.entitled!==true)showResultsDashboard(game,sim,premium);
   // Heavy charts, player lists and scenario cards are only rebuilt while

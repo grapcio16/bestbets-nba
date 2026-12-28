@@ -91,8 +91,9 @@ def main():
             watch["fresh"] = False
             push()
             assert page.locator("#hzv3-roster .hzv3-player").count() == 1
-            assert page.locator("#hzv3 .hzv3-availability-banner").count() == 1
-            assert "WARUNKOWE" in page.locator("#hzv3-roster").inner_text()
+            assert page.locator("#hzv3 .hzv3-availability-banner").count() == 0
+            assert "Występ niepotwierdzony" in page.locator("#hzv3-inspector").inner_text()
+            assert "Brak aktualnego raportu" in page.locator("#hzv3-rest").inner_text()
             assert page.locator('#hzv3-roster .hzv3-player[aria-label^="Test Out Alpha ·"]').count() == 0
             assert page.locator('#hzv3-roster .hzv3-player[aria-label^="Test Risk Beta ·"]').count() == 0
 

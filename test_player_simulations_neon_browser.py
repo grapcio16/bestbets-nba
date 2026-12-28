@@ -160,14 +160,15 @@ def main():
             assert "radial-gradient" in color_style["chart"], color_style
             assert page.locator("#hzv3-trend svg").count() == 1
             assert page.locator("#hzv3-hist svg rect").count() >= 24
-            assert "15 meczów" in page.locator("#hzv3-rates-note").inner_text()
+            assert "L5 · liczba występów: 5" in page.locator("#hzv3-rates-note").inner_text()
             averages = page.locator("#hzv3-averages").inner_text()
-            assert "Sezon · PHI" in averages, averages
+            assert "Sezon" in averages, averages
+            assert page.locator('#hzv3-averages [data-window="season"]').get_attribute("title") == "PHI · 15"
             assert "25,0" in averages, averages
             assert "—" not in averages, averages
-            assert "Minuty (ESPN L5)" in page.locator("#hzv3-inspector").inner_text()
+            assert "Średnie minuty L5" in page.locator("#hzv3-inspector").inner_text()
             assert "30,6" in page.locator("#hzv3-inspector").inner_text()
-            assert "Model SD" in page.locator("#hzv3-pace").inner_text()
+            assert "Odchylenie SD" in page.locator("#hzv3-pace").inner_text()
             assert "12,3" in page.locator("#hzv3-pace").inner_text()
             assert page.locator("#hzv3-rates>div").count() == 2
             assert "OVER" in page.locator("#hzv3-rates").inner_text()
@@ -221,13 +222,13 @@ def main():
                 assert all(v["scroll"] <= v["client"]+2 for v in bounds["cells"]), bounds
                 assert all(l["right"] <= r["left"]+1 for l,r in zip(bounds["cells"],bounds["cells"][1:])),bounds
             page.locator('[data-hzv3-market="REB"]').click()
-            assert page.locator("#hzv3-rates-title").inner_text() == "Historyczne Over / Under (REB)"
+            assert page.locator("#hzv3-rates-title .hzv4-chart-title-text").inner_text() == "Historia O/U · REB"
             assert page.locator("#hzv3-hist-title button.hzm-help-trigger").count() == 1
             assert page.locator("#hzv3-trend-title button.hzm-help-trigger").count() == 1
             # Regression: earlier render replaced buttons with inert glyphs.
             page.locator("#hzv3-hist-title button.hzm-help-trigger").click()
             assert page.locator("#hzm-glossary-backdrop").is_visible()
-            assert "rozkład" in page.locator("#hzm-glossary-title").inner_text().lower()
+            assert "historia i linia" in page.locator("#hzm-glossary-title").inner_text().lower()
             page.locator("#hzm-glossary-close").click()
             assert page.locator("#hzm-glossary-backdrop").is_hidden()
             page.locator("#hzv3-trend-title button.hzm-help-trigger").click()

@@ -78,11 +78,150 @@
 #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=results] {
  & #hzm-lab-nav button[aria-selected=true] svg {color:#81fffe;fill:currentColor}
  & .hzm-chart-card>header .lab6-help {right:-1.6rem;top:0}
- & .hzm-chart-card .hzm-side-line {width:100%;gap:.16rem}
- & .hzm-chart-card .hzm-side-line #hzm-ou-line {flex:1;min-width:0;width:0}
- & .hzm-chart-card .hzm-side-line .hz-line-step {flex-basis:1.88rem}
+ & .hzm-chart-card .hzm-side-line {display:grid!important;grid-template-columns:auto 1.8rem minmax(0,1fr) 1.8rem;width:100%;gap:.16rem;
+    & :is(button,input) {min-width:0!important;width:100%!important;padding-inline:0!important}
+ }
+ & .hzm-chart-card .hzm-side-line:has(#hzm-ou-line) {
+   padding-inline:0!important;
+   & button.hz-line-step {width:100%!important;min-width:0!important}
+   & #hzm-ou-line {padding:0!important;letter-spacing:0!important}
+ }
+ & .hzm-chart-card .hzm-side-line #hzm-ou-line {min-width:0;width:100%!important}
  & .hzm-results-bottom .hzm-analyst-insights li .hzm-insight-copy>span {font-size:.98rem!important;line-height:1.27!important}
  & .hzm-hero .hzm-projected .hzm-average-card {display:grid!important;grid-template-columns:auto auto;align-content:center;gap:.45rem!important}
  & .hzm-hero .hzm-projected .hzm-average-card .hzm-average-label {display:block;white-space:nowrap;line-height:1rem}
  & .hzm-hero .hzm-projected .hzm-average-card .hzm-average-number {font-size:1.35rem!important}
+}
+
+#app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=players] #hzv3 {
+ & .hzv3-grid {grid-template-rows:27.83rem auto!important}
+ & :is(.hzv3-roster-card,.hzv3-inspector,.hzv3-analytics,.hzv3-analytics-card) {min-height:0!important;height:auto!important;align-self:stretch!important}
+ & .hzv3-analytics {grid-template-rows:minmax(0,1.14fr) minmax(0,1fr)!important}
+ & .hzv3-rates-card :is(.hzv3-markets,#hzv3-rates,#hzv3-rates-note,#hzv3-history-line-label) {margin:0!important}
+ & #hzv3-trend-title::after {content:"Proj.";font-size:.77rem;color:#ffc1f6;border-bottom:1px dashed #ff9aef}
+ & #hzv3-roster {
+   flex:1 1 0;min-height:0;max-height:none;display:block;padding-block:0;
+   & .hzv3-player {
+     height:25%!important;min-height:0!important;margin:0;box-sizing:border-box;
+     grid-template-columns:2.4rem minmax(0,1fr) repeat(4,max(44px,2.44rem))!important;
+     padding:0 .12rem!important;gap:0;
+     & .hzv3-face {width:2.12rem;height:2.12rem;font-size:.81rem}
+     & .hzv3-player-name {padding-right:.14rem;align-self:center;gap:.12rem}
+     & .hzv3-player-name strong {font-size:.92rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-overflow:clip}
+     & .hzv3-player-name small {font-size:.72rem;color:#82f9ff}
+     & .hzv3-player-stat {font-size:.98rem;text-align:center;font-weight:720;font-variant-numeric:tabular-nums}
+     &:hover {background-color:#0f3756}
+     &[aria-pressed=true] {border:1px solid #23ecfd;background:linear-gradient(115deg,#075462,#072545 77%);box-shadow:inset .14rem 0 #01ffff}
+   }
+   &:has(+button[aria-expanded=true]) {flex-basis:22rem;max-height:22rem}
+   &:has(+button[aria-expanded=true]) .hzv3-player {height:3.18rem!important}
+ }
+ & .hzv3-roster-card .hzv3-roster-head {grid-template-columns:1fr repeat(4,max(44px,2.44rem))!important;padding-right:calc(.12rem + 10px)!important}
+ & .hzv3-toolbar button {font-size:.84rem;border-radius:.54rem}
+ & #hzv3-inspector {
+   & .hzv3-athlete-top {gap:.77rem;flex:0 0 auto;min-height:7.7rem;height:auto}
+   & .hzv3-athlete-name {font-size:1.46rem;line-height:1.16;white-space:normal;overflow-wrap:anywhere}
+   & .hzv3-forecast-label {font-size:.91rem;gap:.38rem}
+   & .hzv3-athlete-photo {position:relative;isolation:isolate;overflow:hidden}
+   & .hzv3-athlete-photo::before {position:absolute;content:"";inset:0;background:radial-gradient(ellipse at -28% 50%,transparent 48%,#071228a6 49% 50%,transparent 51%),radial-gradient(ellipse at 125% 50%,transparent 48%,#071228a6 49% 50%,transparent 51%),linear-gradient(57deg,transparent 49%,#08112c77 50% 51%,transparent 52%);z-index:-1}
+   & .hzv3-metrics {gap:.35rem;margin:.31rem 0;flex:0 0 7.2rem}
+   & .hzv3-metric {justify-content:center;gap:.11rem;box-shadow:inset 0 .11rem .55rem #196aa735;background:linear-gradient(150deg,#123756,#09172e 68%,#1d1740)}
+   & .hzv3-metric[data-active=true] {background:linear-gradient(138deg,#067383,#092a44 82%);border-color:#27ffff;box-shadow:inset 0 .2rem .72rem #00e3ff55,0 0 .52rem #00d9ff55}
+   & .hzv3-metric strong {font-size:1.62rem;line-height:1.16}
+   & .lab6-availability {display:flex;align-items:center;justify-content:center;gap:.35rem;color:#ffe1a3;font-size:.83rem;font-weight:640}
+   & .hzv3-facts {display:grid;grid-template-rows:repeat(4,1fr);margin:0;flex:1;gap:0;min-height:0}
+   & .hzv3-facts .hzv3-fact {display:flex!important;justify-content:space-between;align-items:center;min-height:0;padding:0 .32rem;font-size:.91rem;line-height:1.12}
+   & .hzv3-fact span {width:auto;font-size:inherit;color:#dcf4ff}
+   & .hzv3-fact strong {font-size:1.01rem;color:#fff}
+   & .hzv3-history-actions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;padding:0;margin-top:.4rem}
+   & .hzv3-history-actions button {min-width:0!important;width:100%!important;height:2.24rem;min-height:0;font-size:.74rem;white-space:nowrap;line-height:1.05;padding:0 .12rem;background:linear-gradient(#123752,#05142b);border-radius:.5rem}
+   & .hzv3-history-actions button[data-active=true] {color:#79ffff;border-color:#00dfef;box-shadow:inset 0 0 .55rem #05faff46}
+ }
+ & .hzv3-rates-card {justify-content:space-evenly;display:flex;flex-direction:column;gap:.17rem}
+ & .hzv3-rates-card #hzv3-rates-note {color:#b4edff;font-size:.83rem}
+ & .hzv3-markets button {font-size:.81rem;min-height:1.72rem}
+ & #hzv3-rates {gap:.45rem}
+ & #hzv3-rates>div {display:grid;align-content:center;min-height:4rem;border-radius:.65rem}
+ & #hzv3-rates strong {font-size:1.69rem}
+ & #hzv3-rates small {font-size:.85rem;line-height:1.2}
+ & .hzv3-windows {display:flex;gap:.16rem}
+ & .hzv3-windows button {min-width:1.92rem;height:1.78rem;font-size:.75rem;padding-inline:.18rem;border-radius:.38rem}
+ & #hzv3-mean-toggle {color:#ffd779}
+ & #hzv3-trend circle:hover {stroke:#fff;stroke-width:3}
+ & #hzv3-averages-title {display:flex;align-items:center;gap:.12rem}
+ & #hzv3-averages-title .hzv4-chart-title-text {white-space:normal;line-height:1.09;overflow:visible}
+ & #hzv3-averages {display:grid;gap:.27rem;height:calc(100% - 2.4rem)}
+ & #hzv3-averages>div {padding:0 .36rem;border-radius:.45rem;align-items:center;font-size:.94rem}
+ & #hzv3-averages>div strong {font-size:1.15rem}
+ & #hzv3-averages>div[aria-current=true] {background:linear-gradient(112deg,#085269,#061630);box-shadow:inset 0 0 0 1px #11e2ea}
+ & .hzv3-summary #hzv3-selected-insight {font-size:.96rem;line-height:1.1;text-align:right}
+ & .hzv3-summary-card h3 {display:flex;align-items:center;gap:.28rem;margin:0 0 .14rem}
+ & .hzv3-summary-card :is(.hzv3-teamline,.hzv3-restline) {font-size:.93rem;font-variant-numeric:tabular-nums;gap:.32rem;line-height:1.14}
+ & .hzv3-summary-card :is(.hzv3-teamline,.hzv3-restline):first-child strong:first-child {color:#ea9aff}
+ & .hzv3-summary-card .hzv3-restline {display:grid;grid-template-columns:2.7rem 4.1rem 1fr}
+ & .hzv3-pace-cols {display:grid;grid-template-columns:repeat(3,1fr);gap:.46rem}
+ & .hzv3-pace-cols>div {border:1px solid #387594;border-radius:.55rem;background:linear-gradient(140deg,#133559,#080e29 80%);padding:.21rem 0}
+ & .hzv3-pace-cols>div:nth-child(2) {border-color:#8152a5;background:linear-gradient(145deg,#392253,#0c1027)}
+ & .hzv3-pace-cols small {font-size:.76rem}
+}
+
+#app-shell.hz-native-lab #stage #simulations-pane:is([data-hzm-view=players],[data-hzm-view=results]) {
+ & #hzm-model-current {font-size:1rem!important}
+ & #hzm-lab-nav button[aria-selected=true] svg {stroke:#9bffff!important;color:#9bffff!important}
+}
+
+@media (max-width:1671px) {
+ #app-shell.hz-native-lab #stage #simulations-pane:is([data-hzm-view=players],[data-hzm-view=results]) {
+   & #hzm-model-current {font-size:clamp(.78rem,.925vw,1rem)!important}
+   & #hzm-players-panel .hzm-result-team-filters button {min-width:0!important;font-size:.81rem;padding-inline:.26rem!important}
+   & .hzm-chart-card .hzm-chart-visual {grid-template-columns:minmax(0,1fr) 12.35rem!important;gap:.44rem}
+   & .hzm-chart-card .hzm-side-line:has(#hzm-ou-line) #hzm-ou-line {font-size:1.02rem!important}
+   & .hzm-chart-card .hzm-side-ou {padding-inline:.26rem!important}
+   & .hzm-hero .hzm-projected .hzm-average-card {gap:.29rem!important}
+   & .hzm-hero .hzm-projected .hzm-average-card .hzm-average-number {font-size:1.21rem!important}
+   & #hzm-players-panel>header h2 .hz-lab-ref-icon {margin-right:.32rem}
+   & #hzm-players-panel>header h2 {font-size:1.06rem!important}
+   & #hzv3 #hzv3-inspector .hzv3-history-actions button {font-size:clamp(.65rem,.79vw,.74rem);letter-spacing:0;padding:0!important}
+   & #hzv3 .hzv3-athlete-name {font-size:1.28rem!important}
+   & #hzv3 .hzv3-windows button {min-width:1.54rem}
+   & #hzv3 #hzv3-roster .hzv3-player {grid-template-columns:2.2rem minmax(0,1fr) repeat(4,2.1rem)!important}
+   & #hzv3 .hzv3-roster-card .hzv3-roster-head {grid-template-columns:minmax(0,1fr) repeat(4,2.1rem)!important}
+   & #hzv3 .hzv3-roster-card .hzv3-roster-head>* {min-width:0;padding:0;font-size:.82rem}
+   & #hzv3 #hzv3-roster .hzv3-player :is(.hzv3-player-stat,.hzv3-player-name strong) {font-size:.85rem}
+ }
+}
+@media (max-width:1499px) {
+ #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=results] {
+   & #hzm-expand-players::after {content:"";position:absolute;inset:30% auto auto 37%;width:.58rem;height:.58rem;border:solid #00fcff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+   & #hzm-expand-players[aria-expanded=true]::after {top:40%;transform:rotate(225deg)}
+ }
+ #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=players] #hzv3 {
+   & #hzv3-inspector .hzv3-athlete-top {grid-template-columns:5.9rem minmax(0,1fr);gap:.46rem}
+   & #hzv3-inspector .hzv3-athlete-photo {height:5.82rem;width:5.82rem}
+   & #hzv3-inspector .hzv3-athlete-info {display:grid;grid-template-columns:auto 1fr;gap:.21rem;align-items:center;padding-top:0}
+   & #hzv3-inspector .hzv3-forecast-label {grid-column:1/-1;display:flex;font-size:.81rem;align-items:center}
+   & #hzv3-inspector .hzv3-athlete-name {grid-column:1/-1;order:1;font-size:1.14rem!important}
+   & #hzv3-inspector .hzv3-athlete-team {font-size:.78rem}
+   & #hzv3-inspector .hzv3-venue {order:3;justify-self:start;display:inline-flex;align-items:center;gap:.22rem;border-radius:.65rem;border:1px solid #00e9ff;color:#afffff;font-size:.74rem;font-weight:720;padding:.1rem .35rem}
+   & #hzv3-inspector .hzv3-venue.AWAY {color:#ffdfff;border-color:#ef72ff;background:#250f3d}
+   & #hzv3-inspector .hzv3-venue svg {width:.85rem;height:.85rem}
+   & #hzv3-inspector .hzv3-history-actions button {white-space:normal;line-height:1.12;font-size:.77rem;letter-spacing:0;font-family:"Segoe UI",sans-serif}
+   & #hzv3-inspector .hzv3-history-actions button span {display:block}
+   & #hzv3-roster .hzv3-player .hzv3-player-name {font-family:"Segoe UI",sans-serif}
+   & #hzv3-roster .hzv3-player .hzv3-player-name strong {font-weight:680;line-height:1.15}
+   & #hzv3-roster .hzv3-player .hzv3-player-name small {line-height:1.06}
+   & .hz-lab-roster-title {font-size:1.07rem;gap:.26rem}
+   & .hzv3-toolbar button {font-size:.74rem;line-height:1.07}
+   & #hzv3-averages-title {font-size:.91rem;display:flex;align-items:center}
+   & #hzv3-rates strong {font-size:1.43rem}
+   & #hzv3-rates span {font-size:.77rem}
+   & #hzv3-hist svg text {font:600 19px Arial,sans-serif;fill:#f8fbff}
+   & #hzv3-hist svg .hzv3-frequency {font-weight:760;font-size:20px;paint-order:stroke;stroke:#040c23;stroke-width:3}
+   & #hzv3-hist rect[data-count] {rx:4px;stroke:#95faff;stroke-width:.7;stroke-opacity:.55}
+   & #hzv3-hist rect:not([data-count]) {fill:#6c148d;stroke:#f689ff;stroke-width:1.8}
+   & #hzv3-trend svg text {font:560 17px Arial,sans-serif;fill:#e5f4ff}
+   & #hzv3-trend .hz-game-meta rect {fill:#04283d;stroke:#04f3ff;stroke-width:1.4}
+   & #hzv3-trend .venue-A rect {fill:#290b42;stroke:#f38cff}
+   & #hzv3-trend svg .hzv3-point-label {font-size:20px;font-weight:700}
+ }
 }

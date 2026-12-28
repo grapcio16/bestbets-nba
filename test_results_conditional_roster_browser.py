@@ -1,4 +1,4 @@
-"""Regression for Results conditional banner never hiding populated player rows.
+"""Regression for Results availability help and the scrollable projections preview.
 
 Synthetic fixtures are test-only, not actual NBA injury or model forecasts.
 """
@@ -53,28 +53,35 @@ def run():
             page.wait_for_function(
                 "() => document.querySelector('#hzm-score')?.textContent.includes('115 : 116')")
             page.wait_for_function(
-                "() => document.querySelectorAll('#hzm-player-rows .hzm-player-row').length===5")
+                "() => document.querySelectorAll('#hzm-player-rows .hzm-player-row').length===24")
             banner=page.locator("#hzm-player-rows .hzm-conditional-warning")
-            assert banner.count()==1,(label,"missing conditional warning")
-            assert "warunkowe" in banner.inner_text().lower()
+            assert banner.count()==0
+            info=page.locator('#hzm-players-panel [data-hzm-help="roster"]')
+            info.click(timeout=4000)
+            dialog=page.locator("#hzm-glossary-dialog")
+            assert dialog.is_visible()
+            assert "zakładają występ" in dialog.inner_text()
+            assert "nie potwierdza gry" in dialog.inner_text()
+            page.locator("#hzm-glossary-close").click()
             assert page.locator("#hzm-player-rows .hzm-no-players").count()==0
             assert page.locator("#hzm-players-panel #hzm-expand-players").inner_text().find("(24)")>=0
-            assert page.locator("#hzm-player-rows .hzm-player-row").count()==5
+            assert page.locator("#hzm-player-rows .hzm-player-row").count()==24
             layout=page.evaluate("""() => {
               const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();
                 return {top:r.top,bottom:r.bottom,height:r.height,width:r.width}};
               return {list:rect('#hzm-player-rows'),
-                banner:rect('#hzm-player-rows .hzm-conditional-warning'),
+                fourth:rect('#hzm-player-rows .hzm-player-row:nth-child(4)'),
                 first:rect('#hzm-player-rows .hzm-player-row'),
                 second:rect('#hzm-player-rows .hzm-player-row:nth-of-type(3)'),
                 listCount:document.querySelectorAll('#hzm-player-rows .hzm-player-row').length};
             }""")
-            assert layout["banner"]["height"]<=48,(label,layout)
-            assert layout["banner"]["bottom"]<=layout["first"]["top"]+1,(label,layout)
+            if not phone:
+                assert abs(layout["list"]["bottom"]-layout["fourth"]["bottom"])<=2,(label,layout)
+                assert abs(layout["list"]["height"]-4*layout["first"]["height"])<=2,(label,layout)
             assert layout["first"]["top"]>=layout["list"]["top"]-1,(label,layout)
             assert layout["first"]["bottom"]<=layout["list"]["bottom"]+2,(label,layout)
             assert layout["second"]["bottom"]<=layout["list"]["bottom"]+2,(label,layout)
-            # Results sorts predicted PTS descending: highest five players
+            # Results sorts predicted PTS descending: highest four players
             # are visible, not the oldest in the synthetic source list.
             assert "QA Player 24" in page.locator("#hzm-player-rows").inner_text()
             assert "QA Player 22" in page.locator("#hzm-player-rows").inner_text()
@@ -90,7 +97,7 @@ def run():
             assert last.is_visible()
             page.screenshot(path=str(OUT/f"{label}-expanded-24.png"),
                             full_page=True)
-            # Fresh report removes warning, while still rendering all rows.
+            # Fresh report keeps the roster visible, while still rendering all rows.
             pack["availability_conditional"]=False
             pack["injury_watch"]={
                 "fresh":True,"checked_at":"2026-11-23T11:40:00Z",
@@ -102,7 +109,7 @@ def run():
             page.close()
         browser.close()
     print("Results Premium conditional warning preserves 24 player rows, "
-          "visible PTS/REB/AST/PRA, compact warning and expanded view.")
+          "visible PTS/REB/AST/PRA, availability help and expanded view.")
 
 
 if __name__=="__main__":
