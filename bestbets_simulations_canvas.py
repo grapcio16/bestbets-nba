@@ -85,6 +85,25 @@ def _advanced_from_verified_cache(season: str):
     return pd.DataFrame()
 
 
+@st.cache_data(ttl=600, max_entries=4, show_spinner=False)
+def _load_lab_advanced(season: str):
+    """Same official dataset and failure cooldown as Teams. Pregame only."""
+    from sources import extended_set
+    from teams import standardize_teams
+    try:
+        table, meta = extended_set("Drużyny • advanced (pace/def)", season)
+        if not meta.get("stale") and not table.empty:
+            return standardize_teams(table)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, ImportError):
+        pass
+    return pd.DataFrame()
+
+
+def _lab_advanced(season: str):
+    cached = _advanced_from_verified_cache(season)
+    return cached if not cached.empty else _load_lab_advanced(season)
+
+
 @st.cache_data(ttl=120, max_entries=18, show_spinner=False)
 def _day_for_simulations(day: str):
     """Reuse parsed ESPN calendar and local team-logo data across match picks."""
@@ -128,7 +147,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
     historical, _ = _history_for_simulations(season)
     game = {"game_id": game_id, "home": str(match["home"]),
             "away": str(match["away"]), "start_utc": tipoff}
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     table, _ = matchup_players_cached(season, game, historical, advanced, 0,
                                       research_mode=True, cache_revision=cache_revision)
@@ -137,7 +156,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
     if match.get("state") == "scheduled":
         try:
             from sources import injuries
-            raw, source_meta = injuries()
+            raw, source_meta = injuries(preserve_ids=True)
             report, report_meta = matchup_injuries(raw, game["home"], game["away"], source_meta)
             meta = {**source_meta, "available": report_meta["available"]}
         except (OSError, RuntimeError, ValueError, KeyError, TypeError):
@@ -155,7 +174,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
 def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74",
                      pace_pct: int = 0, off_away_pct: int = 0,
-                     off_home_pct: int = 0):
+                     off_home_pct: int = 0, report_revision: str = ""):
     """Future model, or clearly labeled retrospective model for a final game."""
     from espn_player_data import prefetch_matchup_boxscores
     from simulation_engine import (advanced_ratings, completed_team_scores,
@@ -181,7 +200,7 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
     game = {"game_id": game_id, "home": home, "away": away, "start_utc": tipoff}
     # A present-day NBA Advanced cache contains games that happened AFTER a
     # historical final. Using it here would leak future information.
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     # Start the selected matchup's real ESPN boxscores early; team and player
     # calculations use the same shared in-flight requests and cached results.
@@ -243,6 +262,7 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
         ]
     return {
         "display_pace": _display_pace(sample, game) if not any(params) else None,
+        "report_revision": (evidence or {}).get("report_valid_until") or "",
         "comparison_games": series, "season_available": not warning and not sample.empty,
         "as_of": sample.start_utc.iloc[-1].isoformat() if not sample.empty else None,
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,
@@ -417,7 +437,7 @@ def _fresh_selected_injury_feed():
     150 seconds. If ESPN fails, no player projections are authorized.
     """
     from sources import injuries
-    return injuries(refresh=True)
+    return injuries(refresh=True, preserve_ids=True)
 
 
 @st.cache_data(ttl=150, max_entries=30, show_spinner=False)
@@ -617,11 +637,12 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
     historical, _ = _history_for_simulations(season)
     game = {"game_id": game_id, "home": str(match["home"]),
             "away": str(match["away"]), "start_utc": tipoff}
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     availability = {}
     if model_id == "research_context_v75":
-        table, availability = _v75_player_evidence(day, game_id, cache_revision)
+        table, availability = (_v75_player_evidence(day, game_id) if cache_revision == "utah-cache-v2"
+                               else _v75_player_evidence(day, game_id, cache_revision))
         historical_logs = availability.get("verified_history_logs")
     else:
         table, _ = matchup_players_cached(season, game, historical,
@@ -870,7 +891,8 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
             return {"error": baseline["error"]}
         modified = (_game_simulation(
             day, game_id, model_id, pace_pct=pace_pct,
-            off_away_pct=off_away_pct, off_home_pct=off_home_pct)
+            off_away_pct=off_away_pct, off_home_pct=off_home_pct,
+            **({"report_revision": baseline.get("report_revision", "")} if model_id == "research_context_v75" else {}))
             if any((pace_pct, off_away_pct, off_home_pct)) else baseline)
         if modified.get("error"):
             return {"error": modified["error"]}

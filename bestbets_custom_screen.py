@@ -985,7 +985,17 @@ def main() -> None:
                     _fresh_selected_team_injuries.clear()
                     _official_selected_injury_feed.clear()
                     _selected_injury_watch.clear(day, game_id)
-                    _game_players.clear(day, game_id, model_id)
+                    from bestbets_simulations_canvas import _v75_player_evidence, _game_simulation
+                    for variant in ("legacy_v72", "research_form_v74", "research_context_v75"):
+                        _game_players.clear(day, game_id, variant)
+                    _v75_player_evidence.clear(day, game_id)
+                    _game_simulation.clear(day, game_id, "research_context_v75")
+                    st.session_state.pop("bb10_premium_minute_scenario", None)
+                    if model_id == "research_context_v75":
+                        st.session_state.pop("bb10_premium_scenario", None)
+                        updated = simulation_for_entitled_user(day, game_id, model_id=model_id)
+                        st.session_state["bb10_premium_game"] = {
+                            "date": day, "game_id": game_id, **updated, "model_id": model_id}
                     # Team rosters may change during the season. Re-check the
                     # cache after a verified manual ESPN refresh.
                     from bestbets_simulations_canvas import _minute_roster_for_fixture
