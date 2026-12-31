@@ -901,8 +901,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
                 <button type="button" data-hzm-scenario-preset="slow"><span><span class="hz-detail-glyph">◷</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-clock"/></svg> Wolny mecz</span><small>Tempo −5%</small></button>
                 <button type="button" data-hzm-scenario-preset="away"><span><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-plane"/></svg> Mocniejszy atak <b data-hzm-away-name>GOŚCIE</b></span><small>Ofensywa +5%</small></button>
                 <button type="button" data-hzm-scenario-preset="home"><span><span class="hz-detail-glyph">▥</span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-home"/></svg> Mocniejszy atak <b data-hzm-home-name>GOSP.</b></span><small>Ofensywa +5%</small></button>
-                <button type="button" data-hzm-scenario-preset="high"><span>Wyższa skuteczność</span><small>Oba ataki +5%</small></button>
-                <button type="button" data-hzm-scenario-preset="low"><span>Niższa skuteczność</span><small>Oba ataki −5%</small></button>
+                <button type="button" data-hzm-scenario-preset="high"><span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-comparison-trend"/></svg> Wyższa skuteczność</span><small>Oba ataki +5%</small></button>
+                <button type="button" data-hzm-scenario-preset="low"><span><svg class="hz-detail-icon" aria-hidden="true"><use href="#hz-icon-comparison-trend"/></svg> Niższa skuteczność</span><small>Oba ataki −5%</small></button>
               </div>
             </div>
             <button id="hzm-scenario-run" type="button"><span aria-hidden="true">▶</span> Przelicz 5 000 symulacji</button>
@@ -910,7 +910,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
           </div>
 
           <div class="hzm-scenario-output hzm-scenario-card" aria-live="polite">
-            <header class="hzm-scenario-card-head"><span class="hzm-scenario-head-icon" aria-hidden="true">▥</span><strong>Porównanie scenariuszy</strong><button type="button" class="hzm-help-trigger lab-b" data-hzm-help="scenario" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button><span class="hzm-scenario-eyebrow">BAZA VS WHAT-IF</span></header>
+            <header class="hzm-scenario-card-head"><span class="hzm-scenario-head-icon" aria-hidden="true">▥</span><strong>Porównanie scenariuszy</strong><button type="button" class="hzm-help-trigger lab-b" data-hzm-help="scenario" aria-label="Informacje" aria-haspopup="dialog">ⓘ</button></header>
             <div class="hzm-scenario-compare">
               <div><small>Model bazowy</small><b class="hzm-scenario-score" id="hzm-scenario-base-score">—</b><span class="hzm-scenario-score-teams" id="hzm-scenario-base-teams"></span><strong id="hzm-scenario-base">—</strong></div>
               <div><small>Nowy scenariusz</small><b class="hzm-scenario-score" id="hzm-scenario-whatif-score">—</b><span class="hzm-scenario-score-teams" id="hzm-scenario-whatif-teams"></span><strong id="hzm-scenario-whatif">—</strong><em id="hzm-scenario-delta-badge">—</em></div>
@@ -1141,8 +1141,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               <div class="hzm-intel-team-stat"><span>Zdobywane PTS · L10</span><strong id="hzm-intel-away-scored">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Tracone PTS · L10</span><strong id="hzm-intel-away-allowed">—</strong></div>
               <div class="hz-intel-form-ribbon" id="hz-intel-away-last-results" aria-label="Ostatnie wyniki"></div>
-              <div class="hzm-intel-team-stat hz-intel-split"><span>Zdobywane PTS · WYJAZD</span><strong id="hzm-intel-away-venue-scored">—</strong></div>
-              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone PTS · WYJAZD</span><strong id="hzm-intel-away-venue-allowed">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Punkty · WYJAZD</span><strong id="hzm-intel-away-venue-scored">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone · WYJAZD</span><strong id="hzm-intel-away-venue-allowed">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Mecze na wyjeździe</span><strong id="hzm-intel-away-venue-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Odpoczynek</span><strong id="hzm-intel-away-rest">—</strong></div>
               <details class="hzm-intel-evidence-details">
@@ -1160,8 +1160,8 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
               <div class="hzm-intel-team-stat"><span>Zdobywane PTS · L10</span><strong id="hzm-intel-home-scored">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Tracone PTS · L10</span><strong id="hzm-intel-home-allowed">—</strong></div>
               <div class="hz-intel-form-ribbon" id="hz-intel-home-last-results" aria-label="Ostatnie wyniki"></div>
-              <div class="hzm-intel-team-stat hz-intel-split"><span>Zdobywane PTS · DOM</span><strong id="hzm-intel-home-venue-scored">—</strong></div>
-              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone PTS · DOM</span><strong id="hzm-intel-home-venue-allowed">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Punkty · DOM</span><strong id="hzm-intel-home-venue-scored">—</strong></div>
+              <div class="hzm-intel-team-stat hz-intel-split"><span>Tracone · DOM</span><strong id="hzm-intel-home-venue-allowed">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Mecze u siebie</span><strong id="hzm-intel-home-venue-sample">—</strong></div>
               <div class="hzm-intel-team-stat"><span>Odpoczynek</span><strong id="hzm-intel-home-rest">—</strong></div>
               <details class="hzm-intel-evidence-details">
@@ -1188,7 +1188,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
             </div>
             <div id="hzm-intel-factors-info" class="hzm-intel-factors-info">
               <span class="hzm-intel-info-symbol" aria-hidden="true">ⓘ</span>
-              <div><strong id="hzm-intel-factors-info-title">Uczciwa analiza modelu</strong><p id="hzm-intel-factors-info-copy">Ten model nie udostępnia rozliczenia korekt punktowych. Zamiast fikcyjnej tabeli pokazujemy zweryfikowaną formę drużyn powyżej.</p></div>
+              <div><strong id="hzm-intel-factors-info-title">Uczciwa analiza modelu</strong><div id="lab-model-evidence"></div><p id="hzm-intel-factors-info-copy">Ten model nie udostępnia rozliczenia korekt punktowych. Zamiast fikcyjnej tabeli pokazujemy zweryfikowaną formę drużyn powyżej.</p></div>
             </div>
           </section>
           <section class="hzm-intel-variance hzm-master-lab-card" aria-label="Tempo i zmienność spotkania">
@@ -1257,11 +1257,11 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
                 <div class="hzm-compare-bar" aria-hidden="true"><i></i><i></i></div>
               </div>
               <div class="hzm-compare-row" data-stat="venue-scored">
-                <b class="hzm-compare-home-stat"><strong id="hzm-compare-home-venue-scored">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b><span>Zdobywane PTS · DOM/WYJAZD</span><b class="hzm-compare-away-stat"><strong id="hzm-compare-away-venue-scored">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b>
+                <b class="hzm-compare-home-stat"><strong id="hzm-compare-home-venue-scored">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b><span>Punkty · DOM/WYJAZD</span><b class="hzm-compare-away-stat"><strong id="hzm-compare-away-venue-scored">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b>
                 <div class="hzm-compare-bar" aria-hidden="true"><i></i><i></i></div>
               </div>
               <div class="hzm-compare-row" data-stat="venue-allowed">
-                <b class="hzm-compare-home-stat"><strong id="hzm-compare-home-venue-allowed">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b><span>Tracone PTS · DOM/WYJAZD</span><b class="hzm-compare-away-stat"><strong id="hzm-compare-away-venue-allowed">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b>
+                <b class="hzm-compare-home-stat"><strong id="hzm-compare-home-venue-allowed">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b><span>Tracone · DOM/WYJAZD</span><b class="hzm-compare-away-stat"><strong id="hzm-compare-away-venue-allowed">—</strong><svg class="hz-comparison-crown" aria-hidden="true"><use href="#hz-icon-crown"/></svg></b>
                 <div class="hzm-compare-bar" aria-hidden="true"><i></i><i></i></div>
               </div>
             </section>
@@ -1330,7 +1330,7 @@ aside:after{content:"";position:absolute;left:-17px;top:426px;width:187px;height
         </section>
           <details id="hzm-compare-method" class="hzm-compare-details">
             <summary>Źródła i metodologia</summary>
-            <p id="hzm-compare-cutoff"></p>
+            <p id="lab-range-context"></p><p id="hzm-compare-cutoff"></p>
             <p>Radar przedstawia pięć stałych skal. Atak i dom/wyjazd: 85–145 pkt. Obrona: 145–85 pkt. Forma: 0–100%. Różnica: od −30 do +30 pkt.</p>
             <p id="hzm-compare-disclaimer" class="hzm-compare-disclaimer">Statystyki historyczne, nie przewidywany wynik.</p>
             <div id="hzm-compare-advanced" hidden>

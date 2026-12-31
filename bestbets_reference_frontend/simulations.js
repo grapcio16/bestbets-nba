@@ -839,10 +839,11 @@ function bindDeviationInfo(){
      bins.reduce((sum,row)=>sum+Math.pow(row.x+2.5-mean,2)*row.p,0)/total:null;
    const sd=variance!==null?Math.sqrt(variance):null;
    const label=state.chart==="away"?game?.away:state.chart==="home"?game?.home:"MECZ";
-   $("hzm-sd-info-chart").textContent=label||"MECZ";
-   $("hzm-sd-info-mean").textContent=Number.isFinite(mean)&&sd!==null?fmt(mean)+" pkt":"—";
-   $("hzm-sd-info-deviation").textContent=sd!==null?"±"+fmt(sd)+" pkt":"—";
-   $("hzm-sd-info-interval").textContent=sd!==null?fmt(mean-sd)+"–"+fmt(mean+sd)+" pkt":"—";
+   const unit=comparisonText(" pkt"," pts");
+   $("hzm-sd-info-chart").textContent=label&&label!=="MECZ"?label:comparisonText("MECZ","GAME");
+   $("hzm-sd-info-mean").textContent=Number.isFinite(mean)&&sd!==null?fmt(mean)+unit:"—";
+   $("hzm-sd-info-deviation").textContent=sd!==null?"±"+fmt(sd)+unit:"—";
+   $("hzm-sd-info-interval").textContent=sd!==null?fmt(mean-sd)+"–"+fmt(mean+sd)+unit:"—";
    returnTo=document.activeElement;
    backdrop.hidden=false;
    trigger.setAttribute("aria-expanded","true");
@@ -1024,12 +1025,21 @@ function bindLabGlossary(){
      const paragraph=document.createElement("p");paragraph.textContent=body;
      card.append(h,paragraph);content.appendChild(card);
    }
-   if(key==="radar"){
+   if(key==="radar"||key==="trend"){
+     $("lab-range-context").textContent=$("hzm-compare-status").textContent;
      const details=$("hzm-compare-method");
      methodSlot=document.createComment("comparison-method");
      details.replaceWith(methodSlot);
      content.appendChild(details);
      details.open=true;
+   }
+   if(key==="quality"){
+     const detail=document.createElement("p");
+     detail.className="hzm-glossary-item";
+     detail.textContent=comparisonText(
+       "NBA Advanced wymaga tempa i obu wskaźników efektywności dla obu drużyn. Symbol ≈ oznacza szacunek tempa na podstawie rzutów, zbiórek w ataku i strat z zakończonych meczów. Raport przy obliczeniu może różnić się od bieżącego.",
+       "NBA Advanced requires pace and both ratings for both teams. ≈ marks estimated pace from shots, offensive rebounds and turnovers in completed games. The report at calculation time may differ from the current one.");
+     content.appendChild(detail);
    }
    const note=document.createElement("p");note.className="hzm-glossary-note";
    note.textContent=topic.note;content.appendChild(note);
@@ -1691,7 +1701,7 @@ function updateScenarioPremiumDetails(game,sim,premium){
  set("hzm-scenario-insight-winner-title",t("Faworyt meczu","Favourite"));
  set("hzm-scenario-insight-total-title",t("Suma punktów","Total points"));
  set("hzm-scenario-insight-winner",favorite+(diff===null?"":" · "+get("home")+" "+shift(diff)+" pp"));
- set("hzm-scenario-insight-total",(ready?"What-if · ":"")+fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
+ set("hzm-scenario-insight-total",(ready?t("Scenariusz · ","What-if · "):"")+fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
  set("hzm-scenario-insight-offense",ready?t("Tempo ","Pace ")+state.scenarioPct+"% · "+get("home")+" "+state.offHomePct+"% · "+get("away")+" "+state.offAwayPct+"%":eligible?t("Bazowe tempo i atak","Baseline pace and offence"):"—");
  set("hzm-scenario-insight-risk",n(dist?.p10)!==null&&n(dist?.p90)!==null?t("80% sum: ","80% of totals: ")+Math.round(dist.p10)+"–"+Math.round(dist.p90):"—");
 }
@@ -2221,6 +2231,7 @@ function showMatchIntelligence(game,sim,premium){
  panel.dataset.ready="false";
  panel.dataset.advancedStatus="unknown";
  panel.dataset.reportStatus="unknown";
+ $("lab-model-evidence")?.replaceChildren();
  if(factorBody)factorBody.hidden=true;
  if(factorInfo)factorInfo.hidden=false;
  model.textContent=state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":"V7.5";
@@ -2283,7 +2294,7 @@ function showMatchIntelligence(game,sim,premium){
  const t=comparisonText;
  const asOf=Date.parse(sim.as_of);
  set("source",Number.isFinite(asOf)?new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{timeZone:WARSAW,day:"2-digit",month:"2-digit",year:"numeric"}).format(asOf):"—");
- set("base-model",Number.isInteger(sim.n_sims)?sim.n_sims.toLocaleString(window.HoopzaroLocale?.locale||"pl-PL"):"—");
+ set("base-model",Number.isInteger(sim.n_sims)?sim.n_sims.toLocaleString(window.HoopzaroLocale?.locale||"pl-PL",{useGrouping:"always"}):"—");
  const report=trustedPlayers(premium,game)?.injury_watch;
  set("feed",sim.retrospective?t("Historyczny","Past game"):report?.fresh&&Date.parse(report.valid_until)>Date.now()?
    (report.partial?t("Częściowy","Partial"):t("Aktualny","Current")):t("Brak raportu","Unavailable"));
@@ -2302,7 +2313,9 @@ function showMatchIntelligence(game,sim,premium){
  const range=sim.distributions?.match;
  set("insight-context",Number.isFinite(range?.p10)&&Number.isFinite(range?.p90)?t("80% sum · ","80% of totals · ")+Math.round(range.p10)+"–"+Math.round(range.p90)+unit:"—");
  panel.dataset.advancedStatus=ctx.advanced_available===true?"available":"unavailable";
- set("advanced",ctx.advanced_available===true?"Dostępne":
+ const hasEstimate=Number.isFinite(trustedPlayers(premium,game)?.display_pace??sim.display_pace);
+ set("advanced",ctx.advanced_available===true?t("Dostępne","Available"):
+     hasEstimate?t("PACE · szacunek","PACE · estimate"):
      ctx.advanced_available===false?"Brak danych":"Niepotwierdzone");
  set("advanced-note",ctx.advanced_available===true?
      "Dane NBA Advanced obu drużyn uwzględnione w kontekście":
@@ -2376,12 +2389,26 @@ function showMatchIntelligence(game,sim,premium){
      warnings.join(" · ").slice(0,170);
  }else{
    status.textContent=state.model==="legacy_v72"?
-     "V7.2 · Zweryfikowana historia punktów przed meczem. "+
-     "Model nie raportuje osobnych korekt dom/wyjazd, B2B ani ESPN OUT.":
+     t("V7.2 · Zweryfikowana historia punktów przed meczem. "+
+     "Model nie raportuje osobnych korekt dom/wyjazd, B2B ani ESPN OUT.","V7.2 · Verified pregame scores. No separate venue, back-to-back or injury adjustments."):
      t("V7.4 · Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne w V7.5.","V7.4 · V7.5 reports separate venue, B2B and OUT adjustments.");
    set("factors-info-title",state.model==="legacy_v72"?
      t("Model bazowy V7.2","Baseline V7.2"):t("Model formy V7.4","Form model V7.4"));
-   set("factors-info-copy",t("Ten model korzysta z historii wyników i nie rozdziela korekt punktowych. Szczegóły udostępnia V7.5.","This model uses past scores and does not report individual adjustments. See V7.5 for details."));
+   const legacy=state.model==="legacy_v72";
+   const cards=$("lab-model-evidence");
+   const parts=[
+     ctx.advanced_available
+       ?[t("Tempo i efektywność","Pace and efficiency"),t("Średnie tempo obu drużyn oraz atak każdej z nich na tle obrony rywala.","Both teams’ pace and each offense against the opposing defense.")]
+       :[t("Historia punktów","Scoring history"),legacy?t("Średnie punktów z maksymalnie 12 poprzednich spotkań.","Scoring averages from up to 12 prior games."):t("Większe znaczenie mają nowsze wyniki. Krótkie serie mają ograniczony wpływ.","Recent games weigh more. Small samples have limited influence.")],
+     legacy?[t("Zmienność","Variability"),t("Stały rozrzut wyników w symulacji.","The simulation uses fixed scoring variance.")]:
+       [t("Forma i zmienność","Form and variability"),t("Model korzysta z historii wyników do oceny rozrzutu punktów drużyn.","The model uses prior scores to estimate scoring variability.")],
+     [t("Dostępność graczy","Player availability"),t("Absencje nie zmieniają wyniku w tym wariancie.","Absences do not adjust the score in this version.")]
+   ];
+   if(cards)for(const [heading,body] of parts){
+     const card=document.createElement("div"),title=document.createElement("strong");
+     title.textContent=heading;card.append(title,document.createTextNode(body));cards.appendChild(card);
+   }
+   set("factors-info-copy",t("Model nie podaje oddzielnych korekt punktowych. Pokazuje je V7.5.","See V7.5 for individual point adjustments."));
  }
 }
 
@@ -2806,9 +2833,7 @@ function render(home,premium,auth){
   const count=$("hzm-simulation-count-value");
   if(count){
     const reported=sim?.n_sims!=null&&Number.isInteger(actualRuns)&&actualRuns>=100&&actualRuns<=100000;
-    count.textContent=["comparison","results","players"].includes(state.view)
-      ?new Intl.NumberFormat(window.HoopzaroLocale?.locale||"pl-PL",{useGrouping:"always"}).format(reported?actualRuns:5000)
-      :reported?actualRuns.toLocaleString("pl-PL"):"5 000";
+    count.textContent=new Intl.NumberFormat(window.HoopzaroLocale?.locale||"pl-PL",{useGrouping:"always"}).format(reported?actualRuns:5000);
   }
   $("hzm-evidence-form").textContent=ctx
     ?"Zweryfikowane mecze: "+ctx.away_sample+" / "+ctx.home_sample+

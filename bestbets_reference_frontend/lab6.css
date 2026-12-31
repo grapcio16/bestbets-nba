@@ -328,7 +328,7 @@
 
 @media (min-width:1211px) and (max-width:1499px) {
  #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel {
-   grid-template-rows:5.5rem minmax(20.8rem,auto) minmax(14rem,auto) minmax(7rem,auto)!important;
+   grid-template-rows:5.5rem minmax(20.8rem,auto) 17rem minmax(7rem,auto)!important;
    & :is(.hzm-scenario-output,.hzm-scenario-curve-wrap) {height:auto!important;max-height:none!important}
  }
  #app-shell #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel .hzm-scenario-output {
@@ -344,5 +344,126 @@
  #app-shell #stage #simulations-pane[data-hzm-view=intelligence] .hzm-intel-head {
    grid-template-columns:32% 1fr auto!important;
    & #hzm-fixture-ribbon:not([hidden]) {display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
+ }
+}
+
+/* Desktop Lab: shared navigation, help and native ranges */
+@media(min-width:1211px) {
+ #app-shell #stage #simulations-pane #hzm-lab-nav button:not(#hzm-lab-tab-backtest) {
+   height:clamp(34px,2.4vw,48px)!important;
+   &:hover:not(:disabled), &:focus-visible {border-color:#6bfafa!important;box-shadow:inset 0 0 13px #00f1ff37}
+   &:focus-visible {outline:2px solid #a2ffff;outline-offset:1px}
+   &[aria-selected=true] {background:linear-gradient(145deg,#05677b,#02233c 67%,#073654)!important;color:white!important;border:1px solid #29f2f6!important;box-shadow:inset 0 0 14px #08edff4d,0 0 8px #15edff45!important}
+   &[aria-selected=true] :is(svg,use,span) {color:#81ffff!important;stroke:currentColor!important}
+ }
+ html:has(.hzm-sd-info-backdrop:not([hidden])) :is(body,#work,#stage,#simulations-pane) {overflow:hidden!important}
+ :is(#hzm-glossary-backdrop,#hzm-sd-info-backdrop):not([hidden]) {
+   display:grid!important;place-items:center;position:fixed;inset:0;z-index:2147483600;overscroll-behavior:contain;
+   & .hzm-sd-info-dialog {
+     box-sizing:border-box;width:min(884px,92vw)!important;max-width:none!important;height:auto!important;max-height:85dvh!important;
+     padding:30px 32px!important;display:flex!important;flex-direction:column;gap:18px;overflow:auto!important;overscroll-behavior:contain;
+     border:1px solid #9a6fd9;box-shadow:0 12px 50px #010519cb,inset 0 1px #b1ffff44;
+     & > * {flex:none;margin:0!important;min-height:0}
+     & :is(#hzm-glossary-title,#hzm-sd-info-title) {font-size:27px!important;line-height:1.23!important}
+     & :is(p,.hzm-glossary-item,#hzm-compare-method,.hzm-sd-info-body li) {font-size:17px!important;color:#e1ebff!important;line-height:1.5!important}
+     & :is(.hzm-glossary-item strong,summary,.hzm-sd-info-body h4) {font-size:19px!important;line-height:1.35}
+     & :is(.bc-free-info-foot span,.hzm-glossary-note,.bc-free-info-kicker,small) {font-size:14px!important;color:#c6d9f5!important;line-height:1.5!important}
+     & .hzm-glossary-content {gap:16px;overflow:visible;max-height:none}
+     & .hzm-glossary-item {padding:16px 19px}
+     & .hzm-glossary-item:nth-child(odd):last-of-type {grid-column:1/-1}
+     & #hzm-compare-method {padding:0 4px}
+     & [id$="-close"] {width:42px!important;height:42px!important;font-size:26px!important;flex:none}
+     & [id$="-ok"] {min-width:145px;height:46px;font-size:16px!important;border-radius:12px;background:linear-gradient(140deg,#08637a,#102644);border:1px solid #38e8ff}
+     & button:hover {filter:brightness(1.18)}
+   }
+ }
+ #app-shell #stage #simulations-pane #hzm-scenario-panel {
+   & .hzm-scenario-control .hzm-scenario-editor {display:flex;flex-direction:column;justify-content:space-evenly;gap:.45rem}
+   & .hzm-scenario-factor {padding:.37rem .6rem!important;display:grid;align-content:center;flex:1}
+   & .hzm-scenario-compare :is(#hzm-scenario-base-score,#hzm-scenario-whatif-score) {font:750 clamp(21px,1.46vw,30px)/1.08 system-ui,sans-serif!important;color:#f6fbff!important;font-variant-numeric:tabular-nums!important;letter-spacing:.01em;text-align:center;transform:none!important}
+   & .hzm-scenario-compare>div {display:grid;justify-items:center;align-content:center;gap:.13rem!important;padding:.32rem!important}
+   & #hzm-scenario-reset {min-height:1.86rem;padding:.25rem .74rem!important;font-weight:700;transition:background .17s}
+   & #hzm-scenario-reset::before {content:"↺";font-size:1.18em;margin-right:.32rem}
+   & #hzm-scenario-reset:hover {background:#0b4961}
+   & .hzm-scenario-preset-grid button {padding:.25rem;line-height:1.15}
+   & .hzm-scenario-preset-grid button.is-active {background:linear-gradient(150deg,#0b6675,#081d37)!important;border-color:#74ffff!important;box-shadow:inset 0 0 .76rem #00edff5c,0 0 .42rem #00ffff57!important}
+   & .hzm-scenario-preset-grid button[data-hzm-scenario-preset] .hz-detail-icon {display:inline-block!important;width:1em;height:1em;vertical-align:-.1em;margin-right:.24em;color:#66faff;stroke:currentColor;stroke-width:1.75;fill:none}
+   & [data-hzm-scenario-preset=low] svg {transform:scaleY(-1)}
+   & .hzm-scenario-preset-grid .hz-detail-glyph {display:none!important}
+   & .hzm-scenario-table :is(b,strong) {font-variant-numeric:tabular-nums;text-align:right;font-size:clamp(12px,.82vw,16px)!important}
+   & #hzm-minute-panel .hzm-minute-adjust {display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:.14rem .5rem}
+   & .hzm-minute-adjust label {font-size:.84rem!important;color:#d4e6ff}
+   & #hz-minute-reset {position:static!important;width:1.72rem;height:1.72rem;font-size:1.1rem;line-height:1;color:#83ffff;border:1px solid #397997;border-radius:.5rem}
+   & .hzm-minute-slider-line {display:flex;align-items:center;grid-column:1/-1;gap:.45rem}
+   & #hzm-minute-delta-output {font-size:.98rem!important;min-width:3.35rem;font-weight:700}
+   & #hzm-availability-panel {display:grid!important;grid-template-rows:auto auto minmax(0,1fr);gap:.2rem;overflow:hidden!important}
+   & .hzm-availability-head {display:flex;align-items:center;flex-wrap:wrap;gap:.32rem}
+   & #hzm-availability-panel #hzm-availability-freshness {font-size:.84rem!important;width:auto!important;line-height:1.25;padding:.15rem .42rem}
+   & .hzm-availability-teams {height:100%;min-height:0}
+   & .hzm-availability-team {display:grid!important;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;overflow:hidden}
+   & .hzm-availability-team header {display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .44rem}
+   & .hzm-availability-team header span {font-size:clamp(11px,.69vw,14px)!important;line-height:1.22}
+   & .hzm-availability-list {min-height:0;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:.22rem}
+   & .hzm-availability-row {flex-shrink:0;display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:.26rem;align-items:center;height:auto!important;padding:.26rem 0}
+   & .hzm-availability-name {height:auto!important;max-height:none!important;overflow:visible!important;font-size:clamp(12px,.8vw,16px)!important;line-height:1.18;white-space:normal!important;overflow-wrap:anywhere;max-width:none!important}
+   & .hzm-availability-status {font-size:clamp(10px,.61vw,12px)!important;max-width:7.6em;line-height:1.16;white-space:normal!important;text-align:center}
+ }
+ #app-shell #stage #simulations-pane #hzm-scenario-panel input[type=range] {
+   --knob:clamp(20px,1.34rem,26px);--rail:.46rem;
+   appearance:none;background:none!important;overflow:visible!important;height:var(--knob)!important;min-width:0;cursor:pointer;
+   &::-webkit-slider-runnable-track {height:var(--rail)!important;border:0!important;outline:0!important;border-radius:2rem;background:linear-gradient(90deg,transparent 49.6%,white 49.6% 50.4%,transparent 50.4%),linear-gradient(90deg,#00ebfb,#24beee 48%,#8052f6 60%,#ef60ef)!important}
+   &::-webkit-slider-thumb {appearance:none;position:relative;z-index:3;box-sizing:border-box;width:var(--knob)!important;height:var(--knob)!important;margin-top:calc((var(--rail) - var(--knob))/2)!important;transform:none!important;border-radius:50%;border:2px solid #60ffff!important;background:#fff!important;box-shadow:0 0 .56rem #00fafa!important;opacity:1!important}
+   &::-moz-range-thumb {background:#fff;border:2px solid #60ffff;border-radius:50%;width:var(--knob);height:var(--knob);box-shadow:0 0 .56rem #00fafa}
+ }
+}
+
+@media(min-width:1211px) {
+ #app-shell #stage #simulations-pane #hzm-intel-panel {
+   & :is(.hz-intel-teams-title,#hzm-intel-factor-title,.hzm-intel-variance h3) {font-size:clamp(16px,1.14vw,24px)!important;font-weight:750!important;line-height:1.2!important}
+   & .hzm-intel-team>header {min-height:3.64rem}
+   & .hzm-intel-team .hzm-intel-team-stat {display:grid;grid-template-columns:1fr auto;align-items:center;min-height:1.52rem;gap:.22rem}
+   & .hzm-intel-team-stat span {font-size:clamp(11px,.8vw,16px)!important}
+   & .hzm-intel-kpi-copy strong {font-variant-numeric:tabular-nums;line-height:1.16;font-size:.98rem!important}
+   & #hzm-intel-factors-info:not([hidden]) {display:block;padding:.68rem;overflow:auto;align-self:stretch}
+   & #hzm-intel-factors-info .hzm-intel-info-symbol {display:none}
+   & #hzm-intel-factors-info-title {font-size:1.06rem!important}
+   & #lab-model-evidence {display:grid;gap:.45rem;margin:.5rem 0}
+   & #lab-model-evidence>div {padding:.52rem .7rem;border:1px solid #536797;border-radius:.65rem;background:linear-gradient(115deg,#183558,#121731);font-size:.87rem;line-height:1.28;color:#dfeafa}
+   & #lab-model-evidence strong {display:block;color:#62fbf3;font-size:.97rem!important}
+   & #hzm-intel-factors-info-copy {font-size:.81rem!important;line-height:1.25}
+ }
+ #app-shell #stage #simulations-pane #hzm-compare-panel {
+   &[data-ready=true] #hzm-compare-status {display:none!important}
+   & .hzm-compare-row>span::after {font-size:.925em;margin-top:.14rem}
+   & .hzm-compare-row {padding-bottom:1.1rem;min-height:clamp(56px,3.37vw,76px)}
+   & #hzm-compare-profile-svg {max-height:clamp(274px,19.1vw,440px)!important}
+   & .hzm-compare-trend-card {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:.25rem;align-items:center}
+   & .hzm-compare-trend-card h3 {display:flex;padding-right:0!important;margin:0!important;align-items:center;gap:.28rem;min-width:0;font-size:clamp(14px,1.02vw,21px)!important;line-height:1.12;white-space:normal}
+   & .hzm-compare-trend-card h3 span {white-space:normal!important;text-wrap:balance}
+   & .hzm-compare-trend-card h3 button {flex:none}
+   & .hzm-compare-trend-window {position:static!important;align-self:center;justify-self:end}
+   & .hzm-compare-trend-window button {min-height:1.86rem;font-size:.84rem;padding-inline:.57vw}
+   & #hzm-compare-trend {grid-column:1/-1;width:100%}
+   & .hzm-compare-insight h3 {font-weight:800;font-style:italic;font-size:1.44rem}
+   & #hzm-compare-insight p {font-size:clamp(14px,.97vw,21px)}
+ }
+}
+@media(min-width:1650px){
+ #app-shell #stage #simulations-pane #hzm-intel-panel #hzm-intel-factors-v75 .hzm-intel-factor-row.total {margin-top:calc(.74rem + 17px)}
+}
+
+@media(min-width:1211px) {
+ #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel {
+   & #hzm-minute-panel {grid-template-rows:auto auto auto auto!important;gap:.18rem!important;align-content:space-evenly}
+   & #hzm-minute-panel .hzm-minute-controls {gap:.14rem}
+   & #hzm-minute-panel .hzm-minute-picker-label {display:none}
+   & #hzm-minute-panel .hzm-minute-picker {min-height:0!important;height:auto!important;padding:0!important}
+   & #hzm-availability-panel .hzm-availability-head {display:grid!important;grid-template-columns:1fr auto auto;gap:.32rem}
+   & #hzm-availability-panel #hzm-availability-freshness {grid-column:1/-1;justify-self:start;min-width:0!important;font-variant-numeric:tabular-nums}
+   & #hzm-availability-panel .hzm-availability-list {padding-bottom:.42rem;scroll-padding-bottom:.42rem}
+   & .hzm-scenario-compare .hzm-scenario-score {line-height:1.12}
+   @media(min-width:1500px) {
+     grid-template-rows:5.25rem 18.25rem max(14rem,236px) minmax(7.0625rem,auto)!important;
+   }
  }
 }
