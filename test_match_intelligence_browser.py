@@ -133,6 +133,38 @@ def main():
             "niekalibrowane" in page.locator("#hzm-intel-caveat").inner_text().lower()
         )
 
+        # Stress long labels without changing the source fixture or role assignment.
+        for width, height in ((1366, 768), (1536, 864), (1920, 1080)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_function("document.querySelector('#app-shell').classList.contains('hz-native-lab')")
+            layout = page.locator("#hzm-intel-panel").evaluate("""panel => {
+              const get = selector => panel.querySelector(selector);
+              const measure = (side, label) => {
+                const name = get('#hz-intel-'+side+'-full-name');
+                const original = name.textContent;
+                name.textContent = label;
+                const top = [...panel.querySelectorAll('.hzm-intel-team.'+side+' .hzm-intel-team-stat')]
+                  .map(el => el.getBoundingClientRect().top);
+                const fits = name.scrollWidth <= name.clientWidth + 1 &&
+                  name.getBoundingClientRect().bottom <= top[0];
+                name.textContent = original;
+                const cell = get('#hzm-intel-venue-'+side);
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                const css = getComputedStyle(cell);
+                const end = cell.getBoundingClientRect().left + 2 * parseFloat(css.gridTemplateColumns);
+                return {top, fits, color:css.color, gap:range.getBoundingClientRect().left-end};
+              };
+              return [measure('home','Minnesota Timberwolves'),measure('away','Oklahoma City Thunder')];
+            }""")
+            home, away = layout
+            assert home["fits"] and away["fits"], layout
+            assert home["top"] == away["top"], layout
+            assert min(home["gap"], away["gap"]) > 0, layout
+            assert home["color"] == "rgb(56, 246, 255)", layout
+            assert away["color"] == "rgb(239, 151, 255)", layout
+        page.set_viewport_size({"width": 1231, "height": 691})
+
         # V7.4 has historical evidence but NO V7.5 factor attribution.
         game["model_id"] = "research_form_v74"
         game["model_context"] = {k: v for k, v in ctx.items() if k != "v75_factors"}

@@ -467,3 +467,95 @@
    }
  }
 }
+
+/* Desktop Lab: a team keeps its colour even when the visual order changes. */
+@media(min-width:1211px) {
+ #app-shell:is(.hz-native-lab,.hz-comparison-desktop) #stage #simulations-pane {
+   --lab-host:#38f6ff;--lab-visitor:#ef97ff;
+   & .hzm-hero-team.home :is(.hzm-team-code,strong), & #hzm-scenario-off-home-code, & #hzm-scenario-off-home-display, & #hzm-intel-factor-home {color:var(--lab-host)!important}
+   & .hzm-hero-team.away :is(.hzm-team-code,strong), & #hzm-scenario-off-away-code, & #hzm-scenario-off-away-display, & #hzm-intel-factor-away {color:var(--lab-visitor)!important}
+   & .hzm-hero-team.home, & .hzm-intel-team.home, & .hzm-availability-team.home {--side:var(--lab-host)}
+   & .hzm-hero-team.away, & .hzm-intel-team.away, & .hzm-availability-team:not(.home) {--side:var(--lab-visitor)}
+   & #hzm-intel-panel .hzm-intel-team .hzm-intel-side-badge, & .hzm-scenario-slider-line output[id*="-off-"] {
+     border-color:currentColor!important;background:#081731!important;
+   }
+   & #hzm-intel-panel .hzm-intel-team .hzm-intel-side-badge, & .hzm-availability-team header strong,
+   & .hzm-intel-head .hzm-hero-team .hzm-team-long-name {color:var(--side)!important}
+   & #hzm-scenario-panel {
+     & .hzm-scenario-control .hzm-scenario-editor {display:grid!important;grid-template-rows:1.2fr 1fr 1fr auto!important;gap:.45rem!important;align-content:stretch;align-items:stretch}
+     & .hzm-scenario-team-sliders {display:contents!important}
+     & .hzm-scenario-slider-line output {
+       display:grid!important;place-items:center!important;align-self:center;line-height:1!important;
+       padding:0!important;height:1.55rem!important;box-sizing:border-box;font-size:clamp(13px,.96vw,18px)!important;
+     }
+     & .hzm-scenario-factor-icon .hz-detail-glyph {display:none!important}
+     & .hzm-scenario-factor-icon .hz-detail-icon {display:block!important;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8}
+     & .hzm-scenario-factor:has(#hzm-scenario-off-away) .hzm-scenario-factor-icon {color:var(--lab-visitor)!important}
+     & .hzm-scenario-factor {margin:0!important;height:auto!important;align-content:center;gap:.18rem}
+     & .hzm-scenario-factor label {font-size:clamp(14px,.95vw,18px)!important}
+     & .hzm-scenario-ticks span {font-size:clamp(11px,.73vw,14px)!important}
+     & #hzm-scenario-curve-caption {font-size:clamp(11px,.76vw,15px)!important}
+     & #hzm-scenario-curve text {font-size:13px!important;font-weight:600}
+     & .hzm-scenario-curve-legend {font-size:clamp(12px,.82vw,16px)!important}
+     @media(max-width:1499px) {
+       & .hzm-scenario-control .hzm-scenario-editor {gap:.29rem!important}
+       & .hzm-scenario-factor {padding-block:.15rem!important}
+       & .hzm-scenario-slider-line {margin-block:0!important}
+     }
+   }
+   & #hzm-intel-panel {
+     & .hzm-intel-factor-head {display:flex!important;align-items:center;gap:1rem;font-size:clamp(12px,.84vw,16px)!important}
+     & .hzm-intel-factor-head span:first-child {margin-right:auto;order:-2}
+     & #hzm-intel-factor-home {order:-1}
+     & .hzm-intel-factor-row:not(.total)>strong {background:none!important}
+     & .hzm-intel-factor-row.total {
+       display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.32rem .62rem;
+       & >span {grid-column:1/-1}
+       & >strong {grid-row:2;text-align:center}
+       & #hzm-intel-total-home {grid-column:1}
+       & #hzm-intel-total-away {grid-column:2}
+       @media(max-width:1499px) {
+         & >strong {padding:.32rem!important;font-size:1.13rem!important;border:1px solid currentColor;border-radius:.58rem}
+         & >strong::before {content:attr(data-team);display:block;font-size:.78rem;color:white}
+       }
+     }
+     & .hzm-intel-team>header {height:4.15rem!important;align-items:center}
+     & .hzm-intel-team-identity strong {white-space:normal!important;line-height:1.05;font-size:clamp(13px,.94vw,19px)!important}
+     & .hzm-intel-team-stat {height:1.61rem;box-sizing:border-box;padding-block:0!important}
+     & .hzm-intel-team-stat span {font-size:clamp(11px,.77vw,15px)!important;letter-spacing:-.02em}
+     & .hzm-intel-factor-row strong[id$="-home"] {color:var(--lab-host)!important}
+     & .hzm-intel-factor-row strong[id$="-away"] {color:var(--lab-visitor)!important}
+     & #hzm-intel-factors-v75 .hzm-intel-factor-row:not(.total) {
+       grid-template-columns:34% minmax(0,1fr)!important;background:none!important;
+       & >strong {
+         display:grid!important;grid-template-columns:1fr 1fr 6.7em;align-items:center;padding:0!important;
+         font-size:clamp(12px,.85vw,17px)!important;font-variant-numeric:tabular-nums;white-space:nowrap;
+         &[id$="-home"] {grid-row:1!important}
+         &[id$="-away"] {grid-row:2!important}
+         &::before {position:static!important;grid-column:2;grid-row:1;justify-self:start;width:calc(var(--intel-impact,0%) * 3.2)!important;height:.75em}
+         &[data-intel-direction=negative]::before {grid-column:1;justify-self:end}
+         &[data-impact=neutral]::before {width:2px!important}
+         &::after {content:"";grid-column:1 / 3;grid-row:1;justify-self:center;height:100%;width:1px;background:#9fc6e283}
+       }
+     }
+   }
+   & #hzm-compare-panel {
+     & .hzm-compare-header {column-gap:clamp(14px,1.3vw,26px)!important;grid-template-columns:minmax(0,28fr) minmax(0,54fr) minmax(196px,18fr)!important}
+     & .hzm-compare-card-title {letter-spacing:-.03em}
+     & #hzm-compare-profile-svg {overflow:visible}
+     & #hzm-compare-profile-svg :is(.hzm-compare-radar-rings,.hzm-compare-radar-axes,.hzm-compare-radar-area,#hzm-compare-radar-points) {transform-origin:170px 156px;transform:scale(1.13)}
+     & #hzm-compare-profile-svg text {font-size:13px}
+     @media(max-width:1650px) {
+       & .hzm-compare-header {grid-template-columns:minmax(0,27fr) minmax(0,54fr) auto!important}
+       & .hzm-compare-header .hzm-compare-window {width:auto!important;min-width:0!important;justify-self:end}
+       & .hzm-compare-header .hzm-compare-window button {min-width:0!important;padding-inline:.46rem!important}
+       & .hzm-compare-trend-card h3 {font-size:14px!important}
+       & .hzm-compare-trend-card h3 span {text-wrap:pretty;letter-spacing:-.03em}
+       & .hzm-compare-trend-window {width:auto!important;min-width:0!important}
+       & .hzm-compare-teams {grid-template-columns:minmax(0,1fr) 4vw minmax(0,1fr)!important}
+       & .hzm-compare-team-name {font-size:clamp(14px,1.08vw,17px)!important;white-space:normal!important}
+       & .hzm-compare-trend-window button {min-width:0!important;padding-inline:.35rem!important}
+     }
+   }
+ }
+}

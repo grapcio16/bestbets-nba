@@ -20,7 +20,7 @@ const WARSAW="Europe/Warsaw";
 const fmt=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))
   ?Number(value).toFixed(1).replace(".",window.HoopzaroLocale?.language==="en"?".":","):"—";
 const percent=value=>Number.isFinite(Number(value))?fmt(value)+"%":"—";
-const modelLabel=()=>state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":"V7.5 · PEŁNY KONTEKST (BADAWCZY)";
+const modelLabel=()=>state.model==="legacy_v72"?"V7.2":state.model==="research_form_v74"?"V7.4":comparisonText("V7.5 · PEŁNY KONTEKST (BADAWCZY)","V7.5 · FULL CONTEXT (RESEARCH)");
 const dayShift=(day,n)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 function localDay(iso){
   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:WARSAW,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(iso));
@@ -222,7 +222,7 @@ function matchupTeamHTML(code,side,ctx){
  return '<span class="hzm-hero-team '+side+'">'+teamLogo(team)+
    '<span class="hzm-team-copy"><strong>'+esc(team)+'</strong>'+
    '<small class="hzm-team-long-name" title="'+esc(name)+'">'+esc(name)+'</small>'+
-   (record?'<small class="hzm-team-record" title="Weryfikacja: 10 ostatnich meczów przed wybranym spotkaniem">'+
+   (record?'<small class="hzm-team-record" title="'+comparisonText("10 ostatnich meczów przed wybranym spotkaniem","Last 10 games before the selected matchup")+'" >'+
      esc(record)+'</small>':'')+
    '<span class="hz-lab-role"><svg class="hz-lab-ref-icon" aria-hidden="true"><use href="#hz-icon-'+
    (side==="home"?"home":"plane")+'"/></svg>'+comparisonText(side==="home"?"GOSPODARZ":"GOŚCIE",side==="home"?"HOME TEAM":"AWAY TEAM")+'</span>'+
@@ -980,7 +980,7 @@ function labGuide(key){
   trend:[t("Porównanie","Comparison"),t("Kolejność od najstarszego meczu. Numery to kolejne występy, a nie wspólne daty.","Oldest first. Indices denote appearances, not shared dates."),t("Mniej straconych punktów oznacza lepszą obronę. Wyniki historyczne nie gwarantują wygranej.","Fewer points allowed indicate better defence. Past results do not guarantee wins.")],
   radar:[t("Profil drużyn","Team profile"),t("Osie przeliczono na wspólną skalę. Mniej traconych punktów zwiększa ocenę obrony.","Axes use a common scale. Allowing fewer points increases the defensive score."),t("Najedź na punkt, aby sprawdzić wartość. Pole nie oznacza prawdopodobieństwa.","Hover a point for its actual value. Area is not probability.")],
   roster:[t("Projekcje zawodników","Player projections"),t("Średnie modelu zakładają występ zawodnika. Brak wpisu w raporcie nie potwierdza gry.","Model averages assume participation. A missing injury entry does not confirm availability."),t("MIN to szacunek modelu. L5 opisuje pięć ostatnich występów. Strzałka pokazuje różnicę, bez oceny wyniku.","MIN is estimated playing time. L5 covers five recent appearances. The arrow shows a difference, not a rating.")],
-  distribution:[t("Rozkład punktów","Point distribution"),t("Krzywa pokazuje udział symulacji w przedziałach po pięć punktów. Średnie drużyn i sumę zaokrąglamy niezależnie.","Team means and totals are rounded independently. The curve groups simulated scores into five-point bins."),t("Przesuń znacznik lub zmień linię. Over i Under korzystają z tych samych wyników.","Drag the marker or edit the line. Over and Under use the same outcomes.")],
+  distribution:[t("Rozkład punktów","Point distribution"),t("Krzywa pokazuje udział symulacji w przedziałach po pięć punktów. Średnie drużyn i sumę zaokrąglamy niezależnie.","Team means and totals are rounded independently. The curve groups simulated scores into five-point bins."),t("Przesuń znacznik lub zmień linię. Oba odsetki korzystają z tej samej próby.","Drag the marker or edit the line. Over and Under use the same outcomes.")],
   interval:[t("Zakres punktowy","Points range"),t("Odsetek symulacji w wybranym zakresie, łącznie z granicami.","Share of simulations within the selected range, including both endpoints."),t("Zmiana granic nie uruchamia modelu ponownie.","Changing bounds does not rerun the model.")],
   findings:[t("Wnioski modelu","Model insights"),t("Faworyt wygrywa częściej w symulacjach. Suma to średnia punktów obu drużyn.","The favourite wins more simulations. The total is the average combined score."),t("Przedział obejmuje percentyle 10–90. Wynik zależy od wersji modelu, historii ataku i obrony oraz dostępnych danych.","The interval spans percentiles 10–90. Estimates depend on model version, past offence and defence, and available data.")],
   context:[t("Forma, tempo i składy","Form, pace and availability"),t("L10: bilans, zdobyte i stracone punkty. SD opisuje zmienność punktów drużyn. PACE ≈ oznacza szacunek posiadań na 48 minut z ostatnich meczów obu drużyn.","L10 shows record, points scored and allowed. SD describes team score variability. PACE ≈ estimates possessions per 48 minutes from both teams’ recent games."),t("Dni odpoczynku dotyczą drużyny. Niepełny raport nie oznacza braku urazów.","Rest days apply to teams. An incomplete report does not mean everyone is healthy.")],
@@ -988,7 +988,7 @@ function labGuide(key){
   "projection-history":[t("Historia i linia","History and line"),t("Słupki pokazują częstość wyników w wybranej próbie. Zwrot oznacza wynik równy linii.","Bars show observed frequencies for the selected sample. A push is a result equal to the line."),t("Historyczne odsetki nie są prognozą prawdopodobieństwa.","Historical rates do not predict future probabilities.")]
  };
  const g=guides[key];
- return g&&{kicker:"HOOPZARO · SIMULATION LAB",title:g[0],lead:g[1],points:[[t("Interpretacja","Interpretation"),g[2]]],note:t("Źródła: NBA / ESPN. Model eksperymentalny. Prawdopodobieństwa nie są skalibrowane.","Sources: NBA / ESPN. Experimental model with uncalibrated probabilities.")};
+ return g&&{kicker:"HOOPZARO · SIMULATION LAB",title:g[0],lead:g[1],points:[[t("Interpretacja","Interpretation"),g[2]]],note:t("Model eksperymentalny. Prawdopodobieństwa nie są skalibrowane.","Experimental model with uncalibrated probabilities.")};
 }
 function bindLabGlossary(){
  const overlay=$("hzm-glossary-backdrop"),dialog=$("hzm-glossary-dialog");
@@ -1037,8 +1037,8 @@ function bindLabGlossary(){
      const detail=document.createElement("p");
      detail.className="hzm-glossary-item";
      detail.textContent=comparisonText(
-       "NBA Advanced wymaga tempa i obu wskaźników efektywności dla obu drużyn. Symbol ≈ oznacza szacunek tempa na podstawie rzutów, zbiórek w ataku i strat z zakończonych meczów. Raport przy obliczeniu może różnić się od bieżącego.",
-       "NBA Advanced requires pace and both ratings for both teams. ≈ marks estimated pace from shots, offensive rebounds and turnovers in completed games. The report at calculation time may differ from the current one.");
+       "Zestaw statystyk zaawansowanych wymaga tempa i obu wskaźników efektywności dla obu drużyn. Symbol ≈ oznacza szacunek tempa na podstawie rzutów, zbiórek w ataku i strat z zakończonych meczów. Raport przy obliczeniu może różnić się od bieżącego.",
+       "Advanced data requires pace and both ratings for both teams. ≈ marks estimated pace from shots, offensive rebounds and turnovers in completed games. The report at calculation time may differ from the current one.");
      content.appendChild(detail);
    }
    const note=document.createElement("p");note.className="hzm-glossary-note";
@@ -1701,7 +1701,7 @@ function updateScenarioPremiumDetails(game,sim,premium){
  set("hzm-scenario-insight-winner-title",t("Faworyt meczu","Favourite"));
  set("hzm-scenario-insight-total-title",t("Suma punktów","Total points"));
  set("hzm-scenario-insight-winner",favorite+(diff===null?"":" · "+get("home")+" "+shift(diff)+" pp"));
- set("hzm-scenario-insight-total",(ready?t("Scenariusz · ","What-if · "):"")+fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
+ set("hzm-scenario-insight-total",(ready?t("Scenariusz · ","Scenario · "):"")+fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
  set("hzm-scenario-insight-offense",ready?t("Tempo ","Pace ")+state.scenarioPct+"% · "+get("home")+" "+state.offHomePct+"% · "+get("away")+" "+state.offAwayPct+"%":eligible?t("Bazowe tempo i atak","Baseline pace and offence"):"—");
  set("hzm-scenario-insight-risk",n(dist?.p10)!==null&&n(dist?.p90)!==null?t("80% sum: ","80% of totals: ")+Math.round(dist.p10)+"–"+Math.round(dist.p90):"—");
 }
@@ -1900,10 +1900,11 @@ function renderMinutePicker(game,players,allowed){
       r.team===game?.[state.minuteTeam])&&
       (!q||(r.name+" "+r.team).toLocaleLowerCase("pl-PL").includes(q)));
  const counter=$("hzm-minute-menu-count");
- if(counter)counter.textContent=filtered.length+" / "+rows.length+" zawodników";
+ if(counter)counter.textContent=filtered.length+" / "+rows.length+comparisonText(" zawodników"," players");
  const warning=$("hzm-minute-menu-footnote");
- if(warning)warning.textContent=String(players?.minute_roster_warning||
-   "ESPN — składy informacyjne. Analiza przy ≥3 występach z minutami; status OUT bez projekcji.").slice(0,250);
+ if(warning)warning.textContent=players?.minute_roster_warning
+   ?comparisonText("Składy są niepełne. Brak wpisu nie oznacza nieobecności.","Rosters are incomplete. A missing entry does not imply absence.")
+   :comparisonText("Składy informacyjne. Analiza wymaga 3 występów z minutami. Bez projekcji dla nieobecnych.","Provisional rosters. Analysis requires minutes in 3 games. No projection for players ruled out.");
  const list=$("hzm-minute-menu-list");if(!list)return;
  if(!filtered.length){list.innerHTML='<p class="hzm-minute-menu-empty">Brak zawodników dla wybranego filtra.</p>';return}
  // Only athletes with a verified minute scenario belong in the top group.
@@ -1928,13 +1929,13 @@ function renderMinutePicker(game,players,allowed){
        '<span class="hzm-minute-initials" aria-hidden="true">'+esc(initials)+'</span>'+
        '<span class="hzm-minute-option-identity"><strong>'+esc(r.name)+'</strong>'+
        '<small>'+esc(team)+(r.position?' · '+esc(r.position):'')+
-       (r.historicalOnly?' · historia ESPN':'')+'</small></span>'+
+       (r.historicalOnly?comparisonText(' · historia',' · history'):'')+'</small></span>'+
        '<span class="hzm-minute-option-flag '+(r.label==="OUT"?"out":!r.possible?"unavailable":"")+'">'+
        esc(r.label)+'</span></button>';
    }).join("");
    return '<div class="hzm-minute-team-title '+(team===game.home?"home":"")+'"><span>'+
-      esc(team)+' · '+group.length+' zawodników</span><small>'+count+
-      ' z projekcją</small></div>'+markup;
+      esc(team)+' · '+group.length+comparisonText(' zawodników',' players')+'</span><small>'+count+
+      comparisonText(' z projekcją',' projected')+'</small></div>'+markup;
  };
  list.innerHTML=sections.filter(section=>section.items.length).map(section=>{
    const separated=section.items.slice().sort((a,b)=>{
@@ -2014,11 +2015,13 @@ function showPlayerMinutes(game,players,premium){
  const newMinutes=baseMinutes===null?null:baseMinutes+state.minuteDelta;
  const validNewMinutes=newMinutes!==null&&newMinutes>=5&&newMinutes<=44;
  if(baseMinutes!==null){
-   const source=String(item.minutes_source||"ESPN · średnia z ostatnich występów");
+   const source=String(item.minutes_source||"").startsWith("V7.5")
+     ?comparisonText("szacunek V7.5 z historii występów","V7.5 estimate from past games")
+     :comparisonText("średnia z ostatnich występów","recent game average");
    $("hzm-minute-base-min").textContent=fmt(baseMinutes);
-   $("hzm-minute-base-min").title="Minuty bazowe: "+source+". Nie jest to potwierdzony czas gry.";
+   $("hzm-minute-base-min").title=comparisonText("Minuty bazowe: ","Baseline minutes: ")+source+comparisonText(". Czas gry nie jest potwierdzony.",". Playing time is not confirmed.");
    const heading=$("hzm-minute-source-header");
-   if(heading)heading.title="Minuty bazowe: "+source+". Po zmianie to hipotetyczne minuty ustawione suwakiem.";
+   if(heading)heading.title=comparisonText("Minuty bazowe: ","Baseline minutes: ")+source+comparisonText(". Suwak ustawia hipotetyczną zmianę.",". The slider sets a hypothetical adjustment.");
  }
  if(validNewMinutes){
    $("hzm-minute-new-min").textContent=fmt(newMinutes);
@@ -2027,13 +2030,13 @@ function showPlayerMinutes(game,players,premium){
  run.disabled=!validNewMinutes;
  if(!entitled){status.textContent="Dostępne tylko w Premium.";return}
  if(!validGame){status.textContent="Analiza minut dostępna wyłącznie przed potwierdzonym meczem.";return}
- if(!players){status.textContent="Pobieranie historii minut i składów ESPN…";return}
+ if(!players){status.textContent=comparisonText("Pobieranie historii minut i składów…","Loading minutes and rosters…");return}
  if(state.minuteUnavailable){
    status.textContent=state.minuteUnavailable.name+" · "+state.minuteUnavailable.team+
      ": "+state.minuteUnavailable.reason+". Bez wystarczających danych nie wykonujemy projekcji.";
    return;
  }
- if(!eligible.length){status.textContent="Brak zawodnika z ≥3 zweryfikowanymi występami i kompletem PTS/REB/AST. Składy można przejrzeć bez wymyślania minut.";return}
+ if(!eligible.length){status.textContent=comparisonText("Brak zawodnika z 3 występami i pełnymi statystykami PTS/REB/AST.","No player has 3 appearances with complete PTS/REB/AST data.");return}
  if(run.disabled){status.textContent="Zakładany czas gry musi mieścić się w zakresie 5–44 minut.";return}
  if(state.minuteDelta===0){
    for(const k of ["pts","reb","ast","pra"])$("hzm-minute-new-"+k).textContent=$("hzm-minute-base-"+k).textContent;
@@ -2175,7 +2178,7 @@ function showIntelVariance(sim,estimate){
    Math.sqrt(bins.reduce((sum,bin)=>sum+bin.p*(bin.x+2.5-dist.average)**2,0)/weight):null;
  const range=[dist?.p10,dist?.p90].every(Number.isFinite)&&dist.p10<=dist.p90?
    Math.round(dist.p10)+"–"+Math.round(dist.p90):"—";
- cards.innerHTML=[["PACE",pace??(Number.isFinite(estimate)?"≈ "+fmt(estimate):null)],["Średnia punktów",dist?.average],
+ cards.innerHTML=[[pace!=null?"PACE · NBA.com":"PACE",pace??(Number.isFinite(estimate)?"≈ "+fmt(estimate):null)],["Średnia punktów",dist?.average],
     ["Odchylenie ≈",sd],["Przedział 80%",range]].map(([label,value])=>
     '<div><small>'+label+'</small><strong>'+esc(typeof value==="string"?value:fmt(value))+'</strong></div>').join("");
  if(bins.length<2||weight<=0){
@@ -2284,7 +2287,7 @@ function showMatchIntelligence(game,sim,premium){
  const asRest=n=>asNumber(n)!==null&&Number(n)>=0?Number(n)+comparisonText(Number(n)===1?" dzień":" dni",Number(n)===1?" day":" days"):"—";
  const asPoints=n=>asNumber(n)===null?"—":fmt(n);
  const signed=n=>asNumber(n)===null?"—":(Number(n)>0?"+":"")+
-   (Number(n)!==0&&Math.abs(Number(n))<0.1?Number(n).toLocaleString("pl-PL",{maximumFractionDigits:4}):fmt(n))+" pkt";
+   (Number(n)!==0&&Math.abs(Number(n))<0.1?Number(n).toLocaleString(window.HoopzaroLocale?.locale||"pl-PL",{maximumFractionDigits:4}):fmt(n))+t(" pkt"," pts");
  const record=stats=>{
    const wins=asNumber(stats?.wins10),losses=asNumber(stats?.losses10);
    return wins!==null&&losses!==null&&stats?.n10>0?
@@ -2356,7 +2359,7 @@ function showMatchIntelligence(game,sim,premium){
      // No confirmed ESPN report => never present an assumed zero as
      // evidence of a healthy or injury-free roster.
      set("injury-"+side,factor.injuries_espn_fresh===true?
-       signed(injury):"Brak raportu");
+       signed(injury):t("Brak raportu","No report"));
      for(const [key,value] of [["venue",venue],["rest",restPts],["injury",factor.injuries_espn_fresh===true?injury:null]]){
        const cell=$("hzm-intel-"+key+"-"+side);
        if(cell&&value!==null&&value!==0&&maxImpact>0){
@@ -2390,7 +2393,7 @@ function showMatchIntelligence(game,sim,premium){
  }else{
    status.textContent=state.model==="legacy_v72"?
      t("V7.2 · Zweryfikowana historia punktów przed meczem. "+
-     "Model nie raportuje osobnych korekt dom/wyjazd, B2B ani ESPN OUT.","V7.2 · Verified pregame scores. No separate venue, back-to-back or injury adjustments."):
+     "Model nie raportuje osobnych korekt dom/wyjazd, B2B ani absencji.","V7.2 · Verified pregame scores. No separate venue, back-to-back or injury adjustments."):
      t("V7.4 · Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne w V7.5.","V7.4 · V7.5 reports separate venue, B2B and OUT adjustments.");
    set("factors-info-title",state.model==="legacy_v72"?
      t("Model bazowy V7.2","Baseline V7.2"):t("Model formy V7.4","Form model V7.4"));
@@ -2711,13 +2714,13 @@ function showTeamComparison(game,sim,premium){
  $("hzm-compare-panel").dataset.retrospective=String(Boolean(retrospective));
  if(data){
    status.textContent=(retrospective?comparisonText("Analiza retrospektywna · ","Retrospective analysis · "):"")+rangeLabel(n)+" · "+COMPARISON_SIDES.map(side=>game[side]+": "+count(comparisonSample(data[side],n))).join(" · ")+
-     comparisonText(" · zakończone mecze sprzed tip-off"," · completed pre-tipoff games");
+     comparisonText(" · zakończone mecze sprzed rozpoczęcia spotkania"," · completed pre-tipoff games");
  }else if(premium?.entitled!==true){
    status.textContent=comparisonText("Team Comparison wymaga aktywnego Premium.","Team Comparison requires an active Premium plan.");
  }else if(!game){
    status.textContent=comparisonText("Wybierz spotkanie i model.","Select a fixture and model.");
  }else if(!sim){
-   status.textContent=comparisonText("Pobieranie zweryfikowanych danych ESPN i NBA Advanced…","Loading verified ESPN and NBA Advanced data…");
+   status.textContent=comparisonText("Pobieranie danych obu drużyn…","Loading team data…");
  }else{
    status.textContent=sim.error?String(sim.error).slice(0,170):comparisonText("Brak kompletnych danych drużyn dla wybranego meczu.","No complete team data for the selected game.");
  }
@@ -3240,7 +3243,7 @@ function init(api){
       state.minuteIndex=-1;
       state.minuteUnavailable={name,team,reason:
         projected?.availability==="Out"?"status OUT":
-        projected&&Number(projected.minutes_sample)<3?"za mało występów z minutami ESPN":
+        projected&&Number(projected.minutes_sample)<3?"za mało występów z minutami":
         "brak wiarygodnych minut lub kompletu PTS/REB/AST"};
     }
     state.minuteDelta=0;state.minutePending="";
