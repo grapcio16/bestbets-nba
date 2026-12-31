@@ -35,7 +35,7 @@ function clock(start){
 }
 function labelDay(day,uppercase=true){
   if(!safeDate(day))return "Wybierz dzień";
-  if(["players","results"].includes(state.view)&&window.HoopzaroLocale?.language==="pl")return day.split("-").reverse().join(".");
+  if(window.HoopzaroLocale?.language==="pl")return day.split("-").reverse().join(".");
   const label=new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"})
     .format(new Date(day+"T12:00:00Z"));
   return uppercase?label.toUpperCase():label;
@@ -702,7 +702,7 @@ function showResultsDashboard(game,sim,premium){
      const brief=paid&&sim&&!sim.error&&state.view==="results"&&Number.isFinite(sim.home_win_pct)&&Number.isFinite(sim.away_win_pct);
      const compact=brief?{
        winner:(sim.home_win_pct>=sim.away_win_pct?game.home:game.away)+" · "+percent(Math.max(sim.home_win_pct,sim.away_win_pct))+comparisonText(" zwycięstw"," wins"),
-       context:fmt(sim.total_points)+comparisonText(" pkt"," pts")+" · "+game.home+" "+fmt(sim.home_points)+" + "+game.away+" "+fmt(sim.away_points),
+       context:fmt(sim.total_points)+comparisonText(" pkt"," pts")+(Math.abs(sim.home_points+sim.away_points-sim.total_points)>.049?" ≈ ":" = ")+game.home+" "+fmt(sim.home_points)+" + "+game.away+" "+fmt(sim.away_points),
        tempo:Number.isFinite(dist?.p10)&&Number.isFinite(dist?.p90)?comparisonText("80% symulacji: ","80% of simulations: ")+Math.round(dist.p10)+"–"+Math.round(dist.p90)+comparisonText(" pkt"," pts"):null
      }:{};
      element.textContent=compact[key]||findings[key];element.title=element.textContent;
@@ -979,7 +979,7 @@ function labGuide(key){
   trend:[t("Porównanie","Comparison"),t("Kolejność od najstarszego meczu. Numery to kolejne występy, a nie wspólne daty.","Oldest first. Indices denote appearances, not shared dates."),t("Mniej straconych punktów oznacza lepszą obronę. Wyniki historyczne nie gwarantują wygranej.","Fewer points allowed indicate better defence. Past results do not guarantee wins.")],
   radar:[t("Profil drużyn","Team profile"),t("Osie przeliczono na wspólną skalę. Mniej traconych punktów zwiększa ocenę obrony.","Axes use a common scale. Allowing fewer points increases the defensive score."),t("Najedź na punkt, aby sprawdzić wartość. Pole nie oznacza prawdopodobieństwa.","Hover a point for its actual value. Area is not probability.")],
   roster:[t("Projekcje zawodników","Player projections"),t("Średnie modelu zakładają występ zawodnika. Brak wpisu w raporcie nie potwierdza gry.","Model averages assume participation. A missing injury entry does not confirm availability."),t("MIN to szacunek modelu. L5 opisuje pięć ostatnich występów. Strzałka pokazuje różnicę, bez oceny wyniku.","MIN is estimated playing time. L5 covers five recent appearances. The arrow shows a difference, not a rating.")],
-  distribution:[t("Rozkład punktów","Point distribution"),t("Krzywa pokazuje udział symulacji w przedziałach po pięć punktów.","The curve groups simulated scores into five-point bins."),t("Przesuń znacznik lub zmień linię. Over i Under korzystają z tych samych wyników.","Drag the marker or edit the line. Over and Under use the same outcomes.")],
+  distribution:[t("Rozkład punktów","Point distribution"),t("Krzywa pokazuje udział symulacji w przedziałach po pięć punktów. Średnie drużyn i sumę zaokrąglamy niezależnie.","Team means and totals are rounded independently. The curve groups simulated scores into five-point bins."),t("Przesuń znacznik lub zmień linię. Over i Under korzystają z tych samych wyników.","Drag the marker or edit the line. Over and Under use the same outcomes.")],
   interval:[t("Zakres punktowy","Points range"),t("Odsetek symulacji w wybranym zakresie, łącznie z granicami.","Share of simulations within the selected range, including both endpoints."),t("Zmiana granic nie uruchamia modelu ponownie.","Changing bounds does not rerun the model.")],
   findings:[t("Wnioski modelu","Model insights"),t("Faworyt wygrywa częściej w symulacjach. Suma to średnia punktów obu drużyn.","The favourite wins more simulations. The total is the average combined score."),t("Przedział obejmuje percentyle 10–90. Wynik zależy od wersji modelu, historii ataku i obrony oraz dostępnych danych.","The interval spans percentiles 10–90. Estimates depend on model version, past offence and defence, and available data.")],
   context:[t("Forma, tempo i składy","Form, pace and availability"),t("L10: bilans, zdobyte i stracone punkty. SD opisuje zmienność punktów drużyn. PACE ≈ oznacza szacunek posiadań na 48 minut z ostatnich meczów obu drużyn.","L10 shows record, points scored and allowed. SD describes team score variability. PACE ≈ estimates possessions per 48 minutes from both teams’ recent games."),t("Dni odpoczynku dotyczą drużyny. Niepełny raport nie oznacza braku urazów.","Rest days apply to teams. An incomplete report does not mean everyone is healthy.")],
@@ -992,8 +992,16 @@ function labGuide(key){
 function bindLabGlossary(){
  const overlay=$("hzm-glossary-backdrop"),dialog=$("hzm-glossary-dialog");
  if(!overlay||!dialog)return;
- let owner=null;
+ let owner=null,methodSlot=null;
+ function restoreMethod(){
+   if(!methodSlot)return;
+   const details=$("hzm-compare-method");
+   details.open=false;
+   methodSlot.replaceWith(details);
+   methodSlot=null;
+ }
  function close(){
+   restoreMethod();
    if(overlay.hidden)return;
    overlay.hidden=true;
    if(owner){owner.setAttribute("aria-expanded","false");owner.focus({preventScroll:true})}
@@ -1008,12 +1016,20 @@ function bindLabGlossary(){
    $("hzm-glossary-title").textContent=topic.title;
    $("hzm-glossary-intro").textContent=topic.lead;
    const content=$("hzm-glossary-content");
+   restoreMethod();
    content.replaceChildren();
    for(const [heading,body] of topic.points){
      const card=document.createElement("div");card.className="hzm-glossary-item";
      const h=document.createElement("strong");h.textContent=heading;
      const paragraph=document.createElement("p");paragraph.textContent=body;
      card.append(h,paragraph);content.appendChild(card);
+   }
+   if(key==="radar"){
+     const details=$("hzm-compare-method");
+     methodSlot=document.createComment("comparison-method");
+     details.replaceWith(methodSlot);
+     content.appendChild(details);
+     details.open=true;
    }
    const note=document.createElement("p");note.className="hzm-glossary-note";
    note.textContent=topic.note;content.appendChild(note);
@@ -1663,6 +1679,7 @@ function updateScenarioPremiumDetails(game,sim,premium){
  if(legend)legend.hidden=!ready||!newBins.length;
  set("hzm-scenario-curve-caption",ready?t("Po przeliczeniu","Calculated"):t("Model bazowy","Baseline"));
  if(neutral){
+   set("hzm-scenario-delta",fmt(0)+t(" pkt"," pts"));
    set("hzm-scenario-whatif-score",$("hzm-scenario-base-score")?.textContent);
    set("hzm-scenario-whatif",$("hzm-scenario-base")?.textContent);
  }
@@ -1674,7 +1691,7 @@ function updateScenarioPremiumDetails(game,sim,premium){
  set("hzm-scenario-insight-winner-title",t("Faworyt meczu","Favourite"));
  set("hzm-scenario-insight-total-title",t("Suma punktów","Total points"));
  set("hzm-scenario-insight-winner",favorite+(diff===null?"":" · "+get("home")+" "+shift(diff)+" pp"));
- set("hzm-scenario-insight-total",fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
+ set("hzm-scenario-insight-total",(ready?"What-if · ":"")+fmt(shown?.total_points)+t(" pkt"," pts")+(ready?" · "+shift(change):""));
  set("hzm-scenario-insight-offense",ready?t("Tempo ","Pace ")+state.scenarioPct+"% · "+get("home")+" "+state.offHomePct+"% · "+get("away")+" "+state.offAwayPct+"%":eligible?t("Bazowe tempo i atak","Baseline pace and offence"):"—");
  set("hzm-scenario-insight-risk",n(dist?.p10)!==null&&n(dist?.p90)!==null?t("80% sum: ","80% of totals: ")+Math.round(dist.p10)+"–"+Math.round(dist.p90):"—");
 }
@@ -2361,10 +2378,9 @@ function showMatchIntelligence(game,sim,premium){
    status.textContent=state.model==="legacy_v72"?
      "V7.2 · Zweryfikowana historia punktów przed meczem. "+
      "Model nie raportuje osobnych korekt dom/wyjazd, B2B ani ESPN OUT.":
-     "V7.4 · Model formy punktowej z kontekstem historycznym. "+
-     "Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne dopiero w V7.5.";
+     t("V7.4 · Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne w V7.5.","V7.4 · V7.5 reports separate venue, B2B and OUT adjustments.");
    set("factors-info-title",state.model==="legacy_v72"?
-     "Model bazowy V7.2":"Model formy V7.4");
+     t("Model bazowy V7.2","Baseline V7.2"):t("Model formy V7.4","Form model V7.4"));
    set("factors-info-copy",t("Prognoza wykorzystuje historyczne wyniki. Osobne korekty punktowe są dostępne w V7.5.","This projection uses past scores. V7.5 reports separate point adjustments."));
  }
 }
@@ -3360,14 +3376,7 @@ function init(api){
       }
       return;
     }
-    const methodology=event.target.closest("#hzm-compare-details-link");
-    if(methodology){
-      event.preventDefault();
-      const details=$("hzm-compare-method");
-      details.open=true;
-      details.querySelector("summary").focus();
-      return;
-    }
+
     if(event.target.closest("#hzm-match-picker")){toggleMatchPicker();return}
     const viewButton=event.target.closest("[data-hzm-view]");
     if(viewButton){chooseView(viewButton.dataset.hzmView);return}

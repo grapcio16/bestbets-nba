@@ -82,7 +82,8 @@ def main():
         assert "gradient" in overview["gradient"],overview
 
         assert page.locator("#hzm-scenario-base").inner_text() == "230,0 pkt"
-        assert page.locator("#hzm-scenario-whatif").inner_text() == "—"
+        assert page.locator("#hzm-scenario-whatif").inner_text() == "230,0 pkt"
+        assert page.locator("#hzm-scenario-table-away-delta").inner_text() == "0,0"
         assert page.locator("#hzm-scenario-run").is_enabled()
         assert page.locator("#hzm-scenario-off-away-code").inner_text() == "NYK"
         assert page.locator("#hzm-scenario-off-home-code").inner_text() == "BOS"
@@ -134,7 +135,7 @@ def main():
         assert "+0,4 pp" in page.locator("#hzm-scenario-home-win").inner_text()
         assert len(page.locator("#hzm-scenario-curve path").all())>=4
         assert "80%" in page.locator("#hzm-scenario-insight-risk").inner_text()
-        assert "what-if" in page.locator("#hzm-scenario-insight-total").inner_text()
+        assert "What-if · 236,0" in page.locator("#hzm-scenario-insight-total").inner_text()
         assert page.locator("#hzm-scenario-status").is_visible()
         # The app owns a scrolling #work container on desktop. Reset it after
         # clicking the Run button: screenshots must show the real first fold.

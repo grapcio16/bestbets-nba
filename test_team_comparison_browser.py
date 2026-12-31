@@ -100,21 +100,21 @@ def main():
         assert page.locator(".hzm-compare-team").first.evaluate("el => el.classList.contains('home')")
         assert page.locator("#hzm-compare-home-pts").locator("..").get_attribute("data-leading") == "true"
         assert page.locator("#hzm-compare-away-allowed").locator("..").get_attribute("data-leading") == "true"
-        assert page.locator("#hzm-compare-trend circle").count() == 10
+        assert page.locator("#hzm-compare-trend circle").count() == 20
         assert page.locator("#hzm-compare-advanced").is_hidden()
         page.set_viewport_size({"width": 1672, "height": 941})
         panel = page.locator("#hzm-compare-panel").bounding_box()
         method = page.locator("#hzm-compare-method").bounding_box()
-        assert panel and method
+        assert panel and method is None
         assert panel["y"] + panel["height"] <= 941
-        assert method["y"] >= panel["y"] + panel["height"]
         page.set_viewport_size({"width": 1231, "height": 691})
-        page.locator("#hzm-compare-details-link").click()
+        page.locator('[data-hzm-help="radar"]').first.click()
+        assert page.locator("#hzm-glossary-dialog").is_visible()
         assert page.locator("#hzm-compare-advanced").is_visible()
         assert page.locator("#hzm-compare-away-pace").inner_text() == "100,1"
         assert page.locator("#hzm-compare-home-off-rating").inner_text() == "116,0"
         assert page.locator("#hzm-compare-home-def-rating").inner_text() == "111,2"
-        page.locator("#hzm-compare-method > summary").click()
+        page.keyboard.press("Escape")
         # Chart is computed from real ESPN history and valid venue samples.
         assert page.locator("#hzm-compare-profile-svg").is_visible()
         assert page.locator("#hzm-compare-profile-empty").is_hidden()
@@ -161,7 +161,7 @@ def main():
         assert page.locator("#hzm-compare-trend circle").count() == 10
         page.locator('[data-hzm-comparison-trend="10"]').click()
         assert page.locator("#hzm-compare-trend circle").count() == 20
-        assert page.locator("#hzm-compare-profile-window").inner_text() == "L5"
+        assert page.locator("#hzm-compare-profile-window").inner_text() == "L10"
         assert page.evaluate("window.comparisonRequests") == []
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_form_v74").click()

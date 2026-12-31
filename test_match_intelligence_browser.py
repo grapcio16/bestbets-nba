@@ -47,7 +47,7 @@ def main():
             "total_points": 227.0,
             "away_win_pct": 47.0, "home_win_pct": 53.0,
             "distributions": {}, "n_sims": 5000,
-            "model_context": ctx,
+            "model_context": ctx, "as_of": "2026-12-24T12:00:00Z",
         }
         payload = {
             "brand": "", "auth": {"role": "premium"},
@@ -117,13 +117,13 @@ def main():
         assert page.locator("#hzm-detail-grid").is_hidden()
         assert page.locator("#hzm-scenario-panel").is_hidden()
         assert page.locator("#hzm-intel-completed").inner_text() == "130"
-        assert page.locator("#hzm-intel-source").inner_text() == "NBA Advanced + ESPN"
+        assert page.locator("#hzm-intel-source").inner_text() == "24.12.2026"
         assert page.locator("#hzm-intel-advanced").inner_text() == "Dostępne"
         assert page.locator("#hzm-intel-away-name").inner_text() == "NYK"
         assert page.locator("#hzm-intel-home-name").inner_text() == "BOS"
         assert page.locator("#hzm-intel-away-sample").inner_text() == "25"
         assert page.locator("#hzm-intel-home-venue-sample").inner_text() == "12"
-        assert page.locator("#hzm-intel-home-rest").inner_text() == "1,0 dni"
+        assert page.locator("#hzm-intel-home-rest").inner_text() == "1 dzień"
         assert page.locator("#hzm-intel-venue-away").inner_text() == "-1,0 pkt"
         assert page.locator("#hzm-intel-rest-away").inner_text() == "+0,4 pkt"
         assert page.locator("#hzm-intel-injury-home").inner_text() == "-1,2 pkt"

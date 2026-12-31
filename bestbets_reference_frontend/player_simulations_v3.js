@@ -267,7 +267,7 @@ function trendChart(player,m){
    '<text class="hzv3-game-date" x="'+xx+'" y="'+(details?140:165)+'" text-anchor="middle">'+shortDate+'</text>'+
    (details?'<g class="hz-game-meta" transform="translate('+xx+',160)">'+
     (opponent?'<text x="'+(venue?-16:0)+'" y="6" text-anchor="middle">'+esc(opponent)+'</text>':'')+
-    (venue?'<g class="venue-'+venue+'" transform="translate('+(opponent?21:0)+',0)"><rect x="-13" y="-10" width="26" height="22" rx="5"/><text text-anchor="middle" y="6">'+venue+'</text></g>':'')+'</g>':''):"";
+    (venue?'<g class="venue-'+venue+'" transform="translate('+(opponent?21:0)+',0)"><rect x="-13" y="-10" width="26" height="22" rx="5"/><text text-anchor="middle" y="6">'+tr(venue==='H'?'D':'W',venue)+'</text></g>':'')+'</g>':''):"";
   return '<circle cx="'+xx+'" cy="'+yy+'" r="5.2" fill="#f7f6ff" stroke="#56eefd" stroke-width="1.1"><title>'+[tr(date.split("-").reverse().join("."),date),opponent,venue==="H"?tr("DOM","HOME"):venue==="A"?tr("WYJAZD","AWAY"):""].filter(Boolean).map(esc).join(' · ')+' · '+esc(label)+' '+esc(m)+'</title></circle>'+
    '<text class="hzv3-point-label" x="'+xx+'" y="'+(desktop?yy-12:below)+'" text-anchor="middle" fill="#f1ecff" font-size="11" font-weight="850">'+(rows.length>15?'':desktop?label:fmt(vals[i]))+'</text>'+caption;
  }).join("");

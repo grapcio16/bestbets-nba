@@ -226,7 +226,7 @@
  }
 }
 
-#app-shell.hz-native-lab #stage #simulations-pane:is([data-hzm-view=scenario],[data-hzm-view=intelligence],[data-hzm-view=comparison]) {
+#app-shell #stage #simulations-pane:is([data-hzm-view=scenario],[data-hzm-view=intelligence],[data-hzm-view=comparison]) {
  & :is(#hzm-insights,#hzm-footer,#hzm-interval-panel,#hzm-compare-method,.hzm-results-bottom,.hzm-scenario-v2-experimental,.hzm-scenario-lead,.hzm-scenario-disclaimer,#hzm-scenario-context,.hzm-minute-note,.hzm-minute-head>span,.hzm-availability-warning,.hzm-availability-team>small,#hzm-intel-caveat,.hzm-compare-profile-method,.hzm-intel-method-detail,.hzm-intel-head-actions>small,.hzm-intel-head-copy small,.hzm-scenario-v2-heading-copy small,.hzm-compare-intro small) {display:none!important}
  & button:focus-visible {outline:2px solid #90ffff;outline-offset:-2px}
  & button:not(:disabled):hover {filter:brightness(1.16)}
@@ -243,7 +243,7 @@
  & .hzm-scenario-factor label b,& [id$="-code"] {font-size:.92rem!important}
  & input[type=range] {height:.54rem!important;cursor:pointer;outline-offset:3px}
  & input[type=range]::-webkit-slider-thumb {width:1.18rem!important;height:1.18rem!important;border:2px solid #6affff;background:white;border-radius:50%}
- & .hzm-scenario-slider-line input {outline:1px solid #1f698f;background-image:linear-gradient(90deg,#01edfd 0%,#15b4e3 49.4%,white 49.4% 50.6%,#7251ec 50.6%,#df61ef)!important}
+ & .hzm-scenario-slider-line input::-webkit-slider-runnable-track {height:.48rem;border-radius:20px;outline:1px solid #1f698f;background-image:linear-gradient(90deg,#01edfd 0%,#15b4e3 49.4%,white 49.4% 50.6%,#7251ec 50.6%,#df61ef)!important}
  & .hzm-scenario-preset-grid {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto)!important;gap:.28rem}
  & .hzm-scenario-preset-grid button {border-radius:.6rem;min-height:2.6rem!important;font-size:.86rem!important;line-height:1.13;background:linear-gradient(130deg,#133954,#06152f)}
  & .hzm-scenario-preset-grid button:nth-child(even){background:linear-gradient(135deg,#3b205f,#0e1635)}
@@ -305,4 +305,18 @@
  & #hzm-compare-insight p {font-size:clamp(13px,.94vw,21px);line-height:1.26}
  & .hzm-help-trigger {color:#99edff;background:transparent;border:0;cursor:pointer}
 }
+}
+
+@media(min-width:1211px){
+ #app-shell #stage #simulations-pane {
+   & .hzm-title .hzm-premium {anchor-name:--lab-plan}
+   & #hzm-interval-panel .hzm-interval-fields label {font-size:1.07rem}
+   & #hzv3-inspector .hzv3-forecast-label {font-size:clamp(10px,.72vw,16px)!important;letter-spacing:0;flex-wrap:wrap;white-space:normal;color:#56f3ef!important}
+   & .hzv3-summary-card :is(.hzv3-teamline,.hzv3-restline) {font-size:1rem}
+ }
+ @supports (position-anchor:--lab-plan){
+ #app-shell #stage #simulations-pane #hzm-lab-tab-backtest {
+   position-anchor:--lab-plan;left:calc(anchor(right) + 1.1rem)!important;right:auto!important;top:anchor(center)!important;transform:translateY(-50%)!important;
+   border-radius:.72rem;width:auto!important;padding:.4rem .8rem;height:2.28rem;font-size:.95rem;background:linear-gradient(150deg,#143452,#08132b)
+ }}
 }
