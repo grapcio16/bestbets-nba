@@ -242,6 +242,7 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
             for r in own.itertuples(index=False)
         ]
     return {
+        "display_pace": _display_pace(sample, game) if not any(params) else None,
         "comparison_games": series, "season_available": not warning and not sample.empty,
         "as_of": sample.start_utc.iloc[-1].isoformat() if not sample.empty else None,
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,

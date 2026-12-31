@@ -163,6 +163,7 @@ def main():
         assert page.locator("#hzm-compare-trend circle").count() == 20
         assert page.locator("#hzm-compare-profile-window").inner_text() == "L10"
         assert page.evaluate("window.comparisonRequests") == []
+        page.locator("#hzm-compare-l5").click()
         page.locator("#hzm-model-trigger").click()
         page.locator("#hzm-model-option-research_form_v74").click()
         page.locator("#hzm-compare-panel").screenshot(path=str(OUT / "team-comparison-v2-l5.png"))

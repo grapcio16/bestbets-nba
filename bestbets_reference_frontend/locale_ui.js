@@ -407,6 +407,13 @@ const entries=new Map([
 ]);
 for(const [pl,en] of [["Kreator scenariuszy", "Scenario builder"], ["Minuty zawodnika", "Player minutes"], ["Minuty zawodnika ↘", "Player minutes ↘"], ["Kontuzje i dostępność", "Injuries and availability"], ["✚ Kontuzje i dostępność", "✚ Injuries and availability"], ["◷ Minuty zawodnika", "◷ Player minutes"], ["Analiza", "Game"], ["meczu", "analysis"], ["Jakość danych", "Data quality"], ["Wpływ absencji", "Absence impact"], ["Model i skuteczność", "Model & Backtest"], ["DOM", "HOME"], ["WYJAZD", "AWAY"], ["Zdobywane PTS · DOM/WYJAZD", "Points scored · HOME/AWAY"], ["Tracone PTS · DOM/WYJAZD", "Points allowed · HOME/AWAY"], ["Aktualność danych", "Data as of"], ["Symulacje", "Simulations"], ["Aktywny model", "Active model"], ["Wyższa skuteczność", "Higher efficiency"], ["Niższa skuteczność", "Lower efficiency"], ["Oba ataki +5%", "Both offences +5%"], ["Oba ataki −5%", "Both offences −5%"], ["Informacje", "Information"]])entries.set(pl,en);
 for(const [pl,en] of [["Brak dostępnych minut", "No minutes available"], ["Wybierz przyszły mecz", "Select an upcoming game"], ["Analiza minut dostępna wyłącznie przed potwierdzonym meczem.", "Minutes are available only before confirmed games."], ["↻ Odśwież", "↻ Refresh"], ["BRAK POTWIERDZENIA", "UNCONFIRMED"], ["Co uwzględnia wybrany model?", "What does the selected model include?"], ["Przewaga punktowa", "Scoring advantage"], ["Największy wpływ", "Largest impact"], ["Zakres wyniku", "Score range"], ["Próba drużyny przed meczem", "Pregame team sample"], ["Wybierz przyszły mecz.", "Select an upcoming game."], ["Pobieranie raportu…", "Loading report…"], ["Minuty zawodnika", "Player minutes"], ["Analiza retrospektywna", "Retrospective analysis"]])entries.set(pl,en);
+for(const [pl,en] of [
+ ["GOSPODARZ","HOME"],["Statystyki zaawansowane","Advanced stats"],
+ ["Zdobywane PTS · DOM","Scored PTS · HOME"],["Zdobywane PTS · WYJAZD","Scored PTS · AWAY"],
+ ["Tracone PTS · DOM","Allowed PTS · HOME"],["Tracone PTS · WYJAZD","Allowed PTS · AWAY"],
+ ["Wpływ absencji","Absence impact"],["BRAK ŚWIEŻEGO ODCZYTU","NO FRESH REPORT"],
+ ["Dostępność niepotwierdzona","Availability unconfirmed"],["Wariant bazowy","Baseline"]
+])entries.set(pl,en);
 const dynamic=[
  [/^Potw\. występ: (.+)$/,"Confirmed appearance: $1"],
  [/^(.*?)(?:Lider (punktów|zbiórek|asyst)) — (.+)$/,(_,prefix,stat,value)=>

@@ -226,6 +226,7 @@
  }
 }
 
+@media(min-width:1000px){
 #app-shell #stage #simulations-pane:is([data-hzm-view=scenario],[data-hzm-view=intelligence],[data-hzm-view=comparison]) {
  & :is(#hzm-insights,#hzm-footer,#hzm-interval-panel,#hzm-compare-method,.hzm-results-bottom,.hzm-scenario-v2-experimental,.hzm-scenario-lead,.hzm-scenario-disclaimer,#hzm-scenario-context,.hzm-minute-note,.hzm-minute-head>span,.hzm-availability-warning,.hzm-availability-team>small,#hzm-intel-caveat,.hzm-compare-profile-method,.hzm-intel-method-detail,.hzm-intel-head-actions>small,.hzm-intel-head-copy small,.hzm-scenario-v2-heading-copy small,.hzm-compare-intro small) {display:none!important}
  & button:focus-visible {outline:2px solid #90ffff;outline-offset:-2px}
@@ -288,6 +289,7 @@
  & .hzm-intel-insight-rows p {font-size:1.09rem!important;color:#c4faff;font-weight:680}
 }
 
+}
 @media(min-width:1211px){
 #app-shell #stage #simulations-pane[data-hzm-view=comparison] #hzm-compare-panel {
  & .hzm-compare-header {grid-template-columns:29fr 54fr minmax(190px,17fr)}
@@ -319,4 +321,28 @@
    position-anchor:--lab-plan;left:calc(anchor(right) + 1.1rem)!important;right:auto!important;top:anchor(center)!important;transform:translateY(-50%)!important;
    border-radius:.72rem;width:auto!important;padding:.4rem .8rem;height:2.28rem;font-size:.95rem;background:linear-gradient(150deg,#143452,#08132b)
  }}
+}
+
+#hzm-scenario-panel .hzm-scenario-insight>div {flex:1;min-width:0}
+#hzm-glossary-content #hzm-compare-method {display:block!important;grid-column:1/-1;color:#d2ecff;font-size:1rem}
+
+@media (min-width:1211px) and (max-width:1499px) {
+ #app-shell.hz-native-lab #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel {
+   grid-template-rows:5.5rem minmax(20.8rem,auto) minmax(14rem,auto) minmax(7rem,auto)!important;
+   & :is(.hzm-scenario-output,.hzm-scenario-curve-wrap) {height:auto!important;max-height:none!important}
+ }
+ #app-shell #stage #simulations-pane[data-hzm-view=scenario] #hzm-scenario-panel .hzm-scenario-output {
+   & .hzm-scenario-delta {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+   & .hzm-scenario-eyebrow {display:none}
+   & .hzm-scenario-card-head strong {font-size:1.04rem;white-space:nowrap}
+   & .hz-win-row {display:grid!important}
+   & .hzm-scenario-table :is(.hzm-scenario-table-head,.hzm-scenario-table-row) {min-height:1.24rem!important;padding-block:0!important;grid-template-columns:1.4fr 1fr 1fr 1fr}
+   & .hzm-scenario-table :is(b,strong,span,label) {font-size:.77rem!important;line-height:1.15!important}
+   & #hzm-scenario-ou-line {height:1.2rem}
+   & .hzm-scenario-compare .hzm-scenario-score {font-size:1.38rem!important}
+ }
+ #app-shell #stage #simulations-pane[data-hzm-view=intelligence] .hzm-intel-head {
+   grid-template-columns:32% 1fr auto!important;
+   & #hzm-fixture-ribbon:not([hidden]) {display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
+ }
 }

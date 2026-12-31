@@ -2193,7 +2193,7 @@ function showIntelVariance(sim,estimate){
 function showMatchIntelligence(game,sim,premium){
  const accessible=premium?.entitled===true;
  const accessibleModel=accessible&&sim&&!sim.error?sim:null;
- showIntelVariance(accessibleModel,accessibleModel?trustedPlayers(premium,game)?.display_pace:null);
+ showIntelVariance(accessibleModel,accessibleModel?(trustedPlayers(premium,game)?.display_pace??sim?.display_pace):null);
  const findings=buildSimulationFindings(game,accessibleModel,accessibleModel?.model_context,accessible,state.model);
  for(const key of ["form","tempo","context"]){
    const el=$("hzm-intel-insight-"+key);
@@ -2365,9 +2365,9 @@ function showMatchIntelligence(game,sim,premium){
      }
    }
    const fresh=factor.injuries_espn_fresh===true;
-   status.textContent="V7.5 · Korekty wyliczone względem modelu V7.4. "+
-     (fresh?"Użyto świeżego raportu ESPN w chwili symulacji.":
-       "Nie było zweryfikowanego świeżego raportu ESPN; nie zakładamy dostępności zawodników.");
+   set("feed",fresh?t("Aktualny przy obliczeniu","Fresh at run time"):t("Brak przy symulacji","Missing at run time"));
+   status.textContent=fresh?t("V7.5 · Użyto raportu aktualnego w chwili symulacji.","V7.5 · Report verified at simulation time."):
+     t("V7.5 · Brak świeżego raportu przy symulacji. Dostępność niepotwierdzona.","V7.5 · No fresh report at simulation time. Availability unconfirmed.");
    const warnings=Array.isArray(ctx.warnings)?
      ctx.warnings.filter(x=>typeof x==="string").slice(0,2):[];
    caveat.textContent="Korekty V7.5 są badawcze i nieskalibrowane. "+
@@ -2381,7 +2381,7 @@ function showMatchIntelligence(game,sim,premium){
      t("V7.4 · Oddzielne korekty dom/wyjazd, B2B i OUT są dostępne w V7.5.","V7.4 · V7.5 reports separate venue, B2B and OUT adjustments.");
    set("factors-info-title",state.model==="legacy_v72"?
      t("Model bazowy V7.2","Baseline V7.2"):t("Model formy V7.4","Form model V7.4"));
-   set("factors-info-copy",t("Prognoza wykorzystuje historyczne wyniki. Osobne korekty punktowe są dostępne w V7.5.","This projection uses past scores. V7.5 reports separate point adjustments."));
+   set("factors-info-copy",t("Ten model korzysta z historii wyników i nie rozdziela korekt punktowych. Szczegóły udostępnia V7.5.","This model uses past scores and does not report individual adjustments. See V7.5 for details."));
  }
 }
 
@@ -2671,15 +2671,15 @@ function showTeamComparison(game,sim,premium){
  cutoffNote.hidden=!data||!Number.isFinite(cutoff.getTime());
  if(!cutoffNote.hidden){
    const date=new Intl.DateTimeFormat(window.HoopzaroLocale?.locale||"pl-PL",{
-     timeZone:WARSAW,dateStyle:"medium",timeStyle:"short"
+     timeZone:WARSAW,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"
    }).format(cutoff);
    cutoffNote.textContent=comparisonText("Początek meczu: ","Tip-off: ")+date+" (Europe/Warsaw) · "+
-     COMPARISON_SIDES.map(side=>game[side]+" n="+count(data[side].sample)+
+     COMPARISON_SIDES.map(side=>game[side]+" n="+count(comparisonSample(data[side],n))+
        " ("+venueLabel(side)+" n="+count(data[side].venue_sample)+")").join(" · ");
  }
  disclaimer.textContent=comparisonText(
-  "ESPN: zakończone mecze sprzed tip-off. Dom/wyjazd z maksymalnie 20 wyników. Tabela i radar korzystają z globalnego L5/L10. Wykres formy ma własne okno, a krótsze serie zaczynają się później i kończą na najnowszym meczu. Paski różnicy pokazują wielkość, a znak określa kierunek. PACE, OFFRTG i DEFRTG tylko przy kompletnych danych NBA Advanced obu drużyn.",
-  "ESPN: completed pre-tipoff games. Venue splits use up to 20 results. The table and radar use the global L5/L10. The trend chart has its own window, and shorter series align at the most recent game. Margin bars show magnitude and sign gives direction. PACE, OFFRTG and DEFRTG require complete NBA Advanced data for both teams.");
+  "Zakończone mecze sprzed pierwszego gwizdka. Tabela, radar i wykres korzystają z jednego zakresu. Forma jest wyrównana do ostatniego występu każdej drużyny. Paski różnicy pokazują wielkość, znak określa kierunek. PACE, OFFRTG i DEFRTG wymagają kompletnych danych obu drużyn.",
+  "Only games completed before tip-off. The table, radar and chart share one range. Trends align at the last game for each team. Margin bars show magnitude and sign gives direction. PACE, OFFRTG and DEFRTG require complete data for both teams.");
  const retrospective=data&&game?.state==="final";
  $("hzm-compare-panel").dataset.retrospective=String(Boolean(retrospective));
  if(data){
