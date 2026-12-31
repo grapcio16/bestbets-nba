@@ -3157,7 +3157,7 @@ function init(api){
     if(!state.lastPremium?.entitled||!game||game.state!=="scheduled"||
       !(Date.parse(game.start||"")>Date.now()))return;
     const message=$("hzm-availability-message");
-    if(message)message.textContent="Sprawdzanie wpisów ESPN dla "+game.away+" i "+game.home+"…";
+    if(message)message.textContent=comparisonText("Odświeżanie raportu…","Refreshing report…");
     callbacks?.refreshPlayers?.(state.day,game.id,state.model);
   });
   $("hzm-minute-picker-trigger")?.addEventListener("click",event=>{

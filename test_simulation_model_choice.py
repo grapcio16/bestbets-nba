@@ -16,6 +16,28 @@ import bestbets_simulations_canvas as canvas
 
 
 class ModelChoiceTests(unittest.TestCase):
+    def test_injury_read_is_validated_when_fetch_finishes(self):
+        import inspect
+        read = inspect.unwrap(canvas._selected_injury_watch)
+        before = pd.Timestamp("2026-12-28T15:00:00Z")
+        after = before + pd.Timedelta(seconds=3)
+        fixture = dict(id="fixture", state="scheduled", home="CLE", away="WAS")
+        for age, tip, valid in [(1, 60, True), (-1, 60, False),
+                                (5400, 60, False), (1, 2, False)]:
+            fixture["start"] = (before + pd.Timedelta(seconds=tip)).isoformat()
+            meta = dict(available=True, timestamp=(after - pd.Timedelta(seconds=age)).isoformat())
+            with (
+                self.subTest(age=age, tip=tip),
+                patch.object(canvas, "_day_for_simulations", return_value={"games": [fixture]}),
+                patch.object(canvas, "pd", wraps=pd) as clock,
+                patch("simulation_injury_sources.selected_matchup_availability",
+                      return_value=(pd.DataFrame(), meta)),
+                patch.object(canvas, "_official_selected_injury_feed", return_value=(None, {})),
+                patch("availability_context.matchup_injuries", return_value=(pd.DataFrame(), {})),
+            ):
+                clock.Timestamp.now.side_effect = [before, after]
+                self.assertEqual(read("2026-12-28", "fixture")["fresh"], valid)
+
     def test_three_modes_are_accepted_and_passed_to_model(self):
         with patch.object(canvas, "premium_entitled", return_value=True), \
              patch.object(canvas, "_game_simulation", return_value={"home_points": 111}) as calculate:

@@ -498,8 +498,11 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
             raw, str(fixture["home"]), str(fixture["away"]), meta)
         fetched = pd.to_datetime((meta or {}).get("timestamp"),
                                  utc=True, errors="coerce")
-        fresh = bool(pd.notna(fetched) and fetched <= now
-                     and (now - fetched).total_seconds() <= 90 * 60
+        # A cache miss can produce a timestamp after the initial pregame check.
+        # Validate against completion time, retaining both expiry and tip-off gates.
+        now = pd.Timestamp.now(tz="UTC")
+        fresh = bool(pd.notna(fetched) and fetched <= now < start
+                     and (now - fetched).total_seconds() < 90 * 60
                      and not (meta or {}).get("stale")
                      and (meta or {}).get("available") is True)
         if not fresh:
