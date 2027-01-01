@@ -145,6 +145,37 @@ def run():
             push("free",5)
             assert page.locator("#hz-admin-nav").is_hidden()
             assert "ADMINISTRATOR" not in page.locator("#hz-account").inner_text()
+            if width == 1672:
+                page.locator('.hza-tile[data-hza-open="preferences"]').click()
+                page.locator("#hza-language").select_option("en")
+                assert page.locator("#hza-title").inner_text().strip() == "App preferences"
+                assert page.locator("#hza-preview-provider").inner_text() == "Google Account"
+                page.keyboard.press("Escape")
+                for role, epoch in (("admin", 6), ("premium", 7), ("free", 8)):
+                    page.evaluate("()=>window.HoopzaroLocale.set('pl')")
+                    push(role, epoch, True)
+                    page.evaluate("()=>window.HoopzaroLocale.set('en')")
+                    page.locator("#hz-premium").click()
+                    plans = page.locator(".hz-offer-plan")
+                    assert plans.count() == 2
+                    assert plans.locator("button").count() == (2 if role == "free" else 0)
+                    assert plans.locator("button:enabled").count() == 0
+                    assert "$8.97" in plans.nth(1).inner_text()
+                    page.locator('aside [data-page="settings"]').first.click()
+                    page.locator('.hza-tile[data-hza-open="plan"]').click()
+                    assert page.locator("#hza-current-plan").inner_text() == {
+                        "admin": "ADMINISTRATOR · PREMIUM", "free": "FREE", "premium": "PREMIUM"
+                    }[role]
+                    page.locator("#hza-done").click()
+                page.locator('.hza-tile[data-hza-open="privacy"]').click()
+                assert "Allow analytics" in page.locator("#hz-usage-allow").inner_text()
+                page.locator("#hz-usage-deny").click()
+                page.wait_for_function("()=>qaEvents.some(e=>e.type==='usage_consent'&&!e.accepted&&e.consent_epoch===8)")
+                page.keyboard.press("Escape")
+                page.locator('.hza-tile[data-hza-open="preferences"]').click()
+                page.locator("#hza-language").select_option("pl")
+                assert page.locator("#hza-preview-provider").inner_text() == "Konto Google"
+                assert page.locator("#hza-title").inner_text().strip() == "Preferencje aplikacji"
             assert not errors, errors
             page.close()
         browser.close()

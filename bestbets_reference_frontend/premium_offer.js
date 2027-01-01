@@ -4,7 +4,7 @@ const faq=[
   {
     "pl": {
       "question": "Jak działa subskrypcja Premium?",
-      "answer": "Hoopzaro Premium zapewnia dostęp do Simulation Lab, Player Props bez dziennego limitu Free, projekcji zawodników oraz zaawansowanych statystyk. Weekly kosztuje 5,99 USD i odnawia się co tydzień. Pakiet Monthly kosztuje 14,99 USD za miesięczny okres rozliczeniowy i odnawia się automatycznie."
+      "answer": "Hoopzaro Premium zapewnia dostęp do Simulation Lab, Player Props bez limitu, projekcji zawodników oraz zaawansowanych statystyk. Plan tygodniowy kosztuje 5,99 USD i odnawia się co tydzień. Plan miesięczny kosztuje 14,99 USD za miesięczny okres rozliczeniowy i odnawia się automatycznie."
     },
     "en": {
       "question": "How does Hoopzaro Premium work?",
@@ -14,7 +14,7 @@ const faq=[
   {
     "pl": {
       "question": "Czy mogę anulować subskrypcję?",
-      "answer": "Tak. Automatyczne odnowienie Weekly lub Monthly można anulować przed kolejnym rozliczeniem. Dostęp pozostaje aktywny do końca opłaconego okresu."
+      "answer": "Tak. Automatyczne odnowienie obu planów można anulować przed kolejnym rozliczeniem. Dostęp pozostaje aktywny do końca opłaconego okresu."
     },
     "en": {
       "question": "Can I cancel my subscription?",
@@ -43,7 +43,7 @@ const faq=[
   },
   {
     "pl": {
-      "question": "Czy Weekly i Monthly różnią się funkcjonalnością?",
+      "question": "Czy plany tygodniowy i miesięczny różnią się funkcjonalnością?",
       "answer": "Nie. Oba pakiety zapewniają taki sam zakres funkcji Premium. Różnią się ceną, okresem dostępu oraz sposobem odnawiania."
     },
     "en": {
@@ -88,36 +88,42 @@ function badgeIcon(name){
 function render(payload){
  const {t,language}=window.HoopzaroLocale;
  const pane=document.getElementById("hz-offer-content");
- const role=payload?.auth?.role||"guest",premium=role==="premium"||role==="admin";
+ const role=payload?.auth?.logged_in===true?payload.auth.role:"guest",premium=role==="premium"||role==="admin";
  if(pane.dataset.view===language+":"+role)return;
  pane.dataset.view=language+":"+role;
  const open=pane.querySelector("details[open]")?.dataset.faq;
  const featuresList=[...features.map(([pl,en])=>t(pl,en)),t("Scenariusze i analiza meczu","Scenarios and game analysis")];
  function plan(month){
-   const name=month?"Monthly":"Weekly";
+   const name=month?t("Miesięczny","Monthly"):t("Tygodniowy","Weekly");
    const price=month?t("14,99 USD","$14.99"):t("5,99 USD","$5.99");
    const period=month?t("miesiąc","month"):t("tydzień","week");
    return  '<article class="hz-offer-plan '+(month?"monthly":"weekly")+'"><header><b aria-hidden="true">'+badgeIcon(month?"offer-crown":"bolt")+'</b><div><h2>Premium '+name+'</h2><p>'+
-     escape(month?t("Miesięczny dostęp","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div>'+
+     escape(month?t("Miesiąc pełnego dostępu","Monthly access"):t("7 dni pełnego dostępu","7 days of full access"))+'</p></div>'+
      (month?'<span class="hz-offer-value">'+badgeIcon('star')+escape(t("Najlepsza wartość","Best value"))+'</span>':"")+'</header>'+
      '<p class="hz-offer-price"><strong>'+price+'</strong> / '+period+'</p>'+
-     (month?'<p class="hz-offer-saving">'+t("37,4% mniej niż 4 pakiety Weekly (28 dni)","37.4% less than 4 Weekly payments (28 days)")+'</p>':"")+
-     '<ul>'+featuresList.map(name=>'<li>'+escape(name==='Player Props'?t('Player Props bez limitu Free','Player Props without the Free limit'):name)+'</li>').join("")+'</ul>'+
-     '<button type="button" disabled>'+t("Wybierz","Choose")+' '+name+' ›</button><small>'+badgeIcon(month?'reload':'info')+
-     t(month?"Odnawialny okres miesięczny":"Odnawia się co tydzień.",month?"Renews monthly":"Renews weekly.")+'</small></article>';
+     '<p class="hz-offer-saving">'+(month?t("8,97 USD mniej (37,4%) niż 4 płatności tygodniowe","Save $8.97 (37.4%) vs. 4 weekly payments"):
+       t("4 × 5,99 USD = 23,96 USD (28 dni)","4 × $5.99 = $23.96 (28 days)"))+'</p>'+
+     '<ul>'+featuresList.map(name=>'<li>'+escape(name==='Player Props'?t('Player Props bez limitu','Unlimited Player Props'):name)+'</li>').join("")+'</ul>'+
+     (premium?"":'<button type="button" disabled title="'+t("Zakupy są obecnie niedostępne","Purchases are currently unavailable")+'">'+
+       (month?t("Wybierz plan miesięczny","Choose Monthly"):t("Wybierz plan tygodniowy","Choose Weekly"))+'</button>')+
+     '<small>'+badgeIcon("reload")+(month?t("Automatyczne odnowienie co miesiąc","Renews automatically every month"):
+       t("Automatyczne odnowienie co tydzień","Renews automatically every week"))+'</small></article>';
  }
  const rows=[
   [t("Centrum NBA i Terminarz","NBA Home and Schedule"),"✓","✓"],
   [t("Podstawowe dane drużyn i zawodników","Basic team and player data"),"✓","✓"],
-  ["Player Props",t("1 dziennie · konto Free","1 per day · Free account"),t("Bez limitu Free","No Free limit")],
+  ["Player Props",t("1 analiza dziennie","1 analysis per day"),t("Bez limitu","Unlimited")],
   ...(featuresList.filter(name=>name!=="Player Props").map(name=>[name,"—","✓"]))
  ];
  pane.innerHTML='<header class="hz-offer-head"><span class="hz-offer-gem" aria-hidden="true">'+badgeIcon("offer-crown")+'</span><div><div>HOOPZARO <span>PREMIUM</span></div><h1>'+
-  t("Odblokuj pełny potencjał","Unlock everything in")+' <em>Hoopzaro</em></h1><p>'+
-  t("Zaawansowana analityka NBA, projekcje i symulacje w jednym miejscu.","Advanced NBA analysis, projections and simulations in one place.")+
+  (role==="admin"?t("Administrator","Administrator"):premium?t("Aktywny dostęp Premium","Premium access active"):t("Odblokuj pełny potencjał","Unlock everything in"))+(premium?'':' <em>Hoopzaro</em>')+'</h1><p>'+
+  (role==="admin"?t("Pełny dostęp Premium bez opłat i subskrypcji.","Full Premium access without a paid subscription."):
+   premium?t("Wszystkie funkcje Premium są dostępne na Twoim koncie.","Your account includes all Premium features."):
+   role==="free"?t("Konto Free · 1 analiza Player Props dziennie. Zakup planów jest obecnie niedostępny.","Free account · 1 Player Props analysis per day. Purchases are currently unavailable."):
+   t("Zaloguj się, aby sprawdzić dostęp.","Sign in to check access."))+
   '</p></div><div class="props-orbit" aria-hidden="true"></div></header>'+
   '<div class="hz-offer-strip">'+[features[0],features[3],features[2],features[1]].map(([pl,en,,,symbol])=>
-    '<span>'+icon(({target:'bolt',players:'target'})[symbol]||symbol)+t(...(symbol==="target"?["Player Props bez limitu Free","Player Props without the Free limit"]:[pl,en]))+'</span>').join("")+'</div>'+
+    '<span>'+icon(({target:'bolt',players:'target'})[symbol]||symbol)+t(...(symbol==="target"?["Player Props bez limitu","Unlimited Player Props"]:[pl,en]))+'</span>').join("")+'</div>'+
   '<div class="hz-offer-plan-grid">'+plan(false)+plan(true)+
   '<section class="hz-offer-benefits"><h2>'+t("Co zyskujesz w Premium?","What comes with Premium?")+'</h2>'+
   features.map(([pl,en,desc,descEn,symbol])=>'<article>'+icon(symbol==='target'?'bars':symbol)+'<b>'+t(pl,en)+'</b><p>'+t(desc,descEn)+'</p></article>').join("")+'</section></div>'+
@@ -128,7 +134,7 @@ function render(payload){
   '</tbody></table></section><section class="hz-offer-faq"><h2>'+icon("chat")+t("Najczęstsze pytania","Frequently asked questions")+'</h2>'+
   faq.map((row,i)=>'<details name="hoopzaro-premium-faq" data-faq="'+i+'"'+(String(i)===open?" open":"")+'><summary>'+
      escape(row[language].question)+'</summary><p>'+escape(row[language].answer)+'</p></details>').join("")+'</section></div>'+
-  '<footer class="hz-offer-footer"><span role="status">'+icon("shield")+(premium?t("Masz dostęp Premium","You have Premium access"):
+  '<footer class="hz-offer-footer"><span role="status">'+icon("shield")+(premium?t("Pełny dostęp do analiz","Full access to analytics"):
      t("Zakup w tym środowisku jest niedostępny","Purchases are unavailable in this environment"))+'</span>'+
   '<button type="button" data-hz-premium-support="privacy">'+icon("list")+t("Prywatność","Privacy")+'</button>'+
   '<button type="button" data-hz-premium-support="support">'+icon("headphones")+t("Pomoc i wsparcie","Help and support")+'</button><b>HOOP<em>ZARO</em> · NBA ANALYTICS</b></footer>';
