@@ -10,6 +10,7 @@ from math import isfinite
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from sources import unavailable_status
 
 from teams import TEAM_FULL
 
@@ -70,7 +71,8 @@ def build_centre_snapshot(schedule_df, meta=None, now=None, logo_provider=None, 
         away=_safe_code(r.get("away"));home=_safe_code(r.get("home"))
         try:status_code=int(r.get("status_code") or 1)
         except (ValueError,TypeError):status_code=1
-        state="live" if status_code==2 else "final" if status_code==3 else "scheduled"
+        state=unavailable_status(r.get("status")) or (
+            "live" if status_code==2 else "final" if status_code==3 else "scheduled")
         game={
           "id":str(r.get("game_id") or "")[:28],
           "start":start.isoformat(),"day":start_local.date().isoformat(),
