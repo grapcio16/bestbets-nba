@@ -738,7 +738,7 @@ function showResultsDashboard(game,sim,premium){
    "Archiwum prognoz ma niekompletny schemat; wyników nie można zweryfikować.":
    trackerStatus==="no_results"?
    "Brak rozliczonych prognoz z tego sezonu w podłączonym archiwum Neon.":
-   "Uruchom Model & Backtest, aby zobaczyć historię. ROI wymaga kursów.";
+   "Uruchom Model i skuteczność, aby zobaczyć historię. ROI wymaga kursów.";
  set("hzm-recent-note",trackerValid?
    "Tracker "+String(tracker.season||"")+
    " · "+modelStats.games+" rozliczonych meczów · prognozy zapisane przed meczem. ROI: brak kursów.":
@@ -2738,13 +2738,13 @@ function showModelBacktest(premium){
  note.textContent="Walk-forward (tylko zweryfikowane wcześniejsze mecze). Raport offline nie odtwarza dostępności NBA Advanced ani dawnych raportów kontuzji ESPN — nie przedstawia pełnej skuteczności produkcyjnego V7.5.";
  if(!paid){
    state.backtestPending=false;run.disabled=true;
-   status.textContent="Model & Backtest jest dostępny wyłącznie w Premium.";
+   status.textContent="Model i skuteczność jest dostępny wyłącznie w Premium.";
    return;
  }
  if(report)state.backtestPending=false;
  run.disabled=state.backtestPending;
  if(!report){
-   status.textContent=state.backtestPending?"Analizowanie maks. 40 meczów walk-forward…":
+   status.textContent=state.backtestPending?"Analizowanie maks. 40 meczów w walidacji kroczącej…":
      "Uruchom test historyczny. Dane nie są pobierane przy otwieraniu aplikacji.";
    return;
  }
@@ -2780,7 +2780,7 @@ function showModelBacktest(premium){
  }else{
    const stamped=Date.parse(String(report.as_of_utc||""));
    const when=Number.isFinite(stamped)?new Date(stamped).toISOString().slice(0,16).replace("T"," ")+" UTC":"brak godziny";
-   status.textContent="Walk-forward gotowy: "+report.games+" ukończonych spotkań. Opracowano: "+when+
+   status.textContent="Walidacja krocząca gotowa: "+report.games+" ukończonych spotkań. Opracowano: "+when+
       ". Próbka ograniczona do maks. 40 ostatnich ocenionych meczów.";
  }
  if(typeof report.limitation==="string")note.textContent=report.limitation.slice(0,320)+

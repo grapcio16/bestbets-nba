@@ -456,7 +456,7 @@ function renderInjuryWatch(data){
 function openInjuryReport(){
  const report=homeData?.injury_watch;
  const rows=Array.isArray(report?.rows)?report.rows:[];
- setText('bc-dialog-title','NBA Injury Watch — pełny raport');
+ setText('bc-dialog-title','Kontuzje w NBA — pełny raport');
  const age=report?.as_of?new Date(report.as_of):null;
  const asOf=age&&Number.isFinite(age.getTime())
   ?'Ostatnie pobranie: '+new Intl.DateTimeFormat('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(age)+'. '

@@ -154,7 +154,7 @@ def main():
             assert page.locator("#hzm-backtest-season").inner_text() == "2026-27"
             assert page.locator("#hzm-backtest-v75-accuracy").inner_text() == "65,0%"
             assert page.locator("#hzm-backtest-v75-brier").inner_text() == "0,2022"
-            assert "Walk-forward gotowy" in page.locator("#hzm-backtest-status").inner_text()
+            assert "Walidacja krocząca gotowa" in page.locator("#hzm-backtest-status").inner_text()
             assert "niedostępny" in page.locator(".hzm-backtest-roi").inner_text().lower()
             assert "nie odtworzono" in page.locator("#hzm-backtest-caveat").inner_text().lower()
             page.screenshot(path=str(OUTPUT / f"{label}-verified-fixture.png"), full_page=True)

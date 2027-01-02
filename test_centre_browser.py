@@ -25,6 +25,25 @@ def check_static(page,out):
     expect(page.locator('.nav-btn[data-page="home"]')).to_have_class("nav-btn selected")
     expect(page.locator(".bc-hero-title h1")).to_contain_text("Centrum")
     assert page.locator(".bc-panel").count()==6
+    # Regression: late DOM updates and accessible labels must survive PL -> EN -> PL.
+    assert "Kontuzje" in page.locator(".bc-injury-panel .bc-small-head").inner_text()
+    page.evaluate("""() => {
+        window.HoopzaroLocale.set('en');
+        const el = document.createElement('span');
+        el.id = 'language-probe';
+        el.title = 'Rozwiń pełną listę zawodników';
+        el.textContent = 'Planowany początek: 19:00';
+        document.body.append(el);
+    }""")
+    probe = page.locator("#language-probe")
+    assert probe.text_content() == "Scheduled start: 19:00"
+    assert probe.get_attribute("title") == "Expand the full player list"
+    assert "Injury Watch" in page.locator(".bc-injury-panel .bc-small-head").text_content()
+    assert page.locator("#hzm-backtest-panel h2").first.text_content() == "Model & Backtest"
+    page.evaluate("window.HoopzaroLocale.set('pl')")
+    assert probe.text_content() == "Planowany początek: 19:00"
+    assert probe.get_attribute("title") == "Rozwiń pełną listę zawodników"
+    probe.evaluate("el => el.remove()")
     assert page.locator(".bc-pick").count()==0
     assert page.locator(".bc-hot").count()==0
     assert page.locator(".topsearch").is_hidden()
