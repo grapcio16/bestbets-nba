@@ -84,8 +84,8 @@ def main():
                 winner=fixture['away'] if fixture['away_score']>fixture['home_score'] else fixture['home']
                 expect(row).to_have_attribute('data-hzv-winner',winner)
                 expect(row.locator('.hzv-history-participant.is-winner')).to_have_attribute('data-hzv-team',winner)
-                color="rgb(32, 233, 244)" if winner=="CHA" else "rgb(223, 131, 255)"
-                assert row.locator('.hzv-score-value.is-winner').evaluate('e=>getComputedStyle(e).color')==color
+                color = ("rgb(32, 233, 244)" if winner=="CHA" else "rgb(223, 131, 255)") if mobile else "rgb(0, 247, 245)"
+                assert row.locator('.hzv-score-value.is-winner').evaluate('e=>getComputedStyle(e).color')==color, (w,h,winner,color,row.locator('.hzv-score-value.is-winner').evaluate('e=>getComputedStyle(e).color'))
             dims=geometry(page);assert not dims['overflow'],dims
             assert dims['document']<=w+1 and dims['chartInside'] and not dims['labelsOverlap'],dims
             page.screenshot(path=str(args.out/f'home-winner-{w}x{h}.png'),full_page=mobile,animations="disabled")

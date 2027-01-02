@@ -47,7 +47,7 @@ def main():
             "total_points": 227.0,
             "away_win_pct": 47.0, "home_win_pct": 53.0,
             "distributions": {}, "n_sims": 5000,
-            "model_context": ctx,
+            "model_context": ctx, "as_of": "2026-12-24T12:00:00Z",
         }
         payload = {
             "brand": "", "auth": {"role": "premium"},
@@ -117,13 +117,13 @@ def main():
         assert page.locator("#hzm-detail-grid").is_hidden()
         assert page.locator("#hzm-scenario-panel").is_hidden()
         assert page.locator("#hzm-intel-completed").inner_text() == "130"
-        assert page.locator("#hzm-intel-source").inner_text() == "NBA Advanced + ESPN"
+        assert page.locator("#hzm-intel-source").inner_text() == "24.12.2026"
         assert page.locator("#hzm-intel-advanced").inner_text() == "Dostępne"
         assert page.locator("#hzm-intel-away-name").inner_text() == "NYK"
         assert page.locator("#hzm-intel-home-name").inner_text() == "BOS"
         assert page.locator("#hzm-intel-away-sample").inner_text() == "25"
         assert page.locator("#hzm-intel-home-venue-sample").inner_text() == "12"
-        assert page.locator("#hzm-intel-home-rest").inner_text() == "1,0 dni"
+        assert page.locator("#hzm-intel-home-rest").inner_text() == "1 dzień"
         assert page.locator("#hzm-intel-venue-away").inner_text() == "-1,0 pkt"
         assert page.locator("#hzm-intel-rest-away").inner_text() == "+0,4 pkt"
         assert page.locator("#hzm-intel-injury-home").inner_text() == "-1,2 pkt"
@@ -132,6 +132,38 @@ def main():
         assert "nieskalibrowane" in page.locator("#hzm-intel-caveat").inner_text().lower() or (
             "niekalibrowane" in page.locator("#hzm-intel-caveat").inner_text().lower()
         )
+
+        # Stress long labels without changing the source fixture or role assignment.
+        for width, height in ((1366, 768), (1536, 864), (1920, 1080)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_function("document.querySelector('#app-shell').classList.contains('hz-native-lab')")
+            layout = page.locator("#hzm-intel-panel").evaluate("""panel => {
+              const get = selector => panel.querySelector(selector);
+              const measure = (side, label) => {
+                const name = get('#hz-intel-'+side+'-full-name');
+                const original = name.textContent;
+                name.textContent = label;
+                const top = [...panel.querySelectorAll('.hzm-intel-team.'+side+' .hzm-intel-team-stat')]
+                  .map(el => el.getBoundingClientRect().top);
+                const fits = name.scrollWidth <= name.clientWidth + 1 &&
+                  name.getBoundingClientRect().bottom <= top[0];
+                name.textContent = original;
+                const cell = get('#hzm-intel-venue-'+side);
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                const css = getComputedStyle(cell);
+                const end = cell.getBoundingClientRect().left + 2 * parseFloat(css.gridTemplateColumns);
+                return {top, fits, color:css.color, gap:range.getBoundingClientRect().left-end};
+              };
+              return [measure('home','Minnesota Timberwolves'),measure('away','Oklahoma City Thunder')];
+            }""")
+            home, away = layout
+            assert home["fits"] and away["fits"], layout
+            assert home["top"] == away["top"], layout
+            assert min(home["gap"], away["gap"]) > 0, layout
+            assert home["color"] == "rgb(56, 246, 255)", layout
+            assert away["color"] == "rgb(239, 151, 255)", layout
+        page.set_viewport_size({"width": 1231, "height": 691})
 
         # V7.4 has historical evidence but NO V7.5 factor attribution.
         game["model_id"] = "research_form_v74"

@@ -41,7 +41,7 @@ const DATA=[
 const byCode=new Map(DATA.map(team=>[team.code,team]));
 const featured=["BOS","GSW","NYK","LAL","OKC","DEN"];
 const nf=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1).replace(".",","):"—";
+const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1).replace(".",document.documentElement.lang==="en"?".":","):"—";
 const observed=n=>typeof n==="number"&&Number.isFinite(n)?fmt(n):"Brak danych";
 let api={},home=null,analytics=null,recent=null,role="guest",conference="all",query="",page=0,selected="BOS",compare="",message="",sort="";
 const standings=new Map();
@@ -80,17 +80,27 @@ function teamStats(team){
 function teamNumbers(team,spotlight=false){
  const rate=winRate(team),stat=teamStats(team);
  const values=[
-   ...(spotlight?[]:[["Bilans",record(team)]]),["Win%",rate===null?"—":(100*rate).toFixed(1)+"%"],
+   ...(spotlight?[]:[["Bilans",record(team)]]),["Win%",rate===null?"—":fmt(100*rate)+"%"],
    ["PPG",fmt(stat.ppg)],["Opp PPG",fmt(stat.against)],
  ];
  return values.map(([label,value])=>'<span><small>'+label+'</small><b>'+value+'</b></span>').join("")+
   '<span><small>Forma (L5)</small><b class="hzt-form">'+(stat.form.length?
     stat.form.map(item=>'<i class="'+(item==="L"?"loss":"")+'">'+item+'</i>').join(""):"—")+'</b></span>';
 }
+function matchesTeam(team){
+ const term=nf(query).trim().replace(/\s+/g," ");
+ if(!term||nf(team.code)===term)return true;
+ const words=nf(team.name).split(" ");
+ let start=0;
+ return term.split(" ").every(part=>{
+   while(start<words.length)if(words[start++].startsWith(part))return true;
+   return false;
+ });
+}
 function candidates(){
  const favs=favorites();return DATA.filter(team=>
    (conference==="all"||team.conference===conference||conference==="watched"&&favs.includes(team.code))&&
-   (!query||nf(team.code).includes(nf(query))||nf(team.name).includes(nf(query))))
+   matchesTeam(team))
    .sort((a,b)=>{
      if(sort==="rank")return (winRate(b)??-1)-(winRate(a)??-1)||a.name.localeCompare(b.name);
      if(sort==="points")return (teamStats(b).ppg??-1)-(teamStats(a).ppg??-1)||a.name.localeCompare(b.name);
@@ -118,6 +128,7 @@ function markup(team){
    aria-pressed="${fav}" aria-label="${fav?"Usuń":"Dodaj"} ${team.name} ${fav?"z":"do"} ulubionych"
    title="${fav?"Usuń z ulubionych":"Dodaj do ulubionych"}">${fav?"★":"☆"}</button></article>`;
 }
+let ratingTimer;
 function feature(){
  const team=byCode.get(selected)||DATA[0];
  const spotlight=$("hzt-feature-mark").closest(".hzt-spotlight");
@@ -129,6 +140,12 @@ function feature(){
  $("hzt-feature-record").textContent=record(team);
  $("hzt-feature-metrics").innerHTML=teamNumbers(team,true);
  const insight=$("hzt-insight"),data=teamStats(team).data;
+ clearTimeout(ratingTimer);
+ if(entitled()&&analytics?.teams&&!hasRatings(data)&&!data?.rating_attempted&&!$("hzt-teams-pane").hidden){
+   ratingTimer=setTimeout(()=>{
+     if(!$("hzt-teams-pane").hidden&&team.code===selected)requestMissingRating(team.code);
+   },350);
+ }
  const trend=Array.isArray(data?.recent_points)?data.recent_points.filter(Number.isFinite):[];
  let chart='<p>Brak potwierdzonej próby do wykresu.</p>';
  if(trend.length>1){
@@ -147,7 +164,7 @@ function feature(){
  const rating=Number.isFinite(data?.off)&&Number.isFinite(data?.def)?fmt(data.off-data.def):"—";
  insight.innerHTML= '<header><strong>HOOP<em>ZARO</em> Insight</strong><small>'+team.name+'</small></header>'+
    '<div><b>Trend punktowy</b>'+chart+'</div>'+
-   '<div><b>Kluczowe wskaźniki</b>'+[["Net Rating",rating],["Pace",fmt(data?.pace)],["Off Rating",fmt(data?.off)],["Def Rating",fmt(data?.def)]]
+   '<div><b>Kluczowe wskaźniki'+(data?.rating_estimated?' · ESPN ≈ L'+Number(data.rating_sample):'')+'</b>'+[["Net Rating",rating],["Pace",fmt(data?.pace)],["Off Rating",fmt(data?.off)],["Def Rating",fmt(data?.def)]]
      .map(([label,value])=>'<p>'+label+'<strong>'+value+'</strong></p>').join("")+'</div>'+
    '<div class="hzt-findings"><b>Wnioski analityczne</b><p>Bilans sezonu: '+record(team)+'</p><p>Potwierdzona próba: '+(Number.isInteger(data?.sample)?data.sample:"—")+'</p>'+
    (trend.length?'<p>Średnia punktów z wykresu: '+fmt(trend.reduce((a,b)=>a+b,0)/trend.length)+'</p>':"")+
@@ -272,7 +289,11 @@ function init(callbacks){
  api=callbacks||{};
  $("hzt-feature-analysis").addEventListener("click",()=>openModal(selected));
  $("hzt-sort").addEventListener("change",e=>{sort=e.target.value;page=0;render(home,analytics,role);});
- $("hzt-search").addEventListener("input",e=>{query=e.target.value;page=0;message="";render(home,analytics,role)});
+ const search=$("hzt-search"),clear=$("hzt-clear");
+ clear.addEventListener("click",()=>{
+   search.value="";search.dispatchEvent(new Event("input"));search.focus();
+ });
+ search.addEventListener("input",e=>{query=e.target.value;clear.hidden=!query;page=0;message="";render(home,analytics,role)});
  document.querySelectorAll("[data-hzt-conference]").forEach(button=>button.addEventListener("click",()=>{
    conference=button.dataset.hztConference;page=0;message="";render(home,analytics,role)}));
  $("hzt-team-grid").addEventListener("click",e=>{

@@ -34,7 +34,9 @@ jobs:
           js=(base/'simulations.js').read_text(encoding='utf-8')
           assert 'href="scenario_builder_premium_v2.css"' in html
           assert 'hzm-scenario-premium-v2' in html
-          assert 'EKSPERYMENTALNE · WHAT-IF' in html
+          assert 'SCENARIUSZ EKSPERYMENTALNY' in html
+          assert 'data-hzm-help="scenario"' in html
+          assert 'Eksperyment względem modelu bazowego' in js
           assert 'id="hzm-scenario-base"' in html
           assert 'id="hzm-scenario-whatif"' in html
           assert 'id="hzm-scenario-curve"' in html
@@ -42,7 +44,10 @@ jobs:
           assert all('data-hzm-view="'+tab+'"' in html for tab in ('results','players','scenario','intelligence','comparison','backtest'))
           assert 'id="hzm-lab-tab-flow"' in html and 'tabindex="-1" hidden disabled' in html
           assert 'record?.scenario_distribution' in js
-          assert 'if(!ready)' in js
+          assert 'record=ready?current.record:null' in js
+          assert 'scenarioDist=ready?record?.scenario_distribution:null' in js
+          assert 'legend.hidden=!ready||!newBins.length' in js
+          assert 'result=ready?record.scenario:neutral?base:null' in js
           assert 'id="hzm-lab-tab-flow"' in html
           assert 'tabindex="-1" hidden disabled' in html
           ids=re.findall(r'\bid="(hzm-scenario-[a-z0-9-]+)"',html)

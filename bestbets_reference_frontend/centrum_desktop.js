@@ -10,6 +10,9 @@
   const stamp=Date.parse(day+"T12:00:00Z");
   return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===day;
  }
+ function displayDate(day,language){
+  return language==="pl"&&dayValid(day)?day.split("-").reverse().join("."):day;
+ }
  function offset(day,n){
   if(!dayValid(day))return "";
   const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);
@@ -31,6 +34,11 @@
   if(/\bcancell?ed\b/i.test(status))return "canceled";
   if(/\bsuspended\b/i.test(status))return "suspended";
   return "";
+ }
+ // The header and schedule describe one feed snapshot, even after tip-off.
+ // Only the simulation selector below may qualify a future fixture.
+ function countStatus(rows,state){
+  return rows.filter(g=>g.state===state&&!unavailableStatus(g)).length;
  }
  function upcoming(g,now){
   return g?.state==="scheduled"&&/^\d{6,15}$/.test(String(g.id||""))&&
@@ -115,7 +123,7 @@
   if(hits.length!==1)return null;
   const row=home.free_leader_lines?.[hits[0].detail_key];
   if(!row||row[result.market]!==result.value||![row.PTS,row.REB,row.AST].every(v=>Number.isSafeInteger(v)&&v>=0))return null;
-  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,stale:row.stale===true};
+  return {pts:row.PTS,reb:row.REB,ast:row.AST,date:result.date,...(hits[0].local_date?{local_date:hits[0].local_date}:{}),stale:row.stale===true};
  }
- return {dayValid,offset,complete,games,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
+ return {dayValid,displayDate,offset,complete,games,countStatus,upcoming,unavailableStatus,analysis,recentForm,performances,verifiedWatchLine};
 });

@@ -24,6 +24,7 @@ from bestbets_simulations_canvas import (premium_entitled, simulation_for_entitl
                                          backtest_for_entitled_user)
 from access_control import (auth_configured, auth_context, current_principal,
                             current_role, login_provider)
+from props_matchup import context as matchup_context
 from props_quota import QuotaUnavailable, QuotaUsed, configured_quota, warsaw_day
 from streamlit.components.v1 import declare_component
 from desktop_assets import component_path
@@ -215,8 +216,21 @@ def _brand_image() -> str:
 def _cached_brand() -> str:
     return _brand_image()
 
-@st.cache_data(ttl=3600, max_entries=2, show_spinner=False)
-def _cached_centre_player_catalog(force_refresh: bool = False):
+@st.cache_data(ttl=3600, max_entries=1, show_spinner=False)
+def _cached_centre_player_catalog():
+    return _load_centre_player_catalog(False)
+
+
+@st.cache_data(ttl=180, max_entries=1, show_spinner=False)
+def _refresh_centre_player_catalog():
+    # Coalesce simultaneous manual refreshes, but never reuse a forced
+    # response beyond the three-minute admission interval.
+    result = _load_centre_player_catalog(True)
+    _cached_centre_player_catalog.clear()
+    return result
+
+
+def _load_centre_player_catalog(force_refresh: bool):
     """Load all ESPN team rosters only on explicit player-picker request."""
     from datetime import datetime, timezone
     from global_player_catalog import build_global_catalog
@@ -320,6 +334,12 @@ def _cached_premium_team_boxscore_rating(team_code: str) -> dict | None:
 
 
 
+def props_context(team, season):
+    fixture = matchup_context(team, season)
+    points = fixture["allowed"].get("PTS", {})
+    return {**fixture, "defense": points.get("avg"), "defense_recent": points.get("l10")}
+
+
 def _research(query: str, expected_player_id: str = "") -> dict:
     """Run the existing strict athlete resolver and verified season analysis."""
     from core import norm_name, normalize_logs
@@ -328,7 +348,6 @@ def _research(query: str, expected_player_id: str = "") -> dict:
     from prop_search import parse_prop_batch
     from screenshot_ui import _safe_catalog
     from season_props import clean_player_season
-    from teams import TEAM_FULL
 
     parsed, errors = parse_prop_batch(query.strip(), max_items=1)
     if errors:
@@ -369,7 +388,7 @@ def _research(query: str, expected_player_id: str = "") -> dict:
             "Brak pełnej zweryfikowanej historii sezonu dla tego zawodnika."
         )
     name = _plain(row.get("Zawodnik"))
-    team = _plain(row.get("Drużyna"))
+    team = _plain(proposals.iloc[0].get("_team")) or _plain(row.get("Drużyna"))
     player_id = _plain(row.get("_espn_id"))
     if expected_player_id and player_id != expected_player_id:
         raise ValueError("Źródło nie potwierdziło tożsamości wybranego zawodnika.")
@@ -411,31 +430,18 @@ def _research(query: str, expected_player_id: str = "") -> dict:
     side = _plain(row.get("Wybór")).upper()
     if side not in ("OVER", "UNDER"):
         side = "OVER"
-    opponent = _plain(row.get("Przeciwnik"))
-
-    start_label = ""
-    if isinstance(event, dict) and not event.get("ambiguous") and event.get("start_utc") is not None:
-        time = pd.to_datetime(event["start_utc"], errors="coerce", utc=True)
-        if not pd.isna(time):
-            start_label = time.tz_convert("Europe/Warsaw").strftime("%d.%m %H:%M")
-    defense = _number(row.get("Obrona: stracone pkt/mecz"))
-    defense_recent = _number(row.get("Obrona: L10 stracone"))
     return {
         "name": name,
         "id": player_id,
         "team": team,
         "position": _plain(row.get("Pozycja")),
-        "opponent": opponent,
-        "opponent_full": TEAM_FULL.get(opponent, opponent),
-        "next_game": start_label,
+        **props_context(team, SEASON),
         "photo": "",
         "season": SEASON,
         "market": market,
         "line": line,
         "side": side,
         "games": records,
-        "defense": defense,
-        "defense_recent": defense_recent,
         "source": _plain(row.get("Źródło statystyk")) or "NBA / ESPN",
         "notices": [str(x)[:150] for x in notices[:3]] if notices else [],
     }
@@ -537,7 +543,8 @@ def main() -> None:
         st.session_state["bb10_centre_last_at"] = time.monotonic()
     home_data = st.session_state.get("bb10_centre_data")
     if isinstance(home_data, dict):
-        leader_keys = tuple(row.get("detail_key") for row in home_data.get("free_leaders", []))
+        from bestbets_free_analyses import card_leaders
+        leader_keys = tuple(row.get("detail_key") for row in card_leaders(home_data))
         lines = st.session_state.get("bb10_free_leader_lines") or {}
         home_data = {
             **home_data,
@@ -574,6 +581,7 @@ def main() -> None:
         "auth": {**auth_context(), "session_epoch": st.session_state.get("bb10_identity_epoch", 0)},
         # Public release has no checkout. Only the isolated billing app handles test sessions.
         "premium_checkout_url": "",
+        "props_reply": st.session_state.get("bb10_props_reply"),
         "player": props_result.get("player"),
         "error": props_result.get("error", ""),
         "props_error_code": props_result.get("error_code", ""),
@@ -990,7 +998,17 @@ def main() -> None:
                     _fresh_selected_team_injuries.clear()
                     _official_selected_injury_feed.clear()
                     _selected_injury_watch.clear(day, game_id)
-                    _game_players.clear(day, game_id, model_id)
+                    from bestbets_simulations_canvas import _v75_player_evidence, _game_simulation
+                    for variant in ("legacy_v72", "research_form_v74", "research_context_v75"):
+                        _game_players.clear(day, game_id, variant)
+                    _v75_player_evidence.clear(day, game_id)
+                    _game_simulation.clear(day, game_id, "research_context_v75")
+                    st.session_state.pop("bb10_premium_minute_scenario", None)
+                    if model_id == "research_context_v75":
+                        st.session_state.pop("bb10_premium_scenario", None)
+                        updated = simulation_for_entitled_user(day, game_id, model_id=model_id)
+                        st.session_state["bb10_premium_game"] = {
+                            "date": day, "game_id": game_id, **updated, "model_id": model_id}
                     # Team rosters may change during the season. Re-check the
                     # cache after a verified manual ESPN refresh.
                     from bestbets_simulations_canvas import _minute_roster_for_fixture
@@ -1043,8 +1061,8 @@ def main() -> None:
         if (allowed_force or "bb10_player_catalog" not in st.session_state
                 or time.monotonic()-last >= 3600):
             try:
-                st.session_state["bb10_player_catalog"] = _cached_centre_player_catalog(
-                    force_refresh=allowed_force)
+                st.session_state["bb10_player_catalog"] = (
+                    _refresh_centre_player_catalog() if allowed_force else _cached_centre_player_catalog())
             except Exception:
                 st.session_state["bb10_player_catalog"] = {
                     "players": [],
@@ -1147,7 +1165,8 @@ def main() -> None:
             st.session_state["bb10_centre_data"] = _safe_centre_live()
             st.session_state["bb10_centre_last_at"] = now
         if event.get("include_leader_lines") is True:
-            leaders = tuple((st.session_state.get("bb10_centre_data") or {}).get("free_leaders", [])[:3])
+            from bestbets_free_analyses import card_leaders
+            leaders = tuple(card_leaders(st.session_state.get("bb10_centre_data") or {}))
             keys = tuple(row.get("detail_key") for row in leaders)
             prior_lines = st.session_state.get("bb10_free_leader_lines") or {}
             if keys and (keys != prior_lines.get("keys") or now - prior_lines.get("attempted_at", -120.0) >= 120.0):
@@ -1194,6 +1213,14 @@ def main() -> None:
         st.rerun()
         return
     action = event.get("type")
+    if action == "props_matchup" and props_result.get("player"):
+        last = st.session_state.get("bb10_matchup_at", 0)
+        if time.monotonic() - last >= 60:
+            st.session_state["bb10_matchup_at"] = time.monotonic()
+            player = props_result["player"]
+            player.update(props_context(player["team"], SEASON))
+            st.rerun()
+        return
     if action not in ("search", "props_quota"):
         return
     quota = configured_quota() if role == "free" else None
@@ -1213,6 +1240,7 @@ def main() -> None:
             st.rerun()
         return
 
+    st.session_state["bb10_props_reply"] = event_id
     if not has_premium and role != "free":
         st.session_state["bb10_payload"] = {
             "player": None, "error_code": "login",

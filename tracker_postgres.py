@@ -185,20 +185,20 @@ def remote_store(url,season,summaries,captured_at=None):
                     (game_id,model_id,season,forecast_time_utc,start_utc,away,home,
                     away_points,home_points,away_win_pct,home_win_pct,total_points,
                     source,warning)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s WHERE clock_timestamp() < %s
                     ON CONFLICT (game_id,model_id) DO NOTHING""",
                     (gid,str(s.get("model_id") or "legacy_v72")[:40],
                      str(season),stamp.to_pydatetime(),start.to_pydatetime(),
                      str(s["away"]),str(s["home"]),a,h,pa,ph,total,
                      str(s.get("source") or "unknown"),
-                     str(s.get("warning") or "")[:500]))
+                     str(s.get("warning") or "")[:500], start.to_pydatetime()))
                 stored+=cursor.rowcount
             except (ValueError,TypeError,KeyError,OverflowError):
                 invalid+=1
                 continue
         conn.commit()
     return {"saved":stored,"duplicates_or_rejected":len(summaries)-stored,
-            "invalid_or_past":invalid}
+            "invalid_or_past":invalid,"conflicts_or_expired":len(summaries)-stored-invalid}
 
 
 TEAM_SETTLEMENT_BATCH_SIZE = 256
@@ -342,11 +342,11 @@ def remote_store_players(url, season, forecasts, captured_at=None):
                     (game_id,model_id,player_id,season,forecast_time_utc,start_utc,
                      team,player_name,pts_pred,reb_pred,ast_pred,fg3m_pred,
                      minutes_pred,sample_games,source)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s WHERE clock_timestamp() < %s
                     ON CONFLICT (game_id,model_id,player_id) DO NOTHING
                 """, (gid, model_id, pid, str(season), stamp.to_pydatetime(),
                       start.to_pydatetime(), team, name, *vals, sample,
-                      str(row.get("source") or "ESPN")[:160]))
+                      str(row.get("source") or "ESPN")[:160], start.to_pydatetime()))
                 saved += cur.rowcount
             except (KeyError, ValueError, TypeError, OverflowError):
                 continue
@@ -664,11 +664,11 @@ def remote_store_quarters(url, season, forecasts, captured_at=None):
                     (game_id,model_id,quarter,season,forecast_time_utc,start_utc,
                      away,home,away_points,home_points,away_win_pct,home_win_pct,
                      tie_pct,away_sample,home_sample,source)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s WHERE clock_timestamp() < %s
                     ON CONFLICT (game_id,model_id,quarter) DO NOTHING
                 """, (gid,str(f["model_id"]),q,str(season),stamp.to_pydatetime(),
                       start.to_pydatetime(),str(f["away"]),str(f["home"]),
-                      away,home,ap,hp,tie,n_a,n_h,str(f["source"])[:220]))
+                      away,home,ap,hp,tie,n_a,n_h,str(f["source"])[:220], start.to_pydatetime()))
                 saved += cur.rowcount
             except (ValueError, TypeError, KeyError, OverflowError):
                 continue

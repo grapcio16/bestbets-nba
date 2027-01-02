@@ -17,30 +17,32 @@ function desktopTeam(code,winner,size="row"){
  return '<span class="bc-gteam'+(winner?' bc-winner':'')+'">'+window.HoopzaroTeamLogo.render(code,size)+
  '<span class="bc-team-label"><b>'+escapeHtml(code||"NBA")+'</b><small class="bc-desktop-only bc-desktop-record">'+escapeHtml(teamRecord(code))+'</small></span></span>';
 }
-function desktopHeader(data){
+function centreDate(day){
+ return window.HoopzaroCentreDesktop.displayDate(day,preferences.language);
+}
+function desktopHeader(data,now){
  const el=$("bc-desktop-summary");if(!el)return;
  const helper=window.HoopzaroCentreDesktop;
  const today=helper.dayValid(data?.calendar_today)?data.calendar_today:dayFromTimestamp(new Date().toISOString());
  const day=helper.dayValid(selectedDay)?selectedDay:today;
  const verified=helper.complete(data,day),rows=verified?helper.games(data,day):[];
- const now=Date.now();
- const dayLabel=new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})
+ const dayLabel=preferences.language==="pl"?centreDate(day):new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})
   .format(new Date(day+"T12:00:00Z"));
  const timestamp=String(data?.fetched_at||data?.as_of||"");
  const stamp=timestamp.startsWith(day+" ")?timestamp.slice(day.length+1):timestamp;
  const kpis=[
   ["simulations",rows.length,day===today?dc("Mecze dzisiaj","Games today"):dc("Mecze dnia","Games on this date")],
-  ["clock",rows.filter(g=>helper.upcoming(g,now)).length,dc("Nadchodzące","Upcoming")],
-  ["confirmed",rows.filter(g=>g.state==="final"&&!helper.unavailableStatus(g)).length,dc("Zakończone","Final")]
+  ["clock",helper.countStatus(rows.filter(g=>Date.parse(g.start)>now),"scheduled"),dc("Nadchodzące","Upcoming")],
+  ["confirmed",helper.countStatus(rows,"final"),dc("Zakończone","Final")]
  ];
  el.innerHTML='<span class="bc-desktop-updated">'+icon("games")+'<span><strong>'+escapeHtml(dayLabel)+'</strong><span>'+
  escapeHtml(data?.stale?dc("Dane opóźnione","Delayed data"):data?.error?dc("Dane niedostępne","Data unavailable"):dc("Aktualizacja","Updated")+(stamp?": "+stamp:""))+'</span></span></span>'+
  kpis.map(([symbol,count,label])=>'<span class="bc-desktop-kpi">'+icon(symbol)+'<span><b>'+
   (verified?count:"—")+'</b>'+label+'</span></span>').join("");
 }
-function renderDesktopAnalysis(data){
+function renderDesktopAnalysis(selection){
  const el=$("bc-desktop-analysis");if(!el)return;
- const {state,game,next}=window.HoopzaroCentreDesktop.analysis(data,selectedDay);
+ const {state,game,next}=selection;
  const fixture=game||next;
  const message=state==="finished"?dc("Wszystkie spotkania z tej daty zostały zakończone.","All games on this date have finished."):
   state==="empty"?dc("Brak zaplanowanych spotkań w tym dniu.","No games scheduled on this date."):
@@ -52,12 +54,12 @@ function renderDesktopAnalysis(data){
     escapeHtml(message+" "+dc("Pokaż datę tego meczu w terminarzu dnia.","Show this fixture’s date in the daily schedule."))+
     '">'+dc("Najbliższy mecz","Next available")+'</button>':"")+'</div>';
  if(fixture){
-  const date=new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"})
+  const date=preferences.language==="pl"?centreDate(fixture.day):new Intl.DateTimeFormat(preferences.locale,{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"})
    .format(new Date(fixture.day+"T12:00:00Z"));
   el.innerHTML=head+(next?'<span class="bc-screenreader-only">'+message+'</span>':"")+
    '<div class="bc-desktop-analysis-line">'+desktopTeam(fixture.away,false,"feature")+'<strong>VS</strong>'+desktopTeam(fixture.home,false,"feature")+'</div>'+
    '<div class="bc-desktop-analysis-note">'+icon("games","bc-analysis-date-icon")+escapeHtml(date+"  •  "+localTime(fixture.start,true))+'</div>'+
-   '<button type="button" class="bc-desktop-button bc-analysis-action hz-neon-cta" '+(next?"data-centre-analysis-next":"data-centre-analysis")+'>'+
+   '<button type="button" class="bc-desktop-button bc-analysis-action hz-neon-cta" '+(next?"data-centre-analysis-next":"data-centre-analysis")+' data-fixture-id="'+escapeHtml(String(fixture.id))+'">'+
    dc("Przejdź do analizy spotkania","Open game analysis")+' <span aria-hidden="true">›</span></button>';
   return;
  }
@@ -117,7 +119,7 @@ function initDesktop(){
  const mq=window.matchMedia("(max-width:767px), (max-width:1200px) and (max-height:500px) and (orientation:landscape)");
  mq.addEventListener?.("change",()=>{
   placeAnalysis();
-  if(homeData){renderTicker(homeData);renderGames(homeData);renderInjuryWatch(homeData);renderForm(homeData);}
+  if(homeData){renderGames(homeData);renderInjuryWatch(homeData);renderForm(homeData);}
  });
 }
 function renderDesktopFilters(rows){
@@ -212,6 +214,7 @@ const escapeHtml=raw=>String(raw==null?"":raw).replace(/[&<>"']/g,ch=>({
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 })[ch]);
 function teamBadge(code){
+ code=window.HoopzaroTeamLogo.teamKey(code);
  return '<span class="bc-free-team">'+window.HoopzaroTeamLogo.render(code,"micro")+
    '<strong>'+escapeHtml(code||"NBA")+'</strong></span>';
 }
@@ -246,6 +249,7 @@ function tickerLogo(code){
 function tickerDay(iso){
  const date=new Date(iso);
  if(!Number.isFinite(date.getTime()))return "NADCHODZI";
+ if(desktop()&&preferences.language==="pl")return centreDate(dayFromTimestamp(iso));
  return new Intl.DateTimeFormat(preferences.locale,{day:"numeric",month:"short",timeZone:centreTimeZone}).format(date);
 }
 function liveQuarter(statusText){
@@ -267,11 +271,11 @@ function updateTickerControls(){
   button.disabled=button.dataset.centreTickerDir==="-1"?scrollLeft<2:scrollWidth-clientWidth-scrollLeft<2;
  });
 }
-function renderTicker(data){
+function renderTicker(data,now){
  const host=$("bc-ticker-games");
  if(!host)return;
  const entries=Array.isArray(data?.ticker)?data.ticker.map((game,index)=>({game,index})).filter(({game})=>!unavailableLabel(game)):[];
- const games=desktop()?entries:entries.slice(0,5);
+ const games=desktop()?entries.filter(({game})=>game.state!=="scheduled"||Date.parse(game.start)>now):entries.slice(0,5);
  const liveCount=games.filter(({game})=>game.state==="live").length;
  const indicator=$("bc-ticker-live-indicator");
  if(indicator){
@@ -300,10 +304,15 @@ function renderTicker(data){
   const progress=live&&quarter.progress!=null
    ?'<span class="bc-ticker-progress" role="progressbar" aria-label="Przybliżony upływ czasu regulaminowego" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+quarter.progress+'"><i style="width:'+quarter.progress+'%"></i></span>':'';
   const time=live||final?scoreboard(g):localTime(g.start);
+  const won=window.HoopzaroScoreboard.winner(g);
+  const hasScore=(live||final)&&Number.isSafeInteger(g.away_score)&&Number.isSafeInteger(g.home_score);
+  const tickerValue=hasScore?["away","home"].map(side=>
+    '<span class="'+(won===side?"winner":"")+'">'+g[side+"_score"]+'</span>'
+  ).join('<span class="divider">–</span>'):escapeHtml(time);
   const desktopMark={desktopOnly:true};
   const desktopCaption=live?quarter.compact||dc("W toku","In progress"):final?dc("Koniec","Final"):tickerDay(g.start);
   const desktopCard=window.HoopzaroTeamLogo.render(g.away,"ticker",desktopMark)+
-   '<span class="bc-desktop-only bc-desktop-ticker-time"><b>'+escapeHtml(time)+'</b>'+
+   '<span class="bc-desktop-only bc-desktop-ticker-time"><b class="'+(hasScore?"has-score":"")+'">'+tickerValue+'</b>'+
    '<span class="bc-desktop-ticker-matchup" aria-hidden="true">'+away+' – '+home+'</span>'+
    '<small>'+(live?'<span class="bc-desktop-ticker-live">LIVE</span> ':'')+
    escapeHtml(desktopCaption)+'</small></span>'+window.HoopzaroTeamLogo.render(g.home,"ticker",desktopMark);
@@ -315,6 +324,7 @@ function renderTicker(data){
  host.scrollLeft=scrollLeft;
  updateTickerControls();
 }
+let fixtureTimer;
 function renderGames(data){
  const host=$("bc-games-list");if(!host)return;
  renderedDayRows=[];
@@ -323,8 +333,8 @@ function renderGames(data){
  if(!selectedDay)selectedDay=data?.calendar_requested_day||today;
  const dateLabel=$("bc-selected-day");
  if(dateLabel){
-  dateLabel.textContent=displayDay(selectedDay);
-  dateLabel.title=selectedDay+(selectedDay===today?" — dzisiaj":"");
+  dateLabel.textContent=desktop()&&preferences.language==="pl"?centreDate(selectedDay):displayDay(selectedDay);
+  dateLabel.title=centreDate(selectedDay)+(selectedDay===today?" — dzisiaj":"");
  }
  const mobileDateLabel=$("hz-mobile-day-label");
  if(mobileDateLabel){
@@ -337,7 +347,16 @@ function renderGames(data){
  picker.setAttribute("aria-label",dc("Wybierz datę meczów (Europe/Warsaw)","Select game date (Europe/Warsaw)"));
  picker.title=dc("Daty terminarza: Europe/Warsaw","Schedule dates: Europe/Warsaw");}
  if(todayButton)todayButton.textContent=dc("Dzisiaj","Today");
- desktopHeader(data);renderDesktopAnalysis(data);renderSimulationPreview(data);
+ const now=Date.now();
+ renderTicker(data,now);
+ const selection=window.HoopzaroCentreDesktop.analysis(data,selectedDay,now);
+ desktopHeader(data,now);renderDesktopAnalysis(selection);renderSimulationPreview(selection);
+ // Re-evaluate the displayed fixture at tip-off even if Streamlit reuses the packet.
+ clearTimeout(fixtureTimer);
+ const starts=[selection.game||selection.next,...(Array.isArray(data.ticker)?data.ticker:[])]
+   .filter(g=>g?.state==="scheduled").map(g=>Date.parse(g.start)).filter(time=>time>now);
+ const delay=Math.min(...starts)-now;
+ if(delay>0&&delay<2147483647)fixtureTimer=setTimeout(()=>{if(homeData)renderGames(homeData)},delay+1);
  const day=loadedGames(data,selectedDay);
  renderedDayRows=[];
  host.style.setProperty("--bc-day-game-count","1");
@@ -366,7 +385,7 @@ function renderGames(data){
   host.innerHTML='<div class="bc-muted">'+(day.error
     ?escapeHtml(day.error)
     :data?.error?'Terminarz niedostępny. Spróbuj odświeżyć dane NBA.'
-    :'Brak spotkań NBA '+escapeHtml(selectedDay)+'.')+'</div>';
+    :'Brak spotkań NBA '+escapeHtml(centreDate(selectedDay))+'.')+'</div>';
   return;
  }
  renderedDayRows=desktop()?games:games.slice(0,20);
@@ -374,7 +393,8 @@ function renderGames(data){
  const note=fallback?'<div class="bc-muted">Brak meczów '+escapeHtml(displayDay(selectedDay))+' · Najbliższy: '+escapeHtml(displayDay(dayOfGame(fallback)))+' ('+escapeHtml(dayOfGame(fallback))+')</div>':"";
  if(fallback&&title)title.setAttribute("aria-label","Brak meczów "+selectedDay+". Najbliższy zaplanowany mecz: "+dayOfGame(fallback));
  host.innerHTML=note+renderedDayRows.map((g,i)=>{
-   const unavailable=unavailableLabel(g);
+   const pending=desktop()&&g.state==="scheduled"&&Date.parse(g.start)<=now;
+   const unavailable=unavailableLabel(g)||(pending?dc("Czekamy na wynik","Awaiting score"):"");
    const winner=window.HoopzaroScoreboard.winner(g,unavailable);
    const results=window.HoopzaroScoreboard.render(g,{
     kickoff:localTime(g.start),unavailable,language:preferences.language,
@@ -402,7 +422,7 @@ function renderFinals(data){
 }
 
 function injuryRow(p){
- const avatar=freeAvatar(p,true).replace('bc-free-avatar','bc-free-avatar bc-injury-avatar');
+ const avatar=freeAvatar({...p,team:window.HoopzaroTeamLogo.teamKey(p.team)},true,false,true).replace('bc-free-avatar','bc-free-avatar bc-injury-avatar');
  const tone=new Set(['out','question','probable','unknown']).has(p.tone)?p.tone:'unknown';
  return '<div class="bc-injury-row">'+avatar+
   '<span class="bc-injury-person"><span class="bc-injury-name"><strong title="'+escapeHtml(p.name)+'">'+escapeHtml(p.name)+
@@ -436,7 +456,7 @@ function renderInjuryWatch(data){
 function openInjuryReport(){
  const report=homeData?.injury_watch;
  const rows=Array.isArray(report?.rows)?report.rows:[];
- setText('bc-dialog-title','NBA Injury Watch — pełny raport');
+ setText('bc-dialog-title','Kontuzje w NBA — pełny raport');
  const age=report?.as_of?new Date(report.as_of):null;
  const asOf=age&&Number.isFinite(age.getTime())
   ?'Ostatnie pobranie: '+new Intl.DateTimeFormat('pl-PL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(age)+'. '
@@ -644,17 +664,21 @@ function positionBadge(p,extraClass=""){
  const position=knownPositions.has(reported)?reported:(featuredPositions[String(p?.name||"")+"|"+String(p?.team||"")]||"");
  return knownPositions.has(position)?'<span class="bc-pos-badge '+extraClass+'" title="Pozycja zawodnika">'+escapeHtml(position)+'</span>':"";
 }
-function freeAvatar(p,studioOnly=false,identity=false){
+function freeAvatar(p,studioOnly=false,identity=false,leader=false){
  const id=/^\d{1,20}$/.test(String(p.athlete_id||""))?String(p.athlete_id):"";
  const nbaId=/^\d{1,20}$/.test(String(p.nba_id||""))?String(p.nba_id):"";
- return '<span class="bc-player-circle bc-free-avatar'+(identity?' bc-identity-avatar':'')+'" data-hoop-player="'+escapeHtml(p.name||"")+
+ return '<span class="bc-player-circle bc-free-avatar'+(identity?' bc-identity-avatar':'')+
+  (leader?' bc-leader-portrait" data-team="'+escapeHtml(p.team||""):'')+'" data-hoop-player="'+escapeHtml(p.name||"")+
   '" data-hoop-team="'+escapeHtml(p.team||'')+
   '" data-hoop-id="'+escapeHtml(id)+'" data-hoop-nba-id="'+escapeHtml(nbaId)+
   '"'+(studioOnly?' data-hoop-studio-only="true"':'')+'><span>'+escapeHtml(initials(p))+'</span></span>';
 }
+function highlights(data){
+ return [...(data?.free_leaders||[]),...(data?.free_highlights||[])];
+}
 function renderFreeLeaders(data){
  const host=document.querySelector(".bc-pick-list");if(!host)return;
- const rows=Array.isArray(data?.free_leaders)?data.free_leaders:[];
+ const rows=highlights(data);
  const signature=JSON.stringify([desktop(),rows,data?.free_leader_day,data?.free_warning,data?.free_leader_lines]);
  if(signature===freeRenderSignature)return;
  freeRenderSignature=signature;
@@ -664,30 +688,37 @@ function renderFreeLeaders(data){
  }
  const focusedKey=host.contains(document.activeElement)?document.activeElement.dataset.centreFreeKey:"";
  const categories=Object.keys(freeLabels);
- const entries=desktop()?window.HoopzaroCentreDesktop.performances(rows,data.free_leader_lines,categories):
+ let entries=desktop()?window.HoopzaroCentreDesktop.performances(rows,data.free_leader_lines,categories):
   categories.map(market=>({market,player:rows.find(r=>r.market===market&&/^[0-9a-f]{64}$/.test(r.detail_key||""))}));
+ if(desktop()&&data.free_highlights?.length){
+  entries=entries.filter(item=>item.player);
+  for(const player of data.free_highlights){
+   if(entries.length>=3)break;
+   entries.push({market:player.market,player,awards:new Map()});
+  }
+ }
  host.innerHTML=entries.map(({market,player:p,awards,stats,stale})=>{
   if(!p)return '<div class="bc-pick bc-free-missing"><span class="bc-pick-tag">'+market+
-    '</span><span>Brak pełnych danych '+market+' · '+escapeHtml(data.free_leader_day)+' NBA/ET</span></div>';
+    '</span><span>Brak pełnych danych '+market+' · '+escapeHtml(data.free_leader_day)+' · Warszawa</span></div>';
   const line=stats||data.free_leader_lines?.[p.detail_key];
   const values=Object.keys(freeLabels).map(category=>{
-   const winner=awards?.get(category)||(category===market?p:null);
+   const winner=awards?.get(category)||(!p.highlight&&category===market?p:null);
    const active=!!winner;
-   const observed=active?winner.value:line?.[category];
+   const observed=active?winner.value:line?.[category]??(category===market?p.value:null);
    const value=Number.isSafeInteger(observed)&&observed>=0?observed:"—";
    return '<span class="bc-leader-stat'+(active?' is-leader':'')+'"'+
     (active?' aria-label="'+escapeHtml(freeLabels[category]+" — "+value)+'"':'')+'><b>'+
     value+'</b><small>'+category+'</small></span>';
   }).join("");
   return '<button class="bc-pick" type="button" data-centre-free-key="'+p.detail_key+
-    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
-    (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true)+
+    '" title="'+escapeHtml(p.name)+' · '+escapeHtml(p.highlight?dc("Wyróżniony występ","Featured performance"):awards?[...awards.keys()].map(k=>freeLabels[k]).join(" · "):freeLabels[market])+
+    (p.tie_count>1?' (ex aequo)':'')+' — zakończone mecze NBA/ET">'+freeAvatar(p,false,true,true)+
     '<span class="bc-pick-info"><span class="bc-name-line"><strong>'+escapeHtml(p.name)+'</strong>'+positionBadge(p)+'</span><small class="bc-desktop-only bc-leader-game">'+
-    escapeHtml(p.team+' vs '+p.opponent+' · '+p.date)+(p.tie_count>1?' · ex aequo':'')+
+    escapeHtml(p.team+' vs '+p.opponent+' · '+centreDate(p.local_date||p.date))+(p.tie_count>1?' · ex aequo':'')+
     '</small><small class="bc-leader-mobile">'+escapeHtml(freeLabels[market])+
     (p.tie_count>1?' · ex aequo':'')+'</small></span>'+
     '<span class="bc-leader-stats"'+(stale||line?.stale?' title="Statystyki z pamięci podręcznej ESPN"':'')+'>'+values+'</span><span class="bc-pick-explain">'+teamBadge(p.team)+' vs '+
-    teamBadge(p.opponent)+'<br><i>'+escapeHtml(p.date)+' NBA/ET</i></span>'+
+    teamBadge(p.opponent)+'<br><i>'+escapeHtml(centreDate(p.local_date||p.date))+' · Warszawa</i></span>'+
     '<span class="bc-mini-btn">Szczegóły ›</span></button>';
  }).join("");
  if(/^[0-9a-f]{64}$/.test(focusedKey||""))host.querySelector('[data-centre-free-key="'+focusedKey+'"]')?.focus({preventScroll:true});
@@ -695,7 +726,7 @@ function renderFreeLeaders(data){
 function freeDetailsBody(p,stats,note,verified=false){
  return '<div class="bc-free-heading">'+freeAvatar(p,false,true)+'<div><strong>'+escapeHtml(p.name)+
   '</strong><div class="bc-free-match">'+teamBadge(p.team)+' vs '+teamBadge(p.opponent)+
-  ' · '+escapeHtml(p.date)+' NBA/ET</div></div></div><div class="bc-free-stats">'+
+  ' · '+escapeHtml(centreDate(p.local_date||p.date))+' · Warszawa</div></div></div><div class="bc-free-stats">'+
   ["PTS","REB","AST","3PM"].map(key=>'<div class="bc-free-stat"><strong>'+escapeHtml(stats?.[key]??"—")+
   '</strong><span>'+key+'</span></div>').join("")+'</div><p class="bc-free-note" role="status">'+escapeHtml(note)+
   '</p>'+referralButton(p,verified)+'<div class="bc-free-premium"><strong>Odkryj więcej z HOOPZARO Premium</strong>'+
@@ -710,7 +741,7 @@ function showFreeDetails(p,stats,note,verified=false){
  $("bc-dialog").hidden=false;
 }
 function openFreeLeader(key){
- const leader=(homeData?.free_leaders||[]).find(p=>p.detail_key===key);
+ const leader=highlights(homeData).find(p=>p.detail_key===key);
  if(!leader)return;
  pendingFreeLeaderKey=key;
  showFreeDetails(leader,null,"Pobieram statystyki tego spotkania z ESPN…");
@@ -719,7 +750,7 @@ function openFreeLeader(key){
 }
 function renderFreeLeaderDetails(reply){
  if(!reply||!pendingFreeLeaderKey||reply.key!==pendingFreeLeaderKey)return;
- const leader=(homeData?.free_leaders||[]).find(p=>p.detail_key===pendingFreeLeaderKey);
+ const leader=highlights(homeData).find(p=>p.detail_key===pendingFreeLeaderKey);
  pendingFreeLeaderKey=null;
  if(!leader){modal("Statystyki meczu","Lista liderów została zaktualizowana. Otwórz szczegóły ponownie.");return;}
  const p=reply.data;
@@ -731,12 +762,12 @@ function renderFreeLeaderDetails(reply){
  showFreeDetails(leader,p,(p.stale?"Dane z pamięci podręcznej — ESPN chwilowo niedostępne. ":"")+
   "Potwierdzony wynik jednego zakończonego meczu ESPN. Nie jest prognozą przyszłego występu.",true);
 }
-function renderSimulationPreview(data){
+function renderSimulationPreview(selection){
  const box=document.querySelector(".bc-lock-teams");
  if(!box)return;
  const teams=box.querySelectorAll(":scope > span");
  if(teams.length<2)return;
- const {game,next}=window.HoopzaroCentreDesktop.analysis(data,selectedDay);
+ const {game,next}=selection;
  const fixture=game||next;
  for(const [index,side] of ["away","home"].entries()){
   const team=fixture?.[side];
@@ -775,7 +806,10 @@ function renderHome(data,details){
  if(signal){
    const color=data?(data.error?"#ff9b40":data.stale?"#ffb24a":"#04ee8a"):"#8aa9c5";
    signal.style.color=color;
-   signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
+   if(desktop()){
+     signal.setAttribute("aria-label",dc("Źródła i aktualizacja","Sources and updates"));
+     signal.innerHTML='<svg class="hz-ui-icon" aria-hidden="true"><use href="#hz-icon-info"/></svg>';
+   }else signal.textContent=data?(data.error?"● Problem":"● Dane NBA"):"● Ładowanie";
  }
  if(!data){
   if(snapshotChanged){renderPlayers({players:[]});renderFreeLeaders(null)}
@@ -783,7 +817,7 @@ function renderHome(data,details){
   return snapshotChanged;
  }
  if(snapshotChanged){
-  renderTicker(data);renderGames(data);renderInjuryWatch(data);
+  renderGames(data);renderInjuryWatch(data);
   renderForm(data);renderPlayers(data);
  }
  renderFreeLeaders(data);
@@ -792,7 +826,7 @@ function renderHome(data,details){
  renderFreeLeaderDetails(details);
  const message=data.error
   ? "Aktualne dane chwilowo niedostępne: "+data.error
-  : "Dane: "+(data.source||"NBA / ESPN")+" · "+(data.coverage||"wybrany okres").replace(/(\d{4})(\d{2})(\d{2})/g,"$1-$2-$3")+" · aktualizacja "+(data.fetched_at||data.as_of||"")+". Status LIVE może być opóźniony.";
+  : dc("Dane: ","Source: ")+(data.source||"NBA / ESPN")+" · "+(data.coverage||"wybrany okres").replace(/(\d{4})(\d{2})(\d{2})/g,"$1-$2-$3")+dc(" · aktualizacja "," · updated ")+(data.fetched_at||data.as_of||"")+dc(". Status LIVE może być opóźniony.",". Live updates may be delayed.");
  setText("bc-data-meta",message);
  return snapshotChanged;
 }
@@ -892,8 +926,12 @@ function init(context){
  const tickerHead=centre.querySelector(".bc-ticker-head");
  if(tickerHead){
    tickerHead.style.position="relative";
-   const badge=document.createElement("span");
-   badge.id="bc-source-state";badge.textContent="● Ładowanie";
+   const badge=document.createElement("button");
+   badge.type="button";badge.id="bc-source-state";
+   const sourceTitle=()=>dc("Źródła i aktualizacja","Sources and updates");
+   badge.setAttribute("aria-label",sourceTitle());
+   badge.addEventListener("click",()=>modal(sourceTitle(),$("bc-data-meta").textContent));
+   badge.textContent=dc("● Ładowanie","● Loading");
    badge.className="bc-ticker-source-state";
    badge.setAttribute("aria-live","polite");
    tickerHead.appendChild(badge);
@@ -950,8 +988,10 @@ function init(context){
   }
   if(button.matches("[data-centre-analysis],[data-centre-analysis-next]")){
    const {game,next}=window.HoopzaroCentreDesktop.analysis(homeData,selectedDay);
-   const fixture=button.hasAttribute("data-centre-analysis-next")?next:game;
-   if(fixture)api?.openAnalysis?.(fixture);else renderDesktopAnalysis(homeData);return;
+   const fixture=game||next;
+   if(fixture&&String(fixture.id)===button.dataset.fixtureId)api?.openAnalysis?.(fixture);
+   else renderGames(homeData);
+   return;
   }
   if(button.matches("[data-centre-form-toggle]")){
    teamPickerOpen=!teamPickerOpen;
@@ -964,7 +1004,7 @@ function init(context){
   if(leader!==null){openFreeLeader(leader);return;}
   const freeProps=button.getAttribute("data-centre-free-props");
   if(freeProps!==null){
-   const row=(homeData?.free_leaders||[]).find(p=>p.detail_key===freeProps);
+   const row=highlights(homeData).find(p=>p.detail_key===freeProps);
    if(!row||!api.search)return;
    const used=usedFreeReferral();
    if(used&&used.leaderKey!==freeProps){premium();return;}

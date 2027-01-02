@@ -6,6 +6,7 @@ import re
 import pandas as pd
 
 from teams import TEAM_FULL
+from bestbets_free_analyses import ALIASES
 
 
 def watch_targets(ids, catalog, leaders):
@@ -21,7 +22,8 @@ def watch_targets(ids, catalog, leaders):
             continue
         pid = str(row.get("id") or row.get("athlete_id") or "")
         name = str(row.get("name") or "").strip()
-        team = str(row.get("team") or "")
+        team = str(row.get("team") or "").upper()
+        team = ALIASES.get(team, team)
         if re.fullmatch(r"[0-9]{1,12}", pid) and 0 < len(name) <= 90 and team in TEAM_FULL:
             allowed[pid] = {"id": pid, "name": name, "team": team}
     selected = []
@@ -78,7 +80,7 @@ def latest_verified_appearance(logs, metadata, athlete_id, team_results, now=Non
             continue
         if not all(math.isfinite(v) and v >= 0 for v in values) or values[0] <= 0 or not all(v.is_integer() for v in values[1:]):
             continue
-        rows.append((start, key[0], {"date": start.date().isoformat(),
+        rows.append((start, key[0], {"date": start.tz_convert("Europe/Warsaw").date().isoformat(), "game_id": key[0],
                                      "team": key[1], "opponent": opponent,
                                      "pts": int(values[1]), "reb": int(values[2]), "ast": int(values[3])}))
     if not rows:

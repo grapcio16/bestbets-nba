@@ -71,6 +71,9 @@ def selected_matchup_availability(away: str, home: str, league_fetch=None,
             provider_meta = {"stale": True}
         fetched = pd.to_datetime((provider_meta or {}).get("timestamp"),
                                  utc=True, errors="coerce")
+        # A new league response may postdate the start of the network request.
+        if now is None:
+            moment = pd.Timestamp.now(tz="UTC")
         valid = bool(pd.notna(fetched) and pd.notna(moment) and
                      fetched <= moment and
                      (moment - fetched) <= pd.Timedelta(minutes=90) and

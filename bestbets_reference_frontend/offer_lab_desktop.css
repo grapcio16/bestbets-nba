@@ -398,3 +398,31 @@
   #app-shell #hzm-intel-panel .hzm-intel-factor-row strong::before,
   #app-shell #hz-offer-content details::details-content {transition:none!important;animation:none!important}
 }
+
+@media (min-width:1000px) {
+ #app-shell.hz-master-shell #hz-premium-pane #hz-offer-content {
+  gap:clamp(8px,.66vw,14px);
+  & .hz-offer-plan-grid {grid-template-columns:1fr 1.14fr 1fr;gap:1vw}
+  & .hz-offer-plan {padding:clamp(10px,.8vw,16px) 1.16vw;min-height:0}
+  & .hz-offer-plan header {gap:.68vw}
+  & .hz-offer-plan header>b {width:3.3vw;height:3.3vw}
+  & .hz-offer-plan h2 {font-size:clamp(17px,1.28vw,26px);letter-spacing:-.03em;line-height:1.2;white-space:nowrap;text-transform:uppercase}
+  & .monthly .hz-offer-value {display:flex;align-items:center;justify-content:center;align-self:center;flex:none;width:6.25vw;max-width:none;min-width:0;padding:5px 3px;line-height:1.14;font-size:clamp(11px,.8vw,15px);white-space:normal;text-align:center;overflow-wrap:normal}
+  & .hz-offer-value svg {display:none}
+  & .hz-offer-plan header p,& .hz-offer-benefits article p,& .hz-offer-plan small {font-size:clamp(14px,.93vw,18px);line-height:1.24}
+  & .hz-offer-saving {margin:3px auto 0;font-size:clamp(13px,.91vw,17px);padding:4px 7px;line-height:1.25;color:#ffe597}
+  & .weekly .hz-offer-saving {color:#81eff9;background:#071e32;border-color:#207286;box-shadow:none}
+  & .hz-offer-plan ul {margin:auto 0 0;padding:8px 0;gap:4px;flex:none;min-height:0}
+  & .hz-offer-plan li {font-size:clamp(14px,1vw,19px);line-height:1.25}
+  & .hz-offer-plan button:disabled {background:#081528b8;border:1px solid color-mix(in srgb,var(--accent,#80bccc) 50%,transparent);color:#bfcee2;box-shadow:none;opacity:1;cursor:not-allowed;margin-top:0;font-size:clamp(15px,1vw,20px)}
+  & .hz-offer-plan small {margin-top:6px}
+  & .hz-offer-benefits article {min-height:0;padding:6px 0;gap:4px 12px}
+  & .hz-offer-benefits h2 {font-size:clamp(18px,1.3vw,25px)}
+  & .hz-offer-details {gap:1vw}
+  & .hz-offer-details>section {padding:9px 1.1vw}
+  & .hz-offer-compare :is(td,th),& .hz-offer-faq summary,& .hz-offer-faq p {font-size:clamp(14px,.96vw,18px);line-height:1.25}
+  & .hz-offer-compare :is(td,th) {padding:3px 6px}
+  & .hz-offer-faq summary {padding:5px 2px}
+  & .hz-offer-footer,& .hz-offer-footer button {font-size:clamp(14px,.93vw,18px)}
+ }
+}

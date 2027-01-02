@@ -1,14 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Hoopzaro HZ emblem">
-  <defs>
-    <linearGradient id="edge" x1="0" x2="1" y1="0" y2="1">
-      <stop stop-color="#00e7ff"/><stop offset=".49" stop-color="#2076ff"/><stop offset="1" stop-color="#dd39fc"/>
-    </linearGradient>
-    <linearGradient id="fill" x1="0" x2="1" y1="0" y2="1">
-      <stop stop-color="#101a43"/><stop offset="1" stop-color="#090821"/>
-    </linearGradient>
-  </defs>
-  <path d="M64 7 111 34v60L64 121 17 94V34z" fill="url(#fill)" stroke="url(#edge)" stroke-width="5"/>
-  <path d="M64 7v17m0 80v17M17 64h16m62 0h16" stroke="#05d9ef" stroke-width="2" opacity=".5"/>
-  <circle cx="64" cy="64" r="43" fill="none" stroke="#38bff0" stroke-width="1.5" opacity=".16"/>
-  <text x="64" y="78" fill="#f8fcff" font-family="Arial,Helvetica,sans-serif" font-size="51" font-style="italic" font-weight="900" text-anchor="middle" letter-spacing="-6">HZ</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="HOOPZARO HZ">
+ <defs>
+  <linearGradient id="top" x2="1" y2=".5"><stop stop-color="#02caff"/><stop offset=".58" stop-color="#3455ec"/><stop offset="1" stop-color="#6524b7"/></linearGradient>
+  <linearGradient id="ice" x1="0" y1="0" x2=".15" y2="1"><stop stop-color="#00ffff"/><stop offset=".52" stop-color="#00eafa"/><stop offset="1" stop-color="#009ee7"/></linearGradient>
+  <linearGradient id="base"><stop stop-color="#0b2762"/><stop offset=".48" stop-color="#35258a"/><stop offset="1" stop-color="#7419b7"/></linearGradient>
+  <linearGradient id="right" x2=".85" y2="1"><stop stop-color="#9239ff"/><stop offset=".6" stop-color="#ef11fc"/><stop offset="1" stop-color="#ac17fa"/></linearGradient>
+  <linearGradient id="glass" x2=".4" y2="1"><stop stop-color="#092b5b"/><stop offset=".45" stop-color="#03091f"/><stop offset=".73" stop-color="#060823"/><stop offset="1" stop-color="#16134b"/></linearGradient>
+  <linearGradient id="streak"><stop stop-color="#152a83"/><stop offset=".4" stop-color="#00faff"/><stop offset="1" stop-color="#07247a" stop-opacity="0"/></linearGradient>
+ </defs>
+ <path fill="#02061b" d="M150 14 275 85V216L150 289 27 218V84Z"/>
+ <path fill="url(#glass)" d="M150 23 263 89V209L150 275 40 211V89Z"/>
+ <path fill="#03102b" d="M52 100 155 40 225 80 52 178Z"/>
+ <path fill="#0b2f6d" opacity=".32" d="M52 100 155 40 225 80 52 178Z"/>
+ <path fill="url(#streak)" d="M52 101 154 40 160 42Z M133 257 262 184 142 259Z"/>
+ <path fill="url(#ice)" d="M20 77 150 1V24L40 89V212L20 223Z"/>
+ <path fill="#97ffff" d="M20 77 150 1V5L24 79 40 89Z"/>
+ <path fill="#00b6f4" d="M20 77 24 80V219L20 223Z"/>
+ <path fill="#46faff" d="M38 88 40 89V212L38 213Z"/>
+ <path fill="url(#top)" d="M150 1 281 77 262 86 150 24Z"/>
+ <path fill="#96cbff" d="M150 1 281 77 267 72 150 5Z"/>
+ <path fill="url(#right)" d="M265 94 284 82V222L150 299V275L265 209Z"/>
+ <path fill="#ff86ff" d="M265 94 284 82 269 99 268 212 150 280 150 275 265 209Z"/>
+ <path fill="#8711bd" d="M281 87 284 82V222L150 299 150 296 281 220Z"/>
+ <path fill="url(#base)" d="M21 224 41 214 150 276V299Z"/>
+ <path fill="#5571dd" d="M21 224 41 214 150 276 148 280 40 217Z"/>
+ <path fill="#fff" d="M55 190 96 108H125L110 137H138L153 108H180L139 189H111L128 157H101L84 190Z M185 108H254L245 125 193 165 235 164 220 187 144 188 155 169 206 129 174 129Z"/>
 </svg>

@@ -14,7 +14,7 @@ class StabilizationPgTests(unittest.TestCase):
     def test_append_only_player_settlement(self):
         from tracker_postgres import connect, remote_store_players, remote_settle_players
         from player_simulation_tracker import MODEL_ID
-        now=pd.Timestamp.now(tz="UTC").floor("us")
+        now=pd.Timestamp.now(tz="UTC").floor("us") + pd.Timedelta(hours=10)  # settlement clock
         gid=str(uuid4().int % 10**18 + 10**18)
         start=now-pd.Timedelta(hours=8)
         game={"game_id":gid,"start_utc":start,"home":"BOS","away":"NYK",

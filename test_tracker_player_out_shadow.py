@@ -117,17 +117,18 @@ class OutShadowPostgresTests(unittest.TestCase):
         dsn="postgresql://postgres:fixture@127.0.0.1:5432/hoopzaro_tracker_qa"
         gid=str(uuid4().int%10**18+10**18)
         old_gid=str(int(gid)+1)
+        capture=pd.Timestamp.now(tz="UTC").floor("us")
         def row(game_id,model,pts=20):
             return dict(game_id=game_id, model_id=model,player_id="1001",team="BOS",
-                player_name="Fixture",start_utc=GAME["start_utc"],sample_games=5,source="fixture",
+                player_name="Fixture",start_utc=capture+pd.Timedelta(hours=2),sample_games=5,source="fixture",
                 pts_pred=pts,reb_pred=5,ast_pred=3,fg3m_pred=2,minutes_pred=30)
         self.assertEqual(remote_store_players(dsn,"2026-27",[row(old_gid,MODEL_ID)],
-            captured_at=NOW-pd.Timedelta(hours=1))["saved"],1)
+            captured_at=capture-pd.Timedelta(hours=1))["saved"],1)
         rows=[row(gid,MODEL_ID),row(gid,OUT_SHADOW_MODEL_ID),row(old_gid,OUT_SHADOW_MODEL_ID)]
-        self.assertEqual(remote_store_players(dsn,"2026-27",rows,captured_at=NOW)["saved"],2)
+        self.assertEqual(remote_store_players(dsn,"2026-27",rows,captured_at=capture)["saved"],2)
         replay=[row(gid,MODEL_ID,60),row(gid,OUT_SHADOW_MODEL_ID,60)]
         self.assertEqual(remote_store_players(dsn,"2026-27",replay,
-            captured_at=NOW+pd.Timedelta(minutes=1))["saved"],0)
+            captured_at=capture+pd.Timedelta(minutes=1))["saved"],0)
         with connect(dsn) as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM bestbets_player_forecasts WHERE game_id=%s AND model_id=%s",
                 (old_gid,OUT_SHADOW_MODEL_ID)).fetchone()[0],0)

@@ -10,6 +10,7 @@ from functools import lru_cache
 from importlib import import_module
 from pathlib import Path
 import os
+import re
 import json
 import time
 from threading import Lock, local
@@ -183,10 +184,21 @@ def parse_nba_schedule(raw):
     return normalized_schedule(rows)
 
 
+def unavailable_status(value):
+    text = str(value).lower().replace("_", " ")
+    for pattern, name in ((r"\b(postponed|ppd)\b", "postponed"),
+                          (r"\bcancell?ed\b", "canceled"),
+                          (r"\bsuspended\b", "suspended")):
+        if re.search(pattern, text):
+            return name
+    return None
+
+
 def normalized_schedule(rows):
     columns=['game_id','start_utc','day_label','away','home','away_name','home_name',
              'away_score','home_score','status','status_code']
     df=pd.DataFrame(rows,columns=columns)
+    df.loc[df['status'].map(unavailable_status).notna(), 'status_code'] = 4
     df['start_utc']=pd.to_datetime(df['start_utc'],errors='coerce',utc=True)
     df=df.dropna(subset=['start_utc'])
     return df.sort_values('start_utc').drop_duplicates(subset=['game_id']).reset_index(drop=True)
@@ -214,6 +226,7 @@ def parse_espn_schedule(payload):
         away_code,away_name=team_fields(away)
         if not home_code or not away_code:continue
         state=(game.get('status') or e.get('status') or {}).get('type') or {}
+        blocked=unavailable_status(' '.join(str(state.get(k,'')) for k in ('name','description','shortDetail')))
         st=state.get('state','pre')
         status_code=3 if state.get('completed') or st=='post' else 2 if st=='in' else 1
         rows.append({'game_id':str(e.get('id') or game.get('id') or ''),
@@ -221,7 +234,7 @@ def parse_espn_schedule(payload):
           'day_label':(e.get('date') or game.get('date') or '')[:10],
           'away':away_code,'home':home_code,'away_name':away_name,'home_name':home_name,
           'away_score':away.get('score') or None,'home_score':home.get('score') or None,
-          'status':state.get('shortDetail') or state.get('description') or ('Scheduled' if st=='pre' else st),
+          'status':blocked or state.get('shortDetail') or state.get('description') or ('Scheduled' if st=='pre' else st),
           'status_code':status_code})
     return normalized_schedule(rows)
 

@@ -25,7 +25,7 @@ def _assemble(source: Path, target: Path):
         return f"<{tag}>{body}</{tag}>"
 
     html = (source / "index.html").read_text(encoding="utf-8")
-    for asset in source.glob("*.svg"):
+    for asset in (*source.glob("*.svg"), *source.glob("barlow-600.woff2"), *source.glob("score-b.woff2"), *source.glob("Barlow-OFL.txt")):
         shutil.copyfile(asset, target / asset.name)
     (target / "index.html").write_text(_LOCAL.sub(embed, html), encoding="utf-8")
 

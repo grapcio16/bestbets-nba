@@ -13,7 +13,7 @@ const norm=name=>String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""
 const entitled=()=>role==="premium"||role==="admin";
 const safeNumber=(value,percent)=>{
   if(typeof value!=="number"||!Number.isFinite(value))return "—";
-  return value.toFixed(1).replace(".",",")+(percent?"%":"");
+  return value.toFixed(1).replace(".",global.HoopzaroLocale.t(",","."))+(percent?"%":"");
 };
 function setOptions(players){
   const select=$("hzp-team"),existing=select.value;
@@ -58,6 +58,7 @@ function avatarFor(player,spotlight=false){
   avatar.setAttribute("aria-hidden","true");
   avatar.dataset.hoopPlayer=String(player.name||"");
   avatar.dataset.hoopTeam=String(player.team||"");
+  avatar.dataset.team=avatar.dataset.hoopTeam;
   if(/^\d{1,20}$/.test(String(player.id||"")))avatar.dataset.hoopId=String(player.id);
   avatar.append(make("span","hzp-avatar-fallback",initials));
   return avatar;
@@ -140,7 +141,10 @@ function watchButton(player){
   button.type="button";button.setAttribute("aria-pressed",String(!!followed));
   button.setAttribute("aria-label",(followed?"Przestań obserwować ":"Obserwuj ")+player.name);
   button.addEventListener("click",()=>{
-    if(!global.BestBetsCentre?.toggleWatchedPlayer(player))$("hzp-source").textContent="Lista ma maksymalnie 3 obserwowanych zawodników.";
+    if(!global.BestBetsCentre?.toggleWatchedPlayer(player)){
+      $("hzp-source").textContent="Lista ma maksymalnie 3 obserwowanych zawodników.";
+      $("hzp-info").showPopover();
+    }
   });
   return button;
 }
@@ -152,6 +156,7 @@ function renderSpotlight(player,note){
   const info=dataFor(player);
   const hero=make("div","hzp-spotlight-hero");
   const localize=global.HoopzaroLocale.t;
+  hero.dataset.team=String(player.team||"");
   hero.append(avatarFor(player,true));
   const copy=make("div","hzp-spotlight-identity");
   copy.append(make("h2","",player.name));
@@ -300,11 +305,14 @@ function render(nextCatalog,nextAverages,nextRole,nextRecent=recentResults){
   const source=$("hzp-source");
   const loaded=visible.filter(p=>dataFor(p).gameCount>0).length;
   const failed=visible.filter(p=>(averages?.unavailable_ids||[]).includes(String(p.id||""))).length;
-  source.textContent=!entitled()?"Lista zawodników: ESPN · Statystyki zablokowane w Premium.":
-    "Źródło: ESPN · sezon 2026/27 · "+loaded+"/"+visible.length+" historii na tej stronie"+
-    (sortKey?" · Sortowanie wg dostępnych danych: "+matches.filter(p=>Number.isFinite(dataFor(p).data?.[sortKey])).length+"/"+matches.length:"")+
-    (failed?" · "+failed+" chwilowo niedostępnych (Odśwież)":"")+
-    " · średnie z potwierdzonych występów";
+  const sourceText=global.HoopzaroLocale.t;
+  $("hzp-info").previousElementSibling.setAttribute("aria-label",sourceText("Źródło danych","Data source"));
+  source.textContent=!entitled()?sourceText("Lista zawodników: ESPN · Statystyki zablokowane w Premium.","Roster: ESPN · Statistics require Premium."):
+    sourceText("Źródło: ESPN · sezon 2026/27 · ","Source: ESPN · 2026/27 season · ")+loaded+"/"+visible.length+
+    sourceText(" historii na tej stronie"," histories on this page")+
+    (sortKey?sourceText(" · Sortowanie wg dostępnych danych: "," · Sorted by available data: ")+matches.filter(p=>Number.isFinite(dataFor(p).data?.[sortKey])).length+"/"+matches.length:"")+
+    (failed?" · "+failed+sourceText(" chwilowo niedostępnych (Odśwież)"," temporarily unavailable (Refresh)"):"")+
+    sourceText(" · średnie z potwierdzonych występów"," · averages from verified appearances");
   $("hzp-cta-title").textContent=entitled()?"Hoopzaro Insight":"Odblokuj statystyki zawodników";
   if(entitled())$("hzp-cta-title").innerHTML="HOOP<em>ZARO</em> Insight";
   $("hzp-cta-text").textContent=entitled()?global.HoopzaroLocale.t("Zweryfikowana próba zawodnika","Verified player sample"):

@@ -197,7 +197,7 @@
      (models.length?coverage:'<p class="hz-admin-players-note">Czekamy na pierwsze prognozy kwart z Trackera.</p>')+
      compare+quarters+'<p class="hz-admin-players-note">'+
      'Niska liczba meczów nie dowodzi przewagi modelu. MAE i Brier: mniej znaczy lepiej; '+
-     'w zestawieniu nie uwzględniamy dogrywek ani prognoz po tip-off. '+ 
+     'w zestawieniu nie uwzględniamy dogrywek ani prognoz po rozpoczęciu meczu. '+ 
      'Model jest warunkowym rozkładem punktów, nie play-by-play i nie jest skalibrowany.</p></section>';
  }
  function pairedAudit(comparison){

@@ -85,6 +85,25 @@ def _advanced_from_verified_cache(season: str):
     return pd.DataFrame()
 
 
+@st.cache_data(ttl=600, max_entries=4, show_spinner=False)
+def _load_lab_advanced(season: str):
+    """Same official dataset and failure cooldown as Teams. Pregame only."""
+    from sources import extended_set
+    from teams import standardize_teams
+    try:
+        table, meta = extended_set("Drużyny • advanced (pace/def)", season)
+        if not meta.get("stale") and not table.empty:
+            return standardize_teams(table)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, ImportError):
+        pass
+    return pd.DataFrame()
+
+
+def _lab_advanced(season: str):
+    cached = _advanced_from_verified_cache(season)
+    return cached if not cached.empty else _load_lab_advanced(season)
+
+
 @st.cache_data(ttl=120, max_entries=18, show_spinner=False)
 def _day_for_simulations(day: str):
     """Reuse parsed ESPN calendar and local team-logo data across match picks."""
@@ -128,7 +147,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
     historical, _ = _history_for_simulations(season)
     game = {"game_id": game_id, "home": str(match["home"]),
             "away": str(match["away"]), "start_utc": tipoff}
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     table, _ = matchup_players_cached(season, game, historical, advanced, 0,
                                       research_mode=True, cache_revision=cache_revision)
@@ -137,7 +156,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
     if match.get("state") == "scheduled":
         try:
             from sources import injuries
-            raw, source_meta = injuries()
+            raw, source_meta = injuries(preserve_ids=True)
             report, report_meta = matchup_injuries(raw, game["home"], game["away"], source_meta)
             meta = {**source_meta, "available": report_meta["available"]}
         except (OSError, RuntimeError, ValueError, KeyError, TypeError):
@@ -155,7 +174,7 @@ def _v75_player_evidence(day: str, game_id: str, cache_revision: str = 'utah-cac
 @st.cache_data(ttl=600, max_entries=90, show_spinner=False)
 def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74",
                      pace_pct: int = 0, off_away_pct: int = 0,
-                     off_home_pct: int = 0):
+                     off_home_pct: int = 0, report_revision: str = ""):
     """Future model, or clearly labeled retrospective model for a final game."""
     from espn_player_data import prefetch_matchup_boxscores
     from simulation_engine import (advanced_ratings, completed_team_scores,
@@ -181,7 +200,7 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
     game = {"game_id": game_id, "home": home, "away": away, "start_utc": tipoff}
     # A present-day NBA Advanced cache contains games that happened AFTER a
     # historical final. Using it here would leak future information.
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     # Start the selected matchup's real ESPN boxscores early; team and player
     # calculations use the same shared in-flight requests and cached results.
@@ -229,7 +248,23 @@ def _game_simulation(day: str, game_id: str, model_id: str = "research_form_v74"
     quarters = pregame_quarter_evidence(historical, game)
     flow = conditional_flow(away_scores, home_scores, game_id=game_id,
                             model_id=model_id, quarter_evidence=quarters)
+    # Display-only history. Keep it separate from model inputs and snapshots.
+    sample = verified_history(historical, tipoff)
+    series = {}
+    for side, code in (("home", home), ("away", away)):
+        own = sample[(sample.home == code) | (sample.away == code)]
+        series[side] = [
+            {"start": r.start_utc.isoformat(), "venue": "H" if r.home == code else "A",
+             "opponent": r.away if r.home == code else r.home,
+             "points": int(r.home_score if r.home == code else r.away_score),
+             "allowed": int(r.away_score if r.home == code else r.home_score)}
+            for r in own.itertuples(index=False)
+        ]
     return {
+        "display_pace": _display_pace(sample, game) if not any(params) else None,
+        "report_revision": (evidence or {}).get("report_valid_until") or "",
+        "comparison_games": series, "season_available": not warning and not sample.empty,
+        "as_of": sample.start_utc.iloc[-1].isoformat() if not sample.empty else None,
         "game_id": game_id, "model_id": model_id, "away": away, "home": home,
         "away_win_pct": summary["away_win_pct"],
         "home_win_pct": summary["home_win_pct"],
@@ -285,6 +320,9 @@ def _compact_pregame_player_history(raw, tipoff, away: str, home: str) -> dict:
         item = {
             "date": row["GAME_DATE"].date().isoformat(),
             "game_id": str(row["GAME_ID"]),
+            "opponent": str(row.get("OPPONENT") or ""),
+            "venue": "A" if "@" in str(row.get("MATCHUP")) else
+                     "H" if "vs" in str(row.get("MATCHUP")) else "",
             "pts": pts, "reb": reb, "ast": ast,
             "pra": round(pts + reb + ast, 1),
             # Observed ESPN playing time, NEVER a model minute projection.
@@ -308,6 +346,7 @@ def _compact_pregame_player_history(raw, tipoff, away: str, home: str) -> dict:
             for metric in ("pts", "reb", "ast", "pra")
         } if rows else {}
         data["observed_games"] = len(rows)
+        data["season_history"] = rows
         data["history"] = rows[-15:]
     return histories
 
@@ -398,7 +437,7 @@ def _fresh_selected_injury_feed():
     150 seconds. If ESPN fails, no player projections are authorized.
     """
     from sources import injuries
-    return injuries(refresh=True)
+    return injuries(refresh=True, preserve_ids=True)
 
 
 @st.cache_data(ttl=150, max_entries=30, show_spinner=False)
@@ -479,8 +518,11 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
             raw, str(fixture["home"]), str(fixture["away"]), meta)
         fetched = pd.to_datetime((meta or {}).get("timestamp"),
                                  utc=True, errors="coerce")
-        fresh = bool(pd.notna(fetched) and fetched <= now
-                     and (now - fetched).total_seconds() <= 90 * 60
+        # A cache miss can produce a timestamp after the initial pregame check.
+        # Validate against completion time, retaining both expiry and tip-off gates.
+        now = pd.Timestamp.now(tz="UTC")
+        fresh = bool(pd.notna(fetched) and fetched <= now < start
+                     and (now - fetched).total_seconds() < 90 * 60
                      and not (meta or {}).get("stale")
                      and (meta or {}).get("available") is True)
         if not fresh:
@@ -531,6 +573,43 @@ def _selected_injury_watch(day: str, game_id: str) -> dict:
                            "Projekcje warunkowe — statusy niepotwierdzone.")}
 
 
+def _display_pace(history, game):
+    """Informational estimate only, from both sides of cached final boxscores."""
+    from sources import read_cache
+    from espn_player_data import _recent_matchup_events
+
+    if not isinstance(history, pd.DataFrame) or history.empty:
+        return None
+    samples = {game["away"]: [], game["home"]: []}
+    for gid, fixture in _recent_matchup_events(history, game, 10).items():
+        try:
+            raw, _ = read_cache("espn-final-summary-" + gid, 100 * 86400)
+            comp = raw["header"]["competitions"][0]
+            if str(comp["id"]) != gid or not comp["status"]["type"]["completed"]:
+                continue
+            lengths = [len(team["linescores"]) for team in comp["competitors"]]
+            if len(lengths) != 2 or lengths[0] != lengths[1]:
+                continue
+            periods = lengths[0]
+            estimates = []
+            for side in raw["boxscore"]["teams"]:
+                values = {s["name"]: s["displayValue"] for s in side["statistics"]}
+                fga = int(values["fieldGoalsMade-fieldGoalsAttempted"].split("-")[1])
+                fta = int(values["freeThrowsMade-freeThrowsAttempted"].split("-")[1])
+                estimates.append(fga + .44 * fta - int(values["offensiveRebounds"]) + int(values["totalTurnovers"]))
+            if len(estimates) != 2 or periods < 4:
+                continue
+            pace = sum(estimates) / 2 * 48 / (48 + (periods - 4) * 5)
+            if 55 < pace < 155:
+                for team in samples.keys() & {fixture["home"], fixture["away"]}:
+                    samples[team].append(pace)
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError, OSError):
+            continue
+    if all(len(values) >= 5 for values in samples.values()):
+        return round(sum(sum(v) / len(v) for v in samples.values()) / 2, 1)
+    return None
+
+
 @st.cache_data(ttl=60, max_entries=50, show_spinner=False)
 def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", cache_revision: str = "utah-cache-v2"):
     """Lazily fetch only the selected matchup's two actual ESPN player histories."""
@@ -558,30 +637,29 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
     historical, _ = _history_for_simulations(season)
     game = {"game_id": game_id, "home": str(match["home"]),
             "away": str(match["away"]), "start_utc": tipoff}
-    advanced = (_advanced_from_verified_cache(season)
+    advanced = (_lab_advanced(season)
                 if match.get("state") == "scheduled" else pd.DataFrame())
     availability = {}
     if model_id == "research_context_v75":
-        table, availability = _v75_player_evidence(day, game_id, cache_revision)
+        table, availability = (_v75_player_evidence(day, game_id) if cache_revision == "utah-cache-v2"
+                               else _v75_player_evidence(day, game_id, cache_revision))
         historical_logs = availability.get("verified_history_logs")
     else:
         table, _ = matchup_players_cached(season, game, historical,
                                           advanced, 0,
                                           research_mode=model_id != "legacy_v72", cache_revision=cache_revision)
-        # This reads the boxscores already fetched/cached by the projector.
-        from espn_player_data import matchup_espn_logs
-        # Player evidence extends beyond the 7 game projection engine sample.
-        # This is on-demand for an ENTITLED, selected match only; per-event
-        # ESPN boxscores are cached and fetched concurrently. When fewer than
-        # 10/15 played games exist, the UI says so rather than inventing data.
-        historical_logs, _ = matchup_espn_logs(historical, game, games_per_team=20)
-    # For V7.5 the medical/rotation evidence shares the seven-game projector,
-    # but the historical charts may still use up to 20 previous team games.
-    if model_id == "research_context_v75":
-        from espn_player_data import matchup_espn_logs
-        historical_logs, _ = matchup_espn_logs(historical, game, games_per_team=20)
-    evidence_by_player = _compact_pregame_player_history(
+    # Display evidence only. Keep the projector's seven games and scenario
+    # minute inputs independent of the full-season chart sample.
+    from espn_player_data import matchup_espn_logs, _recent_matchup_events
+    historical_logs, _ = matchup_espn_logs(historical, game, games_per_team=110)
+    season_rows = _compact_pregame_player_history(
         historical_logs, tipoff, str(match["away"]), str(match["home"]))
+    recent_logs = historical_logs
+    if not historical_logs.empty and "GAME_ID" in historical_logs:
+        ids = _recent_matchup_events(historical, game, 20)
+        recent_logs = historical_logs[historical_logs["GAME_ID"].astype(str).isin(ids)]
+    evidence_by_player = _compact_pregame_player_history(
+        recent_logs, tipoff, str(match["away"]), str(match["home"]))
     complete_teams = _complete_player_team_coverage(
         historical, historical_logs, tipoff,
         (str(match["away"]), str(match["home"]))
@@ -617,6 +695,7 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
                 or points is None):
             continue
         observed = evidence_by_player.get((team, norm_name(name)), {})
+        season_row = season_rows.get((team, norm_name(name)), {})
         roster_entry = (roster_by_id.get((team, observed.get("espn_id")))
                         or roster_by_key.get((team, norm_name(name))))
         if future and team in verified_roster_teams and roster_entry is None:
@@ -628,15 +707,17 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
                   # Distinct: history = ACTUAL ESPN boxscores, never simulated
                   # distributions or bookmakers' pregame player lines.
                   "history": observed.get("history", []),
+                  "season_history": (season_row.get("season_history") if team in complete_teams else None),
+                  "forecast_minutes": _clean_float(row.get("Minuty")),
                   "espn_id": observed.get("espn_id", ""),
                   "position": observed.get("position", ""),
                   "history_games": observed.get("observed_games", 0),
                   "season_team_mean": (
-                      observed.get("observed_mean", {})
+                      season_row.get("observed_mean", {})
                       if team in complete_teams else None
                   ),
                   "season_team_games": (
-                      observed.get("observed_games", 0)
+                      season_row.get("observed_games", 0)
                       if team in complete_teams else None
                   )}
         # Verified, pre-tipoff ESPN MIN from the last <=7 actual appearances:
@@ -719,6 +800,7 @@ def _game_players(day: str, game_id: str, model_id: str = "research_form_v74", c
         str(item["name"]).casefold()))
     return {"players": players, "minute_roster": minute_roster,
             "pregame": future, "excluded_players": excluded_players,
+            "display_pace": _display_pace(historical, game),
             "availability_conditional": bool(
                 future and not report_is_current(injury_watch)),
             "availability_source": str(injury_watch.get("source") or "ESPN")[:55],
@@ -809,7 +891,8 @@ def scenario_for_entitled_user(day: str, game_id: str, model_id: str,
             return {"error": baseline["error"]}
         modified = (_game_simulation(
             day, game_id, model_id, pace_pct=pace_pct,
-            off_away_pct=off_away_pct, off_home_pct=off_home_pct)
+            off_away_pct=off_away_pct, off_home_pct=off_home_pct,
+            **({"report_revision": baseline.get("report_revision", "")} if model_id == "research_context_v75" else {}))
             if any((pace_pct, off_away_pct, off_home_pct)) else baseline)
         if modified.get("error"):
             return {"error": modified["error"]}

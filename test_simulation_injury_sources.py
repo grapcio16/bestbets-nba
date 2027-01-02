@@ -13,6 +13,19 @@ def rows(team, status="Out", name="Sample Player"):
 
 
 class InjurySourcesTest(unittest.TestCase):
+    def test_cache_miss_timestamp_is_checked_after_download(self):
+        before = pd.Timestamp("2026-12-31T02:00:00Z")
+        after = before + pd.Timedelta(seconds=2)
+        with patch("simulation_injury_sources.pd", wraps=pd) as clock:
+            clock.DataFrame = pd.DataFrame
+            clock.Timestamp.now.side_effect = [before, after]
+            result, meta = selected_matchup_availability(
+                "SAC", "BKN", league_fetch=lambda: (
+                    rows("SAC"), {"timestamp": after.isoformat(), "stale": False}),
+                team_fetch=lambda team: self.fail("Unexpected secondary request"))
+        self.assertTrue(meta["available"])
+        self.assertEqual(result.iloc[0]["athlete_id"], "123456")
+
     def test_recent_league_snapshot_supplies_matchup_without_team_requests(self):
         team_calls = []
         now = pd.Timestamp("2026-11-23T20:00:00Z")

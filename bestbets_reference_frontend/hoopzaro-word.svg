@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 404 50" role="img" aria-label="HOOPZARO">
+ <defs>
+  <path id="o" fill-rule="evenodd" d="M24 1C39 1 48 10 48 24S39 49 24 49 0 39 0 25 10 1 24 1ZM24 13C17 13 14 18 14 25S17 37 24 37 34 32 34 25 31 13 24 13Z"/>
+ </defs>
+ <g transform="translate(12 0) skewX(-15)" fill="#fff">
+  <path d="M0 2H14V19H29V2H43V48H29V30H14V48H0Z"/>
+  <use href="#o" x="46"/><use href="#o" x="97"/>
+  <path fill-rule="evenodd" d="M148 2H170Q190 2 190 18T170 34H162V48H148ZM162 13V23H170Q176 23 176 18T170 13Z"/>
+  <g fill="#00f5fa">
+   <path d="M192 2H233V12L210 37H233V48H191V38L214 13H192Z"/>
+   <path fill-rule="evenodd" d="M233 48 251 2H269L285 48H270L268 40H250L247 48ZM254 29H265L260 14Z"/>
+   <path fill-rule="evenodd" d="M287 48V2H310Q329 2 329 18Q329 29 320 32L331 48H315L305 34H301V48ZM301 13V23H309Q315 23 315 18T309 13Z"/>
+   <use href="#o" x="334"/>
+  </g>
+ </g>
+</svg>

@@ -65,7 +65,11 @@ def main():
         assert page.locator("#hzm-scenario-panel").is_visible()
         assert page.locator(".hzm-hero").is_hidden()
         assert page.locator(".hzm-scenario-v2-heading").is_visible()
-        assert "EKSPERYMENTALNE" in page.locator(".hzm-scenario-v2-experimental").inner_text()
+        page.locator('[data-hzm-help="scenario"]:visible').first.click()
+        help_panel = page.locator(".hzm-sd-info-dialog:visible").first
+        assert "Eksperyment względem modelu bazowego" in help_panel.inner_text()
+        page.keyboard.press("Escape")
+        assert help_panel.count() == 0
         overview=page.locator("#hzm-scenario-panel").evaluate("""el=>{
           const x=selector=>el.querySelector(selector).getBoundingClientRect();
           const left=x('.hzm-scenario-control'),centre=x('.hzm-scenario-output'),
@@ -82,7 +86,8 @@ def main():
         assert "gradient" in overview["gradient"],overview
 
         assert page.locator("#hzm-scenario-base").inner_text() == "230,0 pkt"
-        assert page.locator("#hzm-scenario-whatif").inner_text() == "—"
+        assert page.locator("#hzm-scenario-whatif").inner_text() == "230,0 pkt"
+        assert page.locator("#hzm-scenario-table-away-delta").inner_text() == "0,0"
         assert page.locator("#hzm-scenario-run").is_enabled()
         assert page.locator("#hzm-scenario-off-away-code").inner_text() == "NYK"
         assert page.locator("#hzm-scenario-off-home-code").inner_text() == "BOS"
@@ -134,7 +139,7 @@ def main():
         assert "+0,4 pp" in page.locator("#hzm-scenario-home-win").inner_text()
         assert len(page.locator("#hzm-scenario-curve path").all())>=4
         assert "80%" in page.locator("#hzm-scenario-insight-risk").inner_text()
-        assert "what-if" in page.locator("#hzm-scenario-insight-total").inner_text()
+        assert "Scenariusz · 236,0" in page.locator("#hzm-scenario-insight-total").inner_text()
         assert page.locator("#hzm-scenario-status").is_visible()
         # The app owns a scrolling #work container on desktop. Reset it after
         # clicking the Run button: screenshots must show the real first fold.

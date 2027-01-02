@@ -141,14 +141,37 @@ def extract_free_leaders(payload, now=None, covered_days=None):
             winner["tie_count"] = len({r["athlete_id"] for r in rows if r["value"] == winner["value"]})
             result["free_leaders"].append(winner)
             result["free_missing_categories"].remove(market)
+    # Preserve category winners (including double awards). Fill vacant cards
+    # only from verified leaders of the same slate, never from an older date.
+    winners = result["free_leaders"]
+    used = {p["athlete_id"] for p in winners}
+    extras = []
+    for market in candidates:
+        if len(used) >= len(winners) or not complete[market]:
+            continue
+        for row in sorted(candidates[market], key=lambda p: (-p["value"], p["athlete_id"])):
+            if row["athlete_id"] not in used:
+                extras.append({**row, "highlight": True})
+                used.add(row["athlete_id"])
+                if len(used) >= len(winners):
+                    break
+    if extras:
+        result["free_highlights"] = extras
     return result
+
+
+def card_leaders(snapshot):
+    unique = {}
+    for p in snapshot.get("free_leaders", []) + snapshot.get("free_highlights", []):
+        unique.setdefault((p.get("game_id"), p.get("athlete_id")), p)
+    return list(unique.values())[:3]
 
 
 def select_leader(snapshot, key):
     """Untrusted client supplies an opaque key, never athlete IDs or URLs."""
     if not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{64}", key):
         return None
-    return next((row for row in snapshot.get("free_leaders", [])
+    return next((row for row in snapshot.get("free_leaders", []) + snapshot.get("free_highlights", [])
                  if row.get("detail_key") == key and detail_key(row) == key), None)
 
 
@@ -200,6 +223,7 @@ def _parse_leader_summary(leader, payload, meta, *, include_threes):
     if len(rows) != 1 or name_key(rows[0]["PLAYER_NAME"]) != name_key(leader["name"]):
         raise ValueError("ESPN nie potwierdził tożsamości zawodnika.")
     result = {k: leader[k] for k in ("name", "athlete_id", "team", "opponent", "date", "market")}
+    result["local_date"] = when.tz_convert("Europe/Warsaw").date().isoformat()
     columns = [("PTS", "PTS"), ("REB", "REB"), ("AST", "AST")]
     if include_threes:
         columns.append(("FG3M", "3PM"))

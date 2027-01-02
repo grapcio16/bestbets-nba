@@ -158,7 +158,18 @@ def check(page, width, height):
         assert page.locator(panel).is_visible(), (width, height, view)
         # Verify that the deepest content in each module is reachable by
         # either the independent Simulation Lab scroller or the page scroller.
-        if view == "comparison":
+        if view == "intelligence" and page.locator(bottom).is_hidden():
+            bottom = "#hzm-intel-insight-context"
+        if view == "comparison" and page.locator("#hzm-compare-method > summary").is_hidden():
+            page.locator('[data-hzm-help="radar"]:visible').first.click()
+            method = page.locator(".hzm-sd-info-dialog:visible #hzm-compare-method")
+            if method.get_attribute("open") is None:
+                method.locator("summary").click()
+            assert method.get_attribute("open") is not None
+            assert method.locator("#hzm-compare-disclaimer").is_visible()
+            page.keyboard.press("Escape")
+            bottom = "#hzm-compare-insight"
+        elif view == "comparison":
             method = page.locator("#hzm-compare-method")
             method.locator("summary").click()
             assert method.get_attribute("open") is not None, (width, height)
