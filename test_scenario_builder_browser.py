@@ -65,7 +65,11 @@ def main():
         assert page.locator("#hzm-scenario-panel").is_visible()
         assert page.locator(".hzm-hero").is_hidden()
         assert page.locator(".hzm-scenario-v2-heading").is_visible()
-        assert "EKSPERYMENTALNE" in page.locator(".hzm-scenario-v2-experimental").inner_text()
+        page.locator('[data-hzm-help="scenario"]:visible').first.click()
+        help_panel = page.locator(".hzm-sd-info-dialog:visible").first
+        assert "Eksperyment względem modelu bazowego" in help_panel.inner_text()
+        page.keyboard.press("Escape")
+        assert help_panel.count() == 0
         overview=page.locator("#hzm-scenario-panel").evaluate("""el=>{
           const x=selector=>el.querySelector(selector).getBoundingClientRect();
           const left=x('.hzm-scenario-control'),centre=x('.hzm-scenario-output'),

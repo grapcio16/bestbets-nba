@@ -34,7 +34,9 @@ jobs:
           js=(base/'simulations.js').read_text(encoding='utf-8')
           assert 'href="scenario_builder_premium_v2.css"' in html
           assert 'hzm-scenario-premium-v2' in html
-          assert 'EKSPERYMENTALNE · WHAT-IF' in html
+          assert 'SCENARIUSZ EKSPERYMENTALNY' in html
+          assert 'data-hzm-help="scenario"' in html
+          assert 'Eksperyment względem modelu bazowego' in js
           assert 'id="hzm-scenario-base"' in html
           assert 'id="hzm-scenario-whatif"' in html
           assert 'id="hzm-scenario-curve"' in html

@@ -18,6 +18,7 @@ ROOT=Path(__file__).resolve().parent
 
 def check_static(page,out):
     doc=(ROOT/"bestbets_reference_frontend"/"index.html").as_uri()
+    page.clock.set_fixed_time("2026-11-12T19:00:00Z")
     page.goto(doc,wait_until="load")
     home=page.locator("#bestbets-centre")
     expect(home).to_be_visible(timeout=15000)
@@ -99,7 +100,11 @@ def check_static(page,out):
     page.locator("#bc-form-toggle").click()
     expect(page.locator("#bc-form-picker")).to_be_hidden()
     expect(page.locator("#bc-refresh")).to_be_visible()
-    assert page.locator("#bc-source-state").inner_text().startswith("●")
+    signal = page.locator("#bc-source-state")
+    expect(signal).to_be_visible()
+    expect(signal).to_have_attribute("aria-label", "Źródła i aktualizacja")
+    expect(signal.locator("svg use")).to_have_attribute("href", "#hz-icon-info")
+    assert "●" not in signal.inner_text()
     assert page.locator(".bc-pick").count()==3
     # Three watch rows each have a player action and an independent star
     # toggle. Count rows, not all buttons (which are 6 in total).

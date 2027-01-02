@@ -197,7 +197,11 @@ def main():
         assert page.locator("#hzm-minute-new-min").inner_text() == "35,0"
         assert "24,0 → 28,0" in page.locator("#hzm-minute-pts").inner_text()
         assert "39,0 → 45,5" in page.locator("#hzm-minute-pra").inner_text()
-        assert "Bez korekty wyniku drużyny" in page.locator("#hzm-minute-status").inner_text()
+        page.locator('[data-hzm-help="minutes"]:visible').first.click()
+        help_panel = page.locator(".hzm-sd-info-dialog:visible").first
+        assert "nie wpływa na wynik zespołu" in help_panel.inner_text()
+        page.keyboard.press("Escape")
+        assert help_panel.count() == 0
 
         # Old model/athlete/scenario must never appear for a changed delta.
         page.locator("#hzm-minute-delta").evaluate(

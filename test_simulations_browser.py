@@ -62,7 +62,20 @@ def main():
         )
         page.wait_for_function("document.querySelectorAll('#hzm-matches button').length===4")
         assert page.locator("#hzm-score").text_content() == "115 : 116"
-        assert page.locator("#hzm-player-rows .hzm-player-row").count() == 5
+        roster = page.locator("#hzm-player-rows")
+        assert roster.locator(".hzm-player-row").count() == len(players)
+        assert roster.evaluate("""list => {
+          const bounds = list.getBoundingClientRect();
+          const rows = [...list.querySelectorAll('.hzm-player-row')];
+          return list.scrollHeight > list.clientHeight &&
+            rows.filter(row => {
+              const r = row.getBoundingClientRect();
+              return r.top >= bounds.top-1 && r.bottom <= bounds.bottom+1;
+            }).length === 4;
+        }""")
+        roster.locator(".hzm-player-row").last.scroll_into_view_if_needed()
+        assert roster.evaluate("list=>list.scrollTop>0")
+        roster.evaluate("list=>list.scrollTop=0")
         assert "Simulation Lab" in page.locator(".hzm-title h1").inner_text()
         assert page.locator("#hzm-lab-tab-flow").is_disabled()
         assert page.locator("#hzm-lab-tab-flow").is_hidden()
@@ -85,8 +98,21 @@ def main():
         assert page.locator("#hzm-lab-tab-players").get_attribute("aria-selected") == "true"
         assert page.locator("#hzm-detail-grid").is_hidden()
         assert page.locator("#hzv3").is_visible()
-        assert page.locator("#hzv3-roster .hzv3-player").count() == 5
+        projections = page.locator("#hzv3-roster")
+        assert projections.locator(".hzv3-player").count() == len(players)
+        assert projections.evaluate("""el => {
+            const box = el.getBoundingClientRect();
+            const rows = [...el.querySelectorAll(".hzv3-player")];
+            return el.scrollHeight > el.clientHeight && rows.filter(row => {
+              const r = row.getBoundingClientRect();
+              return r.top >= box.top-1 && r.bottom <= box.bottom+1;
+            }).length === 4;
+        }""")
+        projections.locator(".hzv3-player").last.scroll_into_view_if_needed()
+        assert projections.evaluate("el=>el.scrollTop>0")
+        projections.evaluate("el=>el.scrollTop=0")
         page.locator("#hzv3-expand").click()
+        assert page.locator("#hzv3-expand").get_attribute("aria-expanded") == "true"
         assert page.locator("#hzv3-roster .hzv3-player").count() == 14
         assert page.locator("#hzv3-inspector").is_visible()
         assert "Test Player 0" in page.locator("#hzv3-inspector").inner_text()

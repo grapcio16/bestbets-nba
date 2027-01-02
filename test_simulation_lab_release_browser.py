@@ -220,7 +220,11 @@ def run():
                 elif view == "players":
                     assert page.locator('#hzv3-roster .hzv3-player[aria-label^="QA Test Player ·"]').count() == 1
                 elif view == "scenario":
-                    assert "WHAT-IF" in page.locator("#hzm-scenario-panel").inner_text()
+                    page.locator('[data-hzm-help="scenario"]:visible').first.click()
+                    help_panel = page.locator(".hzm-sd-info-dialog:visible").first
+                    assert "Eksperyment względem modelu bazowego" in help_panel.inner_text()
+                    page.keyboard.press("Escape")
+                    assert help_panel.count() == 0
                 elif view == "intelligence":
                     assert page.locator("#hzm-intel-model").count() == 1
                 elif view == "comparison":
