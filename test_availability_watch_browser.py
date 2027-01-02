@@ -91,11 +91,12 @@ def main():
         page.locator("#hzm-model-option-research_context_v75").click()
         page.locator("#hzm-lab-tab-scenario").click()
         assert page.locator("#hzm-availability-panel").is_visible()
-        assert "ESPN · POBRANO" in page.locator("#hzm-availability-freshness").inner_text()
+        expect(page.locator("#hzm-availability-freshness")).to_have_text("13:00")  # noon UTC in Warsaw
+        expect(page.locator("#hzm-availability-message")).to_have_text("Aktualny raport")
         assert page.locator("#hzm-availability-away-code").inner_text() == "NYK"
         assert page.locator("#hzm-availability-home-code").inner_text() == "BOS"
-        assert page.locator("#hzm-availability-away-count").inner_text() == "OUT 0 · INNE 1"
-        assert page.locator("#hzm-availability-home-count").inner_text() == "OUT 1 · INNE 1"
+        assert page.locator("#hzm-availability-away-count").inner_text() == "Poza składem 0 · Niepewni 1"
+        assert page.locator("#hzm-availability-home-count").inner_text() == "Poza składem 1 · Niepewni 0"
         assert "Synthetic Guard" in page.locator("#hzm-availability-away-list").inner_text()
         assert "Synthetic Forward" in page.locator("#hzm-availability-home-list").inner_text()
         assert "Synthetic Probable" in page.locator("#hzm-availability-home-list").inner_text()
@@ -103,6 +104,9 @@ def main():
         assert "-1,2 pkt" in page.locator("#hzm-availability-home-impact").inner_text()
         assert "OUT uwzględnione: 1" in page.locator("#hzm-availability-home-impact").inner_text()
 
+        # Probable is separate from uncertain and must remain visible.
+        expect(page.locator("#hzm-availability-home-list .probable")).to_have_count(1)
+        expect(page.locator("#hzm-availability-away-list .uncertain")).to_have_count(1)
         # Expired ESPN source data must not stay visible just because the
         # server response was cached and the fixture identity is unchanged.
         players["injury_watch"]["valid_until"] = "2026-11-21T11:59:00+00:00"

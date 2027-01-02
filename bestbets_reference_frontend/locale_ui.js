@@ -763,6 +763,12 @@ for(const [pl,en] of [
  ["Ładowanie zweryfikowanych wyników ESPN…", "Loading verified ESPN results…"],
 ])entries.set(pl,en);
 const dynamic=[
+ [/^BRAK POTWIERDZENIA$/,"UNCONFIRMED"],
+ [/^Wymagane Premium\. Informacje medyczne nie są dostępne bez autoryzacji\.$/,"Premium required. Injury details require authorization."],
+ [/^Statusy informacyjne · brak korekty prognozy (.+)\.$/,"For information only. No adjustment to the $1 forecast."],
+ [/^V7\.5: korekta OUT niedostępna lub raport nie był świeży podczas symulacji\.$/,"V7.5: OUT adjustment unavailable or report stale at simulation time."],
+ [/^V7\.5: brak wiarygodnej korekty kontuzji\.$/,"V7.5: no reliable injury adjustment."],
+ [/^Korekta V7\.5 w prognozie: (.+) pkt · OUT uwzględnione: (\d+)$/,(_,n,count)=>'V7.5 forecast adjustment: '+n.replace(',','.')+' pts · OUT included: '+count],
  [/^Niska liczba meczów nie dowodzi przewagi modelu\. MAE i Brier: .+skalibrowany\.$/,"Small samples do not demonstrate superiority. Lower MAE and Brier are better. Overtime and post-tip-off forecasts are excluded. This uncalibrated model estimates a conditional points distribution, not individual plays."],
  [/^MAE = średni błąd bezwzględny.+liczony jako zero\.$/,"MAE is mean absolute error. Within tolerance means the error does not exceed the specified threshold. This does not measure Over/Under betting accuracy. Missing data and DNPs are not zeros."],
  [/^(Mała próba: różnice nie oznaczają jeszcze przewagi modelu\. )?Wszystkie prognozy są historyczne i zapisane przed meczem; mniejszy MAE\/Brier jest lepszy\.$/,(_,small)=>(small?'Small sample. Differences do not yet demonstrate superiority. ':'')+'Historical pregame forecasts only. Lower MAE and Brier are better.'],
