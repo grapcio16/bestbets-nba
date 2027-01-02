@@ -1,6 +1,21 @@
 (function(){
 "use strict";
 const entries=new Map([
+ ["Nie udało się pobrać danych. Spróbuj odświeżyć Centrum.","Data unavailable. Try refreshing Home."],
+ ["Nie udało się odczytać monitoringu Trackera.","Tracker monitoring unavailable."],
+ ["Nie udało się odczytać archiwum zawodników.","Player archive unavailable."],
+ ["Nie udało się odczytać archiwum kwart.","Quarter archive unavailable."],
+ ["Zaawansowane statystyki drużyn są chwilowo niedostępne.","Advanced team statistics are temporarily unavailable."],
+ ["Lista liderów została zaktualizowana. Otwórz szczegóły ponownie.","Leaders updated. Reopen the details."],
+ ["Pełne statystyki tego meczu są chwilowo niedostępne w ESPN.","Full game statistics are temporarily unavailable from ESPN."],
+ ["Nie udało się pobrać pełnej listy ESPN. Spróbuj ponownie.","Could not load the full ESPN list. Try again."],
+ ["Ten mecz nie jest dostępny w potwierdzonym terminarzu ESPN.","This game is missing from the verified ESPN schedule."],
+ ["Historia ESPN jest chwilowo niedostępna.","ESPN history is temporarily unavailable."],
+ ["Nie udało się pobrać terminarza z ESPN.","Could not load the ESPN schedule."],
+ ["Zaloguj się, aby użyć dziennej analizy Free lub dostępu Premium.","Sign in for your daily Free analysis or Premium access."],
+ ["Wykorzystano dzienną analizę Free. Limit odnowi się o północy czasu warszawskiego.","Daily Free analysis used. Your limit resets at midnight in Warsaw."],
+ ["Chwilowo nie można potwierdzić dostępności analizy Free. Spróbuj ponownie.","Unable to check Free availability right now. Try again."],
+ ["Analiza nie jest teraz dostępna.","Analysis is currently unavailable."],
  ["Kontuzje", "Injury Watch"],
  ["Kontuzje i dostępność", "Injury alerts"],
  ["Kontuzje i dostępność zawodników NBA", "NBA injuries and player availability"],

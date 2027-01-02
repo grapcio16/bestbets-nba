@@ -126,11 +126,13 @@ function teamLabel(data,code,side){
    (name===code?"":'<small>'+esc(name)+'</small>')+
    (row?'<small>'+esc(row.wins+"–"+row.losses+(Number.isFinite(row.ppg)?" · "+row.ppg.toFixed(1).replace(".",window.HoopzaroLocale?.language==="pl"?",":".")+" PPG":""))+'</small>':"")+'</span>';
 }
+function unavailableLabel(game){
+ const state=window.HoopzaroCentreDesktop.unavailableStatus(game);
+ return ({canceled:"Odwołany",postponed:"Przełożony",suspended:"Zawieszony"})[state]||"";
+}
 function sharedScore(game){
- const unavailable=window.HoopzaroCentreDesktop.unavailableStatus(game);
  return window.HoopzaroScoreboard.render(game,{
-  kickoff:localTime(game.start),liveDetail:game.state==="live"?game.status:"",language:window.HoopzaroLocale?.language||"pl",unavailable:
-  ({canceled:"Odwołany",postponed:"Przełożony",suspended:"Zawieszony"})[unavailable]||""
+  kickoff:localTime(game.start),liveDetail:game.state==="live"?game.status:"",language:window.HoopzaroLocale?.language||"pl",unavailable:unavailableLabel(game)
  });
 }
 function winnerTone(game){
@@ -153,7 +155,7 @@ function card(game,data){
  '" aria-label="'+esc("Otwórz Game Center: "+codeLabel(data,a)+" – "+codeLabel(data,h))+'">'+
  '<span class="hzs-mini-middle"><span class="hzs-mini-team hzv-away">'+teamLogo(a)+teamLabel(data,a,"AWAY")+'</span>'+
  sharedScore(game)+'<span class="hzs-mini-team hzv-home">'+teamLogo(h)+teamLabel(data,h,"HOME")+'</span></span>'+
- '<span class="hzs-mini-bottom">'+(game.state==="scheduled"?"Planowany początek: ":"Wynik meczu · ")+
+ '<span class="hzs-mini-bottom">'+(unavailableLabel(game)?"":game.state==="scheduled"?"Planowany początek: ":game.state==="live"?"LIVE · ":"Wynik meczu · ")+
  esc(fullHistoryDate(game.start))+'</span></button>'+
  star(a,id,"away")+star(h,id,"home")+'<svg class="hz-owner-game-arrow hz-ui-icon" aria-hidden="true"><use href="#hz-icon-chevron"/></svg></div>';
 }
@@ -495,6 +497,8 @@ function pregameMarkup(data,game){
  return status+right;
 }
 function detailsMarkup(data,game,packet){
+ const blocked=unavailableLabel(game);
+ if(blocked)return '<section class="hzv-game-card"><h2 class="hzv-gc-subheading">'+esc(game.away)+' – '+esc(game.home)+'</h2><p class="hzv-history-empty">'+blocked+'</p></section>';
  if(game.state==="scheduled")return pregameMarkup(data,game);
  const away=String(game.away||""),home=String(game.home||"");
  const statsAway=verified(data,away),statsHome=verified(data,home);
@@ -592,7 +596,7 @@ function openGame(id,day=selectedDay){
  selectedDay=day;selectedGameId=id;historyTab="h2h";toggleCalendar(false);
  saveOpenGame({id,day:selectedDay});
  if(!lastDetails||lastDetails.id!==id||lastDetails.day!==selectedDay){
-  if(requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
+  if(!unavailableLabel(game)&&requestedDetailsId!==id){requestedDetailsId=id;callback?.gameDetails?.({game_id:id,date:selectedDay});}
  }
  renderGamePage();const page=$("hzv-game-page");if(page)page.scrollTop=0;
 }

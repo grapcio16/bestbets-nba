@@ -216,8 +216,21 @@ def _brand_image() -> str:
 def _cached_brand() -> str:
     return _brand_image()
 
-@st.cache_data(ttl=3600, max_entries=2, show_spinner=False)
-def _cached_centre_player_catalog(force_refresh: bool = False):
+@st.cache_data(ttl=3600, max_entries=1, show_spinner=False)
+def _cached_centre_player_catalog():
+    return _load_centre_player_catalog(False)
+
+
+@st.cache_data(ttl=180, max_entries=1, show_spinner=False)
+def _refresh_centre_player_catalog():
+    # Coalesce simultaneous manual refreshes, but never reuse a forced
+    # response beyond the three-minute admission interval.
+    result = _load_centre_player_catalog(True)
+    _cached_centre_player_catalog.clear()
+    return result
+
+
+def _load_centre_player_catalog(force_refresh: bool):
     """Load all ESPN team rosters only on explicit player-picker request."""
     from datetime import datetime, timezone
     from global_player_catalog import build_global_catalog
@@ -1048,8 +1061,8 @@ def main() -> None:
         if (allowed_force or "bb10_player_catalog" not in st.session_state
                 or time.monotonic()-last >= 3600):
             try:
-                st.session_state["bb10_player_catalog"] = _cached_centre_player_catalog(
-                    force_refresh=allowed_force)
+                st.session_state["bb10_player_catalog"] = (
+                    _refresh_centre_player_catalog() if allowed_force else _cached_centre_player_catalog())
             except Exception:
                 st.session_state["bb10_player_catalog"] = {
                     "players": [],
