@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import os
 import json
 import sys
-from time import monotonic
+from time import monotonic, sleep
 
 import pandas as pd
 
@@ -210,6 +210,8 @@ def run_cycle(schedule, history, now, save_forecasts, settle_results,
         "candidate_forecast_rows": len(candidates),
         "new_pregame_snapshots": int(saved_result["saved"]),
         "duplicate_or_rejected": int(saved_result.get("duplicates_or_rejected", 0)),
+        "invalid_or_past": int(saved_result.get("invalid_or_past", 0)),
+        "conflicts_or_expired": int(saved_result.get("conflicts_or_expired", 0)),
         "insufficient_model_data": skipped,
         "storage": "PostgreSQL",
     }
@@ -285,6 +287,68 @@ def run_player_cycle(schedule, history, now, save_player_forecasts,
     }
 
 
+def _fresh_read(stage, fetch, acceptable, *args, **kwargs):
+    """Retry only reads. Never replay a possibly committed write."""
+    for attempt in (1, 2):
+        try:
+            frame, meta = _timed_stage(stage, fetch, *args, **kwargs)
+            if frame is not None and not frame.empty and acceptable(meta):
+                return frame, meta
+            reason = "incomplete_or_stale"
+        except (OSError, TimeoutError) as exc:
+            reason = type(exc).__name__
+        print(json.dumps({"tracker_stage": stage, "attempt": attempt,
+                          "failure": reason}), file=sys.stderr, flush=True)
+        if attempt == 1:
+            sleep(2)
+    raise RuntimeError(f"Tracker: {stage} unavailable after two reads")
+
+
+def _coverage(final_ids, upcoming_ids, near_ids, rows, shadow):
+    base = {key for key, _ in AUTO_MODELS}
+    context = {UNIFIED_V75_MODEL_ID}
+    if shadow:
+        context.add(SHADOW_TEAM_MODEL_ID)
+    present = {(gid, model) for gid, model, _ in rows}
+    missing = {model: sorted(gid for gid in final_ids | (upcoming_ids if model in base else near_ids)
+                             if (gid, model) not in present)
+               for model in sorted(base | context)}
+    pending = sorted((gid, model) for gid, model, settled in rows
+                     if gid in final_ids and model in base | context and not settled)
+    return {"final_games": len(final_ids), "missing_by_model": missing,
+            "unsettled_finals": pending}
+
+
+def _audit_cycle(url, season, finals, schedule, now, shadow):
+    from tracker_postgres import connect
+    # Compare against the independent fixture list, including games absent in storage.
+    times = pd.to_datetime(finals["start_utc"], utc=True, errors="coerce")
+    finished = set(finals.loc[(times >= now - pd.Timedelta(days=7)) &
+                              (times < now), "game_id"].astype(str))
+    future = upcoming_events(schedule, now).to_dict("records")
+    expected = {str(g["game_id"]) for g in future}
+    near = {str(g["game_id"]) for g in future if near_tipoff(g, now)}
+    with connect(url) as conn:
+        conn.execute("SET TRANSACTION READ ONLY")
+        conn.execute("SET LOCAL statement_timeout = '5s'")
+        rows = conn.execute("""SELECT game_id,model_id,settled_at_utc IS NOT NULL
+            FROM bestbets_forecasts_by_model WHERE season=%s AND game_id=ANY(%s)
+            AND forecast_time_utc < start_utc""", (season, sorted(finished | expected))).fetchall()
+    result = _coverage(finished, expected, near, rows, shadow)
+    if any(result["missing_by_model"].values()) or result["unsettled_finals"]:
+        print("::warning::Tracker coverage incomplete. See missing_by_model and unsettled_finals.")
+    return result
+
+
+def _schedule_lag(now):
+    # Estimate only. GitHub does not provide the intended slot for delayed runs.
+    midnight = now.normalize()
+    return int(min((now - slot).total_seconds() for day in (-1, 0)
+                   for h in range(1, 24, 2)
+                   if (slot := midnight + pd.Timedelta(days=day, hours=h,
+                              minutes=(17, 31, 43)[(h // 2) % 3])) <= now))
+
+
 def run_scheduled_job():
     """No silent SQLite fallback for unattended jobs: disk is ephemeral."""
     from tracker_storage import (tracker_backend, save, settle,
@@ -304,19 +368,14 @@ def run_scheduled_job():
         "1", "true", "yes")
     # ESPN data is intentionally refreshed: do not settle against stale cached
     # finals or archive future predictions from unavailable schedules.
-    finals, notes = _timed_stage("espn_history", historical_espn_results,
-                                 season, refresh=True, lookback_months=3)
-    if notes or finals is None or finals.empty:
-        raise RuntimeError(
-            "ESPN nie dostarczył aktualnej, kompletnej historii zakończonych meczów. "
-            "Nie archiwizujemy ani nie rozliczamy prognoz na niepewnych danych."
-        )
-    upcoming, meta = _timed_stage("espn_schedule", espn_schedule, refresh=True)
-    if meta.get("stale") or upcoming.empty:
-        raise RuntimeError(
-            "Niepełny lub nieaktualny terminarz ESPN. "
-            "Ponowne wykonanie nastąpi przy następnym harmonogramie."
-        )
+    lag = _schedule_lag(now) if os.getenv("GITHUB_EVENT_NAME") == "schedule" else None
+    if lag is not None and lag > 1800:
+        print(f"::warning::Tracker started {lag // 60} min after the latest scheduled slot")
+    finals, notes = _fresh_read("espn_history", historical_espn_results, lambda x: not x,
+                                season, refresh=True, lookback_months=3)
+    upcoming, meta = _fresh_read("espn_schedule", espn_schedule,
+                                 lambda x: not x.get("stale") and not x.get("partial"),
+                                 refresh=True)
     # Refresh the decision clock after the external fetches: a slow schedule
     # must not turn an already started game into a new pregame prediction.
     now = pd.Timestamp.now(tz="UTC")
@@ -383,6 +442,13 @@ def run_scheduled_job():
         # a failure, even if a sidecar or upstream service becomes unavailable.
         result["terminal_evidence"] = {
             "status": "temporarily_unavailable", "error_type": type(exc).__name__}
+    result["seconds_since_latest_slot"] = lag
+    try:
+        result["coverage"] = _timed_stage("coverage", _audit_cycle, cfg["url"], season,
+                                          finals, upcoming, now, shadow_enabled)
+    except Exception as exc:
+        print("::warning::Tracker coverage check unavailable")
+        result["coverage"] = {"error_type": type(exc).__name__}
     return result
 
 
